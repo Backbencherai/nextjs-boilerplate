@@ -27,7 +27,7 @@ function outlineMaterial(thickness: number) {
   m = new THREE.MeshBasicMaterial({ color: INK, side: THREE.BackSide });
   m.onBeforeCompile = (shader) => {
     shader.uniforms.uThick = { value: key };
-    shader.vertexShader = "uniform float uThick;\n" + shader.vertexShader.replace("#include <begin_vertex>", "vec3 transformed = vec3( position ) + normalize( objectNormal ) * uThick;");
+    shader.vertexShader = "uniform float uThick;\n" + shader.vertexShader.replace("#include <begin_vertex>", "#if !defined( USE_ENVMAP ) && !defined( USE_SKINNING )\n vec3 objectNormal = vec3( normal );\n#endif\nvec3 transformed = vec3( position ) + normalize( objectNormal ) * uThick;");
   };
   m.customProgramCacheKey = () => "ink-outline-" + key;
   outlineCache.set(key, m);

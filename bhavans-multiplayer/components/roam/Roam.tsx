@@ -25,6 +25,7 @@ import { DinoValley, FantasyKingdom, RIDE_NAME, parkUI, ride as parkRide, startR
 import { bumpProgress } from "@/lib/progress";
 import { Incidents, Soundscape, emergencyNumber, life, setMuted, sound, speak } from "./Life";
 import { Prop, useParts } from "./props";
+import { PH, RealModel, SF, SkyHDR, groundTex, useRealParts, type SkyKind } from "./Real";
 import { Apartment, FURNITURE, ROOM } from "./Apartment";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 
@@ -238,6 +239,8 @@ export function Roam() {
     try {
       const r = new URLSearchParams(window.location.search).get("ride");
       if (r === "coaster" || r === "wheel" || r === "jeep") setTimeout(() => startRide(r), 2500);
+      // and straight home: /roam/?home=1
+      if (new URLSearchParams(window.location.search).get("home") === "1") setTimeout(() => setInside(true), 1500);
     } catch {}
   }, []);
   const lastKm = useRef(0);
@@ -357,6 +360,7 @@ export function Roam() {
         dpr={MOBILE ? [1, 1.3] : [1, 1.6]}
         gl={{ antialias: true, powerPreference: "high-performance" }}
         camera={{ fov: 60, near: 0.2, far: 2400, position: [0, 6, 80] }}
+        onCreated={(st) => void ((window as unknown as { __roamGL: THREE.WebGLRenderer }).__roamGL = st.gl)}
         {...gestureHandlers()}
       >
         <Soundscape tel={tel as unknown as React.RefObject<{ x: number; z: number; speed: number; ride: string | null }>} env={inside ? "indoor" : style.env} night={hour < 6 || hour >= 19} ride={isRide(mode) ? mode : null} indoors={inside} />
@@ -736,17 +740,21 @@ function World({ spawn, india, style, sky, deco, fight, monument, label, hour, m
   const look = skyLook(sky, night ? "#0c1430" : dusk ? "#f4b98a" : "#bfe3ff");
   const skyCol = night ? (sky === "clear" ? "#0c1430" : "#151a24") : look.col;
   const L = look.light;
+  // a real sky photograph for the time of day and weather (Poly Haven HDRIs)
+  const fair = sky === "clear" || sky === "heat";
+  const hdrKind: SkyKind = night ? (fair ? "night" : "cloudy") : fair ? (dusk ? "sunset" : "day") : "cloudy";
+  const hdrI = night ? (fair ? 1 : 0.07) : fair ? (sky === "heat" ? 1.15 : 1) : ({ rain: 0.7, storm: 0.42, typhoon: 0.36, tornado: 0.6, tsunami: 0.85, snow: 0.95 } as Record<string, number>)[sky] ?? 0.8;
+  const [hdrFog, setHdrFog] = useState<string | null>(null);
 
   return (
     <>
-      <color attach="background" args={[skyCol]} />
-      <fog attach="fog" args={[skyCol, look.fog[0], look.fog[1]]} />
-      {!night && (sky === "clear" || sky === "heat") && <SkyDome sunPosition={sun} turbidity={sky === "heat" ? 12 : 4} rayleigh={dusk ? 2.5 : 0.9} mieCoefficient={0.004} distance={4000} />}
-      {night && sky === "clear" && <Stars radius={900} depth={60} count={2500} factor={8} fade />}
+      <SkyHDR kind={hdrKind} intensity={dusk && !fair ? hdrI * 0.6 : hdrI} sunAt={sun} fallback={skyCol} onReady={setHdrFog} />
+      <fog attach="fog" args={[hdrFog ?? skyCol, look.fog[0], look.fog[1] * (hdrFog ? 1.15 : 1)]} />
+      {!hdrFog && !night && fair && <SkyDome sunPosition={sun} turbidity={sky === "heat" ? 12 : 4} rayleigh={dusk ? 2.5 : 0.9} mieCoefficient={0.004} distance={4000} />}
+      {!hdrFog && night && sky === "clear" && <Stars radius={900} depth={60} count={2500} factor={8} fade />}
       <hemisphereLight args={[night ? "#7f8fd0" : style.snow ? "#f4f8ff" : "#ffffff", night ? "#202436" : style.snow ? "#dfe6f0" : "#b9c2a6", (night ? 0.55 : 1.05) * Math.max(0.6, L)]} />
       <SunLight pos={sun} tel={tel} intensity={(night ? 0.25 : dusk ? 1.6 : 2.6) * L} color={sky === "heat" ? "#ffd08a" : dusk ? "#ffc28a" : night ? "#9fb0ff" : "#fff4e0"} />
       <Weather sky={sky} tel={tel} beach={style.env === "beach"} />
-      <EnvLight intensity={night ? 0.15 : 0.45} />
       <Festive deco={deco} night={night || dusk} monumentR={monument ? MONUMENT_RADIUS[monument] ?? 12 : 12} />
       {monument && (night || deco.size > 0) && monument !== "fountain" && monument !== "dino" && monument !== "castle" && <LightShow radius={MONUMENT_RADIUS[monument] ?? 12} />}
       <Throwables me={tel} fight={fight} />
@@ -757,16 +765,20 @@ function World({ spawn, india, style, sky, deco, fight, monument, label, hour, m
         <ChunkMesh key={c.key} c={c} style={style} night={night} delay={Math.max(Math.abs(c.cx - center[0]), Math.abs(c.cz - center[1])) * 260 + (Math.abs(c.cx - center[0]) + Math.abs(c.cz - center[1])) * 60} />
       ))}
       <AdTicker />
-      <Trees chunks={chunks} season={(style.season ?? "summer") as Season} snow={!!style.snow} />
+      <Suspense fallback={null}>
+        <Trees chunks={chunks} season={(style.season ?? "summer") as Season} snow={!!style.snow} />
+      </Suspense>
       <Lamps chunks={chunks} night={night} />
       {monument === "castle" ? <FantasyKingdom me={tel} night={night} /> : monument === "dino" ? <DinoValley me={tel} /> : monument && <Monument id={monument} label={label} />}
       {monument !== "dino" && <Plaza style={style} monument={monument} night={night} />}
       {style.snow && <Snowcaps monument={monument} />}
-      <Traffic style={style} tel={tel} night={night} />
+      <Suspense fallback={null}>
+        <Traffic style={style} tel={tel} night={night} />
+      </Suspense>
       {style.env !== "forest" && <Signals tel={tel} style={style} />}
       <Police tel={tel} style={style} />
       <People tel={tel} style={style} />
-      <Clouds />
+      {!hdrFog && <Clouds />}
       <Player spawn={spawn ?? undefined} mode={mode} view={view} character={character} tel={tel} boxes={boxes} monumentR={monument ? MONUMENT_RADIUS[monument] ?? 12 : 0} style={style} onChunk={(c) => (c[0] !== center[0] || c[1] !== center[1]) && setCenter(c)} />
     </>
   );
@@ -1214,27 +1226,52 @@ function Ground({ style, tel, wet, dirt }: { style: CityStyle; tel: React.RefObj
     if (g.current) g.current.position.set(Math.round(t.x / 50) * 50, 0, Math.round(t.z / 50) * 50);
     if (water.current) (water.current.material as THREE.MeshStandardMaterial).color.setHSL(0.55, 0.65, 0.52 + Math.sin(clock.elapsedTime * 0.8) * 0.02);
   });
+  // real scanned surfaces (Poly Haven, CC0): asphalt roads, grass in the woods, paving or jungle dirt round the monument
+  const snowy = !!style.snow && style.env !== "beach";
+  const kind = style.env === "forest" ? "grass" : "asphalt";
+  const tint = useMemo(() => "#" + new THREE.Color(style.ground).lerp(new THREE.Color("#ffffff"), kind === "grass" ? 0.45 : 0.62).getHexString(), [style.ground, kind]);
+  const plaza = dirt ? "dirt" : "paving";
   return (
     <>
       <group ref={g}>
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]} receiveShadow>
           <planeGeometry args={[2600, 2600]} />
-          <meshStandardMaterial color={style.snow && style.env !== "beach" ? "#c9d0da" : wet ? "#3e4450" : style.ground} roughness={wet ? 0.25 : 0.95} metalness={wet ? 0.35 : 0} />
+          {snowy ? (
+            <meshStandardMaterial key="snow" color="#c9d0da" roughness={wet ? 0.25 : 0.95} metalness={wet ? 0.35 : 0} />
+          ) : (
+            <meshStandardMaterial key={kind} map={groundTex(kind, "diff", 520)} normalMap={groundTex(kind, "nor", 520)} color={wet ? "#7d828c" : tint} roughness={wet ? 0.22 : 0.95} metalness={wet ? 0.3 : 0} />
+          )}
         </mesh>
       </group>
       {/* the plaza around the monument */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.05, 0]} receiveShadow>
         <planeGeometry args={[186, 186]} />
-        <meshStandardMaterial color={dirt ? "#7f9150" : style.snow ? "#f3f6fa" : "#e8e0d0"} roughness={wet ? 0.3 : 0.9} metalness={wet ? 0.25 : 0} />
+        {style.snow ? (
+          <meshStandardMaterial key="snow" color="#f3f6fa" roughness={0.9} />
+        ) : (
+          <meshStandardMaterial key={plaza} map={groundTex(plaza, "diff", dirt ? 40 : 62)} normalMap={groundTex(plaza, "nor", dirt ? 40 : 62)} color={dirt ? "#e6e0cf" : "#f7f2ea"} roughness={wet ? 0.3 : 0.9} metalness={wet ? 0.25 : 0} />
+        )}
       </mesh>
       {style.env === "beach" && (
         <>
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.06, OCEAN_Z - 20]} receiveShadow>
             <planeGeometry args={[2600, 40]} />
-            <meshStandardMaterial color="#f3dfae" roughness={1} />
+            <meshStandardMaterial map={groundTex("sand", "diff", 433, 7)} normalMap={groundTex("sand", "nor", 433, 7)} color="#fff4dc" roughness={1} />
           </mesh>
           {/* the ocean surface itself is the reflective <Ocean> */}
           <Waves />
+          {/* lifebuoys on posts along the beach (Poly Haven) */}
+          <Suspense fallback={null}>
+            {[-90, -30, 30, 90].map((x) => (
+              <group key={x} position={[x, 0, OCEAN_Z - 34]}>
+                <mesh position={[0, 1.1, 0]} castShadow>
+                  <boxGeometry args={[0.16, 2.2, 0.16]} />
+                  <meshStandardMaterial color="#f4f1ea" roughness={0.8} />
+                </mesh>
+                <RealModel url={PH("lifebuoy")} fit={false} position={[0, 1.55, 0.12]} scale={1.1} />
+              </group>
+            ))}
+          </Suspense>
         </>
       )}
     </>
@@ -1316,7 +1353,7 @@ function Plaza({ style, monument, night }: { style: CityStyle; monument: string 
         <group key={`${x}${z}`}>
           <mesh position={[x, 0.12, z]} receiveShadow>
             <boxGeometry args={[52, 0.24, 52]} />
-            <meshStandardMaterial color={lawn} roughness={1} />
+            {style.snow ? <meshStandardMaterial key="snow" color={lawn} roughness={1} /> : <meshStandardMaterial key="grass" map={groundTex("grass", "diff", 13)} normalMap={groundTex("grass", "nor", 13)} color={new THREE.Color(lawn).lerp(new THREE.Color("#ffffff"), 0.55)} roughness={1} />}
           </mesh>
           {[0, 1, 2, 3].map((i) => (
             <mesh key={i} position={[x + (i % 2 ? 14 : -14), 0.35, z + (i < 2 ? 14 : -14)]} castShadow>
@@ -1324,19 +1361,17 @@ function Plaza({ style, monument, night }: { style: CityStyle; monument: string 
               <meshStandardMaterial color={beds[(i + (x > 0 ? 1 : 0)) % 4]} roughness={0.9} />
             </mesh>
           ))}
-          {/* benches facing the monument */}
-          {[-1, 1].map((sd) => (
-            <group key={sd} position={[x + sd * 8, 0, z - Math.sign(z) * 27.5]}>
-              <mesh position={[0, 0.45, 0]} castShadow>
-                <boxGeometry args={[3, 0.12, 0.7]} />
-                <meshStandardMaterial color="#a0673f" />
-              </mesh>
-              <mesh position={[0, 0.85, Math.sign(z) * 0.3]} castShadow>
-                <boxGeometry args={[3, 0.6, 0.1]} />
-                <meshStandardMaterial color="#a0673f" />
-              </mesh>
-            </group>
-          ))}
+          {/* real benches (Poly Haven) facing the monument, with a pair of bins between them */}
+          <Suspense fallback={null}>
+            {[-1, 1].map((sd) => (
+              <group key={sd} position={[x + sd * 8, 0, z - Math.sign(z) * 27.5]} rotation={[0, z > 0 ? Math.PI : 0, 0]}>
+                {[-0.78, 0.78].map((o) => (
+                  <RealModel key={o} url={PH("painted_wooden_bench")} fit={false} position={[o, 0, 0]} scale={1.3} />
+                ))}
+              </group>
+            ))}
+            <RealModel url={PH("metal_trash_can")} fit={false} position={[x, 0, z - Math.sign(z) * 27.9]} rotation={[0, z > 0 ? Math.PI : 0, 0]} />
+          </Suspense>
         </group>
       ))}
       {ring.map(([x, z], i) => (
@@ -1389,12 +1424,13 @@ function crownColor(col: THREE.Color, season: Season, snow: boolean, r: () => nu
 function Trees({ chunks, season, snow }: { chunks: Chunk[]; season: Season; snow: boolean }) {
   const trees = useMemo(() => chunks.flatMap((c) => c.trees), [chunks]);
   // Blender-made broadleaf, fir and palm, each split into trunk + leaves
-  const kinds = { broad: useParts("TreeBroad"), pine: useParts("TreePine"), palm: useParts("Palm") };
+  // real scanned pines and palms from Sketchfab, plus the Blender broadleaf whose crown turns with the seasons
+  const kinds = { broad: useParts("TreeBroad"), pine: useRealParts(SF("pine"), { height: 9 }), palm: useRealParts(SF("palm"), { height: 8 }) };
   const refs = useRef<Record<string, (THREE.InstancedMesh | null)[]>>({ broad: [], pine: [], palm: [] });
   const MAX = 3000;
   useMemo(() => {
-    for (const k of Object.values(kinds)) for (const p of k) if (p.leaves && !p.mat.userData.wind) {
-      addWind(p.mat);
+    for (const [k, list] of Object.entries(kinds)) for (const p of list) if ((p.leaves || k !== "broad") && !p.mat.userData.wind) {
+      addWind(p.mat, k === "broad" ? 1 : 0.7); // the real trees bend from the root, trunk and all
       p.mat.userData.wind = true;
     }
   }, [kinds.broad, kinds.pine, kinds.palm]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -1410,7 +1446,8 @@ function Trees({ chunks, season, snow }: { chunks: Chunk[]; season: Season; snow
       const sc = t.s * (kind === "pine" ? 1.15 : kind === "palm" ? 1 : 0.9 + r() * 0.25);
       m.compose(new THREE.Vector3(t.x, 0.2, t.z), q, new THREE.Vector3(sc, sc * (0.9 + r() * 0.25), sc));
       const i = n[kind]++;
-      const leaf = kind === "pine" ? (snow && r() < 0.5 ? col.setHSL(0.6, 0.12, 0.9) : col.setHSL(0.36 + r() * 0.04, 0.45, 0.28 + r() * 0.08)) : kind === "palm" ? col.setHSL(0.27, 0.55, 0.42 + r() * 0.08) : crownColor(col, season, snow, r, t.kind === 2);
+      // photo-textured leaves only get a gentle per-tree variation (a frosty pale cast in snow)
+      const leaf = kind === "pine" ? (snow && r() < 0.6 ? col.set("#e4ecf4") : col.setHSL(0.22 + r() * 0.1, 0.3, 0.8 + r() * 0.16)) : kind === "palm" ? col.setHSL(0.14 + r() * 0.06, 0.35, season === "winter" ? 0.72 : 0.84 + r() * 0.1) : crownColor(col, season, snow, r, t.kind === 2);
       refs.current[kind].forEach((im, k) => {
         if (!im) return;
         im.setMatrixAt(i, m);
@@ -1429,7 +1466,7 @@ function Trees({ chunks, season, snow }: { chunks: Chunk[]; season: Season; snow
   return (
     <>
       {(Object.keys(kinds) as (keyof typeof kinds)[]).map((kind) =>
-        kinds[kind].map((p, k) => <instancedMesh key={kind + p.name} ref={(el) => void (refs.current[kind][k] = el)} args={[p.geo, p.mat, MAX]} castShadow receiveShadow={p.leaves} />)
+        kinds[kind].map((p, k) => <instancedMesh key={kind + p.name} ref={(el) => void (refs.current[kind][k] = el)} args={[p.geo, p.mat, MAX]} castShadow={!MOBILE} receiveShadow={p.leaves} />)
       )}
     </>
   );
@@ -1636,7 +1673,36 @@ function Police({ tel, style }: { tel: React.RefObject<Tel>; style: CityStyle })
 
 function Traffic({ style, tel }: { style: CityStyle; tel: React.RefObject<Tel>; night?: boolean }) {
   const N = style.env === "forest" ? 6 : MOBILE ? 22 : 40;
-  const parts = useParts("Car");
+  // real cars from Sketchfab: private sedans in every colour, yellow taxis and the odd police cruiser
+  const sedan = useRealParts(SF("sedan"), { length: 4.5 }, Math.PI, 0.8);
+  const taxi = useRealParts(SF("taxi"), { length: 4.7 }, Math.PI);
+  const cop = useRealParts(SF("police"), { length: 4.8 }, Math.PI);
+  const parts = useMemo(() => {
+    const out: { name: string; geo: THREE.BufferGeometry; mat: THREE.Material; paint: boolean; fleet: number }[] = [];
+    [sedan, taxi, cop].forEach((list, fleet) =>
+      list.forEach((p) => {
+        const paint = fleet === 0 && /Chassis_Chassis/.test(p.name);
+        let mat = p.mat;
+        if (paint) {
+          const m = (p.mat as THREE.MeshStandardMaterial).clone();
+          m.map = null;
+          m.color.set("#ffffff");
+          m.roughness = 0.35;
+          m.metalness = 0.45;
+          mat = m;
+        }
+        out.push({ name: fleet + p.name, geo: p.geo, mat, paint, fleet });
+      })
+    );
+    return out;
+  }, [sedan, taxi, cop]);
+  // each car belongs to one fleet and has its own slot in that fleet's instanced meshes (nothing hidden gets drawn)
+  const fleetOf = (i: number) => (i % 10 === 7 ? 2 : i % 5 === 1 || i % 5 === 3 ? 1 : 0);
+  const slots = useMemo(() => {
+    const n = [0, 0, 0];
+    return Array.from({ length: N }, (_, i) => n[fleetOf(i)]++);
+  }, [N]);
+  const fleetSize = useMemo(() => [0, 1, 2].map((f) => Array.from({ length: N }, (_, i) => fleetOf(i)).filter((x) => x === f).length), [N]);
   const refs = useRef<(THREE.InstancedMesh | null)[]>([]);
   const heads = useRef<THREE.InstancedMesh>(null);
   const bodies = useRef<THREE.InstancedMesh>(null);
@@ -1647,13 +1713,13 @@ function Traffic({ style, tel }: { style: CityStyle; tel: React.RefObject<Tel>; 
   const v = useMemo(() => new THREE.Vector3(), []);
   const one = useMemo(() => new THREE.Vector3(1, 1, 1), []);
   const up = useMemo(() => new THREE.Vector3(0, 1, 0), []);
-  const seat = useMemo(() => [new THREE.Matrix4().makeTranslation(-0.38, 1.12, 0.15), new THREE.Matrix4().makeTranslation(-0.38, 0.8, 0.2)], []);
+  const seat = useMemo(() => [new THREE.Matrix4().makeTranslation(-0.4, 1.2, 0.1), new THREE.Matrix4().makeTranslation(-0.4, 0.88, 0.15)], []);
   useEffect(() => {
     const c = new THREE.Color();
     parts.forEach((p, k) => {
       const im = refs.current[k];
       if (!im || !p.paint) return;
-      cars.forEach((car, i) => im.setColorAt(i, c.set(car.color)));
+      cars.forEach((car, i) => fleetOf(i) === p.fleet && im.setColorAt(slots[i], c.set(car.color)));
       if (im.instanceColor) im.instanceColor.needsUpdate = true;
     });
     cars.forEach((_, i) => {
@@ -1662,7 +1728,7 @@ function Traffic({ style, tel }: { style: CityStyle; tel: React.RefObject<Tel>; 
     });
     if (heads.current?.instanceColor) heads.current.instanceColor.needsUpdate = true;
     if (bodies.current?.instanceColor) bodies.current.instanceColor.needsUpdate = true;
-  }, [cars, parts]);
+  }, [cars, parts, slots]); // eslint-disable-line react-hooks/exhaustive-deps
   const respawn = (car: (typeof cars)[number], px: number, pz: number, r: () => number) => {
     const base = car.axis ? pz : px;
     let k = Math.round(base / CELL) + Math.floor(r() * 9) - 4;
@@ -1713,7 +1779,8 @@ function Traffic({ style, tel }: { style: CityStyle; tel: React.RefObject<Tel>; 
       z = car.axis ? car.line - lane : car.t;
       q.setFromAxisAngle(up, car.axis ? (car.dir > 0 ? -Math.PI / 2 : Math.PI / 2) : car.dir > 0 ? Math.PI : 0);
       m.compose(v.set(x, 0, z), q, one);
-      for (const im of refs.current) im?.setMatrixAt(i, m);
+      const fl = fleetOf(i);
+      refs.current.forEach((im, k) => parts[k]?.fleet === fl && im?.setMatrixAt(slots[i], m));
       heads.current?.setMatrixAt(i, m2.multiplyMatrices(m, seat[0]));
       bodies.current?.setMatrixAt(i, m2.multiplyMatrices(m, seat[1]));
     });
@@ -1726,7 +1793,7 @@ function Traffic({ style, tel }: { style: CityStyle; tel: React.RefObject<Tel>; 
   return (
     <>
       {parts.map((p, k) => (
-        <instancedMesh key={p.name} ref={(el) => void (refs.current[k] = el)} args={[p.geo, p.mat, N]} castShadow={p.paint} frustumCulled={false} />
+        <instancedMesh key={p.name} ref={(el) => void (refs.current[k] = el)} args={[p.geo, p.mat, Math.max(1, fleetSize[p.fleet])]} castShadow={!(p.mat as THREE.Material).transparent} frustumCulled={false} />
       ))}
       {/* the people driving */}
       <instancedMesh ref={heads} args={[undefined, undefined, N]} frustumCulled={false}>
@@ -1955,12 +2022,7 @@ function Player({ mode, view, character, tel, boxes, monumentR, style, onChunk, 
     <group ref={body}>
       <Suspense fallback={null}>
         {mode === "cab" ? (
-          <Prop root="Car" paint="#f6c21c">
-            <mesh position={[0, 1.5, 0.2]}>
-              <boxGeometry args={[0.7, 0.22, 0.32]} />
-              <meshStandardMaterial color="#ffffff" emissive="#fff3b0" emissiveIntensity={0.8} />
-            </mesh>
-          </Prop>
+          <RealModel url={SF("taxi")} length={4.7} yaw={Math.PI} />
         ) : mode === "bus" ? (
           <Prop root="Bus" paint="#d6352b" />
         ) : mode === "jetski" ? (

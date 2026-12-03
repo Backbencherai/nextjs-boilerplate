@@ -49,7 +49,7 @@ export function Shell({ children }: { children: ReactNode }) {
     };
   }, [boot]);
 
-  const free = path.startsWith("/install");
+  const free = path.startsWith("/install") || path.startsWith("/credits");
   const immersive = path.startsWith("/explore") || path.startsWith("/roam");
   return (
     <div className="app">

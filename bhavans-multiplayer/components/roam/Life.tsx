@@ -2,10 +2,11 @@
 /* Everyday life: a live soundscape (waves, traffic, birds, footsteps, engines, horns, sirens) and incidents
    (accidents, thieves, medical emergencies) that you can report to the local emergency number. */
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useMemo, useRef } from "react";
+import { Suspense, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { CELL, OCEAN_Z, ROAD } from "@/lib/roam/gen";
 import { Prop } from "./props";
+import { RealModel, SF } from "./Real";
 import { Hero } from "../three/Hero";
 import { npcPos } from "./Festive";
 
@@ -353,8 +354,10 @@ export function Incidents({ tel, env, onChange }: { tel: React.RefObject<{ x: nu
     <group ref={scene} visible={false}>
       {inc?.kind === "accident" && (
         <>
-          <Prop root="Car" paint="#3498db" position={[-1.2, 0, 0.6]} rotation={[0, 0.5, 0.02]} />
-          <Prop root="Car" paint="#e74c3c" position={[1.4, 0, -1.1]} rotation={[0, -1.1, 0]} />
+          <Suspense fallback={null}>
+            <RealModel url={SF("sedan")} length={4.5} yaw={Math.PI} position={[-1.2, 0, 0.6]} rotation={[0, 0.5, 0.02]} />
+            <RealModel url={SF("taxi")} length={4.7} yaw={Math.PI} position={[1.4, 0, -1.1]} rotation={[0, -1.1, 0]} />
+          </Suspense>
           {[0, 1, 2, 3, 4].map((i) => (
             <mesh key={i} position={[Math.cos(i) * 2.6, 0.05, Math.sin(i * 1.7) * 2]} rotation={[-Math.PI / 2, 0, i]}>
               <circleGeometry args={[0.25 + (i % 2) * 0.15, 6]} />
@@ -394,9 +397,12 @@ export function Incidents({ tel, env, onChange }: { tel: React.RefObject<{ x: nu
         </Prop>
       </group>
       <group ref={cop} visible={false}>
-        <Prop root="Car" paint="#1b2a4a">
+        <Suspense fallback={null}>
+          <RealModel url={SF("police")} length={4.8} yaw={Math.PI} />
+        </Suspense>
+        <group position={[0, 0.1, 0]}>
           <LightBar t0={0.08} />
-        </Prop>
+        </group>
         <group position={[2, 0, 0]}>
           <Hero character="knight" anim="interact" height={1.75} />
         </group>

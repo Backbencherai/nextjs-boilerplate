@@ -125,6 +125,9 @@ export function Me() {
             <Link href="/bank" className="btn">
               🏦 Bank
             </Link>
+            <Link href="/credits/" className="btn">
+              🎨 Credits (3D models, skies and textures)
+            </Link>
             <button className="btn red" onClick={() => confirm("Sign out? Email accounts can sign back in anywhere.") && logout()}>
               Sign out
             </button>

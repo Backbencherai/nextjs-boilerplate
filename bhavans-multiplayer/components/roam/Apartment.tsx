@@ -1,23 +1,25 @@
 "use client";
 /* A furnished apartment you can walk into from any building: living room with TV (playing ads),
    kitchen and dining, bedroom with wardrobe, wood floors, ceiling lights and a window over the city. */
-import { useMemo } from "react";
+import { Suspense, useMemo } from "react";
 import * as THREE from "three";
 import { Prop, woodTex } from "./props";
+import { PH, RealModel } from "./Real";
 
 export const ROOM = { x0: -6.5, x1: 6.5, z0: -4.5, z1: 4.5, h: 2.9 };
 
 /** Furniture footprints you bump into (x, z, w, d). */
 export const FURNITURE: { x: number; z: number; w: number; d: number }[] = [
   { x: -2.6, z: 0.6, w: 2.3, d: 1.0 }, // sofa
-  { x: -2.6, z: -1.0, w: 1.3, d: 0.8 }, // coffee table
+  { x: -2.6, z: -1.0, w: 1.35, d: 0.85 }, // coffee table
   { x: -2.6, z: -3.95, w: 2.1, d: 0.5 }, // TV unit
   { x: -5.6, z: -1.2, w: 1.0, d: 1.0 }, // armchair
   { x: 1.4, z: -3.9, w: 3.3, d: 0.7 }, // kitchen
-  { x: 1.4, z: -1.3, w: 1.6, d: 1.6 }, // dining
+  { x: 1.4, z: -1.3, w: 1.7, d: 2.1 }, // dining table and chairs
+  { x: 3.65, z: 4.1, w: 0.55, d: 0.5 }, // bedside table
   { x: 4.9, z: 1.9, w: 1.8, d: 2.2 }, // bed
   { x: 6.1, z: -2.4, w: 0.7, d: 1.9 }, // wardrobe
-  { x: -6.2, z: 2.9, w: 0.4, d: 1.1 }, // bookshelf
+  { x: -6.2, z: 2.9, w: 0.6, d: 1.4 }, // bookshelf
   // the partition wall between living room and bedroom (with a doorway)
   { x: 3.2, z: 3.3, w: 0.15, d: 2.4 },
   { x: 3.2, z: -2.6, w: 0.15, d: 3.8 },
@@ -79,11 +81,13 @@ export function Apartment({ night, tv, wall = "#efe6d8", lightsOn }: { night: bo
           [4.9, 1.5],
         ].map(([x, z], i) => (
           <group key={i} position={[x, H - 0.05, z]}>
-            <pointLight intensity={night ? 9 : 4} distance={9} decay={1.6} color="#ffe2b0" castShadow={i === 0} />
-            <mesh>
-              <cylinderGeometry args={[0.28, 0.28, 0.06, 20]} />
-              <meshBasicMaterial color="#fff6dc" toneMapped={false} />
-            </mesh>
+            <pointLight position={[0, i === 2 ? 0 : -1.05, 0]} intensity={night ? 9 : 4} distance={9} decay={1.6} color="#ffe2b0" castShadow={i === 0} />
+            {i === 2 && (
+              <mesh>
+                <cylinderGeometry args={[0.28, 0.28, 0.06, 20]} />
+                <meshBasicMaterial color="#fff6dc" toneMapped={false} />
+              </mesh>
+            )}
           </group>
         ))}
       {/* floor, ceiling, walls */}
@@ -153,23 +157,41 @@ export function Apartment({ night, tv, wall = "#efe6d8", lightsOn }: { night: bo
         <boxGeometry args={[W, 0.1, 0.03]} />
         <meshStandardMaterial color="#ffffff" />
       </mesh>
-      {/* furniture made in Blender */}
+      {/* real scanned furniture (Poly Haven, CC0) mixed with a few Blender pieces */}
       <Prop root="Rug" position={[-2.6, 0.01, -0.4]} scale={[1.6, 1, 1.9]} />
-      <Prop root="Sofa" position={[-2.6, 0, 0.6]} />
-      <Prop root="CoffeeTable" position={[-2.6, 0, -1.0]} />
+      <Suspense fallback={null}>
+        <RealModel url={PH("sofa_02")} fit={false} position={[-2.6, 0, 0.62]} rotation={[0, Math.PI, 0]} scale={1.15} />
+        <RealModel url={PH("CoffeeTable_01")} fit={false} position={[-2.6, 0, -1.0]} scale={0.85} />
+        <RealModel url={PH("ArmChair_01")} fit={false} position={[-5.6, 0, -1.2]} rotation={[0, Math.PI / 2 - 0.4, 0]} scale={1.05} />
+        <RealModel url={PH("wooden_bookshelf_worn")} fit={false} position={[-6.19, 0, 2.9]} rotation={[0, Math.PI / 2, 0]} />
+        <RealModel url={PH("potted_plant_02")} fit={false} position={[-6, 0, -3.9]} scale={1.3} />
+        <RealModel url={PH("potted_plant_02")} fit={false} position={[2.6, 0, 3.9]} rotation={[0, 1.2, 0]} scale={1.5} />
+        <RealModel url={PH("dining_table")} fit={false} position={[1.4, 0, -1.3]} scale={[0.72, 0.86, 0.8]} />
+        {[
+          [1.0, -2.08, 0],
+          [1.8, -2.08, 0],
+          [1.0, -0.52, Math.PI],
+          [1.8, -0.52, Math.PI],
+        ].map(([x, z, r], i) => (
+          <RealModel key={i} url={PH("dining_chair_02")} fit={false} position={[x, 0, z]} rotation={[0, r, 0]} />
+        ))}
+        {[
+          [-2.6, -0.6],
+          [1.4, -1.3],
+        ].map(([x, z], i) => (
+          <RealModel key={"l" + i} url={PH("modern_ceiling_lamp_01")} fit={false} position={[x, H - 0.97, z]} />
+        ))}
+        <RealModel url={PH("side_table_01")} fit={false} position={[3.65, 0, 4.1]} />
+        <RealModel url={PH("brass_diya_lantern")} fit={false} position={[3.65, 0.56, 4.1]} scale={1.2} />
+      </Suspense>
       <Prop root="TVUnit" position={[-2.6, 0, -4.15]}>
         <mesh position={[0, 1.05, -0.012]}>
           <planeGeometry args={[1.66, 0.96]} />
           <meshBasicMaterial map={tv} toneMapped={false} />
         </mesh>
       </Prop>
-      <Prop root="Armchair" position={[-5.6, 0, -1.2]} rotation={[0, -Math.PI / 2 - 0.4, 0]} />
-      <Prop root="Bookshelf" position={[-6.25, 0, 2.9]} rotation={[0, Math.PI / 2, 0]} />
       <Prop root="Lamp" position={[-5.7, 0, 1.2]} />
-      <Prop root="Plant" position={[-6, 0, -3.9]} />
-      <Prop root="Plant" position={[2.6, 0, 3.9]} scale={1.2} />
       <Prop root="Kitchen" position={[1.4, 0, -4.15]} rotation={[0, Math.PI, 0]} />
-      <Prop root="Dining" position={[1.4, 0, -1.3]} />
       <Prop root="Bed" position={[4.9, 0, 2.2]} />
       <Prop root="Wardrobe" position={[6.15, 0, -2.4]} rotation={[0, Math.PI / 2, 0]} />
       <Prop root="Lamp" position={[6, 0, 3.9]} scale={0.6} />

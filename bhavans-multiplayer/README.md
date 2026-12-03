@@ -105,6 +105,8 @@ Tap **🧭 Roam** in the menu. You get an endless cartoon city with towers, stre
 ## Credits
 - Characters: **KayKit Adventurers** by Kay Lousberg (CC0), trimmed and re-dressed in Blender (`blender/make_cast.py`).
 - Scenery: generated in Blender (`blender/make_assets.py`).
+- **Real 3D models from Sketchfab (CC BY 4.0)**: the animated T-Rex, Triceratops, Velociraptor, Pteranodon and Brachiosaurus in Dino Valley, the palm and pine trees, and the sedan, taxi and police cars. Every title, author and link is in `public/models/sf/credits.json` and on the in-game **Credits** page (`/credits`). Models were converted, compressed and resized for the web; some were simplified.
+- **Poly Haven (CC0)**: the real sky photographs (HDRIs for day, cloud, sunset and night), the asphalt, grass, sand, paving and dirt surfaces, and the apartment furniture, benches, bins, lifebuoys, diya lanterns and ferns.
 - World map: Natural Earth via `world-atlas`.
 
 All game code, buildings, UI and music are original.

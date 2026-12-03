@@ -2,9 +2,10 @@
 /* Festivals you can see and play: diyas, lanterns, Christmas trees, fireworks, Holi colours, snowball fights,
    plus a nightly light-and-fountain show at every monument and a realistic reflective ocean. */
 import { useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useMemo, useRef } from "react";
+import { Suspense, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { Deco } from "@/lib/game/festivals";
+import { PH, RealModel } from "./Real";
 
 /* round soft sprite for every particle (instead of square points) */
 let dotTex: THREE.Texture | null = null;
@@ -405,6 +406,24 @@ function Diyas() {
   const rangoli = ["#ff4d6d", "#ffd166", "#06d6a0", "#4361ee", "#f72585"];
   return (
     <>
+      {/* brass diya lanterns (Poly Haven) on plinths at the plaza corners */}
+      <Suspense fallback={null}>
+        {[
+          [-22, -22],
+          [22, -22],
+          [-22, 22],
+          [22, 22],
+        ].map(([x, z]) => (
+          <group key={`${x}${z}`} position={[x, 0, z]}>
+            <mesh position={[0, 0.5, 0]} castShadow>
+              <boxGeometry args={[0.8, 1, 0.8]} />
+              <meshStandardMaterial color="#f4ead8" roughness={0.7} />
+            </mesh>
+            <RealModel url={PH("brass_diya_lantern")} fit={false} position={[0, 1, 0]} scale={2.4} />
+            <pointLight position={[0, 1.5, 0]} intensity={30} distance={10} decay={2} color="#ffb347" />
+          </group>
+        ))}
+      </Suspense>
       <instancedMesh ref={clay} args={[undefined, undefined, spots.length]}>
         <cylinderGeometry args={[0.22, 0.12, 0.16, 10]} />
         <meshStandardMaterial color="#a0522d" />

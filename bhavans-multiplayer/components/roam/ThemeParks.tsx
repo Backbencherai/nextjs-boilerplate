@@ -3,12 +3,14 @@
    • Fantasy Kingdom: a fairy-tale castle with a moat, Ferris wheel, carousel and a roller coaster you ride in first person.
    • Dino Valley: dinosaurs that walk, eat and roar, electric fences, a smoking volcano and a safari jeep ride. */
 import { useFrame, useThree } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
+import { Suspense, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { Hero } from "../three/Hero";
 import type { CharId } from "@/lib/game/rules";
 import { PoolMat } from "./Festive";
 import { Prop } from "./props";
+import { PH, RealModel, SF, useRealParts } from "./Real";
+import { addWind } from "./Weather";
 import { audio, beep } from "./Life";
 
 /** While you're on a ride, the ride drives the camera. */
@@ -461,6 +463,13 @@ export function FantasyKingdom({ me, night }: { me: Me; night: boolean }) {
 
 /* ═══════════════════════════ DINO VALLEY ═══════════════════════════ */
 type DinoKind = "rex" | "brachio" | "trike" | "raptor";
+/** Real animated dinosaurs (Sketchfab, CC BY): file, size, which way the model faces and its clips. */
+const REAL: Record<DinoKind, { url: string; length?: number; height?: number; yaw: number; walk: string; idle: string; roar?: string; pace: number }> = {
+  rex: { url: SF("trex"), length: 12, yaw: Math.PI, walk: "run", idle: "idle", roar: "roar", pace: 0.75 },
+  brachio: { url: SF("brachio"), height: 13, yaw: Math.PI, walk: "Animation", idle: "Animation", pace: 0.8 },
+  trike: { url: SF("trike"), length: 8, yaw: Math.PI / 2, walk: "Walk", idle: "Idle", pace: 1 },
+  raptor: { url: SF("raptor"), length: 4, yaw: Math.PI, walk: "Jog", idle: "Idle_01", roar: "Roar_01", pace: 1 },
+};
 const DINO: Record<DinoKind, { s: number; speed: number; color: string; belly: string }> = {
   rex: { s: 1.6, speed: 2.4, color: "#5e6b3a", belly: "#a59a6a" },
   brachio: { s: 2.3, speed: 1.2, color: "#7b8a6a", belly: "#b8b394" },
@@ -605,7 +614,9 @@ function roar(big: boolean) {
 function Dino({ kind, start, me }: { kind: DinoKind; start: [number, number]; me: Me }) {
   const g = useRef<THREE.Group>(null);
   const phase = useRef(0);
-  const st = useRef({ x: start[0], z: start[1], tx: start[0], tz: start[1], wait: 0, lastRoar: 0, face: 0 });
+  const st = useRef({ x: start[0], z: start[1], tx: start[0], tz: start[1], wait: 0, lastRoar: 0, face: 0, roarUntil: 0 });
+  const real = REAL[kind];
+  const [clip, setClip] = useState(real.walk);
   const { camera } = useThree();
   useFrame((_, dtRaw) => {
     const dt = Math.min(0.05, dtRaw);
@@ -614,15 +625,17 @@ function Dino({ kind, start, me }: { kind: DinoKind; start: [number, number]; me
     const dx = s.tx - s.x;
     const dz = s.tz - s.z;
     const d = Math.hypot(dx, dz);
+    const now = performance.now();
     if (d < 1.5) {
-      s.wait = kind === "brachio" ? 4 + Math.random() * 6 : 1 + Math.random() * 4;
+      s.wait = kind === "brachio" ? 0 : 1 + Math.random() * 4; // the long-neck never stops browsing
       const a = Math.random() * Math.PI * 2;
       const r = 20 + Math.random() * 58;
       s.tx = Math.cos(a) * r;
       s.tz = Math.sin(a) * r;
       if (Math.hypot(s.tx + 55, s.tz + 55) < 30) s.tx = -s.tx; // keep off the volcano
     }
-    if (s.wait > 0) s.wait -= dt;
+    const roaring = now < s.roarUntil;
+    if (s.wait > 0 || roaring) s.wait -= dt;
     else {
       s.x += (dx / d) * k.speed * dt;
       s.z += (dz / d) * k.speed * dt;
@@ -631,6 +644,8 @@ function Dino({ kind, start, me }: { kind: DinoKind; start: [number, number]; me
       const df = Math.atan2(Math.sin(want - s.face), Math.cos(want - s.face));
       s.face += df * Math.min(1, dt * 2);
     }
+    const wantClip = roaring && real.roar ? real.roar : s.wait > 0 ? real.idle : real.walk;
+    if (wantClip !== clip) setClip(wantClip);
     if (g.current) {
       g.current.position.set(s.x, 0, s.z);
       g.current.rotation.y = s.face;
@@ -638,9 +653,11 @@ function Dino({ kind, start, me }: { kind: DinoKind; start: [number, number]; me
     // roar when you get close (big ones shake the ground)
     const m = me.current!;
     const dist = Math.hypot(m.x - s.x, m.z - s.z);
-    const now = performance.now();
     if (dist < (kind === "rex" ? 28 : 16) && now - s.lastRoar > 12_000 && (kind === "rex" || kind === "raptor")) {
       s.lastRoar = now;
+      s.roarUntil = now + 2200;
+      // turn to face you
+      s.face = Math.atan2(-(m.x - s.x), -(m.z - s.z));
       roar(kind === "rex");
       parkUI.roar = now;
     }
@@ -648,7 +665,9 @@ function Dino({ kind, start, me }: { kind: DinoKind; start: [number, number]; me
   });
   return (
     <group ref={g}>
-      <DinoModel kind={kind} phase={phase} />
+      <Suspense fallback={<DinoModel kind={kind} phase={phase} />}>
+        <RealModel url={real.url} length={real.length} height={real.height} yaw={real.yaw} clip={clip} speed={clip === real.walk ? real.pace : 1} />
+      </Suspense>
     </group>
   );
 }
@@ -660,31 +679,16 @@ function Pterosaurs() {
       const t = clock.elapsedTime * 0.25 + i * 1.6;
       p.position.set(Math.cos(t) * (40 + i * 8), 34 + Math.sin(t * 2) * 4 + i * 3, Math.sin(t) * (40 + i * 8));
       p.rotation.y = -t;
-      const w = Math.sin(clock.elapsedTime * 4 + i) * 0.5;
-      (p.children[1] as THREE.Object3D).rotation.z = w;
-      (p.children[2] as THREE.Object3D).rotation.z = -w;
+      p.rotation.z = -0.25; // banking into the turn
     });
   });
   return (
     <group ref={g}>
       {[0, 1, 2, 3].map((i) => (
-        <group key={i} scale={1.4}>
-          <mesh scale={[0.3, 0.3, 1.4]}>
-            <sphereGeometry args={[1, 10, 8]} />
-            <meshStandardMaterial color="#8a5a3b" />
-          </mesh>
-          <mesh>
-            <mesh position={[-1.8, 0, 0]}>
-              <boxGeometry args={[3.6, 0.05, 1.2]} />
-              <meshStandardMaterial color="#a0673f" side={THREE.DoubleSide} />
-            </mesh>
-          </mesh>
-          <mesh>
-            <mesh position={[1.8, 0, 0]}>
-              <boxGeometry args={[3.6, 0.05, 1.2]} />
-              <meshStandardMaterial color="#a0673f" side={THREE.DoubleSide} />
-            </mesh>
-          </mesh>
+        <group key={i}>
+          <Suspense fallback={null}>
+            <RealModel url={SF("ptero")} length={7 + i * 0.6} clip="loopFlying" speed={0.9 + i * 0.07} />
+          </Suspense>
         </group>
       ))}
     </group>
@@ -859,6 +863,44 @@ function Jeep({ me }: { me: Me }) {
   );
 }
 
+const FEW = typeof window !== "undefined" && (matchMedia("(pointer: coarse)").matches || innerWidth < 760);
+/** Giant prehistoric ferns (Poly Haven, CC0) carpeting the paddock, swaying in the wind. */
+function Ferns({ n }: { n: number }) {
+  const parts = useRealParts(PH("fern_02"), { height: 1.25 });
+  const refs = useRef<(THREE.InstancedMesh | null)[]>([]);
+  useMemo(() => parts.forEach((p) => !p.mat.userData.wind && (addWind(p.mat, 0.6), (p.mat.userData.wind = true))), [parts]);
+  useLayoutEffect(() => {
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const up = new THREE.Vector3(0, 1, 0);
+    let k = 0;
+    for (let i = 0; k < n && i < n * 3; i++) {
+      const r = 14 + ((i * 53) % 66);
+      const x = Math.cos(i * 1.9) * r;
+      const z = Math.sin(i * 1.9) * r;
+      if (Math.hypot(x + 55, z + 55) < 30) continue; // not on the volcano
+      const sc = 1.1 + (i % 5) * 0.35;
+      q.setFromAxisAngle(up, i * 2.3);
+      m.compose(new THREE.Vector3(x, 0, z), q, new THREE.Vector3(sc, sc, sc));
+      refs.current.forEach((im) => im?.setMatrixAt(k, m));
+      k++;
+    }
+    refs.current.forEach((im) => {
+      if (!im) return;
+      im.count = k;
+      im.instanceMatrix.needsUpdate = true;
+      im.computeBoundingSphere();
+    });
+  }, [n, parts]);
+  return (
+    <>
+      {parts.map((p, k) => (
+        <instancedMesh key={p.name} ref={(el) => void (refs.current[k] = el)} args={[p.geo, p.mat, n]} receiveShadow />
+      ))}
+    </>
+  );
+}
+
 export function DinoValley({ me }: { me: Me }) {
   const herd = useMemo(
     () =>
@@ -892,14 +934,17 @@ export function DinoValley({ me }: { me: Me }) {
         const x = Math.cos(a) * r;
         const z = Math.sin(a) * r;
         if (Math.hypot(x + 55, z + 55) < 32) return null;
-        return <Prop key={i} root={i % 3 ? "TreeBroad" : "Palm"} leaf={i % 3 ? "#3f7d2e" : "#5d8f2e"} position={[x, 0, z]} rotation={[0, a, 0]} scale={1.1 + (i % 4) * 0.2} />;
+        return i % 3 ? (
+          <Prop key={i} root="TreeBroad" leaf="#3f7d2e" position={[x, 0, z]} rotation={[0, a, 0]} scale={1.1 + (i % 4) * 0.2} />
+        ) : (
+          <Suspense key={i} fallback={null}>
+            <RealModel url={SF("palm")} height={8 + (i % 4) * 1.5} position={[x, 0, z]} rotation={[0, a, 0]} />
+          </Suspense>
+        );
       })}
-      {Array.from({ length: 40 }).map((_, i) => (
-        <mesh key={"f" + i} position={[Math.cos(i * 1.9) * (20 + ((i * 53) % 60)), 0.5, Math.sin(i * 1.9) * (20 + ((i * 53) % 60))]}>
-          <coneGeometry args={[1.2, 1.4, 6]} />
-          <meshStandardMaterial color="#2f6b2a" flatShading />
-        </mesh>
-      ))}
+      <Suspense fallback={null}>
+        <Ferns n={FEW ? 24 : 44} />
+      </Suspense>
     </group>
   );
 }

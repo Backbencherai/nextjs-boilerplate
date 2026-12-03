@@ -2,12 +2,13 @@
 /* Live multiplayer in Roam: everyone in the same city sees each other walk, drive, chat and emote. */
 import { Html } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { api } from "@/lib/store";
 import type { CharId } from "@/lib/game/rules";
 import { Hero, type Anim } from "../three/Hero";
 import { Prop } from "./props";
+import { RealModel, SF } from "./Real";
 import { beep } from "./Life";
 
 export type Remote = {
@@ -174,7 +175,9 @@ function Other({ id, version }: { id: string; version: number }) {
   return (
     <group ref={g} position={[l.x, 0, l.z]}>
       {rec.mode === "cab" ? (
-        <Prop root="Car" paint={rec.color} />
+        <Suspense fallback={null}>
+          <RealModel url={SF("taxi")} length={4.7} yaw={Math.PI} />
+        </Suspense>
       ) : rec.mode === "bus" ? (
         <Prop root="Bus" paint="#d6352b" />
       ) : rec.mode === "boat" ? (
