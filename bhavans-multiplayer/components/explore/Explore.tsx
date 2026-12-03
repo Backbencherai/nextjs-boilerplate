@@ -199,7 +199,7 @@ export function Explore() {
 
       {/* HUD */}
       <div className="xp-top">
-        <Link href="/" className="hud-chip" aria-label="Back">
+        <Link href="/nation/" className="hud-chip" aria-label="Back">
           ←
         </Link>
         <div className="xp-search">
@@ -752,7 +752,7 @@ function NoKey() {
           </li>
         </ol>
         <p className="tiny muted">Google gives a monthly free allowance; a billing account is required by Google to create the key.</p>
-        <Link className="btn" href="/">
+        <Link className="btn" href="/nation/">
           ← Back
         </Link>
       </div>

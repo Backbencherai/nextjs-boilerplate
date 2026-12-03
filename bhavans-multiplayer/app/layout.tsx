@@ -11,14 +11,14 @@ import { Shell } from "@/components/Shell";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Bhavan's Multiplayer",
-  description: "Build a country with your real life. A 30-day multiplayer world of cities, banks, flights, partnerships, disasters and wars.",
-  applicationName: "Bhavan's Multiplayer",
-  appleWebApp: { capable: true, title: "Bhavan's", statusBarStyle: "default" },
+  title: "Sky for Two · Adarsh ❤ Dewanshi",
+  description: "Fly two planes together in one live sky: the real sun and moon, live weather and wind, festivals and news. Any couple can make their own sky and share the code.",
+  applicationName: "Sky for Two",
+  appleWebApp: { capable: true, title: "Sky for Two", statusBarStyle: "black-translucent" },
   other: { "apple-mobile-web-app-capable": "yes", "format-detection": "telephone=no" },
   icons: { icon: [{ url: "/icon-192.png", sizes: "192x192" }, { url: "/icon.svg" }], apple: "/apple-touch-icon.png" },
 };
-export const viewport: Viewport = { themeColor: "#f6f4ee", width: "device-width", initialScale: 1, viewportFit: "cover" };
+export const viewport: Viewport = { themeColor: "#0d1638", width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (

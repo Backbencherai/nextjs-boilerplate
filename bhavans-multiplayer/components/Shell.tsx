@@ -18,7 +18,7 @@ import { LevelUp } from "./Missions";
 export const useUI = create<{ log: boolean; setLog: (v: boolean) => void }>((set) => ({ log: false, setLog: (log) => set({ log }) }));
 
 const NAV = [
-  { href: "/", icon: "🏠", label: "Home" },
+  { href: "/nation", icon: "🏠", label: "Home" },
   { href: "/city", icon: "🏙️", label: "City" },
   { href: "/world", icon: "🌍", label: "World" },
   { href: "+", icon: "＋", label: "Log" },
@@ -49,6 +49,9 @@ export function Shell({ children }: { children: ReactNode }) {
     };
   }, [boot]);
 
+  // Sky for Two (the couple flight game) owns "/" and "/fly": no nation loader, sign-in or nav there
+  const couple = path === "/" || path.startsWith("/fly");
+  if (couple) return <>{children}</>;
   const free = path.startsWith("/install") || path.startsWith("/credits");
   const immersive = path.startsWith("/explore") || path.startsWith("/roam");
   return (
@@ -98,7 +101,7 @@ function Nav({ path }: { path: string }) {
             ＋
           </button>
         ) : (
-          <Link key={n.href} href={n.href} className={(n.href === "/" ? path === "/" : path.startsWith(n.href)) ? "on" : ""}>
+          <Link key={n.href} href={n.href} className={path.startsWith(n.href) ? "on" : ""}>
             <span>{n.icon}</span>
             <small>{n.label}</small>
           </Link>

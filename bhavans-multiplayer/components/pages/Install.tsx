@@ -171,7 +171,7 @@ export function Install() {
         <p className="small">
           <b>Tip:</b> on iPhone the installed app keeps its own storage, separate from Safari. That&apos;s fine: open the app and sign in with the <b>same email + PIN</b>, and your country downloads automatically.
         </p>
-        <Link href="/" className="link-btn">
+        <Link href="/nation/" className="link-btn">
           ← back
         </Link>
       </section>

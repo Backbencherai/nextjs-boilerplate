@@ -14,6 +14,7 @@ export interface DB {
   lrange<T>(k: string, n: number): Promise<T[]>;
   rpush(k: string, v: unknown, ttlSec: number): Promise<void>;
   drain<T>(k: string): Promise<T[]>;
+  expire(k: string, ttlSec: number): Promise<void>;
   kind: "redis" | "memory";
 }
 
@@ -56,6 +57,9 @@ function redisDB(r: Redis): DB {
       p.del(k);
       const [items] = (await p.exec()) as [T[], number];
       return items ?? [];
+    },
+    async expire(k, ttl) {
+      await r.expire(k, ttl);
     },
   };
 }
@@ -124,6 +128,10 @@ function memoryDB(): DB {
       const l = clone(list(k)) as T[];
       mem.delete(k);
       return l;
+    },
+    async expire(k, ttl) {
+      const b = live(k);
+      if (b) b.exp = Date.now() + ttl * 1000;
     },
   };
 }

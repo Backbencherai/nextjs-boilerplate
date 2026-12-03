@@ -387,7 +387,7 @@ export function Roam() {
 
       {/* ── top bar: where you are, search, sound and emergency ── */}
       <div className="hud-top">
-        <Link href="/" className="hb" aria-label="Back">
+        <Link href="/nation/" className="hb" aria-label="Back">
           ←
         </Link>
         <button className="hud-place" onClick={() => setSheet("search")}>

@@ -1,7 +1,9 @@
-/* Bhavan's Multiplayer service worker: installable + offline. */
-const VERSION = "bhv-v5";
-const CORE = ["/", "/city/", "/world/", "/war/", "/bank/", "/ranks/", "/me/", "/install/", "/manifest.webmanifest", "/icon-192.png", "/models/world.glb"];
-self.addEventListener("install", (e) => e.waitUntil(caches.open(VERSION).then((c) => c.addAll(CORE).catch(() => {})).then(() => self.skipWaiting())));
+/* Sky for Two (and Bhavan's Multiplayer) service worker: installable + offline. */
+const VERSION = "sky2-v1";
+const CORE = ["/", "/fly/", "/nation/", "/city/", "/world/", "/install/", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png"];
+// the flight game's heavy files, fetched in the background after install so the second launch is instant
+const WARM = ["/models/sf/piper.glb", "/models/sf/cessna.glb", "/models/sf/pine.glb", "/models/sf/palm.glb", "/tex/fly/grass_diff.webp", "/tex/fly/grass_nor.webp", "/tex/fly/sand_diff.webp", "/tex/fly/sand_nor.webp", "/tex/fly/rock_diff.webp", "/tex/fly/rock_nor.webp", "/tex/fly/snow_diff.webp", "/tex/fly/snow_nor.webp", "/tex/fly/forest_diff.webp", "/tex/fly/forest_nor.webp"];
+self.addEventListener("install", (e) => e.waitUntil(caches.open(VERSION).then((c) => c.addAll(CORE).catch(() => {}).then(() => { for (const u of WARM) c.add(u).catch(() => {}); })).then(() => self.skipWaiting())));
 self.addEventListener("activate", (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== VERSION).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", (e) => {
   const req = e.request;
@@ -13,7 +15,7 @@ self.addEventListener("fetch", (e) => {
     e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((res) => { if (res.ok) { const c = res.clone(); caches.open(VERSION).then((x) => x.put(req, c)); } return res; })));
     return;
   }
-  e.respondWith(fetch(req).then((res) => { if (res.ok) { const c = res.clone(); caches.open(VERSION).then((x) => x.put(req, c)); } return res; }).catch(() => caches.match(req).then((h) => h || caches.match("/"))));
+  e.respondWith(fetch(req).then((res) => { if (res.ok) { const c = res.clone(); caches.open(VERSION).then((x) => x.put(req, c)); } return res; }).catch(() => caches.match(req, { ignoreSearch: true }).then((h) => h || caches.match("/"))));
 });
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();

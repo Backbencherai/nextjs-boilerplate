@@ -56,7 +56,7 @@ export function City() {
       <CityScene tiles={tiles} land={land} accent={n.color} character={n.character} pop={n.pop} selected={sel} onTile={onTile} progress={progress} weather={weather} meteor={meteor} heroAnim={timer ? (timer.kind === "workout" ? "attack" : "interact") : "idle"} hour={Math.round(E.localHour(n.home, now) * 10) / 10} flag={n.flag} title={`President ${n.president}`} />
       <div className="city-top">
         <div className="hud">
-          <Link href="/" className="hud-chip" aria-label="Home">
+          <Link href="/nation/" className="hud-chip" aria-label="Home">
             ←
           </Link>
           <span className="hud-chip">
