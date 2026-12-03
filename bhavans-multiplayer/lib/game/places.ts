@@ -7,7 +7,7 @@ export interface Place {
   country: string;
   lat: number;
   lon: number;
-  kind: "city" | "landmark" | "search" | "adventure";
+  kind: "city" | "landmark" | "search" | "adventure" | "park";
   tags?: Activity[];
   icon: string;
 }
@@ -119,7 +119,13 @@ export const ADVENTURES: Place[] = [
   A("Dal Lake, Srinagar", "India", 34.1106, 74.8683, "🛶", ["boat"]),
 ];
 
-export const PLACES: Place[] = [...ADVENTURES, ...LANDMARKS.map((l) => ({ id: "lm:" + l.id, name: l.name, country: l.country, lat: l.lat, lon: l.lon, kind: "landmark" as const, icon: l.icon })), ...CITIES];
+/** Original theme parks you can roam and ride. */
+export const PARKS: Place[] = [
+  { id: "p:fantasy", name: "Fantasy Kingdom (theme park)", country: "India", lat: 18.75, lon: 73.4, kind: "park", icon: "🏰", tags: ["camp", "shop"] },
+  { id: "p:dino", name: "Dino Valley (dinosaur park)", country: "India", lat: 12.42, lon: 75.74, kind: "park", icon: "🦖", tags: ["camp", "trek"] },
+];
+
+export const PLACES: Place[] = [...PARKS, ...ADVENTURES, ...LANDMARKS.map((l) => ({ id: "lm:" + l.id, name: l.name, country: l.country, lat: l.lat, lon: l.lon, kind: "landmark" as const, icon: l.icon })), ...CITIES];
 
 export function searchPlaces(q: string, max = 8): Place[] {
   const s = q.trim().toLowerCase();

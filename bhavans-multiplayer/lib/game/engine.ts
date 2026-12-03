@@ -1,4 +1,5 @@
 /* Bhavan's Multiplayer — the game engine. Pure functions: (nation, input) -> new nation. */
+import { ALL_DONE_XP, levelOf, todaysMissions, utcDay } from "./missions";
 import {
   ACT_META,
   AI_ID,
@@ -120,6 +121,8 @@ export interface Nation {
   stamps: { id: string; name: string; at: number }[];
   gear?: string[];
   reports?: { key: string; n: number };
+  xp?: number;
+  missions?: { key: string; done: string[] };
   done: string[];
   ledger: Ledger[];
   log: { at: number; kind: ActKind; amount: number; note?: string }[];
@@ -805,6 +808,7 @@ export function marchMinutes(km: number) {
 }
 
 export interface PublicNation {
+  level?: number;
   id: string;
   name: string;
   president: string;
@@ -1098,6 +1102,7 @@ export function power(n: Nation, at = Date.now()) {
 
 export function toPublic(n: Nation, now = Date.now()): PublicNation {
   return {
+    level: levelOf(n.xp ?? 0),
     id: n.id,
     name: n.name,
     president: n.president,
@@ -1223,4 +1228,26 @@ export function reportIncident(n0: Nation, kind: string, now: number): Result {
   n.happiness = Math.min(100, n.happiness + 2);
   pushLedger(n, { at: now, kind: "civic", text: `Reported a ${kind} to emergency services`, coins: 15 });
   return { ok: true, n, msg: "+15 coins and +2% happiness: good citizen!" };
+}
+
+/** Claim a finished daily mission. Real-life missions are checked against today's log; Roam ones report their progress. */
+export function claimMission(n0: Nation, id: string, progress: number, now: number): Result & { levelUp?: number; xp?: number } {
+  const key = utcDay(now);
+  const m = todaysMissions(n0.id, now).find((x) => x.id === id);
+  if (!m) return { ok: false, err: "That isn't one of today's missions." };
+  const done = n0.missions && n0.missions.key === key ? n0.missions.done : [];
+  if (done.includes(id)) return { ok: false, err: "Already claimed." };
+  const n = clone(n0);
+  ensureDay(n, now);
+  const have = m.kind === "life" ? m.stat!(n.day) : Math.max(0, Number(progress) || 0);
+  if (have < m.target) return { ok: false, err: `Not finished yet (${Math.floor(have)}/${m.target}).` };
+  const before = levelOf(n.xp ?? 0);
+  n.missions = { key, done: [...done, id] };
+  let xp = m.xp;
+  if (n.missions.done.length === 4) xp += ALL_DONE_XP;
+  n.xp = (n.xp ?? 0) + xp;
+  n.res.coins += m.coins;
+  pushLedger(n, { at: now, kind: "mission", text: `Mission: ${m.title}`, coins: m.coins });
+  const after = levelOf(n.xp);
+  return { ok: true, n, xp, levelUp: after > before ? after : undefined, msg: `${m.icon} ${m.title}: +${xp} XP, +${m.coins} coins` };
 }

@@ -9,6 +9,7 @@ import { Bar, ResBar, Stat, ago, fmt, left, useNow, Flag } from "../ui";
 import { useUI } from "../Shell";
 import { Logo } from "../Logo";
 import { upcomingFestivals } from "@/lib/game/festivals";
+import { MissionsCard, LevelBadge } from "../Missions";
 
 export function Home() {
   const n = useGame((s) => s.nation)!;
@@ -51,6 +52,7 @@ export function Home() {
           <span className="flag" style={{ background: n.color }}>
             <Flag code={n.flag} />
           </span>
+          <LevelBadge />
           <div>
             <p className="kicker">
               {ROLES[n.role].icon} {ROLES[n.role].name} {n.president} · {n.home.country}
@@ -97,6 +99,7 @@ export function Home() {
           </div>
         </div>
       )}
+      <MissionsCard />
       <Forecast />
       <Festivals />
       {cals.map((c) => (

@@ -450,7 +450,7 @@ function Fountain() {
   );
 }
 
-export const MONUMENT_RADIUS: Record<string, number> = { taj: 36, qutub: 9, eiffel: 26, gateway: 17, bigben: 8, pyramids: 40, burj: 15, liberty: 15, golden: 12, colosseum: 50, generic: 9, fountain: 14 };
+export const MONUMENT_RADIUS: Record<string, number> = { taj: 36, qutub: 9, eiffel: 26, gateway: 17, bigben: 8, pyramids: 40, burj: 15, liberty: 15, golden: 12, colosseum: 50, generic: 9, fountain: 14, castle: 32, dino: 4 };
 
 export function Monument({ id, label }: { id: string; label: string }): ReactNode {
   switch (id) {

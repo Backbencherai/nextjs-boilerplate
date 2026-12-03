@@ -363,6 +363,9 @@ export async function act(id: string, b: Body): Promise<{ ok: boolean; err?: str
         r = E.payFare(n, mode as E.Ride, N(b.km), now);
         break;
       }
+      case "mission":
+        r = E.claimMission(n, S(b.id), N(b.progress), now);
+        break;
       case "report":
         r = E.reportIncident(n, S(b.kind).slice(0, 20), now);
         break;
@@ -396,3 +399,66 @@ export async function myNation(id: string) {
 }
 
 export { distanceKm };
+
+/* ───────────── live presence in Roam (who is walking around where) ───────────── */
+type Profile = { name: string; president: string; character: string; color: string; flag: string };
+const PRES = (place: string) => `w:${WORLD}:pres:${place}`;
+const WHERE = `w:${WORLD}:where`;
+const profiles = new Map<string, { p: Profile; at: number }>();
+const ANIMS = new Set(["idle", "walk", "run", "cheer", "attack", "sit", "interact"]);
+const MODES = new Set(["walk", "run", "cab", "bus", "ski", "jetski", "boat"]);
+export type Presence = Profile & { id: string; x: number; z: number; face: number; anim: string; mode: string; inside: boolean; say?: string; sayId?: string; emote?: string; emoteId?: string; t: number };
+
+/** One cheap round trip: store where you are, get everyone else in the same place. */
+export async function presence(id: string, b: Record<string, unknown>) {
+  const d = getDB();
+  const now = Date.now();
+  const place = String(b.place ?? "").replace(/[^a-zA-Z0-9:_-]/g, "").slice(0, 48);
+  if (!place) return { ok: false, err: "No place." };
+  let pc = profiles.get(id);
+  if (!pc || now - pc.at > 300_000) {
+    const p = await d.hget<E.PublicNation>(K.pub, id);
+    if (!p) return { ok: false, err: "Found your country first." };
+    pc = { p: { name: p.name, president: p.president, character: p.character, color: p.color, flag: p.flag }, at: now };
+    profiles.set(id, pc);
+  }
+  const num = (v: unknown, lim: number) => Math.max(-lim, Math.min(lim, Number(v) || 0));
+  const say = String(b.say ?? "").replace(/[<>]/g, "").trim().slice(0, 90);
+  const emote = String(b.emote ?? "").slice(0, 12);
+  const rec: Presence = {
+    id,
+    ...pc.p,
+    x: Math.round(num(b.x, 1e6) * 100) / 100,
+    z: Math.round(num(b.z, 1e6) * 100) / 100,
+    face: Math.round(num(b.face, 100) * 1000) / 1000,
+    anim: ANIMS.has(String(b.anim)) ? String(b.anim) : "idle",
+    mode: MODES.has(String(b.mode)) ? String(b.mode) : "walk",
+    inside: !!b.inside,
+    say: say || undefined,
+    sayId: say ? String(b.sayId ?? "").slice(0, 16) : undefined,
+    emote: emote || undefined,
+    emoteId: emote ? String(b.emoteId ?? "").slice(0, 16) : undefined,
+    t: now,
+  };
+  await d.hset(PRES(place), id, rec);
+  const left = String(b.left ?? "").replace(/[^a-zA-Z0-9:_-]/g, "").slice(0, 48);
+  if (left && left !== place) await d.hdel(PRES(left), id);
+  if (b.where) await d.hset(WHERE, id, { place, placeName: String(b.placeName ?? place).slice(0, 60), name: pc.p.president, country: pc.p.name, flag: pc.p.flag, t: now });
+  const all = await d.hgetall<Presence>(PRES(place));
+  const others: Presence[] = [];
+  for (const [k, v] of Object.entries(all)) {
+    if (k === id || !v) continue;
+    if (now - v.t < 12_000) others.push(v);
+    else if (now - v.t > 120_000) await d.hdel(PRES(place), k);
+  }
+  let roamers: { id: string; place: string; placeName: string; name: string; country: string; flag: string; t: number }[] | undefined;
+  if (b.roamers) {
+    const w = await d.hgetall<{ place: string; placeName: string; name: string; country: string; flag: string; t: number }>(WHERE);
+    roamers = Object.entries(w)
+      .filter(([k, v]) => k !== id && v && now - v.t < 120_000)
+      .map(([k, v]) => ({ id: k, ...v }))
+      .sort((a, z) => z.t - a.t)
+      .slice(0, 40);
+  }
+  return { ok: true, now, others, roamers };
+}

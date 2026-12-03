@@ -1,5 +1,8 @@
 import type { Metadata, Viewport } from "next";
-import "@fontsource/luckiest-guy/latin-400.css";
+import "@fontsource/outfit/latin-600.css";
+import "@fontsource/outfit/latin-700.css";
+import "@fontsource/outfit/latin-800.css";
+import "@fontsource/outfit/latin-900.css";
 import "@fontsource/nunito/latin-600.css";
 import "@fontsource/nunito/latin-700.css";
 import "@fontsource/nunito/latin-800.css";

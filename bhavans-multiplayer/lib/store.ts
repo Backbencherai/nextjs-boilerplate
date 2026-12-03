@@ -99,6 +99,9 @@ interface State {
   payFare(mode: E.Ride, km: number): boolean;
   buyGear(item: string): boolean;
   report(kind: string): boolean;
+  claimMission(id: string, progress: number): boolean;
+  levelUp: number | null;
+  clearLevelUp(): void;
   call: CallState;
   caller: Caller | null;
   dms: DM[];
@@ -154,7 +157,7 @@ let inflight = 0;
 let caller: Caller | null = null;
 
 type Res2<T> = T & { ok: boolean; err?: string };
-async function api<T = Record<string, unknown>>(path: string, body?: unknown): Promise<Res2<T>> {
+export async function api<T = Record<string, unknown>>(path: string, body?: unknown): Promise<Res2<T>> {
   try {
     const r = await fetch(path, {
       method: body ? "POST" : "GET",
@@ -494,6 +497,16 @@ export const useGame = create<State>((set, get) => {
     },
     payFare(mode, km) {
       return run({ a: "fare", mode, km }, (n) => E.payFare(n, mode, km, srvNow()), (r) => get().toast({ icon: "🎟️", title: `${E.RIDE_NAME[mode]}: paid ${r.fare} coins`, kind: "info" }));
+    },
+    claimMission(id, progress) {
+      return run({ a: "mission", id, progress }, (n) => E.claimMission(n, id, progress, srvNow()), (r) => {
+        get().toast({ icon: "🎯", title: r.msg ?? "Mission complete", kind: "good" });
+        if (r.levelUp) set({ levelUp: r.levelUp });
+      });
+    },
+    levelUp: null,
+    clearLevelUp() {
+      set({ levelUp: null });
     },
     report(kind) {
       return run({ a: "report", kind }, (n) => E.reportIncident(n, kind, srvNow()), (r) => get().toast({ icon: "🚓", title: r.msg ?? "Reported", kind: "good" }));

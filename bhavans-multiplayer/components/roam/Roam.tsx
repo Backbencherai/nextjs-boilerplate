@@ -19,6 +19,10 @@ import * as E from "@/lib/game/engine";
 import type { CharId } from "@/lib/game/rules";
 import { rng, calamitiesBetween, hits } from "@/lib/game/world";
 import { Animals } from "./Animals";
+import { EMOTES, Others, usePresence } from "./Presence";
+import { MissionTracker } from "../Missions";
+import { DinoValley, FantasyKingdom, RIDE_NAME, parkUI, ride as parkRide, startRide } from "./ThemeParks";
+import { bumpProgress } from "@/lib/progress";
 import { Incidents, Soundscape, emergencyNumber, life, setMuted, sound, speak } from "./Life";
 import { Prop, useParts } from "./props";
 import { Apartment, FURNITURE, ROOM } from "./Apartment";
@@ -63,7 +67,9 @@ import { Festive, LightShow, Ocean, Throwables, npcPos, score, throwBall } from 
 import { FESTIVALS, decoOf, festivalsNow, type Festival } from "@/lib/game/festivals";
 import { Weather, addWind, seasonAt, skyLook, snowy, SEASON_META, SKY_META, type Season, type Sky as WSky } from "./Weather";
 
-const input = { x: 0, y: 0, look: { dx: 0, dy: 0 }, keys: new Set<string>(), lift: false, zoom: 1 };
+/** Phones and small tablets get a lighter world: fewer blocks, people and cars, smaller shadows. */
+const MOBILE = typeof window !== "undefined" && (window.matchMedia?.("(pointer: coarse)").matches || window.innerWidth < 760);
+const input = { x: 0, y: 0, look: { dx: 0, dy: 0 }, keys: new Set<string>(), lift: false, zoom: 1, emote: { anim: "" as Anim | "", until: 0 } };
 
 /* Camera gestures: drag (mouse or finger) to orbit, pinch or wheel to zoom. Works on iPhone, where movementX is 0. */
 const ptrs = new Map<number, { x: number; y: number }>();
@@ -112,7 +118,7 @@ const RIDES = ["cab", "bus", "ski", "jetski", "boat"] as const;
 const isRide = (m: Mode): m is (typeof RIDES)[number] => (RIDES as readonly string[]).includes(m);
 const MAIN: Mode[] = ["walk", "run", "cab", "bus", "metro"];
 const FUN: Mode[] = ["ski", "jetski", "boat", "cruise"];
-type Tel = { x: number; z: number; speed: number; heading: number; km: number; yaw?: number; pitch?: number; lift?: number; roof?: number; door?: boolean };
+type Tel = { x: number; z: number; speed: number; heading: number; km: number; yaw?: number; pitch?: number; lift?: number; roof?: number; door?: boolean; face?: number; anim?: string };
 
 const localHour = (lon: number) => {
   const d = new Date();
@@ -138,7 +144,7 @@ export function Roam() {
   const [mode, setMode] = useState<Mode>("walk");
   const [view, setView] = useState<View>("third");
   const [q, setQ] = useState("");
-  const [sheet, setSheet] = useState<"" | "fun" | "metro" | "cruise">("");
+  const [sheet, setSheet] = useState<"" | "fun" | "metro" | "cruise" | "search" | "world" | "move">("");
   const [tunnel, setTunnel] = useState<{ p: Place; kind: "metro" | "cruise" } | null>(null);
   const tel = useRef<Tel>({ x: 0, z: 70, speed: 0, heading: 0, km: 0 });
   const [, bump] = useState(0);
@@ -185,6 +191,7 @@ export function Roam() {
     if (real) {
       inc!.reported = true;
       report(kind);
+      bumpProgress("reports", 1, String(inc!.id));
       speak(kind === "theft" ? "Police are on the way. Don't put yourself in danger. Can you describe the suspect?" : "An ambulance and police are on the way to your location. Stay on the line and keep safe.");
     } else speak(inc ? "Thank you. Units are already responding nearby." : "We have no reports in your area. Please only call for real emergencies.");
     setCall("sent");
@@ -193,6 +200,7 @@ export function Roam() {
   const outside = useRef<[number, number] | null>(null);
   const enter = () => {
     outside.current = [tel.current.x, tel.current.z];
+    bumpProgress("home");
     setLiftAnim(2);
     setTimeout(() => setLiftAnim(0), 900);
     setInside(true);
@@ -204,7 +212,11 @@ export function Roam() {
   };
   const liveFests = useMemo(() => festivalsNow(place.country), [place]);
   const fests: Festival[] = festPick === "live" ? liveFests : festPick === "none" ? [] : FESTIVALS.filter((f) => f.id === festPick);
-  const deco = useMemo(() => decoOf(fests), [fests.map((f) => f.id).join()]); // eslint-disable-line react-hooks/exhaustive-deps
+  const deco = useMemo(() => {
+    const d = decoOf(fests);
+    if (place.id === "p:fantasy") d.add("fireworks");
+    return d;
+  }, [fests.map((f) => f.id).join(), place.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const fight: "snow" | "color" | "water" | null = deco.has("colors") ? "color" : deco.has("water") ? "water" : style.snow ? "snow" : null;
   useEffect(() => {
     for (const f of liveFests) toast({ icon: f.icon, title: `${f.name} is on in ${place.country}!`, body: f.blurb, kind: "good" });
@@ -213,6 +225,7 @@ export function Roam() {
     if (!fight) return;
     const t = tel.current;
     throwBall(fight, new THREE.Vector3(t.x, 0, t.z), t.yaw ?? 0, t.pitch ?? 0);
+    bumpProgress("throws");
   };
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key.toLowerCase() === "f" && (e.target as HTMLElement)?.tagName !== "INPUT" && doThrow();
@@ -220,6 +233,35 @@ export function Roam() {
     return () => window.removeEventListener("keydown", k);
   });
   const monument = useMemo(() => monumentFor(place.id, place.name), [place]);
+  // deep link straight onto a ride: /roam/?lm=p:fantasy&ride=coaster
+  useEffect(() => {
+    try {
+      const r = new URLSearchParams(window.location.search).get("ride");
+      if (r === "coaster" || r === "wheel" || r === "jeep") setTimeout(() => startRide(r), 2500);
+    } catch {}
+  }, []);
+  const lastKm = useRef(0);
+  useEffect(() => {
+    bumpProgress("cities", 1, place.id);
+    lastKm.current = 0;
+  }, [place.id]);
+  useEffect(() => {
+    const iv = setInterval(() => {
+      const tt = tel.current;
+      if (isRide(mode)) {
+        const d = tt.km - lastKm.current;
+        if (d > 0 && d < 2 && (mode === "cab" || mode === "bus")) bumpProgress("rideKm", d);
+        lastKm.current = tt.km;
+      } else {
+        lastKm.current = 0;
+        if (!inside && tt.speed > 0.3 && tt.speed < 9) bumpProgress("walkKm", tt.speed / 1000);
+      }
+      if (place.kind === "landmark" && Math.hypot(tt.x, tt.z) < (MONUMENT_RADIUS[monument ?? "generic"] ?? 20) + 60) bumpProgress("monuments", 1, place.id);
+      const inc = life.incident;
+      if (inc?.caught) bumpProgress("thieves", 1, String(inc.id));
+    }, 1000);
+    return () => clearInterval(iv);
+  }, [mode, inside, place, monument]);
   const hour = localHour(place.lon);
 
   useEffect(() => {
@@ -253,6 +295,29 @@ export function Roam() {
     settle();
     setMode(m);
   };
+  const live = usePresence({ place: place.id, placeName: place.name, tel, mode, inside, enabled: !!nation });
+  const [chat, setChat] = useState("");
+  const [chatOpen, setChatOpen] = useState(false);
+  const [players, setPlayers] = useState(false);
+  const doEmote = (id: string) => {
+    const e = EMOTES.find((x) => x.id === id)!;
+    input.emote = { anim: e.anim, until: performance.now() + 3200 };
+    live.emote(id);
+    bumpProgress("social");
+  };
+  const sendChat = () => {
+    if (!chat.trim()) return;
+    live.say(chat);
+    bumpProgress("social");
+    toast({ icon: "💬", title: `You: ${chat.trim().slice(0, 90)}`, kind: "info" });
+    setChat("");
+    setChatOpen(false);
+  };
+  const joinPlace = (pid: string) => {
+    const p = PLACES.find((x) => x.id === pid) ?? countryPlaces().find((x) => x.id === pid);
+    if (p) go(p);
+    setPlayers(false);
+  };
   const go = (p: Place) => {
     settle();
     tel.current = { x: 0, z: 70, speed: 0, heading: 0, km: 0 };
@@ -267,6 +332,7 @@ export function Roam() {
     const km = kind === "metro" ? 2 + Math.round(Math.random() * 8) : 400;
     if (!payFare(kind, km)) return;
     setTunnel({ p, kind });
+    bumpProgress("metro");
     setTimeout(() => {
       go(p);
       setTunnel(null);
@@ -288,7 +354,7 @@ export function Roam() {
       <Canvas
         className="xp-canvas"
         shadows
-        dpr={[1, 1.6]}
+        dpr={MOBILE ? [1, 1.3] : [1, 1.6]}
         gl={{ antialias: true, powerPreference: "high-performance" }}
         camera={{ fov: 60, near: 0.2, far: 2400, position: [0, 6, 80] }}
         {...gestureHandlers()}
@@ -303,76 +369,51 @@ export function Roam() {
             <Player mode="walk" view={view} character={(nation?.character ?? "scholar") as CharId} tel={tel} boxes={FURNITURE as unknown as Box[]} monumentR={0} style={style} onChunk={() => {}} room={ROOM} spawn={[0, 3.2]} />
           </>
         ) : (
+          <>
+        <Others ids={live.ids} version={live.version} hidden={inside} />
         <World key={place.id} spawn={outside.current} india={place.country === "India"} style={style} sky={sky} deco={deco} fight={fight} monument={monument} label={place.name} hour={hour} mode={mode} view={view} character={(nation?.character ?? "scholar") as CharId} tel={tel} />
+          </>
         )}
       </Canvas>
 
-      <div className="xp-top">
-        <Link href="/" className="hud-chip" aria-label="Back">
+      {/* ── top bar: where you are, search, sound and emergency ── */}
+      <div className="hud-top">
+        <Link href="/" className="hb" aria-label="Back">
           ←
         </Link>
-        <div className="xp-search">
-          <input className="input" placeholder="Search a city, monument, beach or mountain…" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && results[0] && go(results[0])} />
-          {results.length > 0 && (
-            <div className="xp-results">
-              {results.map((p) => (
-                <button key={p.id} onClick={() => go(p)}>
-                  {p.icon} <b>{p.name}</b> <small>{p.country}</small>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-        <button className="hud-chip" onClick={() => (setMuted(!muted), setMute(!muted))} aria-label="Sound">
+        <button className="hud-place" onClick={() => setSheet("search")}>
+          <b>
+            {place.icon} {place.name}
+          </b>
+          <small>
+            {hour >= 6 && hour < 19 ? "☀️" : "🌙"} {String(Math.floor(hour)).padStart(2, "0")}:{String(Math.floor((hour % 1) * 60)).padStart(2, "0")} · {SEASON_META[season].icon} {SKY_META[sky].icon} · {Math.round(t.speed * 3.6)} km/h
+            {isRide(mode) && ` · 🪙${Math.max(2, Math.round(t.km * MODES[mode].perKm))}`}
+          </small>
+        </button>
+        <button className="hb" onClick={() => setSheet("search")} aria-label="Search places">
+          🔍
+        </button>
+        <button className="hb" onClick={() => (setMuted(!muted), setMute(!muted))} aria-label="Sound">
           {muted ? "🔇" : "🔊"}
         </button>
-        <button className="hud-chip sos" onClick={dial} aria-label={`Call ${sos}`}>
-          🚨 {sos}
+        <button className="hb sos" onClick={dial} aria-label={`Call ${sos}`}>
+          🚨<small>{sos}</small>
+        </button>
+      </div>
+      <MissionTracker />
+      <div className="hud-right">
+        <MiniMap tel={tel} style={style} />
+        <button className="hb" onClick={() => setSheet("world")} aria-label="Season, weather and festivals">
+          🌦️
+        </button>
+        <button className="hb" onClick={() => setSheet("fun")} aria-label="Activities and shop">
+          🎒
         </button>
         {cfg?.mapsKey && (
-          <a className="hud-chip" href={`/explore/?lm=${place.id.replace(/^lm:/, "")}`} title="Real 3D (Google)">
+          <a className="hb" href={`/explore/?lm=${place.id.replace(/^lm:/, "")}`} aria-label="Real 3D (Google)">
             🌐
           </a>
         )}
-      </div>
-      <div className="xp-info">
-        <b>
-          {place.icon} {place.name}
-        </b>
-        <small>
-          {hour >= 6 && hour < 19 ? "☀️" : "🌙"} {String(Math.floor(hour)).padStart(2, "0")}:{String(Math.floor((hour % 1) * 60)).padStart(2, "0")} · {compass} · {Math.round(t.speed * 3.6)} km/h
-          {isRide(mode) && ` · ${t.km.toFixed(2)} km · 🪙${Math.max(2, Math.round(t.km * MODES[mode].perKm))}`}
-        </small>
-      </div>
-      <MiniMap tel={tel} style={style} />
-      <div className="xp-wx">
-        <button
-          onClick={() => {
-            const order: (Season | "live")[] = ["live", "spring", "summer", "monsoon", "autumn", "winter"];
-            setSeasonPick(order[(order.indexOf(seasonPick) + 1) % order.length]);
-          }}
-        >
-          {SEASON_META[season].icon} {SEASON_META[season].name}
-          {seasonPick === "live" && <small> · today</small>}
-        </button>
-        <button
-          onClick={() => {
-            const order = ["live", "none", ...FESTIVALS.map((f) => f.id)];
-            setFestPick(order[(order.indexOf(festPick) + 1) % order.length]);
-          }}
-        >
-          {fests[0] ? `${fests[0].icon} ${fests[0].name}` : "🎉 No festival"}
-          {festPick === "live" && <small> · today</small>}
-        </button>
-        <button
-          onClick={() => {
-            const order: (WSky | "live")[] = ["live", "clear", "rain", "storm", "typhoon", "tornado", "tsunami", "heat", "snow"];
-            setSkyPick(order[(order.indexOf(skyPick) + 1) % order.length]);
-          }}
-        >
-          {SKY_META[sky].icon} {SKY_META[sky].name}
-          {skyPick === "live" && <small> · live</small>}
-        </button>
       </div>
       {skyPick === "live" && liveCal && (
         <div className="xp-alert">
@@ -380,7 +421,7 @@ export function Roam() {
         </div>
       )}
 
-      {near && (
+      {near && !inside && (
         <div className="xp-near">
           <span>
             {near.icon} <b>{near.name}</b>
@@ -394,23 +435,150 @@ export function Roam() {
         </div>
       )}
 
-      <div className="xp-modes">
-        {(inside ? (["walk", "run"] as Mode[]) : MAIN).map((m) => (
-          <button key={m} className={mode === m ? "on" : ""} onClick={() => switchMode(m)}>
-            <span>{MODES[m].icon}</span>
-            <small>{MODES[m].name}</small>
-          </button>
-        ))}
-        <button className={FUN.includes(mode) ? "on" : ""} onClick={() => setSheet("fun")}>
-          <span>🎒</span>
-          <small>Activities</small>
+      {!inside && parkRide.active ? (
+        <div className="xp-door">
+          <button onClick={() => (parkRide.active = "")}>⏏️ Exit the ride</button>
+        </div>
+      ) : !inside && parkUI.near && performance.now() - parkUI.nearAt < 600 ? (
+        <div className="xp-door">
+          <button className="ride-btn" onClick={() => startRide(parkUI.near as "coaster")}>{RIDE_NAME[parkUI.near]}</button>
+        </div>
+      ) : null}
+      {/* ── action cluster: run, transport, camera ── */}
+      <div className="hud-actions">
+        <button className={`act ${mode === "run" ? "on" : ""}`} onClick={() => switchMode(mode === "run" ? "walk" : "run")} aria-label="Run">
+          🏃<small>{mode === "run" ? "Running" : "Run"}</small>
         </button>
-        <button onClick={() => setView((v) => (v === "third" ? "first" : v === "first" ? "drone" : "third"))}>
-          <span>{view === "third" ? "🧍" : view === "first" ? "👁️" : "🚁"}</span>
-          <small>{view === "third" ? "3rd person" : view === "first" ? "1st person" : "Drone"}</small>
+        {!inside && (
+          <button className={`act ${isRide(mode) ? "on" : ""}`} onClick={() => setSheet("move")} aria-label="Transport">
+            {isRide(mode) ? MODES[mode].icon : "🚕"}
+            <small>{isRide(mode) ? MODES[mode].name : "Travel"}</small>
+          </button>
+        )}
+        <button className="act" onClick={() => setView((v) => (v === "third" ? "first" : v === "first" ? "drone" : "third"))} aria-label="Camera">
+          {view === "third" ? "🧍" : view === "first" ? "👁️" : "🚁"}
+          <small>{view === "third" ? "3rd" : view === "first" ? "1st" : "Drone"}</small>
         </button>
       </div>
+      {sheet === "search" && (
+        <div className="back mid" onClick={() => setSheet("")}>
+          <div className="sheet" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 480 }}>
+            <h3 className="h3">🔍 Go anywhere</h3>
+            <input className="input" autoFocus placeholder="City, country, monument, beach, mountain, theme park…" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && results[0] && go(results[0])} style={{ width: "100%" }} />
+            <div className="xp-results inline">
+              {(results.length ? results : PLACES.filter((p) => p.kind === "park" || p.id === "lm:taj" || p.id === "lm:eiffel" || p.id === "c:new-york" || p.id === "a:baga-beach-goa" || p.id === "a:gulmarg-ski-slopes")).map((p) => (
+                <button key={p.id} onClick={() => go(p)}>
+                  {p.icon} <b>{p.name}</b> <small>{p.country}</small>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+      {sheet === "move" && (
+        <div className="back mid" onClick={() => setSheet("")}>
+          <div className="sheet" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 460 }}>
+            <h3 className="h3">🚦 How do you want to travel?</h3>
+            <div className="move-grid">
+              {(["walk", "run", "cab", "bus", "metro", "ski", "jetski", "boat", "cruise"] as Mode[]).map((m) => (
+                <button key={m} className={mode === m ? "on" : ""} onClick={() => switchMode(m)}>
+                  <span>{MODES[m].icon}</span>
+                  <b>{MODES[m].name}</b>
+                  <small>{MODES[m].perKm ? `🪙${MODES[m].perKm}/km` : "free"}</small>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+      {sheet === "world" && (
+        <div className="back mid" onClick={() => setSheet("")}>
+          <div className="sheet" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 480 }}>
+            <h3 className="h3">🌦️ Season</h3>
+            <div className="row wrap" style={{ gap: 6 }}>
+              {(["live", "spring", "summer", "monsoon", "autumn", "winter"] as (Season | "live")[]).map((k) => (
+                <button key={k} className={`chip ${seasonPick === k ? "on" : ""}`} onClick={() => setSeasonPick(k)}>
+                  {k === "live" ? `📅 Today (${SEASON_META[realSeason].name})` : `${SEASON_META[k].icon} ${SEASON_META[k].name}`}
+                </button>
+              ))}
+            </div>
+            <h3 className="h3" style={{ marginTop: 14 }}>⛅ Weather & disasters</h3>
+            <div className="row wrap" style={{ gap: 6 }}>
+              {(["live", "clear", "rain", "storm", "typhoon", "tornado", "tsunami", "heat", "snow"] as (WSky | "live")[]).map((k) => (
+                <button key={k} className={`chip ${skyPick === k ? "on" : ""}`} onClick={() => setSkyPick(k)}>
+                  {k === "live" ? `📡 Live (${SKY_META[liveSky].name})` : `${SKY_META[k].icon} ${SKY_META[k].name}`}
+                </button>
+              ))}
+            </div>
+            <h3 className="h3" style={{ marginTop: 14 }}>🎉 Festival</h3>
+            <div className="row wrap" style={{ gap: 6 }}>
+              <button className={`chip ${festPick === "live" ? "on" : ""}`} onClick={() => setFestPick("live")}>
+                📅 Today{liveFests[0] ? ` (${liveFests[0].name})` : ""}
+              </button>
+              <button className={`chip ${festPick === "none" ? "on" : ""}`} onClick={() => setFestPick("none")}>
+                None
+              </button>
+              {FESTIVALS.filter((f, i, a) => a.findIndex((x) => x.name === f.name) === i).map((f) => (
+                <button key={f.id} className={`chip ${festPick === f.id ? "on" : ""}`} onClick={() => setFestPick(f.id)}>
+                  {f.icon} {f.name}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
       <Stick />
+      {/* live players: count, chat and emotes */}
+      <div className="xp-social">
+        <button className="xp-people" onClick={() => setPlayers(true)}>
+          👥 {live.ids.length} here{live.roamers.length ? ` · ${live.roamers.length} online` : ""}
+        </button>
+        <button onClick={() => setChatOpen((v) => !v)} aria-label="Chat">
+          💬
+        </button>
+        {EMOTES.map((e) => (
+          <button key={e.id} onClick={() => doEmote(e.id)} aria-label={e.label} title={e.label}>
+            {e.icon}
+          </button>
+        ))}
+      </div>
+      {chatOpen && (
+        <div className="xp-chat">
+          <input className="input" autoFocus maxLength={90} placeholder="Say something to everyone here…" value={chat} onChange={(e) => setChat(e.target.value)} onKeyDown={(e) => e.key === "Enter" && sendChat()} />
+          <button className="btn primary" onClick={sendChat}>
+            Send
+          </button>
+        </div>
+      )}
+      {players && (
+        <div className="back mid" onClick={() => setPlayers(false)}>
+          <div className="sheet" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 440 }}>
+            <h3 className="h3">👥 Players in Roam</h3>
+            <p className="small muted" style={{ margin: "0 0 8px" }}>
+              Everyone in {place.name} sees you live. Tap Join to go where a friend is.
+            </p>
+            {live.roamers.length === 0 && <p className="small muted">Nobody else is roaming right now. Invite a friend!</p>}
+            {live.roamers.map((r) => {
+              const partner = nation?.partners.some((p) => p.id === r.id);
+              const same = r.place === place.id;
+              return (
+                <div key={r.id} className="ph-row">
+                  <img src={`/flags/${r.flag}.svg`} alt="" style={{ width: 28, borderRadius: 4 }} />
+                  <div className="grow">
+                    <b>
+                      {r.name} {partner && "🤝"}
+                    </b>
+                    <small>
+                      {r.country} · in {r.placeName}
+                    </small>
+                  </div>
+                  {same ? <span className="chip">here</span> : <button className="btn sm primary" onClick={() => joinPlace(r.place)}>Join</button>}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
       {life.incident && !inside && (
         <div className={`xp-incident ${life.incident.done ? "done" : ""}`}>
           {life.incident.done === "caught"
@@ -459,6 +627,7 @@ export function Roam() {
           className="xp-lift"
           onClick={() => {
             input.lift = true;
+            if (!t.roof) bumpProgress("lift");
             setLiftAnim(t.roof ? -1 : 1);
             setTimeout(() => setLiftAnim(0), 1400);
           }}
@@ -473,7 +642,7 @@ export function Roam() {
         </div>
       )}
       {fight && (
-        <button className="xp-throw" onClick={doThrow}>
+        <button className="xp-throw act-throw" onClick={doThrow}>
           <span>{fight === "snow" ? "❄️" : fight === "water" ? "💦" : "🎨"}</span>
           <small>{fight === "snow" ? "Snowball" : fight === "water" ? "Splash" : "Throw colour"}</small>
           <b>
@@ -481,7 +650,6 @@ export function Roam() {
           </b>
         </button>
       )}
-      <p className="xp-help">WASD / arrows · Shift run · drag to look · V changes camera</p>
 
       {sheet === "fun" && (
         <div className="back mid" onClick={() => setSheet("")}>
@@ -556,7 +724,7 @@ function World({ spawn, india, style, sky, deco, fight, monument, label, hour, m
   const [center, setCenter] = useState<[number, number]>([0, 0]);
   const chunks = useMemo(() => {
     const out: Chunk[] = [];
-    const R = 2;
+    const R = MOBILE ? 1 : 2;
     for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) out.push(cached(style, center[0] + i, center[1] + j));
     return out;
   }, [style, center]);
@@ -580,19 +748,19 @@ function World({ spawn, india, style, sky, deco, fight, monument, label, hour, m
       <Weather sky={sky} tel={tel} beach={style.env === "beach"} />
       <EnvLight intensity={night ? 0.15 : 0.45} />
       <Festive deco={deco} night={night || dusk} monumentR={monument ? MONUMENT_RADIUS[monument] ?? 12 : 12} />
-      {monument && (night || deco.size > 0) && monument !== "fountain" && <LightShow radius={MONUMENT_RADIUS[monument] ?? 12} />}
+      {monument && (night || deco.size > 0) && monument !== "fountain" && monument !== "dino" && monument !== "castle" && <LightShow radius={MONUMENT_RADIUS[monument] ?? 12} />}
       <Throwables me={tel} fight={fight} />
       <Animals me={tel} env={style.env} india={india} season={style.season ?? "summer"} night={night} />
       {style.env === "beach" && <Ocean z={OCEAN_Z + 700} night={night} sun={sun} storm={sky === "typhoon" ? 1.2 : sky === "storm" ? 0.6 : sky === "tsunami" ? 0.4 : 0} shore={OCEAN_Z} />}
-      <Ground style={style} tel={tel} wet={sky === "rain" || sky === "storm" || sky === "typhoon"} />
+      <Ground dirt={monument === "dino"} style={style} tel={tel} wet={sky === "rain" || sky === "storm" || sky === "typhoon"} />
       {chunks.map((c) => (
-        <ChunkMesh key={c.key} c={c} style={style} night={night} />
+        <ChunkMesh key={c.key} c={c} style={style} night={night} delay={Math.max(Math.abs(c.cx - center[0]), Math.abs(c.cz - center[1])) * 260 + (Math.abs(c.cx - center[0]) + Math.abs(c.cz - center[1])) * 60} />
       ))}
       <AdTicker />
       <Trees chunks={chunks} season={(style.season ?? "summer") as Season} snow={!!style.snow} />
       <Lamps chunks={chunks} night={night} />
-      {monument && <Monument id={monument} label={label} />}
-      <Plaza style={style} monument={monument} night={night} />
+      {monument === "castle" ? <FantasyKingdom me={tel} night={night} /> : monument === "dino" ? <DinoValley me={tel} /> : monument && <Monument id={monument} label={label} />}
+      {monument !== "dino" && <Plaza style={style} monument={monument} night={night} />}
       {style.snow && <Snowcaps monument={monument} />}
       <Traffic style={style} tel={tel} night={night} />
       {style.env !== "forest" && <Signals tel={tel} style={style} />}
@@ -625,7 +793,7 @@ function SunLight({ pos, tel, intensity, color }: { pos: [number, number, number
     l.current.target.position.set(t.x, 0, t.z);
     l.current.target.updateMatrixWorld();
   });
-  return <directionalLight ref={l} intensity={intensity} color={color} castShadow shadow-mapSize={[2048, 2048]} shadow-camera-left={-90} shadow-camera-right={90} shadow-camera-top={90} shadow-camera-bottom={-90} shadow-camera-far={400} shadow-bias={-0.0005} shadow-normalBias={0.05} />;
+  return <directionalLight ref={l} intensity={intensity} color={color} castShadow shadow-mapSize={MOBILE ? [1024, 1024] : [2048, 2048]} shadow-camera-left={-90} shadow-camera-right={90} shadow-camera-top={90} shadow-camera-bottom={-90} shadow-camera-far={400} shadow-bias={-0.0005} shadow-normalBias={0.05} />;
 }
 
 /* ───── textures: facade windows (day) + lit windows (night) ───── */
@@ -1007,16 +1175,24 @@ function Billboards({ c }: { c: Chunk }) {
   );
 }
 
-function ChunkMesh({ c, style, night }: { c: Chunk; style: CityStyle; night: boolean }) {
-  const { g, sg } = useMemo(() => buildChunk(c, style), [c, style]);
+function ChunkMesh({ c, style, night, delay = 0 }: { c: Chunk; style: CityStyle; night: boolean; delay?: number }) {
+  const [ready, setReady] = useState(delay === 0);
+  useEffect(() => {
+    if (ready) return;
+    const t = setTimeout(() => setReady(true), delay);
+    return () => clearTimeout(t);
+  }, [ready, delay]);
+  const built = useMemo(() => (ready ? buildChunk(c, style) : null), [ready, c, style]);
   const tex = facadeTex();
   useEffect(
     () => () => {
-      g.dispose();
-      sg.dispose();
+      built?.g.dispose();
+      built?.sg.dispose();
     },
-    [g, sg]
+    [built]
   );
+  if (!built) return null;
+  const { g, sg } = built;
   return (
     <group>
       <mesh geometry={g} castShadow receiveShadow>
@@ -1030,7 +1206,7 @@ function ChunkMesh({ c, style, night }: { c: Chunk; style: CityStyle; night: boo
   );
 }
 
-function Ground({ style, tel, wet }: { style: CityStyle; tel: React.RefObject<Tel>; wet: boolean }) {
+function Ground({ style, tel, wet, dirt }: { style: CityStyle; tel: React.RefObject<Tel>; wet: boolean; dirt?: boolean }) {
   const g = useRef<THREE.Group>(null);
   const water = useRef<THREE.Mesh>(null);
   useFrame(({ clock }) => {
@@ -1049,7 +1225,7 @@ function Ground({ style, tel, wet }: { style: CityStyle; tel: React.RefObject<Te
       {/* the plaza around the monument */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.05, 0]} receiveShadow>
         <planeGeometry args={[186, 186]} />
-        <meshStandardMaterial color={style.snow ? "#f3f6fa" : "#e8e0d0"} roughness={wet ? 0.3 : 0.9} metalness={wet ? 0.25 : 0} />
+        <meshStandardMaterial color={dirt ? "#7f9150" : style.snow ? "#f3f6fa" : "#e8e0d0"} roughness={wet ? 0.3 : 0.9} metalness={wet ? 0.25 : 0} />
       </mesh>
       {style.env === "beach" && (
         <>
@@ -1459,7 +1635,7 @@ function Police({ tel, style }: { tel: React.RefObject<Tel>; style: CityStyle })
 }
 
 function Traffic({ style, tel }: { style: CityStyle; tel: React.RefObject<Tel>; night?: boolean }) {
-  const N = style.env === "forest" ? 6 : 40;
+  const N = style.env === "forest" ? 6 : MOBILE ? 22 : 40;
   const parts = useParts("Car");
   const refs = useRef<(THREE.InstancedMesh | null)[]>([]);
   const heads = useRef<THREE.InstancedMesh>(null);
@@ -1568,7 +1744,7 @@ function Traffic({ style, tel }: { style: CityStyle; tel: React.RefObject<Tel>; 
 /* ───── citizens: the same characters as you, walking the sidewalks ───── */
 const CAST: CharId[] = ["knight", "barbarian", "mage", "rogue", "hooded", "scholar", "explorer"];
 function People({ tel, style }: { tel: React.RefObject<Tel>; style: CityStyle }) {
-  const N = 22;
+  const N = MOBILE ? 12 : 22;
   const refs = useRef<(THREE.Group | null)[]>([]);
   const ps = useMemo(() => Array.from({ length: N }, (_, i) => ({ axis: i % 2, line: 0, side: 1, dir: 1, t: 0, init: false, sp: 1.2 + (i % 4) * 0.2, who: CAST[i % CAST.length], h: 1.6 + (i % 5) * 0.06 })), []);
   useFrame((_, dtRaw) => {
@@ -1628,6 +1804,18 @@ function Player({ mode, view, character, tel, boxes, monumentR, style, onChunk, 
     const st = s.current;
     const dt = Math.min(0.05, dtRaw);
     const k = input.keys;
+    if (parkRide.active && !room) {
+      camera.position.lerp(parkRide.pos, Math.min(1, dt * 12));
+      camera.lookAt(parkRide.look);
+      if (body.current) body.current.visible = false;
+      const tr = tel.current!;
+      tr.x = parkRide.pos.x;
+      tr.z = parkRide.pos.z;
+      tr.speed = 8;
+      tr.anim = "sit";
+      input.look.dx = input.look.dy = 0;
+      return;
+    }
     if (k.has("q")) st.yaw += dt * 1.8;
     if (k.has("e")) st.yaw -= dt * 1.8;
     st.yaw -= input.look.dx * 0.0045;
@@ -1724,7 +1912,8 @@ function Player({ mode, view, character, tel, boxes, monumentR, style, onChunk, 
       body.current.rotation.y = ride ? st.face : st.face + Math.PI; // the character model looks down +z
       body.current.visible = view !== "first";
     }
-    const a2: Anim = ride ? (mode === "jetski" ? "sit" : "idle") : st.speed < 0.25 ? "idle" : st.speed > 3.6 ? "run" : "walk";
+    const emoting = !ride && st.speed < 0.3 && input.emote.anim && performance.now() < input.emote.until;
+    const a2: Anim = emoting ? (input.emote.anim as Anim) : ride ? (mode === "jetski" ? "sit" : "idle") : st.speed < 0.25 ? "idle" : st.speed > 3.6 ? "run" : "walk";
     if (a2 !== anim) setAnim(a2);
     const p2 = a2 === "walk" ? Math.max(0.6, st.speed / 1.9) : a2 === "run" ? Math.max(0.8, st.speed / 5.5) : 1;
     if (Math.abs(p2 - pace) > 0.12) setPace(Math.round(p2 * 10) / 10);
@@ -1751,6 +1940,8 @@ function Player({ mode, view, character, tel, boxes, monumentR, style, onChunk, 
     t.z = st.z;
     t.speed = Math.abs(st.speed);
     t.yaw = st.yaw;
+    t.face = ride ? st.face : st.face + Math.PI;
+    t.anim = a2;
     t.pitch = view === "first" ? st.pitch : 0;
     t.heading = ((Math.atan2(-Math.sin(st.yaw), -Math.cos(st.yaw)) * 180) / Math.PI + 360) % 360;
     const ck = room ? lastChunk.current : `${Math.floor(st.x / CHUNK_M)},${Math.floor(st.z / CHUNK_M)}`;

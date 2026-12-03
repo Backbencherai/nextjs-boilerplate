@@ -182,6 +182,8 @@ export function collide(boxes: { x: number; z: number; w: number; d: number }[],
 
 /** City-centre monument for each place. */
 export function monumentFor(placeId: string, name: string): string | null {
+  if (placeId === "p:fantasy") return "castle";
+  if (placeId === "p:dino") return "dino";
   const id = placeId.replace(/^lm:/, "");
   const known = ["taj", "qutub", "eiffel", "gateway", "bigben", "pyramids", "burj", "liberty", "golden", "colosseum"];
   if (known.includes(id)) return id;

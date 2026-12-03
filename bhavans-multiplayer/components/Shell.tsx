@@ -13,6 +13,7 @@ import dynamic from "next/dynamic";
 const Entry = dynamic(() => import("./Entry").then((m) => m.Entry), { ssr: false, loading: () => <div className="blank" /> });
 import { ACT_META } from "@/lib/game/rules";
 import { useNow } from "./ui";
+import { LevelUp } from "./Missions";
 
 export const useUI = create<{ log: boolean; setLog: (v: boolean) => void }>((set) => ({ log: false, setLog: (log) => set({ log }) }));
 
@@ -82,6 +83,7 @@ export function Shell({ children }: { children: ReactNode }) {
       {booted && nation && !free && !immersive && <PhoneButton />}
       {booted && nation && <Phone />}
       <Toasts />
+      {booted && nation && <LevelUp />}
     </div>
   );
 }
