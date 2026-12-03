@@ -632,7 +632,22 @@ export function throwBall(kind: Ball["kind"], from: THREE.Vector3, yaw: number, 
 }
 export function Throwables({ me, fight }: { me: React.RefObject<{ x: number; z: number }>; fight: "snow" | "color" | "water" | null }) {
   const ref = useRef<THREE.InstancedMesh>(null);
-  const puffRef = useRef<THREE.InstancedMesh>(null);
+  // the burst when a ball lands: soft powder that drifts up, spreads and fades
+  const puff = useMemo(() => {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(900), 3));
+    geo.setAttribute("color", new THREE.Float32BufferAttribute(new Float32Array(900), 3));
+    geo.setAttribute("fade", new THREE.Float32BufferAttribute(new Float32Array(300), 1));
+    geo.setDrawRange(0, 0);
+    const mat = new THREE.PointsMaterial({ size: 0.9, map: dot(), transparent: true, depthWrite: false, vertexColors: true });
+    mat.onBeforeCompile = (sh) => {
+      sh.vertexShader = "attribute float fade;\nvarying float vFade;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvFade = fade;").replace("gl_PointSize = size;", "gl_PointSize = size * ( 0.45 + ( 1.0 - fade ) * 1.4 );");
+      sh.fragmentShader = "varying float vFade;\n" + sh.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.a *= vFade * 0.85;");
+    };
+    mat.customProgramCacheKey = () => "bhv-puff";
+    return { geo, mat };
+  }, []);
+  useEffect(() => () => (puff.geo.dispose(), puff.mat.dispose()), [puff]);
   const m = useMemo(() => new THREE.Matrix4(), []);
   const nextEnemy = useRef(0);
   const { camera } = useThree();
@@ -691,14 +706,16 @@ export function Throwables({ me, fight }: { me: React.RefObject<{ x: number; z: 
     ref.current!.count = Math.min(60, balls.length);
     ref.current!.instanceMatrix.needsUpdate = true;
     if (ref.current!.instanceColor) ref.current!.instanceColor.needsUpdate = true;
+    const pos = puff.geo.getAttribute("position") as THREE.BufferAttribute;
+    const col = puff.geo.getAttribute("color") as THREE.BufferAttribute;
+    const fade = puff.geo.getAttribute("fade") as THREE.BufferAttribute;
     puffs.slice(0, 300).forEach((p, i) => {
-      const s = 0.4 + p.t * 1.4;
-      puffRef.current!.setMatrixAt(i, m.makeScale(s, s, s).setPosition(p.p.x, p.p.y + p.t * 0.6, p.p.z));
-      puffRef.current!.setColorAt(i, c.copy(p.color));
+      pos.setXYZ(i, p.p.x, p.p.y + p.t * 0.6, p.p.z);
+      col.setXYZ(i, p.color.r, p.color.g, p.color.b);
+      fade.setX(i, Math.max(0, 1 - p.t / 1.4));
     });
-    puffRef.current!.count = Math.min(300, puffs.length);
-    puffRef.current!.instanceMatrix.needsUpdate = true;
-    if (puffRef.current!.instanceColor) puffRef.current!.instanceColor.needsUpdate = true;
+    puff.geo.setDrawRange(0, Math.min(300, puffs.length));
+    pos.needsUpdate = col.needsUpdate = fade.needsUpdate = true;
   });
   return (
     <>
@@ -706,10 +723,7 @@ export function Throwables({ me, fight }: { me: React.RefObject<{ x: number; z: 
         <sphereGeometry args={[0.16, 10, 8]} />
         <meshStandardMaterial roughness={0.6} />
       </instancedMesh>
-      <instancedMesh ref={puffRef} args={[undefined, undefined, 300]} frustumCulled={false}>
-        <icosahedronGeometry args={[0.35, 0]} />
-        <meshStandardMaterial transparent opacity={0.6} depthWrite={false} roughness={1} />
-      </instancedMesh>
+      <points geometry={puff.geo} material={puff.mat} frustumCulled={false} />
     </>
   );
 }

@@ -1,17 +1,32 @@
 "use client";
-/* Chunky cartoon monuments at roughly real-world size, so a tiny president looks up at them. */
+/*
+ * Monuments at roughly real-world size, so a tiny president looks up at them.
+ * Where a good free model exists (Sketchfab, CC BY) the real one stands in the plaza; the hand-built
+ * version shows while it loads. Hand-built ones are faced with scanned sandstone or marble (Poly Haven, CC0).
+ */
 import { Html } from "@react-three/drei";
-import { useMemo, type ReactNode } from "react";
+import { createContext, Suspense, useContext, useMemo, type ReactNode } from "react";
 import { PoolMat } from "./Festive";
+import { RealModel, SF } from "./Real";
+import { stoneProps } from "./Facade";
 import * as THREE from "three";
 
-const M = ({ c, r = 0.75, e, m = 0 }: { c: string; r?: number; e?: string; m?: number }) => <meshStandardMaterial color={c} roughness={r} metalness={m} emissive={e ?? "#000"} emissiveIntensity={e ? 0.35 : 0} flatShading />;
+type Stone = "sandstone" | "marble";
+const StoneCtx = createContext<Stone>("sandstone");
+/** stone material: tinted by the colour, textured unless it's metal or glowing (t={null} for plain paint) */
+const M = ({ c, r = 0.75, e, m = 0, t }: { c: string; r?: number; e?: string; m?: number; t?: Stone | null }) => {
+  const ctx = useContext(StoneCtx);
+  const kind = t === undefined ? (m < 0.3 && !e ? ctx : null) : t;
+  const tex = useMemo(() => (kind ? stoneProps(kind) : null), [kind]);
+  const tint = useMemo(() => (kind ? "#" + new THREE.Color(c).lerp(new THREE.Color("#ffffff"), 0.35).getHexString() : c), [c, kind]);
+  return <meshStandardMaterial key={kind ?? "plain"} color={tint} roughness={kind === "marble" ? Math.min(r, 0.45) : r} metalness={m} emissive={e ?? "#000"} emissiveIntensity={e ? 0.35 : 0} flatShading={!kind} {...tex} />;
+};
 
-function Box({ p, s, c, rot }: { p: [number, number, number]; s: [number, number, number]; c: string; rot?: [number, number, number] }) {
+function Box({ p, s, c, rot, m }: { p: [number, number, number]; s: [number, number, number]; c: string; rot?: [number, number, number]; m?: number }) {
   return (
     <mesh position={p} rotation={rot} castShadow receiveShadow>
       <boxGeometry args={s} />
-      <M c={c} />
+      <M c={c} m={m} r={m ? 0.3 : undefined} />
     </mesh>
   );
 }
@@ -23,12 +38,12 @@ function Cyl({ p, r1, r2, h, c, seg = 16 }: { p: [number, number, number]; r1: n
     </mesh>
   );
 }
-function Dome({ p, r, c, onion = 1.25, spire = true }: { p: [number, number, number]; r: number; c: string; onion?: number; spire?: boolean }) {
+function Dome({ p, r, c, onion = 1.25, spire = true, m }: { p: [number, number, number]; r: number; c: string; onion?: number; spire?: boolean; m?: number }) {
   return (
     <group position={p}>
       <mesh scale={[1, onion, 1]} castShadow>
         <sphereGeometry args={[r, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.62]} />
-        <M c={c} r={0.5} />
+        <M c={c} r={m ? 0.25 : 0.5} m={m} />
       </mesh>
       {spire && (
         <mesh position={[0, r * onion * 0.95 + r * 0.35, 0]}>
@@ -52,9 +67,11 @@ function Arch({ w, h, c, p, depth = 0 }: { w: number; h: number; c: string; p: [
     s.lineTo(-w / 2, 0);
     return depth ? new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false }) : new THREE.ShapeGeometry(s, 12);
   }, [w, h, depth]);
+  const kind = useContext(StoneCtx);
+  const tex = useMemo(() => stoneProps(kind), [kind]);
   return (
     <mesh geometry={geo} position={p}>
-      <meshStandardMaterial color={c} roughness={0.7} side={THREE.DoubleSide} />
+      <meshStandardMaterial color={c} roughness={0.7} side={THREE.DoubleSide} {...tex} />
     </mesh>
   );
 }
@@ -65,7 +82,7 @@ function TajFace() {
       {/* the great iwan: a trimmed frame with a deep pointed arch */}
       <mesh position={[0, 14.5, 15.15]}>
         <boxGeometry args={[14, 23, 0.4]} />
-        <meshStandardMaterial color="#efe9dc" roughness={0.6} />
+        <M c="#efe9dc" r={0.4} />
       </mesh>
       <Arch w={10} h={19} c="#c9bfa9" p={[0, 3.2, 15.4]} />
       <Arch w={7.5} h={15} c="#b3a78f" p={[0, 3.2, 15.45]} />
@@ -89,7 +106,7 @@ function TajFace() {
 function Taj() {
   const W = "#f6f3ec";
   return (
-    <group>
+    <StoneCtx.Provider value="marble">
       <Box p={[0, 1.5, 0]} s={[70, 3, 70]} c="#efe7d8" />
       <Box p={[0, 3 + 12, 0]} s={[30, 24, 30]} c={W} />
       {[0, 1, 2, 3].map((i) => (
@@ -142,12 +159,12 @@ function Taj() {
           {[-9, 9].map((x) => (
             <mesh key={x} position={[x, 5, 44 + i * 7.5]} castShadow>
               <coneGeometry args={[1.5, 10, 8]} />
-              <M c="#2f7a46" />
+              <M c="#2f7a46" t={null} />
             </mesh>
           ))}
         </group>
       ))}
-    </group>
+    </StoneCtx.Provider>
   );
 }
 
@@ -377,9 +394,9 @@ function Golden() {
         <PoolMat color="#3d8fbf" scale={8} />
       </mesh>
       <Box p={[0, 0.6, 30]} s={[6, 1.2, 40]} c="#f4f1ea" />
-      <Box p={[0, 7, 0]} s={[20, 13, 20]} c="#e7b931" />
-      <Dome p={[0, 13.5, 0]} r={6} c="#f1c232" onion={1.2} />
-      {[-8, 8].map((x) => [-8, 8].map((z) => <Dome key={`${x}${z}`} p={[x, 13.5, z]} r={1.6} c="#f1c232" onion={1.1} />))}
+      <Box p={[0, 7, 0]} s={[20, 13, 20]} c="#e7b931" m={0.85} />
+      <Dome p={[0, 13.5, 0]} r={6} c="#f1c232" onion={1.2} m={0.9} />
+      {[-8, 8].map((x) => [-8, 8].map((z) => <Dome key={`${x}${z}`} p={[x, 13.5, z]} r={1.6} c="#f1c232" onion={1.1} m={0.9} />))}
       <Box p={[0, 6, -60]} s={[120, 12, 10]} c="#f4f1ea" />
     </group>
   );
@@ -450,7 +467,74 @@ function Fountain() {
   );
 }
 
-export const MONUMENT_RADIUS: Record<string, number> = { taj: 36, qutub: 9, eiffel: 26, gateway: 17, bigben: 8, pyramids: 40, burj: 15, liberty: 15, golden: 12, colosseum: 50, generic: 9, fountain: 14, castle: 32, dino: 4 };
+/* ───────── the real ones (Sketchfab, CC BY: see /credits) ───────── */
+const ironPaint = (mesh: THREE.Mesh) => {
+  // the tower's own "puce" bronze paint, a little metallic
+  const m = mesh.material as THREE.MeshStandardMaterial;
+  m.color.set("#7a6450");
+  m.roughness = 0.55;
+  m.metalness = 0.45;
+};
+function RealEiffel() {
+  return <RealModel url={SF("eiffel")} height={132} paint={ironPaint} />;
+}
+function RealBigBen() {
+  return (
+    <RealModel url={SF("bigben")} height={96} />
+  );
+}
+function LibertyBase() {
+  // the hand-built star fort and pedestal, without the hand-built statue
+  return (
+    <group>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} castShadow receiveShadow>
+        <extrudeGeometry
+          args={[
+            (() => {
+              const sh = new THREE.Shape();
+              for (let i = 0; i < 22; i++) {
+                const a = (i / 22) * Math.PI * 2;
+                const r = i % 2 ? 26 : 38;
+                if (i) sh.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+                else sh.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+              }
+              return sh;
+            })(),
+            { depth: 8, bevelEnabled: false },
+          ]}
+        />
+        <M c="#a8a49b" />
+      </mesh>
+      <Box p={[0, 9.5, 0]} s={[24, 3, 24]} c="#bdb8ae" />
+      <Box p={[0, 20, 0]} s={[16, 18, 16]} c="#c3beb3" />
+      {[0, 1, 2, 3].map((i) => (
+        <group key={i} rotation={[0, (i * Math.PI) / 2, 0]}>
+          <Box p={[0, 20, 8.15]} s={[9, 12, 0.4]} c="#b3aea3" />
+          {[-6.6, 6.6].map((x) => (
+            <Box key={x} p={[x, 20, 8.2]} s={[1.6, 18, 0.5]} c="#cfcac0" />
+          ))}
+        </group>
+      ))}
+      <Box p={[0, 29.6, 0]} s={[18, 1.4, 18]} c="#cfcac0" />
+    </group>
+  );
+}
+function RealLiberty() {
+  return (
+    <group>
+      <LibertyBase />
+      <RealModel url={SF("liberty")} height={33} yaw={-Math.PI / 2} position={[0, 30.3, 0]} />
+    </group>
+  );
+}
+function RealBurj() {
+  return <RealModel url={SF("burj")} height={330} />;
+}
+function RealColosseum() {
+  return <RealModel url={SF("colosseum")} length={112} />;
+}
+
+export const MONUMENT_RADIUS: Record<string, number> = { taj: 36, qutub: 9, eiffel: 30, gateway: 17, bigben: 10, pyramids: 40, burj: 24, liberty: 15, golden: 12, colosseum: 50, generic: 9, fountain: 14, castle: 32, dino: 4 };
 
 export function Monument({ id, label }: { id: string; label: string }): ReactNode {
   switch (id) {
@@ -459,21 +543,41 @@ export function Monument({ id, label }: { id: string; label: string }): ReactNod
     case "qutub":
       return <Qutub />;
     case "eiffel":
-      return <Eiffel />;
+      return (
+        <Suspense fallback={<Eiffel />}>
+          <RealEiffel />
+        </Suspense>
+      );
     case "gateway":
       return <Gateway />;
     case "bigben":
-      return <BigBen />;
+      return (
+        <Suspense fallback={<BigBen />}>
+          <RealBigBen />
+        </Suspense>
+      );
     case "pyramids":
       return <Pyramids />;
     case "burj":
-      return <Burj />;
+      return (
+        <Suspense fallback={<Burj />}>
+          <RealBurj />
+        </Suspense>
+      );
     case "liberty":
-      return <Liberty />;
+      return (
+        <Suspense fallback={<Liberty />}>
+          <RealLiberty />
+        </Suspense>
+      );
     case "golden":
       return <Golden />;
     case "colosseum":
-      return <Colosseum />;
+      return (
+        <Suspense fallback={<Colosseum />}>
+          <RealColosseum />
+        </Suspense>
+      );
     case "fountain":
       return <Fountain />;
     default:

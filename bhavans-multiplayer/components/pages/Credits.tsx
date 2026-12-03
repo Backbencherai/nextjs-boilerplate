@@ -16,6 +16,8 @@ const POLY_HAVEN = {
     ["Coast Sand 01", "coast_sand_01", "beaches"],
     ["Hexagonal Concrete Paving", "hexagonal_concrete_paving", "plazas"],
     ["Grass Path 2", "grass_path_2", "Dino Valley"],
+    ["Sandstone Blocks 08", "sandstone_blocks_08", "monuments"],
+    ["Marble 01", "marble_01", "the Taj Mahal"],
   ],
   models: [
     ["Sofa 02", "sofa_02"],

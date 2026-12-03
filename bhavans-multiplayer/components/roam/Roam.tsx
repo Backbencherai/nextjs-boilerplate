@@ -27,6 +27,9 @@ import { Incidents, Soundscape, emergencyNumber, life, setMuted, sound, speak } 
 import { Prop, useParts } from "./props";
 import { PH, RealModel, SF, SkyHDR, groundTex, useRealParts, type SkyKind } from "./Real";
 import { Apartment, FURNITURE, ROOM } from "./Apartment";
+import { GFX_META, PostFX, loadGfx, saveGfx, type Gfx } from "./PostFX";
+import { buildingMat, groundMat } from "./Facade";
+import { Flowers, Grass } from "./Grass";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 
 /** Soft image-based lighting so paint, glass, water and leaves pick up real-looking reflections. */
@@ -176,6 +179,7 @@ export function Roam() {
   });
   const [lightsOn, setLightsOn] = useState(true);
   const [muted, setMute] = useState(!sound.on);
+  const [gfx, setGfx] = useState<Gfx>(() => loadGfx(MOBILE));
   const [call, setCall] = useState<"" | "dial" | "talk" | "sent">("");
   const report = useGame((s) => s.report);
   const sos = emergencyNumber(place.country);
@@ -358,13 +362,14 @@ export function Roam() {
         className="xp-canvas"
         shadows
         dpr={MOBILE ? [1, 1.3] : [1, 1.6]}
-        gl={{ antialias: true, powerPreference: "high-performance" }}
+        gl={{ antialias: gfx === "fast", powerPreference: "high-performance" }}
         camera={{ fov: 60, near: 0.2, far: 2400, position: [0, 6, 80] }}
         onCreated={(st) => void ((window as unknown as { __roamGL: THREE.WebGLRenderer }).__roamGL = st.gl)}
         {...gestureHandlers()}
       >
         <Soundscape tel={tel as unknown as React.RefObject<{ x: number; z: number; speed: number; ride: string | null }>} env={inside ? "indoor" : style.env} night={hour < 6 || hour >= 19} ride={isRide(mode) ? mode : null} indoors={inside} />
         {!inside && <Incidents tel={tel} env={style.env} onChange={() => bump((x) => x + 1)} />}
+        <PostFX gfx={gfx} night={hour < 6 || hour >= 19} dusk={hour >= 6 && hour < 19 && (hour < 7.5 || hour > 17.5)} indoor={inside} />
         {inside ? (
           <>
             <EnvLight intensity={0.35} />
@@ -375,7 +380,7 @@ export function Roam() {
         ) : (
           <>
         <Others ids={live.ids} version={live.version} hidden={inside} />
-        <World key={place.id} spawn={outside.current} india={place.country === "India"} style={style} sky={sky} deco={deco} fight={fight} monument={monument} label={place.name} hour={hour} mode={mode} view={view} character={(nation?.character ?? "scholar") as CharId} tel={tel} />
+        <World key={place.id} spawn={outside.current} india={place.country === "India"} style={style} sky={sky} deco={deco} fight={fight} monument={monument} label={place.name} hour={hour} mode={mode} view={view} character={(nation?.character ?? "scholar") as CharId} tel={tel} post={gfx !== "fast"} />
           </>
         )}
       </Canvas>
@@ -407,7 +412,7 @@ export function Roam() {
       <MissionTracker />
       <div className="hud-right">
         <MiniMap tel={tel} style={style} />
-        <button className="hb" onClick={() => setSheet("world")} aria-label="Season, weather and festivals">
+        <button className="hb" onClick={() => setSheet("world")} aria-label="Graphics, season, weather and festivals">
           🌦️
         </button>
         <button className="hb" onClick={() => setSheet("fun")} aria-label="Activities and shop">
@@ -498,7 +503,16 @@ export function Roam() {
       {sheet === "world" && (
         <div className="back mid" onClick={() => setSheet("")}>
           <div className="sheet" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 480 }}>
-            <h3 className="h3">🌦️ Season</h3>
+            <h3 className="h3">🎬 Graphics</h3>
+            <div className="row wrap" style={{ gap: 6 }}>
+              {(["ultra", "high", "fast"] as Gfx[]).map((k) => (
+                <button key={k} className={`chip ${gfx === k ? "on" : ""}`} title={GFX_META[k].note} onClick={() => (setGfx(k), saveGfx(k))}>
+                  {GFX_META[k].icon} {GFX_META[k].name}
+                </button>
+              ))}
+            </div>
+            <p className="small muted" style={{ margin: "6px 0 0" }}>{GFX_META[gfx].note}</p>
+            <h3 className="h3" style={{ marginTop: 14 }}>🌦️ Season</h3>
             <div className="row wrap" style={{ gap: 6 }}>
               {(["live", "spring", "summer", "monsoon", "autumn", "winter"] as (Season | "live")[]).map((k) => (
                 <button key={k} className={`chip ${seasonPick === k ? "on" : ""}`} onClick={() => setSeasonPick(k)}>
@@ -722,7 +736,7 @@ export function Roam() {
 }
 
 /* ───────────────────────── the world ───────────────────────── */
-function World({ spawn, india, style, sky, deco, fight, monument, label, hour, mode, view, character, tel }: { spawn: [number, number] | null; india: boolean; style: CityStyle; sky: WSky; deco: Set<import("@/lib/game/festivals").Deco>; fight: "snow" | "color" | "water" | null; monument: string | null; label: string; hour: number; mode: Mode; view: View; character: CharId; tel: React.RefObject<Tel> }) {
+function World({ spawn, india, style, sky, deco, fight, monument, label, hour, mode, view, character, tel, post }: { spawn: [number, number] | null; india: boolean; style: CityStyle; sky: WSky; deco: Set<import("@/lib/game/festivals").Deco>; fight: "snow" | "color" | "water" | null; monument: string | null; label: string; hour: number; mode: Mode; view: View; character: CharId; tel: React.RefObject<Tel>; post: boolean }) {
   const night = hour < 6 || hour >= 19;
   const dusk = !night && (hour < 7.5 || hour > 17.5);
   const [center, setCenter] = useState<[number, number]>([0, 0]);
@@ -744,11 +758,12 @@ function World({ spawn, india, style, sky, deco, fight, monument, label, hour, m
   const fair = sky === "clear" || sky === "heat";
   const hdrKind: SkyKind = night ? (fair ? "night" : "cloudy") : fair ? (dusk ? "sunset" : "day") : "cloudy";
   const hdrI = night ? (fair ? 1 : 0.07) : fair ? (sky === "heat" ? 1.15 : 1) : ({ rain: 0.7, storm: 0.42, typhoon: 0.36, tornado: 0.6, tsunami: 0.85, snow: 0.95 } as Record<string, number>)[sky] ?? 0.8;
-  const [hdrFog, setHdrFog] = useState<string | null>(null);
+  const [hdrFog, setHdrFog] = useState<THREE.Color | null>(null);
+  const onSky = (c: THREE.Color | null) => setHdrFog((p) => (p && c && p.equals(c) ? p : c));
 
   return (
     <>
-      <SkyHDR kind={hdrKind} intensity={dusk && !fair ? hdrI * 0.6 : hdrI} sunAt={sun} fallback={skyCol} onReady={setHdrFog} />
+      <SkyHDR kind={hdrKind} intensity={dusk && !fair ? hdrI * 0.6 : hdrI} sunAt={sun} fallback={skyCol} post={post} onReady={onSky} />
       <fog attach="fog" args={[hdrFog ?? skyCol, look.fog[0], look.fog[1] * (hdrFog ? 1.15 : 1)]} />
       {!hdrFog && !night && fair && <SkyDome sunPosition={sun} turbidity={sky === "heat" ? 12 : 4} rayleigh={dusk ? 2.5 : 0.9} mieCoefficient={0.004} distance={4000} />}
       {!hdrFog && night && sky === "clear" && <Stars radius={900} depth={60} count={2500} factor={8} fade />}
@@ -762,7 +777,7 @@ function World({ spawn, india, style, sky, deco, fight, monument, label, hour, m
       {style.env === "beach" && <Ocean z={OCEAN_Z + 700} night={night} sun={sun} storm={sky === "typhoon" ? 1.2 : sky === "storm" ? 0.6 : sky === "tsunami" ? 0.4 : 0} shore={OCEAN_Z} />}
       <Ground dirt={monument === "dino"} style={style} tel={tel} wet={sky === "rain" || sky === "storm" || sky === "typhoon"} />
       {chunks.map((c) => (
-        <ChunkMesh key={c.key} c={c} style={style} night={night} delay={Math.max(Math.abs(c.cx - center[0]), Math.abs(c.cz - center[1])) * 260 + (Math.abs(c.cx - center[0]) + Math.abs(c.cz - center[1])) * 60} />
+        <ChunkMesh key={c.key} c={c} style={style} night={night} wet={sky === "rain" || sky === "storm" || sky === "typhoon"} delay={Math.max(Math.abs(c.cx - center[0]), Math.abs(c.cz - center[1])) * 260 + (Math.abs(c.cx - center[0]) + Math.abs(c.cz - center[1])) * 60} />
       ))}
       <AdTicker />
       <Suspense fallback={null}>
@@ -808,126 +823,14 @@ function SunLight({ pos, tel, intensity, color }: { pos: [number, number, number
   return <directionalLight ref={l} intensity={intensity} color={color} castShadow shadow-mapSize={MOBILE ? [1024, 1024] : [2048, 2048]} shadow-camera-left={-90} shadow-camera-right={90} shadow-camera-top={90} shadow-camera-bottom={-90} shadow-camera-far={400} shadow-bias={-0.0005} shadow-normalBias={0.05} />;
 }
 
-/* ───── textures: facade windows (day) + lit windows (night) ───── */
-let facade: { map: THREE.Texture; glow: THREE.Texture } | null = null;
-function facadeTex() {
-  if (facade) return facade;
-  const N = 8;
-  const S = 64;
-  const mk = (night: boolean) => {
-    const c = document.createElement("canvas");
-    c.width = c.height = N * S;
-    const g = c.getContext("2d")!;
-    g.fillStyle = night ? "#000" : "#ffffff";
-    g.fillRect(0, 0, c.width, c.height);
-    for (let i = 0; i < N; i++)
-      for (let j = 0; j < N; j++) {
-        const r = rng(`window:${i}:${j}`); // same flat by day and by night
-        const x = i * S + 12;
-        const y = j * S + 14;
-        const ww = S - 24;
-        const wh = S - 26;
-        const kind = r(); // what's behind this window
-        const lit = r() < 0.45;
-        const curtain = ["#c9a27a", "#e8d6b8", "#9fb7c9", "#d8a7a7", "#b7c9a2", "#f2e6c9"][Math.floor(r() * 6)];
-        if (night) {
-          if (!lit) {
-            g.fillStyle = "#000";
-            g.fillRect(x, y, ww, wh);
-          } else {
-            const warm = r() < 0.6;
-            const gr = g.createRadialGradient(x + ww / 2, y + wh * 0.35, 2, x + ww / 2, y + wh / 2, ww);
-            gr.addColorStop(0, warm ? "#ffe6a8" : "#e8f0ff");
-            gr.addColorStop(1, warm ? "#d9902f" : "#7f95c9");
-            g.fillStyle = gr;
-            g.fillRect(x, y, ww, wh);
-            // silhouettes of furniture, plants and people against the light
-            g.fillStyle = "rgba(40,25,10,0.55)";
-            if (kind < 0.3) g.fillRect(x + 4, y + wh - 12, ww * 0.6, 12);
-            else if (kind < 0.5) {
-              g.beginPath();
-              g.arc(x + ww - 10, y + wh - 14, 8, 0, Math.PI * 2);
-              g.fill();
-              g.fillRect(x + ww - 12, y + wh - 8, 4, 8);
-            } else if (kind < 0.62) {
-              g.beginPath();
-              g.arc(x + ww * 0.4, y + wh * 0.45, 4, 0, Math.PI * 2);
-              g.fill();
-              g.fillRect(x + ww * 0.4 - 4, y + wh * 0.5, 8, wh * 0.5);
-            }
-            g.fillStyle = "rgba(60,35,15,0.45)";
-            g.fillRect(x, y, 7, wh);
-            g.fillRect(x + ww - 7, y, 7, wh);
-          }
-        } else {
-          // glass with sky reflection
-          const gl = g.createLinearGradient(x, y, x + ww, y + wh);
-          gl.addColorStop(0, "#9db8d6");
-          gl.addColorStop(0.5, "#5f7898");
-          gl.addColorStop(1, "#3f5470");
-          g.fillStyle = gl;
-          g.fillRect(x, y, ww, wh);
-          if (kind < 0.35) {
-            // curtains drawn to the sides
-            g.fillStyle = curtain;
-            g.fillRect(x, y, ww * 0.22, wh);
-            g.fillRect(x + ww * 0.78, y, ww * 0.22, wh);
-            g.fillStyle = "rgba(0,0,0,0.12)";
-            for (let k = 0; k < 4; k++) g.fillRect(x + k * 3 + 2, y, 1, wh);
-          } else if (kind < 0.55) {
-            // blinds
-            g.fillStyle = "#e9e4da";
-            for (let k = 0; k < 6; k++) g.fillRect(x, y + k * (wh / 6), ww, wh / 12);
-          } else if (kind < 0.7) {
-            // a potted plant on the sill
-            g.fillStyle = "#3f7d3a";
-            g.beginPath();
-            g.arc(x + ww * 0.3, y + wh - 12, 9, 0, Math.PI * 2);
-            g.arc(x + ww * 0.3 + 8, y + wh - 16, 7, 0, Math.PI * 2);
-            g.fill();
-            g.fillStyle = "#b5653d";
-            g.fillRect(x + ww * 0.3 - 6, y + wh - 8, 12, 8);
-          } else if (kind < 0.8) {
-            // a lamp left on
-            g.fillStyle = "#ffe2a8";
-            g.beginPath();
-            g.arc(x + ww * 0.7, y + wh * 0.45, 6, 0, Math.PI * 2);
-            g.fill();
-          }
-          // reflection streak, frame and sill
-          g.fillStyle = "rgba(255,255,255,0.28)";
-          g.beginPath();
-          g.moveTo(x + 4, y + wh);
-          g.lineTo(x + ww * 0.4, y);
-          g.lineTo(x + ww * 0.5, y);
-          g.lineTo(x + 12, y + wh);
-          g.fill();
-          g.strokeStyle = "#e9e4da";
-          g.lineWidth = 3;
-          g.strokeRect(x, y, ww, wh);
-          g.fillRect(x + ww / 2 - 1, y, 2, wh);
-          g.fillStyle = "#d9d2c4";
-          g.fillRect(x - 4, y + wh, ww + 8, 5);
-        }
-      }
-    const t = new THREE.CanvasTexture(c);
-    t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.colorSpace = THREE.SRGBColorSpace;
-    t.anisotropy = 4;
-    return t;
-  };
-  facade = { map: mk(false), glow: mk(true) };
-  return facade;
-}
-
 /* ───── one chunk = a handful of merged meshes ───── */
 function buildChunk(c: Chunk, style: CityStyle) {
-  const P: number[] = [];
-  const Nn: number[] = [];
-  const U: number[] = [];
-  const C: number[] = [];
+  type Arr = { P: number[]; Nn: number[]; U: number[]; C: number[] };
+  const main: Arr = { P: [], Nn: [], U: [], C: [] };
+  const glass: Arr = { P: [], Nn: [], U: [], C: [] };
+  const { P, Nn, U, C } = main;
   const col = new THREE.Color();
-  const quad = (a: number[], b: number[], cc: number[], d: number[], n: number[], uv: number[], color: THREE.Color) => {
+  const quad = (a: number[], b: number[], cc: number[], d: number[], n: number[], uv: number[], color: THREE.Color, to: Arr = main) => {
     for (const [v, t] of [
       [a, [uv[0], uv[1]]],
       [b, [uv[2], uv[1]]],
@@ -936,24 +839,26 @@ function buildChunk(c: Chunk, style: CityStyle) {
       [cc, [uv[2], uv[3]]],
       [d, [uv[0], uv[3]]],
     ] as [number[], number[]][]) {
-      P.push(v[0], v[1], v[2]);
-      Nn.push(n[0], n[1], n[2]);
-      U.push(t[0], t[1]);
-      C.push(color.r, color.g, color.b);
+      to.P.push(v[0], v[1], v[2]);
+      to.Nn.push(n[0], n[1], n[2]);
+      to.U.push(t[0], t[1]);
+      to.C.push(color.r, color.g, color.b);
     }
   };
   const solid = [0.003, 0.003, 0.004, 0.004];
-  const box = (x: number, y0: number, z: number, w: number, h: number, d: number, color: THREE.Color, windows: boolean) => {
+  // windows: true = apartment windows, "glass" = a curtain-wall tower (4 panels of 1.6 m per tile, 4 storeys)
+  const box = (x: number, y0: number, z: number, w: number, h: number, d: number, color: THREE.Color, windows: boolean | "glass") => {
     const x0 = x - w / 2;
     const x1 = x + w / 2;
     const z0 = z - d / 2;
     const z1 = z + d / 2;
     const y1 = y0 + h;
-    const uv = (len: number) => (windows ? [0, y0 / 25.6, len / 32, y1 / 25.6] : solid);
-    quad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1], uv(w), color);
-    quad([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [0, 0, -1], uv(w), color);
-    quad([x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [1, 0, 0], uv(d), color);
-    quad([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], [-1, 0, 0], uv(d), color);
+    const to = windows === "glass" ? glass : main;
+    const uv = (len: number) => (windows === "glass" ? [0, y0 / 12.8, len / 6.4, y1 / 12.8] : windows ? [0, y0 / 25.6, len / 32, y1 / 25.6] : solid);
+    quad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1], uv(w), color, to);
+    quad([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [0, 0, -1], uv(w), color, to);
+    quad([x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [1, 0, 0], uv(d), color, to);
+    quad([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], [-1, 0, 0], uv(d), color, to);
     const roof = col.clone().multiplyScalar(0.82);
     quad([x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], [0, 1, 0], solid, roof);
   };
@@ -980,8 +885,30 @@ function buildChunk(c: Chunk, style: CityStyle) {
   const r = rng("roof:" + c.key);
   const AWN = ["#d23a3a", "#2a8bd8", "#138808", "#f2a516", "#7a4fd8", "#e0407a"];
   const dark = new THREE.Color("#3a3f4b");
+  // tinted glass for towers: blue, teal, silver, bronze, steel, green
+  const GLASS = ["#b3c8de", "#b8d4d0", "#d8dce2", "#d9c2a6", "#a9b9ca", "#c4d4c0"];
   for (const b of c.boxes) {
     col.set(b.color);
+    // tall downtown blocks are glass towers (a setback tower shares its base's spot, so it matches)
+    const hash = rng(`tower:${b.x.toFixed(1)}:${b.z.toFixed(1)}`)();
+    const isGlass = !b.house && !style.uniform && style.env === "city" && b.h >= 38 && hash < 0.62;
+    if (isGlass) {
+      const tint = new THREE.Color(GLASS[Math.floor(hash * 97) % GLASS.length]);
+      box(b.x, 0, b.z, b.w, b.h, b.d, tint, "glass");
+      const cap = col.clone().multiplyScalar(0.7);
+      quad([b.x - b.w / 2, b.h, b.z + b.d / 2], [b.x + b.w / 2, b.h, b.z + b.d / 2], [b.x + b.w / 2, b.h, b.z - b.d / 2], [b.x - b.w / 2, b.h, b.z - b.d / 2], [0, 1, 0], solid, cap);
+      // a metal crown and a stone podium
+      for (const [px, pz, pw, pd] of [
+        [b.x, b.z + b.d / 2 - 0.15, b.w, 0.3],
+        [b.x, b.z - b.d / 2 + 0.15, b.w, 0.3],
+        [b.x + b.w / 2 - 0.15, b.z, 0.3, b.d],
+        [b.x - b.w / 2 + 0.15, b.z, 0.3, b.d],
+      ])
+        box(px, b.h, pz, pw, 1.6, pd, new THREE.Color("#b9c0c8"), false);
+      box(b.x, 0, b.z, b.w + 0.4, 4.2, b.d + 0.4, new THREE.Color("#8d8a84"), false);
+      if (b.roof === 1) box(b.x + b.w * 0.18, b.h, b.z - b.d * 0.12, Math.min(6, b.w * 0.3), 3, Math.min(6, b.d * 0.3), new THREE.Color("#9aa3ad"), false);
+      continue;
+    }
     box(b.x, 0, b.z, b.w, b.h, b.d, col, true);
     if (b.house) {
       // front door, steps, chimney and window shutters
@@ -1011,40 +938,57 @@ function buildChunk(c: Chunk, style: CityStyle) {
       }
     }
     if (b.roof === 2) pitched(b.x, b.h, b.z, b.w + 0.6, b.d + 0.6, new THREE.Color(style.snow ? "#f4f6fa" : ["#b5523b", "#6d4c41", "#5b6b7a", "#a0522d"][Math.floor(r() * 4)]));
-    else if (style.snow) box(b.x, b.h, b.z, b.w - 0.2, 0.35, b.d - 0.2, new THREE.Color("#ffffff"), false);
+    else {
+      if (style.snow) box(b.x, b.h, b.z, b.w - 0.2, 0.35, b.d - 0.2, new THREE.Color("#ffffff"), false);
+      // a parapet wall round every flat roof
+      const pc = col.set(b.color).clone().multiplyScalar(0.92);
+      box(b.x, b.h, b.z + b.d / 2 - 0.12, b.w, 0.95, 0.24, pc, false);
+      box(b.x, b.h, b.z - b.d / 2 + 0.12, b.w, 0.95, 0.24, pc, false);
+      box(b.x + b.w / 2 - 0.12, b.h, b.z, 0.24, 0.95, b.d - 0.48, pc, false);
+      box(b.x - b.w / 2 + 0.12, b.h, b.z, 0.24, 0.95, b.d - 0.48, pc, false);
+    }
     if (b.roof === 1) {
       const n = 1 + Math.floor(r() * 3);
       for (let k = 0; k < n; k++) box(b.x + (r() - 0.5) * b.w * 0.6, b.h, b.z + (r() - 0.5) * b.d * 0.6, 2 + r() * 3, 1.4 + r() * 2.5, 2 + r() * 3, new THREE.Color(r() < 0.5 ? "#9aa3ad" : "#c7ccd3"), false);
     }
   }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3));
-  g.setAttribute("normal", new THREE.Float32BufferAttribute(Nn, 3));
-  g.setAttribute("uv", new THREE.Float32BufferAttribute(U, 2));
-  g.setAttribute("color", new THREE.Float32BufferAttribute(C, 3));
-  g.computeBoundingSphere();
+  const geo = (a: Arr) => {
+    const out = new THREE.BufferGeometry();
+    out.setAttribute("position", new THREE.Float32BufferAttribute(a.P, 3));
+    out.setAttribute("normal", new THREE.Float32BufferAttribute(a.Nn, 3));
+    out.setAttribute("uv", new THREE.Float32BufferAttribute(a.U, 2));
+    out.setAttribute("color", new THREE.Float32BufferAttribute(a.C, 3));
+    out.computeBoundingSphere();
+    return out;
+  };
+  const g = geo(main);
+  const tg = glass.P.length ? geo(glass) : null;
 
-  // sidewalks / parks / lane markings
-  const S: number[] = [];
-  const SC: number[] = [];
-  const slab = (x: number, z: number, w: number, d: number, h: number, color: string) => {
+  // sidewalks (scanned paving), lawns and hedges (scanned grass) and road paint, laid out in world space
+  type Slabs = { S: number[]; SC: number[] };
+  const walkS: Slabs = { S: [], SC: [] };
+  const lawnS: Slabs = { S: [], SC: [] };
+  const paintS: Slabs = { S: [], SC: [] };
+  const slab = (x: number, z: number, w: number, d: number, h: number, color: string, to: Slabs = paintS) => {
     const t = new THREE.BoxGeometry(w, h, d).toNonIndexed();
     t.translate(x, h / 2, z);
     const p = t.getAttribute("position").array;
     const k = new THREE.Color(color);
-    for (let i = 0; i < p.length; i++) S.push(p[i]);
-    for (let i = 0; i < p.length / 3; i++) SC.push(k.r, k.g, k.b);
+    for (let i = 0; i < p.length; i++) to.S.push(p[i]);
+    for (let i = 0; i < p.length / 3; i++) to.SC.push(k.r, k.g, k.b);
   };
-  const walk = style.snow ? "#f2f5fa" : style.env === "forest" ? "#7a9a5a" : "#d9d4c9";
-  const grass = style.snow ? "#ffffff" : style.season === "autumn" ? "#b4b55a" : style.season === "spring" ? "#7fd36a" : style.season === "summer" ? "#79bf55" : style.season === "monsoon" ? "#5fb24a" : "#9fb86a";
+  const walk = style.snow ? "#f2f5fa" : style.env === "forest" ? "#a9b98f" : "#f1ece2";
+  const grassBase = style.snow ? "#ffffff" : style.season === "autumn" ? "#b4b55a" : style.season === "spring" ? "#7fd36a" : style.season === "summer" ? "#79bf55" : style.season === "monsoon" ? "#5fb24a" : "#9fb86a";
+  const grass = style.snow ? grassBase : "#" + new THREE.Color(grassBase).lerp(new THREE.Color("#ffffff"), 0.55).getHexString();
+  const hedge = style.snow ? "#e9f0f6" : "#" + new THREE.Color("#4f8a3c").lerp(new THREE.Color("#ffffff"), 0.25).getHexString();
   for (const l of c.lots) {
-    slab(l.x, l.z, LOT, LOT, 0.22, walk);
-    if (l.park || l.garden) slab(l.x, l.z, LOT - (l.garden ? 2.4 : 4), LOT - (l.garden ? 2.4 : 4), 0.3, grass);
+    slab(l.x, l.z, LOT, LOT, 0.22, walk, walkS);
+    if (l.park || l.garden) slab(l.x, l.z, LOT - (l.garden ? 2.4 : 4), LOT - (l.garden ? 2.4 : 4), 0.3, grass, lawnS);
     if (l.garden) {
       // driveway paths and a low hedge around each family plot
-      slab(l.x, l.z, 2.4, LOT - 2.4, 0.33, walk);
+      slab(l.x, l.z, 2.4, LOT - 2.4, 0.33, walk, walkS);
       for (const sd of [1, -1]) {
-        slab(l.x + sd * (LOT / 2 - 1.5), l.z, 0.7, LOT - 3, 0.9, style.snow ? "#e9f0f6" : "#4f8a3c");
+        slab(l.x + sd * (LOT / 2 - 1.5), l.z, 0.7, LOT - 3, 0.9, hedge, lawnS);
       }
     }
   }
@@ -1079,11 +1023,15 @@ function buildChunk(c: Chunk, style: CityStyle) {
           slab(ix + sd * 3.4, iz - sd * (ROAD / 2 + 3.2), ROAD / 2, 0.35, 0.035, "#ffffff");
         }
       }
-  const sg = new THREE.BufferGeometry();
-  sg.setAttribute("position", new THREE.Float32BufferAttribute(S, 3));
-  sg.setAttribute("color", new THREE.Float32BufferAttribute(SC, 3));
-  sg.computeVertexNormals();
-  return { g, sg };
+  const slabGeo = (a: Slabs) => {
+    if (!a.S.length) return null;
+    const out = new THREE.BufferGeometry();
+    out.setAttribute("position", new THREE.Float32BufferAttribute(a.S, 3));
+    out.setAttribute("color", new THREE.Float32BufferAttribute(a.SC, 3));
+    out.computeVertexNormals();
+    return out;
+  };
+  return { g, tg, walk: slabGeo(walkS), lawn: slabGeo(lawnS), paint: slabGeo(paintS) };
 }
 
 /* ───── animated advert screens (Times Square style) ───── */
@@ -1187,7 +1135,7 @@ function Billboards({ c }: { c: Chunk }) {
   );
 }
 
-function ChunkMesh({ c, style, night, delay = 0 }: { c: Chunk; style: CityStyle; night: boolean; delay?: number }) {
+function ChunkMesh({ c, style, night, wet, delay = 0 }: { c: Chunk; style: CityStyle; night: boolean; wet: boolean; delay?: number }) {
   const [ready, setReady] = useState(delay === 0);
   useEffect(() => {
     if (ready) return;
@@ -1195,24 +1143,21 @@ function ChunkMesh({ c, style, night, delay = 0 }: { c: Chunk; style: CityStyle;
     return () => clearTimeout(t);
   }, [ready, delay]);
   const built = useMemo(() => (ready ? buildChunk(c, style) : null), [ready, c, style]);
-  const tex = facadeTex();
   useEffect(
     () => () => {
-      built?.g.dispose();
-      built?.sg.dispose();
+      if (built) for (const k of ["g", "tg", "walk", "lawn", "paint"] as const) built[k]?.dispose();
     },
     [built]
   );
   if (!built) return null;
-  const { g, sg } = built;
+  const snow = !!style.snow;
   return (
     <group>
-      <mesh geometry={g} castShadow receiveShadow>
-        <meshStandardMaterial vertexColors map={tex.map} emissiveMap={tex.glow} emissive="#ffcf7a" emissiveIntensity={night ? 1.1 : 0} roughness={0.85} />
-      </mesh>
-      <mesh geometry={sg} receiveShadow>
-        <meshStandardMaterial vertexColors roughness={0.95} />
-      </mesh>
+      <mesh geometry={built.g} material={buildingMat("facade", night)} castShadow receiveShadow />
+      {built.tg && <mesh geometry={built.tg} material={buildingMat("tower", night)} castShadow receiveShadow />}
+      {built.walk && <mesh geometry={built.walk} material={groundMat("walk", wet, snow)} receiveShadow />}
+      {built.lawn && <mesh geometry={built.lawn} material={groundMat("lawn", wet, snow)} receiveShadow castShadow={!MOBILE} />}
+      {built.paint && <mesh geometry={built.paint} material={groundMat("paint", wet, snow)} receiveShadow />}
       {style.env === "city" && <Billboards c={c} />}
     </group>
   );
@@ -1237,7 +1182,7 @@ function Ground({ style, tel, wet, dirt }: { style: CityStyle; tel: React.RefObj
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]} receiveShadow>
           <planeGeometry args={[2600, 2600]} />
           {snowy ? (
-            <meshStandardMaterial key="snow" color="#c9d0da" roughness={wet ? 0.25 : 0.95} metalness={wet ? 0.35 : 0} />
+            <meshStandardMaterial key="snow" color="#d3d9e2" normalMap={groundTex("sand", "nor", 700)} normalScale={new THREE.Vector2(0.55, 0.55)} roughness={wet ? 0.25 : 0.82} metalness={wet ? 0.35 : 0} />
           ) : (
             <meshStandardMaterial key={kind} map={groundTex(kind, "diff", 520)} normalMap={groundTex(kind, "nor", 520)} color={wet ? "#7d828c" : tint} roughness={wet ? 0.22 : 0.95} metalness={wet ? 0.3 : 0} />
           )}
@@ -1347,8 +1292,19 @@ function Plaza({ style, monument, night }: { style: CityStyle; monument: string 
     [-52, 52],
     [52, 52],
   ];
+  const grass = useMemo(
+    () => ({
+      areas: quads.map(([x, z]) => [x, z, 52] as [number, number, number]),
+      beds: quads.flatMap(([x, z]) => [0, 1, 2, 3].map((i) => [x + (i % 2 ? 14 : -14), z + (i < 2 ? 14 : -14), 3.7] as [number, number, number])),
+      flowers: quads.flatMap(([x, z]) => [0, 1, 2, 3].map((i) => [x + (i % 2 ? 14 : -14), z + (i < 2 ? 14 : -14), 3.2, beds[(i + (x > 0 ? 1 : 0)) % 4]] as [number, number, number, string])),
+      tint: "#" + new THREE.Color(lawn).lerp(new THREE.Color("#ffffff"), 0.5).getHexString(),
+    }),
+    [lawn] // eslint-disable-line react-hooks/exhaustive-deps
+  );
   return (
     <group>
+      {!style.snow && <Grass areas={grass.areas} avoid={grass.beds} tint={grass.tint} density={MOBILE ? 0.6 : 2.4} />}
+      {!style.snow && <Flowers beds={grass.flowers} colors={beds} density={MOBILE ? 4 : 9} />}
       {quads.map(([x, z]) => (
         <group key={`${x}${z}`}>
           <mesh position={[x, 0.12, z]} receiveShadow>
@@ -1358,7 +1314,7 @@ function Plaza({ style, monument, night }: { style: CityStyle; monument: string 
           {[0, 1, 2, 3].map((i) => (
             <mesh key={i} position={[x + (i % 2 ? 14 : -14), 0.35, z + (i < 2 ? 14 : -14)]} castShadow>
               <cylinderGeometry args={[3.2, 3.4, 0.5, 18]} />
-              <meshStandardMaterial color={beds[(i + (x > 0 ? 1 : 0)) % 4]} roughness={0.9} />
+              {style.snow ? <meshStandardMaterial color={beds[(i + (x > 0 ? 1 : 0)) % 4]} roughness={0.9} /> : <meshStandardMaterial map={groundTex("dirt", "diff", 2)} normalMap={groundTex("dirt", "nor", 2)} color="#8a6a52" roughness={1} />}
             </mesh>
           ))}
           {/* real benches (Poly Haven) facing the monument, with a pair of bins between them */}
@@ -1381,9 +1337,9 @@ function Plaza({ style, monument, night }: { style: CityStyle; monument: string 
       {night && monument && (
         <>
           {[-1, 1].map((sd) => (
-            <pointLight key={sd} position={[sd * 40, 10, 45]} intensity={1300} distance={180} decay={1.6} color="#ffe2b0" />
+            <pointLight key={sd} position={[sd * 40, 10, 45]} intensity={800} distance={180} decay={1.6} color="#ffdcae" />
           ))}
-          <pointLight position={[0, 90, 60]} intensity={2200} distance={260} decay={1.5} color="#cfd8ff" />
+          <pointLight position={[0, 90, 60]} intensity={1200} distance={260} decay={1.5} color="#ffe6cc" />
         </>
       )}
     </group>
@@ -1684,12 +1640,9 @@ function Traffic({ style, tel }: { style: CityStyle; tel: React.RefObject<Tel>; 
         const paint = fleet === 0 && /Chassis_Chassis/.test(p.name);
         let mat = p.mat;
         if (paint) {
-          const m = (p.mat as THREE.MeshStandardMaterial).clone();
-          m.map = null;
-          m.color.set("#ffffff");
-          m.roughness = 0.35;
-          m.metalness = 0.45;
-          mat = m;
+          // metallic base coat under a glossy clear coat, like real car paint: the sky slides over it as cars turn
+          const src = p.mat as THREE.MeshStandardMaterial;
+          mat = new THREE.MeshPhysicalMaterial({ color: "#ffffff", roughness: 0.42, metalness: 0.55, clearcoat: 1, clearcoatRoughness: 0.05, normalMap: src.normalMap, side: src.side });
         }
         out.push({ name: fleet + p.name, geo: p.geo, mat, paint, fleet });
       })

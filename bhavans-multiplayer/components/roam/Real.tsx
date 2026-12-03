@@ -47,12 +47,20 @@ function prep(o: THREE.Object3D) {
  * A real model: auto-sized (unless `fit` is false, for assets already in metres), optional clip that plays in a loop.
  * `clip` is matched loosely against the model's animation names (e.g. "run", "walk", "fly").
  */
-export function RealModel({ url, height, length, clip, speed = 1, yaw = 0, fit = true, ...rest }: { url: string; height?: number; length?: number; clip?: string; speed?: number; yaw?: number; fit?: boolean } & React.ComponentProps<"group">) {
+export function RealModel({ url, height, length, clip, speed = 1, yaw = 0, fit = true, paint, ...rest }: { url: string; height?: number; length?: number; clip?: string; speed?: number; yaw?: number; fit?: boolean; paint?: (mesh: THREE.Mesh) => void } & React.ComponentProps<"group">) {
   const { scene, animations } = useModel(url);
   const holder = useRef<THREE.Group>(null);
   const { model, s, offset } = useMemo(() => {
     const m = animations.length ? skClone(scene) : scene.clone(true);
     prep(m);
+    // repaint a copy of the materials (the cached originals stay untouched)
+    if (paint)
+      m.traverse((o) => {
+        const mesh = o as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        mesh.material = Array.isArray(mesh.material) ? mesh.material.map((x) => x.clone()) : mesh.material.clone();
+        paint(mesh);
+      });
     // measure in the pose it will actually move in, not the T-pose
     let mixer: THREE.AnimationMixer | null = null;
     if (fit && animations.length) {
@@ -186,7 +194,7 @@ function aces(c: THREE.Color, exposure = 1) {
  * A real sky photograph (Poly Haven HDRI) as the background and the light that reflects off everything.
  * Turned so its sun sits where the game's sun is, and it reports the horizon colour for the fog.
  */
-export function SkyHDR({ kind, intensity = 1, sunAt, fallback, onReady }: { kind: SkyKind; intensity?: number; sunAt: [number, number, number]; fallback: string; onReady?: (fog: string | null) => void }) {
+export function SkyHDR({ kind, intensity = 1, sunAt, fallback, post = false, onReady }: { kind: SkyKind; intensity?: number; sunAt: [number, number, number]; fallback: string; post?: boolean; onReady?: (fog: THREE.Color | null) => void }) {
   const { gl, scene } = useThree();
   const [hdr, setHdr] = useState<Hdr | null>(null);
   const mine = useRef<{ bg: unknown; env: unknown }>({ bg: null, env: null });
@@ -228,8 +236,15 @@ export function SkyHDR({ kind, intensity = 1, sunAt, fallback, onReady }: { kind
     const turn = hdr.sun == null ? 0 : Math.atan2(sunAt[0], sunAt[2]) - hdr.sun;
     sc.backgroundRotation.set(0, turn, 0);
     sc.environmentRotation.set(0, turn, 0);
-    onReady?.("#" + aces(hdr.horizon.clone().multiplyScalar(intensity), gl.toneMappingExposure).getHexString());
-  }, [hdr, gl, scene, intensity, kind, fallback, sunAt[0], sunAt[2]]); // eslint-disable-line react-hooks/exhaustive-deps
+    const horizon = hdr.horizon.clone().multiplyScalar(intensity);
+    // With the post-processing lens the fog is tone mapped together with the sky, so it takes the raw horizon colour;
+    // without it, fog is added after the renderer's tone mapping, so it takes the colour the sky ends up as on screen.
+    if (post) onReady?.(horizon);
+    else {
+      const a = aces(horizon, gl.toneMappingExposure);
+      onReady?.(new THREE.Color().setRGB(a.r, a.g, a.b, THREE.SRGBColorSpace));
+    }
+  }, [hdr, gl, scene, intensity, kind, fallback, post, sunAt[0], sunAt[2]]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(
     () => () => {
       // only clear what this sky put there (the apartment sets its own background as it mounts)
@@ -244,7 +259,7 @@ let roomEnv: THREE.Texture | null = null;
 
 /* ───────── ground textures (Poly Haven, CC0) ───────── */
 const texCache = new Map<string, THREE.Texture>();
-export function groundTex(name: "asphalt" | "grass" | "sand" | "paving" | "dirt", kind: "diff" | "nor", repeat: number, repeatY = repeat) {
+export function groundTex(name: "asphalt" | "grass" | "sand" | "paving" | "dirt" | "sandstone" | "marble", kind: "diff" | "nor", repeat: number, repeatY = repeat) {
   const key = `${name}_${kind}_${repeat}_${repeatY}`;
   let t = texCache.get(key);
   if (!t) {

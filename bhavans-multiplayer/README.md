@@ -69,6 +69,9 @@ Tap **🧭 Roam** in the menu. You get an endless cartoon city with towers, stre
 - Vehicles (car, bus, speedboat, jet ski) and trees (broadleaf, fir, palm) are modelled in Blender: `python blender/make_props.py -- public/models/props.glb`.
 - Animated advert screens on downtown towers.
 - **Walk into any building** (🚪 Enter apartment). Inside is a furnished flat: living room with sofa, rug and a TV playing ads, kitchen and dining, bedroom with wardrobe, wood floors, ceiling lights and a window over the city. All the furniture is made in Blender. Add `?home=1` to a Roam link to start indoors.
+- **Cinematic graphics** (🌦️ → Graphics): *Ultra* adds ambient occlusion (soft contact shadows), bloom on lamps and sun glints, filmic tone mapping, colour grading and SMAA; *High* drops the occlusion for phones; *Fast* turns effects off to save battery.
+- **Realistic city**: downtown glass towers with tinted, slightly warped curtain-wall panels that mirror the real sky photo; plaster walls with relief, recessed windows with real reflective glass, parapets and floor lines; scanned paving on every sidewalk; thousands of 3D grass blades that sway in the wind and flower beds on the plaza lawns; clear-coat car paint.
+- **Real monuments**: the Eiffel Tower, Big Ben, Statue of Liberty, Burj Khalifa and Colosseum are real 3D models; the Taj Mahal is faced in marble and the other monuments in scanned sandstone.
 - Leaf-card trees (broadleaf, fir, palm) with real leaf textures, furnished windows (curtains, blinds, plants, lamps) on every building, reflective rippling pools and fountains, rolling surf at beaches, and soft image-based reflections on paint, glass and water.
 - Real local day and night: lit windows, street lamps and floodlit monuments.
 - Optional: with `GOOGLE_MAPS_KEY` (Map Tiles API) a 🌐 button opens **real photorealistic 3D** of the same place.
@@ -105,8 +108,8 @@ Tap **🧭 Roam** in the menu. You get an endless cartoon city with towers, stre
 ## Credits
 - Characters: **KayKit Adventurers** by Kay Lousberg (CC0), trimmed and re-dressed in Blender (`blender/make_cast.py`).
 - Scenery: generated in Blender (`blender/make_assets.py`).
-- **Real 3D models from Sketchfab (CC BY 4.0)**: the animated T-Rex, Triceratops, Velociraptor, Pteranodon and Brachiosaurus in Dino Valley, the palm and pine trees, and the sedan, taxi and police cars. Every title, author and link is in `public/models/sf/credits.json` and on the in-game **Credits** page (`/credits`). Models were converted, compressed and resized for the web; some were simplified.
-- **Poly Haven (CC0)**: the real sky photographs (HDRIs for day, cloud, sunset and night), the asphalt, grass, sand, paving and dirt surfaces, and the apartment furniture, benches, bins, lifebuoys, diya lanterns and ferns.
+- **Real 3D models from Sketchfab (CC BY 4.0)**: the animated T-Rex, Triceratops, Velociraptor, Pteranodon and Brachiosaurus in Dino Valley, the palm and pine trees, the sedan, taxi and police cars, and the Eiffel Tower, Big Ben, Statue of Liberty, Burj Khalifa and Colosseum. Every title, author and link is in `public/models/sf/credits.json` and on the in-game **Credits** page (`/credits`). Models were converted, compressed and resized for the web; some were simplified.
+- **Poly Haven (CC0)**: the real sky photographs (HDRIs for day, cloud, sunset and night), the asphalt, grass, sand, paving, dirt, sandstone and marble surfaces, and the apartment furniture, benches, bins, lifebuoys, diya lanterns and ferns.
 - World map: Natural Earth via `world-atlas`.
 
 All game code, buildings, UI and music are original.
