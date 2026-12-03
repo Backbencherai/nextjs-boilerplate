@@ -2,6 +2,26 @@
 
 A 30-day multiplayer world where **real life builds your country**. Unlimited players, every device, no server to run.
 
+## Sky for Two (the front page, `/`)
+
+A world for two people to explore together, live, from two phones. The country game moved to `/nation/`.
+
+- **Pair up:** one of you creates a room and sends the 5-letter code; the other joins. The room is remembered, so next time you land straight back together.
+- **Fly, drive or ride, side by side** (the ✈️ 🚗 🚆 switch at the bottom, or keys 1 / 2 / 3):
+  - ✈️ **Fly** a light aircraft: take-off and landing at the airport, rings to fly through, and "ride along" in your partner's plane.
+  - 🚗 **Drive** a real hatchback in your colour anywhere on the island, with rolling, steering wheels and a driver's-seat view. W/S or ↑/↓ for gas and brake, A/D to steer, Space for the handbrake; on a phone, the stick steers and the lever is the gas.
+  - 🚆 **Ride the train** on the Sky Island Railway, an elevated line with tunnels: Airport → Town Centre → Zoo. Two trains run on a timetable from the shared server clock, so you can both board the same one and sit together. Cameras: window seat, driver's cab, trackside, outside.
+- **Sky Island Zoo:** a savanna (elephants, giraffes, zebras, antelope, rhinos) and enclosures for lions, tigers, gorillas, hippos, crocodiles, polar bears, penguins and a dinosaur park, all real animated models. Each animal's walk is worked out from the shared clock, so you both see the same giraffe at the same tree.
+- **A living world:** real oak, pine, palm and acacia models; a carpet of grass blades and scanned tufts around you that sways in the real wind; real weather, time of day and festivals.
+- **Real sound:** field recordings of birdsong, insects, the train's cabin, lions, elephants, zebras, peacocks and train horns, heard in 3D from where they are. Distant sounds arrive late, as they do in real life.
+- **Together:** hearts, waves, kisses, lanterns and fireworks; chat; 📸 photos; 🎙️ voice chat; a "together" meter that fills while you're close.
+
+Notes:
+- "Install" is a PWA (Add to Home Screen); there is no APK or EXE.
+- Voice and positions go phone-to-phone where possible and fall back to the relay server on strict networks.
+- Live weather and news need internet access from the server; without it the game uses its own sky and skips the headlines.
+- Frame rate on real devices hasn't been measured here; the Graphics setting in the ☰ menu (and phones, automatically) lowers grass, trees and shadows.
+
 ## Deploy on Vercel (5 minutes)
 
 The game runs on a real server: every action is checked and calculated there, so nobody can cheat by editing their phone.
@@ -109,6 +129,7 @@ Tap **🧭 Roam** in the menu. You get an endless cartoon city with towers, stre
 - Characters: **KayKit Adventurers** by Kay Lousberg (CC0), trimmed and re-dressed in Blender (`blender/make_cast.py`).
 - Scenery: generated in Blender (`blender/make_assets.py`).
 - **Real 3D models from Sketchfab (CC BY 4.0)**: the animated T-Rex, Triceratops, Velociraptor, Pteranodon and Brachiosaurus in Dino Valley, the palm and pine trees, the sedan, taxi and police cars, and the Eiffel Tower, Big Ben, Statue of Liberty, Burj Khalifa and Colosseum. Every title, author and link is in `public/models/sf/credits.json` and on the in-game **Credits** page (`/credits`). Models were converted, compressed and resized for the web; some were simplified.
+- **Sky for Two**: zoo animals, the oak and acacia trees, the grass tufts and the hatchback are Sketchfab CC BY models (also in `public/models/sf/credits.json` and `public/models/zoo`); the sounds are field recordings from Wikimedia Commons (CC0, public domain, CC BY and CC BY-SA, listed in `public/sfx/credits.json`). All are credited on `/credits`.
 - **Poly Haven (CC0)**: the real sky photographs (HDRIs for day, cloud, sunset and night), the asphalt, grass, sand, paving, dirt, sandstone and marble surfaces, and the apartment furniture, benches, bins, lifebuoys, diya lanterns and ferns.
 - World map: Natural Earth via `world-atlas`.
 

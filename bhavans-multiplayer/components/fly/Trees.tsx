@@ -209,7 +209,7 @@ export function Forest({ g, mobile }: { g: Grid; mobile: boolean }) {
       <FarTrees list={list} kind={2} />
       <Suspense fallback={null}>
         <NearTrees list={list} kind={0} cap={mobile ? 260 : 900} radius={radius} />
-        <NearTrees list={list} kind={1} cap={mobile ? 70 : 280} radius={radius} />
+        <NearTrees list={list} kind={1} cap={mobile ? 50 : 180} radius={radius} />
         <NearTrees list={list} kind={2} cap={mobile ? 60 : 160} radius={radius} />
       </Suspense>
     </>

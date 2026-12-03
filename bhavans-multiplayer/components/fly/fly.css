@@ -1565,6 +1565,23 @@
     bottom: calc(62px + var(--sk-sb));
   }
 }
+/* small landscape phones: tighter buttons so the whole dock fits between the stick and the power lever */
+@media (pointer: coarse) and (orientation: landscape) and (max-width: 760px) {
+  .sk-bar2 {
+    max-width: calc(100vw - 2 * (150px + var(--sk-sl)));
+    gap: 0;
+    padding: 4px;
+  }
+  .sk-bar2 > button,
+  .sk-veh button {
+    width: 32px;
+    height: 32px;
+    font-size: 15px;
+  }
+  .sk-sep {
+    margin: 0 2px;
+  }
+}
 @media (pointer: coarse) and (orientation: portrait) {
   .sk-bar2 {
     max-width: calc(100vw - 20px);

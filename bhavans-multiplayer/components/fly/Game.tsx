@@ -804,9 +804,9 @@ export function Game({ ctl, onFit }: { ctl: Ctl; onFit?: (f: Fitted) => void }) 
     const seatCar = trainCars[ctl.trainK]?.[1];
     const lead = trainCars[ctl.trainK]?.[0];
     if (mode === "cockpit" && seatCar) {
-      // eyes a little in from the glass, so you see the window frame and the carriage around you
-      cam.position.copy(_b.copy(SEAT[ctl.seat]).add(_e3.set(-0.42, 0.78, -0.35))).applyMatrix4(seatCar.matrixWorld);
-      cam.quaternion.copy(ctl.seatQ).multiply(_q.setFromEuler(_e.set(ctl.look.pitch - 0.05, -Math.PI / 2 - 0.38 + ctl.look.yaw, 0, "YXZ")));
+      // a seated head: against the headrest, a little in from the glass, half turned to the window
+      cam.position.copy(_b.copy(SEAT[ctl.seat]).add(_e3.set(-0.1, 0.8, -0.04))).applyMatrix4(seatCar.matrixWorld);
+      cam.quaternion.copy(ctl.seatQ).multiply(_q.setFromEuler(_e.set(ctl.look.pitch - 0.08, -Math.PI / 2 - 0.62 + ctl.look.yaw, 0, "YXZ")));
       cam.fov += (70 - cam.fov) * k;
       cam.near = 0.05;
     } else if (mode === "couple" && lead) {

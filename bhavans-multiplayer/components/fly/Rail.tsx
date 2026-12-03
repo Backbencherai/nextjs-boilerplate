@@ -7,6 +7,7 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { groundTex } from "@/components/roam/Real";
 import { worldNow } from "./net";
@@ -162,6 +163,72 @@ export function concrete(kind: "cast" | "tiles", repeat: number) {
   t.anisotropy = 8;
   t.repeat.set(repeat, repeat);
   texs.set(key, t);
+  return t;
+}
+
+/** Profiled metal roof sheeting: ribs every half metre down the slope, with faint weathering. */
+function ribbed() {
+  const hit = texs.get("ribbed");
+  if (hit) return hit;
+  const c = document.createElement("canvas");
+  c.width = 128;
+  c.height = 128;
+  const x = c.getContext("2d")!;
+  const g = x.createLinearGradient(0, 0, 0, 64);
+  g.addColorStop(0, "#9aa1a8");
+  g.addColorStop(0.12, "#f2f4f6");
+  g.addColorStop(0.22, "#c9cfd5");
+  g.addColorStop(1, "#d9dee3");
+  x.fillStyle = g;
+  x.fillRect(0, 0, 128, 64);
+  x.drawImage(c, 0, 0, 128, 64, 0, 64, 128, 64);
+  let seed = 11;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 300; i++) {
+    x.fillStyle = `rgba(90,85,75,${0.03 + rnd() * 0.05})`;
+    x.fillRect(rnd() * 128, rnd() * 128, 1 + rnd() * 6, 1 + rnd() * 2);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.repeat.set(0.25, 1); // (u across in metres, v along: one 128px tile = 1 m = two ribs)
+  t.anisotropy = 8;
+  texs.set("ribbed", t);
+  return t;
+}
+
+/** Seat fabric: deep-blue moquette with a small woven diamond pattern. */
+function moquette() {
+  const hit = texs.get("moquette");
+  if (hit) return hit;
+  const c = document.createElement("canvas");
+  c.width = c.height = 128;
+  const x = c.getContext("2d")!;
+  x.fillStyle = "#243f73";
+  x.fillRect(0, 0, 128, 128);
+  let seed = 3;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 1800; i++) {
+    const l = rnd();
+    x.fillStyle = l < 0.5 ? "rgba(15,30,60,0.5)" : "rgba(70,100,160,0.35)";
+    x.fillRect(Math.floor(rnd() * 128), Math.floor(rnd() * 128), 1, 1);
+  }
+  x.strokeStyle = "rgba(170,150,95,0.16)";
+  x.lineWidth = 1;
+  for (let i = -128; i < 256; i += 16) {
+    x.beginPath();
+    x.moveTo(i, 0);
+    x.lineTo(i + 128, 128);
+    x.moveTo(i + 128, 0);
+    x.lineTo(i, 128);
+    x.stroke();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.repeat.set(2, 2);
+  t.anisotropy = 4;
+  texs.set("moquette", t);
   return t;
 }
 
@@ -461,7 +528,7 @@ function Station({ name, s }: { name: string; s: number }) {
     return {
       plat: new THREE.MeshStandardMaterial({ map: concrete("tiles", 1 / 2.4), color: "#f0ece4", roughness: 0.8 }),
       edge: new THREE.MeshStandardMaterial({ color: "#f2c318", roughness: 0.7 }),
-      roof: new THREE.MeshStandardMaterial({ color: "#d7dce2", metalness: 0.55, roughness: 0.38, side: THREE.DoubleSide }),
+      roof: new THREE.MeshStandardMaterial({ map: ribbed(), color: "#eef1f4", metalness: 0.55, roughness: 0.38, side: THREE.DoubleSide }),
       glow: new THREE.MeshStandardMaterial({ color: "#ffffff", emissive: new THREE.Color("#fff3dc"), emissiveIntensity: 1.5, side: THREE.DoubleSide }),
       col: new THREE.MeshStandardMaterial({ color: "#eef1f4", metalness: 0.4, roughness: 0.4 }),
       glass: new THREE.MeshStandardMaterial({ color: "#5c7790", metalness: 0.8, roughness: 0.08, emissive: new THREE.Color("#ffd9a0"), emissiveIntensity: 0 }),
@@ -523,7 +590,7 @@ function Station({ name, s }: { name: string; s: number }) {
 /* ───────── the trains ───────── */
 const BODY_L = 21.4;
 const PITCH_L = CAR_LEN + 0.9; // car + gangway
-type CarGeo = { paint: THREE.BufferGeometry; dark: THREE.BufferGeometry; glass: THREE.BufferGeometry | null; band: THREE.BufferGeometry; stripe: THREE.BufferGeometry; inside: THREE.BufferGeometry; seats: THREE.BufferGeometry; lamp: THREE.BufferGeometry; head: THREE.BufferGeometry | null; red: THREE.BufferGeometry | null };
+type CarGeo = { paint: THREE.BufferGeometry; dark: THREE.BufferGeometry; glass: THREE.BufferGeometry | null; band: THREE.BufferGeometry; stripe: THREE.BufferGeometry; inside: THREE.BufferGeometry; floor: THREE.BufferGeometry; seats: THREE.BufferGeometry; cover: THREE.BufferGeometry; frame: THREE.BufferGeometry; trim: THREE.BufferGeometry; lamp: THREE.BufferGeometry; head: THREE.BufferGeometry | null; red: THREE.BufferGeometry | null };
 
 function bodyShape() {
   const s = new THREE.Shape();
@@ -591,25 +658,66 @@ function carGeo(cab: boolean): CarGeo {
   // the inside: floor, ceiling, walls below and above the windows, ends; rows of two-and-two seats
   const inside: THREE.BufferGeometry[] = [];
   const iL = L - 0.4;
-  inside.push(new THREE.PlaneGeometry(2.96, iL).rotateX(-Math.PI / 2).translate(0, 1.08, 0));
+  const floor = new THREE.PlaneGeometry(2.96, iL).rotateX(-Math.PI / 2).translate(0, 1.08, 0);
   inside.push(new THREE.PlaneGeometry(2.7, iL).rotateX(Math.PI / 2).translate(0, 3.95, 0));
   for (const sd of [-1, 1]) {
     inside.push(new THREE.PlaneGeometry(iL, 1.0).rotateY((-sd * Math.PI) / 2).translate(sd * 1.48, 1.58, 0));
     inside.push(new THREE.PlaneGeometry(iL, 0.92).rotateY((-sd * Math.PI) / 2).translate(sd * 1.48, 3.49, 0));
     inside.push(new THREE.PlaneGeometry(2.96, 2.9).rotateY(sd > 0 ? Math.PI : 0).translate(0, 2.5, (sd * iL) / 2));
   }
-  // window pillars, seen from inside (the glass band outside is one sheet)
-  for (let z = -(L / 2 - 0.9); z <= nf + 0.01; z += (nf + L / 2 - 0.9) / 10)
-    for (const sd of [-1, 1]) inside.push(new THREE.BoxGeometry(0.06, 0.98, 0.22).translate(sd * 1.5, 2.56, z));
+  // window frames seen from inside: pillars, a sill you could rest an elbow on, and a header (the glass outside is one sheet)
+  const trim: THREE.BufferGeometry[] = [];
+  const wz0 = -(L / 2 - 0.9);
+  const wL = nf + L / 2 - 0.9;
+  for (let z = wz0; z <= nf + 0.01; z += wL / 12)
+    for (const sd of [-1, 1]) trim.push(new RoundedBoxGeometry(0.08, 1.0, 0.16, 1, 0.03).translate(sd * 1.49, 2.56, z));
+  for (const sd of [-1, 1]) {
+    trim.push(new RoundedBoxGeometry(0.16, 0.05, wL, 1, 0.02).translate(sd * 1.42, 2.07, wz0 + wL / 2));
+    trim.push(new THREE.BoxGeometry(0.07, 0.06, wL).translate(sd * 1.47, 3.05, wz0 + wL / 2));
+  }
+  // upholstered two-and-two seats on steel pedestals, white headrest covers, aisle armrests and grab handles
   const seats: THREE.BufferGeometry[] = [];
+  const cover: THREE.BufferGeometry[] = [];
+  const frame: THREE.BufferGeometry[] = [];
   for (let z = -iL / 2 + 1.6; z < (cab ? nf : iL / 2) - 1.2; z += 1.02)
     for (const x of [-1.15, -0.67, 0.67, 1.15]) {
-      seats.push(new THREE.BoxGeometry(0.46, 0.14, 0.48).translate(x, 1.5, z));
-      seats.push(new THREE.BoxGeometry(0.46, 0.72, 0.1).rotateX(-0.12).translate(x, 1.9, z - 0.27));
-      seats.push(new THREE.BoxGeometry(0.4, 0.42, 0.38).translate(x, 1.29, z));
+      seats.push(new RoundedBoxGeometry(0.46, 0.15, 0.5, 2, 0.05).translate(x, 1.52, z));
+      seats.push(new RoundedBoxGeometry(0.46, 0.76, 0.13, 2, 0.055).translate(0, 0.38, 0).rotateX(-0.14).translate(x, 1.55, z - 0.25));
+      cover.push(new RoundedBoxGeometry(0.4, 0.2, 0.02, 1, 0.008).translate(0, 0.62, 0.075).rotateX(-0.14).translate(x, 1.55, z - 0.25));
+      frame.push(new THREE.BoxGeometry(0.42, 0.06, 0.42).translate(x, 1.42, z));
+      const aisle = Math.abs(x) < 1;
+      if (aisle) {
+        const ax = x + Math.sign(x) * -0.25;
+        frame.push(new RoundedBoxGeometry(0.06, 0.06, 0.42, 1, 0.025).translate(ax, 1.78, z - 0.02));
+        frame.push(new THREE.CylinderGeometry(0.015, 0.015, 0.2, 6).rotateZ(Math.PI / 2).translate(x - Math.sign(x) * 0.1, 2.35, z - 0.3));
+      }
     }
+  // a pedestal under each pair, and the luggage racks over the windows
+  for (let z = -iL / 2 + 1.6; z < (cab ? nf : iL / 2) - 1.2; z += 1.02)
+    for (const x of [-0.91, 0.91]) frame.push(new THREE.CylinderGeometry(0.05, 0.08, 0.36, 8).translate(x, 1.24, z));
+  for (const sd of [-1, 1]) {
+    frame.push(new THREE.BoxGeometry(0.42, 0.025, iL - 1).translate(sd * 1.26, 3.28, 0));
+    frame.push(new THREE.CylinderGeometry(0.018, 0.018, iL - 1, 6).rotateX(Math.PI / 2).translate(sd * 1.06, 3.3, 0));
+  }
   lamp.push(new THREE.PlaneGeometry(0.5, iL - 1).rotateX(Math.PI / 2).translate(0, 3.93, 0));
-  return { paint: merge(paint), dark: merge(dark), glass: cab ? merge(glass) : null, band: merge(band), stripe: merge(stripe), inside: merge(inside), seats: merge(seats), lamp: merge(lamp), head: cab ? merge(head) : null, red: cab ? merge(red) : null };
+  return { paint: merge(paint), dark: merge(dark), glass: cab ? merge(glass) : null, band: merge(band), stripe: merge(stripe), inside: metreUVs(merge(inside)), floor, seats: merge(seats), cover: merge(cover), frame: merge(frame), trim: merge(trim), lamp: merge(lamp), head: cab ? merge(head) : null, red: cab ? merge(red) : null };
+}
+
+/** Box-projected UVs in metres, so the wall panels keep their size on every surface. */
+function metreUVs(g: THREE.BufferGeometry) {
+  const p = g.getAttribute("position");
+  const n = g.getAttribute("normal");
+  const uv = new Float32Array(p.count * 2);
+  for (let i = 0; i < p.count; i++) {
+    const ax = Math.abs(n.getX(i));
+    const ay = Math.abs(n.getY(i));
+    const az = Math.abs(n.getZ(i));
+    if (ay >= ax && ay >= az) uv.set([p.getX(i), p.getZ(i)], i * 2);
+    else if (ax >= az) uv.set([p.getZ(i), p.getY(i)], i * 2);
+    else uv.set([p.getX(i), p.getY(i)], i * 2);
+  }
+  g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+  return g;
 }
 
 /** Where a car of train k sits right now (also used to put riders in their seats). */
@@ -645,8 +753,12 @@ function Trains({ lite }: { lite: boolean }) {
       glass: new THREE.MeshPhysicalMaterial({ color: "#0e141a", metalness: 0.2, roughness: 0.04, clearcoat: 1 }),
       band: new THREE.MeshStandardMaterial({ map: wt, emissiveMap: wg, emissive: new THREE.Color("#ffd9a0"), emissiveIntensity: 0, metalness: 0.4, roughness: 0.12 }),
       stripe: new THREE.MeshStandardMaterial({ color: "#e0306a", roughness: 0.35, metalness: 0.2, side: THREE.DoubleSide }),
-      inside: new THREE.MeshStandardMaterial({ color: "#e9e4da", roughness: 0.8, side: THREE.FrontSide }),
-      seats: new THREE.MeshStandardMaterial({ color: "#2f4f86", roughness: 0.85 }),
+      inside: new THREE.MeshStandardMaterial({ map: concrete("tiles", 0.2), color: "#f4f1ea", roughness: 0.55, side: THREE.FrontSide }),
+      trim: new THREE.MeshStandardMaterial({ color: "#3b3f45", roughness: 0.6, metalness: 0.2 }),
+      seats: new THREE.MeshStandardMaterial({ map: moquette(), roughness: 0.95 }),
+      cover: new THREE.MeshStandardMaterial({ color: "#f1eee6", roughness: 0.9 }),
+      frame: new THREE.MeshStandardMaterial({ color: "#8d9298", metalness: 0.8, roughness: 0.35 }),
+      floor: new THREE.MeshStandardMaterial({ map: concrete("cast", 0.5), color: "#6d6a66", roughness: 0.7 }),
       lamp: new THREE.MeshStandardMaterial({ color: "#ffffff", emissive: new THREE.Color("#fff6e6"), emissiveIntensity: 2.5 }),
       red: new THREE.MeshStandardMaterial({ color: "#ff2a2a", emissive: new THREE.Color("#ff1a1a"), emissiveIntensity: 2 }),
     };
@@ -697,7 +809,11 @@ function Trains({ lite }: { lite: boolean }) {
                 {c === CARS - 1 && G.red && <mesh geometry={G.red} material={mats.red} />}
                 <group ref={(el) => void (insides.current[k][c] = el)}>
                   <mesh geometry={G.inside} material={mats.inside} />
+                  <mesh geometry={G.floor} material={mats.floor} />
                   <mesh geometry={G.seats} material={mats.seats} />
+                  <mesh geometry={G.cover} material={mats.cover} />
+                  <mesh geometry={G.frame} material={mats.frame} />
+                  <mesh geometry={G.trim} material={mats.trim} />
                 </group>
               </group>
             </group>
