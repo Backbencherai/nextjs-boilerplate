@@ -4,7 +4,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { PlaneKind, TimeMode, WxMode } from "@/lib/couple/types";
 import { GFX_META, type Gfx } from "@/components/roam/PostFX";
-import { CAM_META, HUDDOM, type CamMode, type Ctl } from "./Game";
+import { HUDDOM, MODE_META, type CamMode, type Ctl, type Mode } from "./Game";
+import { trainState } from "./Rail";
 import { PLANES } from "./flight";
 import { prefs, savePrefs, touch } from "./input";
 import { WX_META, compass, wxKind, type FestivalInfo, type News } from "./live";
@@ -32,10 +33,10 @@ const WXS: { id: WxMode; icon: string; name: string }[] = [
 ];
 
 type Snap = {
+  mode: Mode;
   speed: number;
   alt: number;
   agl: number;
-  hdg: number;
   th: number;
   vs: number;
   stall: boolean;
@@ -43,18 +44,20 @@ type Snap = {
   crashed: boolean;
   status: string;
   partnerHere: boolean;
-  partnerFlying: boolean;
+  partnerOn: boolean;
+  partnerMode: Mode;
   dist: number;
   hearts: number;
   together: number;
   clock: string;
   riding: boolean;
-  partnerRiding: boolean;
-  nextRing: string;
-  ringDist: number;
   mic: boolean;
+  stop: string;
+  eta: number;
+  atStation: boolean;
 };
 
+const STOPS = ["Airport", "Town Centre", "Zoo"];
 function useHud(ctl: Ctl) {
   const [s, set] = useState<Snap | null>(null);
   useEffect(() => {
@@ -62,12 +65,12 @@ function useHud(ctl: Ctl) {
       const f = ctl.flight;
       const l = ctl.link;
       const m = l.meta;
-      const ring = ctl.rings[ctl.nextRing];
+      const tr = trainState[ctl.trainK];
       set({
-        speed: f.speed * 3.6,
+        mode: ctl.mode,
+        speed: ctl.mode === "car" ? Math.abs(ctl.car.speed) * 3.6 : ctl.mode === "train" ? tr.v * 3.6 : f.speed * 3.6,
         alt: f.p.y,
         agl: f.agl,
-        hdg: f.hdg,
         th: f.throttle,
         vs: f.vel.y,
         stall: f.stalling && !f.onGround,
@@ -75,26 +78,35 @@ function useHud(ctl: Ctl) {
         crashed: !!f.crashed,
         status: l.status,
         partnerHere: S.partnerOn || (!!l.partner && Date.now() - l.partnerSeen < 15000),
-        partnerFlying: S.partnerOn,
+        partnerOn: S.partnerOn,
+        partnerMode: ctl.partnerMode,
         dist: S.partnerOn ? ctl.me.p.distanceTo(ctl.partner.p) : 0,
         hearts: m?.hearts ?? 0,
         together: ctl.together,
         clock: m ? clockAt(Date.now(), m.loc.tz) : "",
         riding: ctl.riding,
-        partnerRiding: ctl.partnerRiding,
-        nextRing: ring?.name ?? "",
-        ringDist: ring ? Math.hypot(ring.x - f.p.x, ring.z - f.p.z) : 0,
         mic: l.micOn,
+        stop: STOPS[tr.next] ?? "",
+        eta: tr.eta,
+        atStation: tr.station >= 0,
       });
     };
     tick();
-    const id = setInterval(tick, 220);
+    const id = setInterval(tick, 250);
     return () => clearInterval(id);
   }, [ctl]);
   return s;
 }
 
 const fmtDist = (m: number) => (m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1)} km`);
+const fmtEta = (s: number) => (s < 60 ? `${Math.max(0, Math.round(s))} s` : `${Math.floor(s / 60)} min ${String(Math.round(s % 60)).padStart(2, "0")} s`);
+const DOING: Record<Mode, string> = { plane: "flying", car: "driving", train: "on the train" };
+/** What the camera button calls each view, per vehicle. */
+export const CAM_NAMES: Record<Mode, Record<CamMode, string>> = {
+  plane: { chase: "Chase", cockpit: "Cockpit", couple: "Both of us", flyby: "Flyby" },
+  car: { chase: "Chase", cockpit: "Driver's seat", couple: "Both of us", flyby: "Roadside" },
+  train: { chase: "Outside", cockpit: "Window seat", couple: "Driver's cab", flyby: "Trackside" },
+};
 
 export function Hud({ ctl, news, fest, gfx, setGfx, onPlane, onLeave, onForget }: { ctl: Ctl; news: News[]; fest: FestivalInfo; gfx: Gfx; setGfx: (g: Gfx) => void; onPlane: (k: PlaneKind, livery: string) => void; onLeave: () => void; onForget: () => void }) {
   const s = useHud(ctl);
@@ -104,11 +116,15 @@ export function Hud({ ctl, news, fest, gfx, setGfx, onPlane, onLeave, onForget }
   const [newsOpen, setNewsOpen] = useState(false);
   const [photo, setPhoto] = useState<string | null>(null);
   const [cam, setCam] = useState<CamMode>(ctl.camMode);
-  const [trail, setTrail] = useState(ctl.trail);
+  const [camTip, setCamTip] = useState("");
   const coarse = typeof window !== "undefined" && matchMedia("(pointer: coarse)").matches;
   useEffect(() => {
     ctl.onToast = () => bump((x) => x + 1);
     ctl.link.onChange = () => bump((x) => x + 1);
+    ctl.onMode = () => {
+      setCam(ctl.camMode);
+      bump((x) => x + 1);
+    };
   }, [ctl]);
   // keyboard shortcuts
   useEffect(() => {
@@ -117,8 +133,12 @@ export function Hud({ ctl, news, fest, gfx, setGfx, onPlane, onLeave, onForget }
       if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return;
       if (!ctl.started) return;
       if (e.code === "KeyC") cycleCam();
-      if (e.code === "KeyH") toggleTrail();
-      if (e.code === "Space") ctl.emote("heart");
+      if (e.code === "Digit1") ctl.setMode("plane");
+      if (e.code === "Digit2") ctl.setMode("car");
+      if (e.code === "Digit3") ctl.setMode("train");
+      if (e.code === "KeyH") ctl.trail = ((ctl.trail + 1) % 3) as 0 | 1 | 2;
+      if (e.code === "Space" && ctl.mode !== "car") ctl.emote("heart");
+      if (e.code === "KeyJ") ctl.emote("heart");
       if (e.code === "KeyG") ctl.emote("wave");
       if (e.code === "KeyK") ctl.emote("kiss");
       if (e.code === "KeyT") (e.preventDefault(), setChat(true));
@@ -131,16 +151,15 @@ export function Hud({ ctl, news, fest, gfx, setGfx, onPlane, onLeave, onForget }
     window.addEventListener("keydown", on);
     return () => window.removeEventListener("keydown", on);
   });
+  const tipT = useRef<ReturnType<typeof setTimeout> | null>(null);
   const cycleCam = () => {
     const order: CamMode[] = ["chase", "cockpit", "couple", "flyby"];
     const n = order[(order.indexOf(ctl.camMode) + 1) % order.length];
     ctl.camMode = n;
     setCam(n);
-  };
-  const toggleTrail = () => {
-    const n = ((ctl.trail + 1) % 3) as 0 | 1 | 2;
-    ctl.trail = n;
-    setTrail(n);
+    setCamTip(CAM_NAMES[ctl.mode][n]);
+    if (tipT.current) clearTimeout(tipT.current);
+    tipT.current = setTimeout(() => setCamTip(""), 1400);
   };
   const snap = () => {
     ctl.photo = (url) => {
@@ -152,189 +171,140 @@ export function Hud({ ctl, news, fest, gfx, setGfx, onPlane, onLeave, onForget }
   };
   const m = ctl.link.meta;
   const partner = ctl.partnerName;
-  const wx = S.wx;
-  const kind = wx ? wxKind(wx.code) : "clear";
+  const mode = s?.mode ?? ctl.mode;
   const statusText = !s
     ? ""
     : s.status === "replaced"
-      ? "This sky was opened on another device"
+      ? "Opened on another device"
       : s.status === "offline"
         ? "Reconnecting…"
-        : s.partnerFlying
-          ? `${partner} is flying with you · ${fmtDist(s.dist)}`
+        : s.partnerOn
+          ? s.mode === "train" && s.partnerMode === "train" && s.dist < 5
+            ? `${partner} is next to you`
+            : `${partner} · ${DOING[s.partnerMode]} · ${fmtDist(s.dist)}`
           : s.partnerHere
-            ? `${partner} is here, getting ready`
-            : `Waiting for ${partner} · code ${m?.code ?? ""}`;
-  const head = news[Math.floor((Date.now() / 12000) % Math.max(1, news.length))];
+            ? `${partner} is getting ready`
+            : `Waiting for ${partner} · ${m?.code ?? ""}`;
+  void news;
+  void fest;
+  const warn =
+    s && ctl.started && mode === "plane" && !s.crashed
+      ? s.stall
+        ? "Stall: nose down, more power"
+        : s.agl < 60 && s.vs < -6 && !s.ground
+          ? "Pull up"
+          : s.ground && s.speed < 5 && s.th < 0.05
+            ? coarse
+              ? "Slide power up to roll"
+              : "Hold Shift for power"
+            : s.ground && s.speed > 50
+              ? coarse
+                ? "Pull the stick down to lift off"
+                : "W / ↑ to lift off"
+              : ""
+      : "";
 
   return (
-    <div className="sk-hud">
-      {/* top: the two of you */}
+    <div className={`sk-hud mode-${mode}`}>
+      {/* top: the two of you, and the menu */}
       <div className="sk-top">
-        <button className="sk-round" onClick={onLeave} aria-label="Leave">
-          ←
-        </button>
         <div className="sk-couple">
           <b>
             {m?.names[0] ?? "Adarsh"} <span className="sk-heartbeat">❤</span> {m?.names[1] ?? "Dewanshi"}
           </b>
           <small>
             <i className={`sk-dot ${s?.status ?? ""}`} /> {statusText}
-            {s?.status === "direct" ? " · direct link" : s?.status === "relay" ? " · via server" : ""}
           </small>
         </div>
         <button className="sk-round" onClick={() => setMenu(true)} aria-label="Menu">
           ☰
         </button>
       </div>
-      <div className="sk-chips">
-        <span className="sk-chip">🕒 {s?.clock}</span>
-        {S.cel && (
-          <span className="sk-chip" title={moonName(S.cel.moonAge)}>
-            {S.cel.sunAlt > 0 ? `☀️ Sun ${Math.round(S.cel.sunAlt)}°` : `${moonIcon(S.cel.moonAge)} ${moonName(S.cel.moonAge)}`}
-          </span>
-        )}
-        {wx && (
-          <span className="sk-chip">
-            {WX_META[kind].icon} {Math.round(wx.temp)}°C · 💨 {Math.round(wx.wind)} km/h {compass(wx.windDir)}
-            {!wx.live && " (offline)"}
-          </span>
-        )}
-        {m && m.wx !== "live" && <span className="sk-chip">🎛️ {WXS.find((w) => w.id === m.wx)?.name}</span>}
-        {fest.now.map((f) => (
-          <span className="sk-chip fest" key={f.id}>
-            {f.icon} {f.name} today
-          </span>
-        ))}
-        {!fest.now.length && fest.next[0] && (
-          <span className="sk-chip">
-            {fest.next[0].icon} {fest.next[0].name} in {fest.next[0].inDays}d
-          </span>
-        )}
-        <span className="sk-chip love">💗 {s?.hearts ?? 0}</span>
-      </div>
 
-      {/* toasts */}
+      {/* at most two quiet notes at a time */}
       <div className="sk-toasts">
-        {ctl.toasts.map((t) => (
+        {ctl.toasts.slice(-2).map((t) => (
           <div key={t.id} className={`sk-toast ${t.big ? "big" : ""}`}>
             <span>{t.icon}</span> {t.text}
           </div>
         ))}
       </div>
 
-      {/* partner arrow when they're off screen */}
       <div className="sk-arrow" ref={(el) => void (HUDDOM.arrow = el)}>
         <div className="sk-arrow-tip">➤</div>
         <small>❤ {partner}</small>
       </div>
 
-      {/* instruments */}
+      {/* one small readout */}
       {s && ctl.started && (
-        <div className="sk-inst">
-          <div>
-            <small>Speed</small>
-            <b>{Math.round(s.speed)}</b>
-            <i>km/h</i>
-          </div>
-          <div>
-            <small>Altitude</small>
-            <b>{Math.round(s.alt)}</b>
-            <i>m</i>
-          </div>
-          <div className="sk-hdg">
-            <small>Heading</small>
-            <b>{String(Math.round(s.hdg) % 360).padStart(3, "0")}°</b>
-            <i>{compass(s.hdg)}</i>
-          </div>
-          <div className="sk-thr">
-            <small>Power</small>
-            <span>
-              <em style={{ width: `${Math.round(s.th * 100)}%` }} />
-            </span>
-          </div>
-          <div className="sk-tog" title="Fly close together to fill">
-            <small>Together</small>
-            <span>
+        <div className="sk-read">
+          {mode === "train" ? (
+            <>
+              <b>{s.atStation ? `At the platform` : `Next: ${s.stop}`}</b>
+              <small>{s.atStation ? `Departs in ${fmtEta(s.eta)}` : `${Math.round(s.speed)} km/h · ${fmtEta(s.eta)}`}</small>
+            </>
+          ) : (
+            <>
+              <b>
+                {Math.round(s.speed)}
+                <i> km/h</i>
+              </b>
+              {mode === "plane" && <small>{Math.round(s.alt)} m up</small>}
+            </>
+          )}
+          {s.together > 1 && (
+            <span className="sk-tog" title="Together">
               <em style={{ width: `${Math.min(100, s.together)}%` }} />
             </span>
-          </div>
+          )}
         </div>
       )}
-      {s && ctl.started && !s.crashed && (
-        <div className="sk-warn">
-          {s.stall ? "⚠️ STALL · lower the nose, add power" : s.agl < 60 && s.vs < -6 && !s.ground ? "⚠️ PULL UP" : s.ground && s.speed < 5 && s.th < 0.05 ? (coarse ? "Push power up ↑ to start rolling" : "Hold Shift (or R) for power") : s.ground && s.speed > 50 ? (coarse ? "Pull the stick down to lift off" : "Press W / ↑ to lift off") : ""}
-        </div>
-      )}
-      {s && ctl.started && s.nextRing && !s.riding && (
-        <div className="sk-ring">
-          💗 Next ring: <b>{s.nextRing}</b> · {fmtDist(s.ringDist)}
-        </div>
-      )}
+      {warn && <div className="sk-warn">{warn}</div>}
+      {camTip && <div className="sk-camtip">{camTip}</div>}
 
-      {/* love and fun */}
+      {/* one tidy bar: how you travel, and the few things you do most */}
       {ctl.started && (
-        <div className="sk-emotes">
-          <button onClick={() => ctl.emote("heart")} title="Send love (Space)">
+        <div className="sk-bar2">
+          <div className="sk-veh" role="group" aria-label="Travel by">
+            {(Object.keys(MODE_META) as Mode[]).map((k) => (
+              <button key={k} className={mode === k ? "on" : ""} onClick={() => ctl.setMode(k)} title={`${MODE_META[k].name} (${k === "plane" ? 1 : k === "car" ? 2 : 3})`}>
+                {MODE_META[k].icon}
+              </button>
+            ))}
+          </div>
+          <i className="sk-sep" />
+          <button onClick={() => ctl.emote("heart")} title="Send love (J)">
             ❤️
-          </button>
-          <button onClick={() => ctl.emote("wave")} title="Wave (G)">
-            👋
-          </button>
-          <button onClick={() => ctl.emote("kiss")} title="Kiss (K)">
-            😘
           </button>
           <button onClick={() => setChat(true)} title="Message (T)">
             💬
           </button>
-          <button onClick={() => ctl.lantern()} title="Sky lantern (L)">
-            🏮
-          </button>
-          <button onClick={() => ctl.firework()} title="Fireworks (X)">
-            🎆
-          </button>
-          <button onClick={toggleTrail} className={trail ? "on" : ""} title="Trail (H)">
-            {trail === 2 ? "💗" : trail === 1 ? "💨" : "〰️"}
-          </button>
-          <button onClick={cycleCam} title="Camera (C)">
-            {CAM_META[cam].icon}
-          </button>
           <button onClick={snap} title="Photo (P)">
             📸
+          </button>
+          <button onClick={cycleCam} title={`Camera: ${CAM_NAMES[mode][cam]} (C)`}>
+            🎥
           </button>
           <button onClick={() => void ctl.link.setMic(!ctl.link.micOn)} className={s?.mic ? "on" : ""} title="Voice (V)">
             {s?.mic ? "🎙️" : "🔇"}
           </button>
-          {(s?.partnerFlying || s?.riding) && (
-            <button onClick={() => ctl.ride(!ctl.riding)} className={s?.riding ? "on" : ""} title={`Ride with ${partner}`}>
-              🤝
-            </button>
-          )}
         </div>
       )}
 
-      {/* news ticker */}
-      {head && (
-        <button className="sk-news" onClick={() => setNewsOpen(true)}>
-          <span>📰 {head.src}</span>
-          <b key={head.title}>{head.title}</b>
-        </button>
-      )}
-
-      {coarse && ctl.started && !s?.riding && <TouchControls ctl={ctl} />}
+      {coarse && ctl.started && !s?.riding && mode !== "train" && <TouchControls ctl={ctl} mode={mode} />}
       {!coarse && ctl.started && <DragLook ctl={ctl} />}
 
       {chat && <ChatBox ctl={ctl} onClose={() => setChat(false)} />}
       {newsOpen && <NewsSheet news={news} onClose={() => setNewsOpen(false)} />}
       {photo && <PhotoSheet url={photo} names={m?.names ?? ["", ""]} onClose={() => setPhoto(null)} />}
-      {menu && <Menu ctl={ctl} gfx={gfx} setGfx={setGfx} onPlane={onPlane} onClose={() => setMenu(false)} onLeave={onLeave} onForget={onForget} />}
+      {menu && <Menu ctl={ctl} gfx={gfx} setGfx={setGfx} onPlane={onPlane} onClose={() => setMenu(false)} onLeave={onLeave} onForget={onForget} live={s} fest={fest} onNews={() => (setMenu(false), setNewsOpen(true))} />}
       {s?.status === "replaced" && (
         <div className="sk-modal">
           <div className="sk-card">
             <h3>Opened somewhere else</h3>
             <p>This seat in your sky is now being used on another device or tab.</p>
             <button className="sk-btn" onClick={() => location.reload()}>
-              Fly here instead
+              Play here instead
             </button>
           </div>
         </div>
@@ -344,7 +314,8 @@ export function Hud({ ctl, news, fest, gfx, setGfx, onPlane, onLeave, onForget }
 }
 
 /* ───────── touch: left stick, right throttle ───────── */
-function TouchControls({ ctl }: { ctl: Ctl }) {
+function TouchControls({ ctl, mode }: { ctl: Ctl; mode: Mode }) {
+  const car = mode === "car";
   const base = useRef<HTMLDivElement>(null);
   const knob = useRef<HTMLDivElement>(null);
   const id = useRef<number | null>(null);
@@ -372,13 +343,14 @@ function TouchControls({ ctl }: { ctl: Ctl }) {
     setThr(Math.round(v * 100));
   };
   useEffect(() => {
-    touch.throttle = ctl.flight.throttle;
+    touch.throttle = car ? 0 : ctl.flight.throttle;
+    setThr(Math.round((touch.throttle ?? 0) * 100));
     return () => {
       touch.active = false;
       touch.x = touch.y = 0;
       touch.throttle = null;
     };
-  }, [ctl]);
+  }, [ctl, car]);
   return (
     <>
       <div
@@ -407,7 +379,7 @@ function TouchControls({ ctl }: { ctl: Ctl }) {
       >
         <div className="sk-stick-base" ref={base}>
           <div className="sk-stick-knob" ref={knob} />
-          <small>{prefs.invert ? "↓ climb" : "↑ climb"}</small>
+          <small>{car ? "steer · ↑ go" : prefs.invert ? "↓ climb" : "↑ climb"}</small>
         </div>
       </div>
       <div
@@ -418,12 +390,17 @@ function TouchControls({ ctl }: { ctl: Ctl }) {
           setThrottle(e.clientY);
         }}
         onPointerMove={(e) => e.buttons && setThrottle(e.clientY)}
+        onPointerUp={() => {
+          if (!car) return;
+          touch.throttle = 0; // the gas pedal springs back
+          setThr(0);
+        }}
       >
         <em style={{ height: `${thr}%` }} />
         <b>{thr}%</b>
-        <small>Power</small>
+        <small>{car ? "Gas" : "Power"}</small>
       </div>
-      {ctl.flight.onGround && (
+      {(car || ctl.flight.onGround) && (
         <button className="sk-brake" onPointerDown={() => (touch.brake = true)} onPointerUp={() => (touch.brake = false)} onPointerLeave={() => (touch.brake = false)}>
           Brake
         </button>
@@ -565,7 +542,9 @@ function PhotoSheet({ url, names, onClose }: { url: string; names: [string, stri
 }
 
 
-function Menu({ ctl, gfx, setGfx, onPlane, onClose, onLeave, onForget }: { ctl: Ctl; gfx: Gfx; setGfx: (g: Gfx) => void; onPlane: (k: PlaneKind, livery: string) => void; onClose: () => void; onLeave: () => void; onForget: () => void }) {
+function Menu({ ctl, gfx, setGfx, onPlane, onClose, onLeave, onForget, live, fest, onNews }: { ctl: Ctl; gfx: Gfx; setGfx: (g: Gfx) => void; onPlane: (k: PlaneKind, livery: string) => void; onClose: () => void; onLeave: () => void; onForget: () => void; live: Snap | null; fest: FestivalInfo; onNews: () => void }) {
+  const wx = S.wx;
+  const kind = wx ? wxKind(wx.code) : "clear";
   const m = ctl.link.meta;
   const [, bump] = useState(0);
   const [msg, setMsg] = useState("");
@@ -595,7 +574,61 @@ function Menu({ ctl, gfx, setGfx, onPlane, onClose, onLeave, onForget }: { ctl: 
         </div>
         {msg && <p className="sk-muted">{msg}</p>}
 
-        <h4>My plane</h4>
+        <h4>Right now</h4>
+        <div className="sk-live-list">
+          <span>🕒 {live?.clock}</span>
+          {S.cel && <span>{S.cel.sunAlt > 0 ? `☀️ Sun ${Math.round(S.cel.sunAlt)}° up` : `${moonIcon(S.cel.moonAge)} ${moonName(S.cel.moonAge)}`}</span>}
+          {wx && (
+            <span>
+              {WX_META[kind].icon} {Math.round(wx.temp)}°C · wind {Math.round(wx.wind)} km/h {compass(wx.windDir)}
+              {!wx.live && " (offline)"}
+            </span>
+          )}
+          {fest.now.map((f) => (
+            <span key={f.id}>
+              {f.icon} {f.name} today
+            </span>
+          ))}
+          {!fest.now.length && fest.next[0] && (
+            <span>
+              {fest.next[0].icon} {fest.next[0].name} in {fest.next[0].inDays} days
+            </span>
+          )}
+          <span>💗 {live?.hearts ?? 0} hearts together</span>
+          <button className="sk-btn ghost" onClick={onNews}>
+            📰 Headlines
+          </button>
+        </div>
+
+        <h4>Go somewhere</h4>
+        <div className="sk-seg">
+          {(Object.keys(MODE_META) as Mode[]).map((k) => (
+            <button key={k} className={ctl.mode === k ? "on" : ""} onClick={() => (ctl.setMode(k), onClose())}>
+              {MODE_META[k].icon} {k === "plane" ? "Fly" : k === "car" ? "Drive a car" : "Ride the train"}
+            </button>
+          ))}
+        </div>
+        <p className="sk-muted">The train runs Airport · Town Centre · Zoo. The zoo is south-west of the town: lions, tigers, elephants, giraffes, penguins and a dino park.</p>
+
+        <h4>Love and fun</h4>
+        <div className="sk-seg">
+          <button onClick={() => (ctl.emote("wave"), onClose())}>👋 Wave</button>
+          <button onClick={() => (ctl.emote("kiss"), onClose())}>😘 Kiss</button>
+          <button onClick={() => (ctl.lantern(), onClose())}>🏮 Lantern</button>
+          <button onClick={() => (ctl.firework(), onClose())}>🎆 Fireworks</button>
+          {ctl.mode === "plane" && (
+            <button className={ctl.trail ? "on" : ""} onClick={() => set(() => (ctl.trail = ((ctl.trail + 1) % 3) as 0 | 1 | 2))}>
+              {ctl.trail === 2 ? "💗 Heart trail" : ctl.trail === 1 ? "💨 Smoke trail" : "〰️ No trail"}
+            </button>
+          )}
+          {ctl.mode === "plane" && (live?.partnerOn || ctl.riding) && (
+            <button className={ctl.riding ? "on" : ""} onClick={() => (ctl.ride(!ctl.riding), onClose())}>
+              🤝 {ctl.riding ? "Fly my own plane" : `Ride with ${ctl.partnerName}`}
+            </button>
+          )}
+        </div>
+
+        <h4>My plane and car colour</h4>
         <div className="sk-planes">
           {(Object.keys(PLANES) as PlaneKind[]).map((k) => (
             <button key={k} className={p.plane === k ? "on" : ""} onClick={() => onPlane(k, p.livery)}>
@@ -678,7 +711,7 @@ function Menu({ ctl, gfx, setGfx, onPlane, onClose, onLeave, onForget }: { ctl: 
 
         <h4>Keys</h4>
         <p className="sk-muted sk-keys">
-          W/S or ↑/↓ climb/dive · A/D or ←/→ bank · Q/E rudder · Shift/R more power · Ctrl/F less · B brakes · C camera · Space love · G wave · K kiss · T message · L lantern · X fireworks · H trail · P photo · V voice. Game controllers work too.
+          1 fly · 2 drive · 3 train. Flying: W/S climb/dive, A/D bank, Q/E rudder, Shift/R more power, Ctrl/F less, B brakes. Driving: W/S gas and brake, A/D steer, Space handbrake. C camera · J love · G wave · K kiss · T message · L lantern · X fireworks · H trail · P photo · V voice · drag to look around. Game controllers work too.
         </p>
         <div className="sk-row">
           <button className="sk-btn ghost" onClick={onLeave}>
@@ -689,7 +722,7 @@ function Menu({ ctl, gfx, setGfx, onPlane, onClose, onLeave, onForget }: { ctl: 
           </button>
         </div>
         <button className="sk-btn" onClick={onClose}>
-          Back to flying
+          Back
         </button>
         <p className="sk-muted">
           Plane and tree models: Sketchfab artists (CC-BY), ground textures: Poly Haven (CC0). <a href="/credits/">Credits</a>

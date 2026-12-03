@@ -31,7 +31,7 @@ export interface Snap {
   q: [number, number, number, number];
   v: [number, number, number];
   th: number;
-  /** bit flags: 1 smoke, 2 heart trail, 4 landing lights, 8 on the ground, 16 riding with partner, 32 crashed */
+  /** bit flags: 1 smoke, 2 heart trail, 4 lights, 8 on the ground, 16 riding with partner, 32 crashed, 64 driving a car, 128 on a train (th = which train) */
   f: number;
   t: number;
 }
@@ -74,7 +74,7 @@ export interface SyncReply {
   now: number;
 }
 
-export const FLAG = { smoke: 1, hearts: 2, lights: 4, ground: 8, ride: 16, crashed: 32 } as const;
+export const FLAG = { smoke: 1, hearts: 2, lights: 4, ground: 8, ride: 16, crashed: 32, car: 64, train: 128 } as const;
 export const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 export const normCode = (s: string) =>
   s

@@ -2,6 +2,7 @@
 /* Who made the real-world assets in the game. Sketchfab models are CC BY and must be credited; Poly Haven is CC0. */
 import Link from "next/link";
 import sketchfab from "@/public/models/sf/credits.json";
+import sounds from "@/public/sfx/credits.json";
 
 const POLY_HAVEN = {
   skies: [
@@ -43,7 +44,7 @@ export function Credits() {
       <header>
         <p className="kicker">thank you</p>
         <h1 className="page-title">Credits</h1>
-        <p className="muted">The real dinosaurs, cars, trees, furniture, skies and ground in Roam come from artists who share their work freely.</p>
+        <p className="muted">The real animals, dinosaurs, cars, trees, grass, furniture, skies, ground and sounds in the game come from artists who share their work freely.</p>
       </header>
 
       <section className="card">
@@ -63,6 +64,31 @@ export function Credits() {
                   <b>{c.title}</b>
                 </a>
                 <div className="tiny muted">by {c.author}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="card">
+        <h3 className="h3">🔊 Real recorded sounds (Wikimedia Commons)</h3>
+        <p className="tiny muted" style={{ margin: "4px 0 10px" }}>
+          Field recordings shared on{" "}
+          <a href="https://commons.wikimedia.org" target="_blank" rel="noreferrer">
+            Wikimedia Commons
+          </a>
+          . Changes: trimmed, looped, levelled and converted to MP3. Licence as listed for each.
+        </p>
+        <div className="list">
+          {sounds.map((c) => (
+            <div key={c.file} className="row" style={{ alignItems: "flex-start" }}>
+              <div className="grow">
+                <a href={c.url} target="_blank" rel="noreferrer">
+                  <b>{c.title.replace(/\.(ogg|oga|wav)$/i, "")}</b>
+                </a>
+                <div className="tiny muted">
+                  by {c.author} · {c.license}
+                </div>
               </div>
             </div>
           ))}

@@ -111,6 +111,82 @@ export const PEAK = { x: 200, z: -2900 };
 export const ISLET = { x: 5600, z: 3300, r: 520 };
 export const LIGHTHOUSE = { x: ISLET.x + 180, z: ISLET.z + 120 };
 export const HARBOUR = { x: 1350, z: 3350 };
+/** Sky Island Zoo: a flat round park in the low basin south-west of the town. */
+export const ZOO = { x: -550, z: 3200, r: 380, h: 18 };
+export const inZoo = (x: number, z: number, pad = 0) => Math.hypot(x - ZOO.x, z - ZOO.z) < ZOO.r + pad;
+
+/* ───────── the railway's line on the map (heights come later, in rail.ts) ───────── */
+const RAIL_PTS: [number, number][] = [
+  [-1600, 1905], [-1150, 1905], [-700, 1906], [-300, 1914], [100, 1936], [450, 1966], [720, 2075], [850, 2310],
+  [815, 2600], [620, 2860], [320, 3010], [0, 2985], [-260, 2840], [-550, 2768], [-880, 2772],
+];
+export const STATIONS = [
+  { name: "Airport", x: -1150, z: 1905 },
+  { name: "Town Centre", x: 850, z: 2330 },
+  { name: "Zoo", x: -560, z: 2768 },
+];
+export type RailPath = { x: Float32Array; z: Float32Array; n: number; step: number; len: number; hash: Map<number, number[]> };
+let railCache: RailPath | null = null;
+/** The track's centre line, resampled every 2 m (a Catmull-Rom spline through the surveyed points). */
+export function railPath(): RailPath {
+  if (railCache) return railCache;
+  const P = RAIL_PTS;
+  const dense: [number, number][] = [];
+  for (let i = 0; i < P.length - 1; i++) {
+    const p0 = P[Math.max(0, i - 1)], p1 = P[i], p2 = P[i + 1], p3 = P[Math.min(P.length - 1, i + 2)];
+    for (let k = 0; k < 40; k++) {
+      const t = k / 40, t2 = t * t, t3 = t2 * t;
+      const f = (a: number, b: number, c: number, d: number) => 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
+      dense.push([f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])]);
+    }
+  }
+  dense.push(P[P.length - 1]);
+  // equal 2 m steps along the curve
+  const step = 2;
+  const xs: number[] = [dense[0][0]];
+  const zs: number[] = [dense[0][1]];
+  let carry = 0;
+  for (let i = 1; i < dense.length; i++) {
+    const [ax, az] = dense[i - 1];
+    const [bx, bz] = dense[i];
+    const seg = Math.hypot(bx - ax, bz - az);
+    let at = step - carry;
+    while (at <= seg) {
+      xs.push(ax + ((bx - ax) * at) / seg);
+      zs.push(az + ((bz - az) * at) / seg);
+      at += step;
+    }
+    carry = seg - (at - step);
+  }
+  const n = xs.length;
+  const hash = new Map<number, number[]>();
+  for (let i = 0; i < n; i += 4) {
+    const key = Math.floor(xs[i] / 64) * 4096 + Math.floor(zs[i] / 64);
+    (hash.get(key) ?? hash.set(key, []).get(key)!).push(i);
+  }
+  railCache = { x: Float32Array.from(xs), z: Float32Array.from(zs), n, step, len: (n - 1) * step, hash };
+  return railCache;
+}
+/** Distance (m) from a point to the railway on the map, and the nearest sample along it. */
+export function railNear(x: number, z: number, reach = 64): { d: number; i: number } {
+  const r = railPath();
+  const cx = Math.floor(x / 64);
+  const cz = Math.floor(z / 64);
+  let best = 1e9;
+  let bi = -1;
+  const span = Math.ceil(reach / 64);
+  for (let a = -span; a <= span; a++)
+    for (let b = -span; b <= span; b++) {
+      const l = r.hash.get((cx + a) * 4096 + cz + b);
+      if (!l) continue;
+      for (const i of l)
+        for (let k = Math.max(0, i - 3); k <= Math.min(r.n - 1, i + 3); k++) {
+          const d = Math.hypot(r.x[k] - x, r.z[k] - z);
+          if (d < best) (best = d), (bi = k);
+        }
+    }
+  return { d: best, i: bi };
+}
 
 /** Signed distance to the airport's flattened rectangle (runway, taxiway and apron). */
 function airportD(x: number, z: number) {
@@ -150,6 +226,9 @@ export function heightAt(x: number, z: number) {
   // the town sits on gentle ground by the harbour
   const td = Math.hypot(x - TOWN.x, z - TOWN.z) / TOWN.r;
   if (td < 1.3 && h > -4) h = mix(Math.max(3.5, 6 + (h - 6) * 0.18), h, smooth(0.75, 1.3, td));
+  // the zoo is a level park (flat a full terrain cell past its fence)
+  const zd = Math.hypot(x - ZOO.x, z - ZOO.z);
+  if (zd < ZOO.r + 420 && h > -10) h = mix(ZOO.h, h, smooth(ZOO.r + 70, ZOO.r + 420, zd));
   // the airport is perfectly flat
   const ad = airportD(x, z);
   // (dead flat for a full terrain cell past the edge, so the drawn ground never pokes through the concrete)
@@ -203,7 +282,7 @@ export const inTown = (x: number, z: number, pad = 1) => Math.hypot(x - TOWN.x, 
 /* ───────── what grows where ───────── */
 export function forestAt(x: number, z: number, h: number, up: number) {
   if (h < 7 || h > 1150 || up < 0.72) return 0;
-  if (nearAirport(x, z, 260) || inTown(x, z, 1.05)) return 0;
+  if (nearAirport(x, z, 260) || inTown(x, z, 1.05) || inZoo(x, z, 60)) return 0;
   const n = fbm(nC, x * 0.0011 + 3, z * 0.0011 - 5, 4) * 0.5 + 0.5;
   const band = smooth(7, 40, h) * (1 - smooth(800, 1150, h));
   return Math.max(0, Math.min(1, (n - 0.36) * 3.2)) * band;
@@ -237,7 +316,7 @@ export function trees(g: Grid, spacing: number): Tree[] {
       const tz = z + (r() - 0.5) * spacing * 0.9;
       const rr = r();
       const h = groundAt(g, tx, tz);
-      if (h < 2.5) continue;
+      if (h < 2.5 || inZoo(tx, tz, 40) || railNear(tx, tz).d < 26) continue;
       const up = slopeAt(g, tx, tz);
       const beach = h < 7 && h > 2.8 && up > 0.95 && !nearAirport(tx, tz, 200);
       if (beach) {
@@ -283,6 +362,7 @@ export function town(g: Grid) {
         const p = W(lx + ox, lz + oz);
         if (groundAt(g, p.x, p.z) < 3.2) continue;
         if (r() < 0.12 + d * 0.2) continue; // little parks and gaps
+        if (railNear(p.x, p.z).d < 42) continue; // the railway viaduct runs through here
         const core = d < 0.3;
         const tall = core ? 45 + r() * 85 * (1 - d * 2) : d < 0.6 ? 14 + r() * 26 : 6 + r() * 7;
         const kind: Building["kind"] = core && r() < 0.65 ? "tower" : d < 0.62 ? "facade" : "house";

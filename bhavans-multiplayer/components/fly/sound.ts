@@ -1,6 +1,13 @@
 "use client";
-/* Sound, synthesised live (nothing to download): your engine, your partner's engine getting louder as they
-   come close, rushing wind with speed, rain, and a soft chime when love arrives. */
+/* Sound: your engine and your partner's (synthesised live, getting louder as they come close), rushing wind,
+   rain and a soft chime when love arrives; plus the real world, from field recordings (Wikimedia Commons):
+   birdsong over the fields, insects at dusk, the hum of the train, and the zoo's lions, elephants and zebras,
+   heard from where they really are (in 3D, arriving late from far away, as sound does). */
+
+const SFX = ["birds", "cicadas", "train", "lion", "elephant", "zebra", "peacock", "horn"] as const;
+export type Sfx = (typeof SFX)[number];
+const BED = { birds: 0.32, cicadas: 0.16, train: 0.5 } as const; // loudness of each looping bed at full level
+type Bed = keyof typeof BED;
 
 type Eng = { osc: OscillatorNode; sub: OscillatorNode; gain: GainNode; filter: BiquadFilterNode; pan: StereoPannerNode };
 
@@ -11,6 +18,10 @@ export class Sound {
   private partner: Eng | null = null;
   private wind: { gain: GainNode; filter: BiquadFilterNode } | null = null;
   private rain: GainNode | null = null;
+  private world: BiquadFilterNode | null = null; // ambience and calls pass through here (muffled inside a car)
+  private bufs = new Map<Sfx, AudioBuffer>();
+  private beds: Partial<Record<Bed, GainNode>> = {};
+  private ear = { x: 0, y: 0, z: 0 };
   volume = 0.7;
 
   start() {
@@ -44,9 +55,107 @@ export class Sound {
       rg.gain.value = 0;
       noise.connect(rf).connect(rg).connect(master);
       this.rain = rg;
+      const world = ctx.createBiquadFilter();
+      world.type = "lowpass";
+      world.frequency.value = 20000;
+      world.connect(master);
+      this.world = world;
+      void this.load();
     } catch {
       this.ctx = null;
     }
+  }
+
+  private async load() {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    await Promise.all(
+      SFX.map(async (n) => {
+        try {
+          const data = await (await fetch(`/sfx/${n}.mp3`)).arrayBuffer();
+          this.bufs.set(n, await ctx.decodeAudioData(data));
+        } catch {
+          /* (that one stays silent) */
+        }
+      })
+    );
+  }
+
+  /** Where your ears are (the camera) and which way they face. */
+  listen(px: number, py: number, pz: number, fx: number, fy: number, fz: number, ux: number, uy: number, uz: number) {
+    const L = this.ctx?.listener as (AudioListener & { setPosition?: (...a: number[]) => void; setOrientation?: (...a: number[]) => void }) | undefined;
+    if (!L) return;
+    this.ear = { x: px, y: py, z: pz };
+    if (L.positionX) {
+      L.positionX.value = px;
+      L.positionY.value = py;
+      L.positionZ.value = pz;
+      L.forwardX.value = fx;
+      L.forwardY.value = fy;
+      L.forwardZ.value = fz;
+      L.upX.value = ux;
+      L.upY.value = uy;
+      L.upZ.value = uz;
+    } else {
+      L.setPosition?.(px, py, pz);
+      L.setOrientation?.(fx, fy, fz, ux, uy, uz);
+    }
+  }
+
+  /** The looping backgrounds (0..1 each), and how muffled the outside world is (0 open air, 1 sealed cabin). */
+  ambience(level: Partial<Record<Bed, number>>, muffle: number) {
+    const ctx = this.ctx;
+    if (!ctx || !this.world) return;
+    const t = ctx.currentTime;
+    for (const k of Object.keys(BED) as Bed[]) {
+      const want = Math.max(0, Math.min(1, level[k] ?? 0));
+      let g = this.beds[k];
+      if (!g) {
+        const b = this.bufs.get(k);
+        if (!b || want <= 0) continue;
+        const src = ctx.createBufferSource();
+        src.buffer = b;
+        src.loop = true;
+        g = ctx.createGain();
+        g.gain.value = 0;
+        src.connect(g).connect(k === "train" ? this.master! : this.world);
+        src.start(0, Math.random() * b.duration);
+        this.beds[k] = g;
+      }
+      g.gain.setTargetAtTime(want * BED[k], t, 0.8);
+    }
+    this.world.frequency.setTargetAtTime(20000 * Math.pow(1 - Math.min(0.95, muffle), 3) + 700, t, 0.15);
+  }
+
+  /** A real sound from a place in the world: it fades with distance and arrives late from far away. */
+  emit(name: Sfx, x: number, y: number, z: number, vol = 1, near = 40) {
+    const ctx = this.ctx;
+    const b = this.bufs.get(name);
+    if (!ctx || !b || !this.world) return;
+    const d = Math.hypot(x - this.ear.x, y - this.ear.y, z - this.ear.z);
+    if (d > near * 60) return;
+    const src = ctx.createBufferSource();
+    src.buffer = b;
+    src.playbackRate.value = 0.96 + Math.random() * 0.08;
+    const pn = ctx.createPanner();
+    pn.panningModel = "equalpower";
+    pn.distanceModel = "inverse";
+    pn.refDistance = near;
+    pn.rolloffFactor = 1.2;
+    pn.maxDistance = 10000;
+    if (pn.positionX) {
+      pn.positionX.value = x;
+      pn.positionY.value = y;
+      pn.positionZ.value = z;
+    } else (pn as PannerNode & { setPosition: (a: number, b: number, c: number) => void }).setPosition(x, y, z);
+    const g = ctx.createGain();
+    g.gain.value = vol;
+    // far away, the air takes the treble off too
+    const air = ctx.createBiquadFilter();
+    air.type = "lowpass";
+    air.frequency.value = Math.max(900, 18000 / (1 + d / 250));
+    src.connect(g).connect(air).connect(pn).connect(this.world);
+    src.start(ctx.currentTime + Math.min(3, d / 343));
   }
 
   private noise() {

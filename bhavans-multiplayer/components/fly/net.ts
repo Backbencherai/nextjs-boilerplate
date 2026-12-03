@@ -8,6 +8,10 @@
 import * as THREE from "three";
 import type { CEvent, Profile, RoomMeta, Seat, SeatState, Sig, Snap, SyncReply } from "@/lib/couple/types";
 
+/** Shared world clock (server time): the train timetable and the zoo animals run on it. */
+export const clock = { skew: 0, best: 1e9, at: 0 };
+export const worldNow = () => Date.now() + clock.skew;
+
 export type LinkStatus = "connecting" | "waiting" | "relay" | "direct" | "offline" | "replaced";
 
 let iceCache: RTCIceServer[] | null = null;
@@ -176,6 +180,7 @@ export class CoupleLink {
   private async tick() {
     if (this.stopped) return;
     const ev = this.outbox.splice(0, 12);
+    const sent = Date.now();
     try {
       const r = await fetch("/api/couple/", {
         method: "POST",
@@ -194,6 +199,13 @@ export class CoupleLink {
         throw new Error(j.err);
       }
       this.fails = 0;
+      // the server's clock, so trains and animals stand in the same place on both phones
+      const rtt = Date.now() - sent;
+      if (rtt < clock.best * 1.5 || Date.now() - clock.at > 60_000) {
+        clock.skew = j.now + rtt / 2 - Date.now();
+        clock.best = Math.min(clock.best, rtt);
+        clock.at = Date.now();
+      }
       this.onReply(j);
     } catch {
       this.outbox.unshift(...ev);

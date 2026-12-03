@@ -14,6 +14,8 @@ import { loadGfx, saveGfx, type Gfx } from "@/components/roam/PostFX";
 import { Particles, releaseLantern, rocket } from "./Effects";
 import { PLANES } from "./flight";
 import { Ctl, Game } from "./Game";
+import { Railway } from "./Rail";
+import { Zoo, zooLawn } from "./Zoo";
 import { Hud, LIVERIES, shareSky } from "./Hud";
 import { bindKeys, loadPrefs } from "./input";
 import { Ocean, Terrain } from "./Land";
@@ -25,6 +27,7 @@ import { celestial, guessLoc, localHour, palette } from "./sky";
 import { SkySystem } from "./Sky";
 import { S } from "./state";
 import { Forest } from "./Trees";
+import { GroundCover } from "./Flora";
 import { TOWN, groundAt, grid, type Grid } from "./world";
 import "./fly.css";
 
@@ -274,12 +277,13 @@ function Flight({ room, g, gfx, setGfx }: { room: Saved; g: Grid; gfx: Gfx; setG
     },
     [ctl, room.code]
   );
-  const takeOff = (where: "runway" | "air") => {
+  const takeOff = (where: "runway" | "air" | "car" | "train") => {
     ctl.sound.start();
     ctl.started = true;
     if (where === "air") ctl.respawn("air");
+    if (where === "car" || where === "train") ctl.setMode(where);
     setStarted(true);
-    ctl.toast("💗", "Fly through the glowing heart rings. Together they count triple");
+    if (where === "runway" || where === "air") ctl.toast("💗", "Fly through the glowing heart rings. Together they count triple");
     if (MOBILE) {
       try {
         void document.documentElement.requestFullscreen?.().then(() => (screen.orientation as unknown as { lock?: (o: string) => Promise<void> }).lock?.("landscape").catch(() => {}));
@@ -319,6 +323,9 @@ function Flight({ room, g, gfx, setGfx }: { room: Saved; g: Grid; gfx: Gfx; setG
           <Ocean g={g} />
           <Forest g={g} mobile={MOBILE || gfx === "fast"} />
           <Suspense fallback={null}>
+            <GroundCover g={g} mobile={MOBILE || gfx === "fast"} lawn={zooLawn} />
+          </Suspense>
+          <Suspense fallback={null}>
             <Town g={g} />
           </Suspense>
           <Airport />
@@ -331,6 +338,8 @@ function Flight({ room, g, gfx, setGfx }: { room: Saved; g: Grid; gfx: Gfx; setG
           <Balloons />
           <BannerPlane headline={head} />
           <Particles />
+          <Railway lite={MOBILE || gfx === "fast"} />
+          <Zoo mobile={MOBILE || gfx === "fast"} />
           <Game ctl={ctl} key={profileKey} />
           <Festivities fest={fest} g={g} ctl={ctl} />
           <Lens gfx={gfx} night={night} />
@@ -397,7 +406,7 @@ function Festivities({ fest, g, ctl }: { fest: FestivalInfo; g: Grid; ctl: Ctl }
 }
 const _v = new THREE.Vector3();
 
-function Preflight({ ctl, room, onPlane, onGo }: { ctl: Ctl; room: Saved; onPlane: (k: PlaneKind, l: string) => void; onGo: (w: "runway" | "air") => void }) {
+function Preflight({ ctl, room, onPlane, onGo }: { ctl: Ctl; room: Saved; onPlane: (k: PlaneKind, l: string) => void; onGo: (w: "runway" | "air" | "car" | "train") => void }) {
   const [, bump] = useState(0);
   const [msg, setMsg] = useState("");
   useEffect(() => {
@@ -456,7 +465,15 @@ function Preflight({ ctl, room, onPlane, onGo }: { ctl: Ctl; room: Saved; onPlan
             {S.partnerOn ? "🛫 From the runway" : "☁️ Start in the sky"}
           </button>
         </div>
-        <p className="sk-muted sk-keys">{MOBILE ? "Left thumb: steer (up to climb). Right thumb: power. Push power to full, roll down the runway, then pull up gently." : "Shift for power, then W / ↑ to lift off. A / D to bank and turn. Space sends love, C changes camera, Esc for settings."}</p>
+        <div className="sk-row">
+          <button className="sk-btn ghost" onClick={() => onGo("car")}>
+            🚗 Drive a car
+          </button>
+          <button className="sk-btn ghost" onClick={() => onGo("train")}>
+            🚆 Ride the train
+          </button>
+        </div>
+        <p className="sk-muted sk-keys">{MOBILE ? "Left thumb: steer (up to climb). Right thumb: power. Push power to full, roll down the runway, then pull up gently. Switch to a car or the train any time from the bar at the bottom." : "Shift for power, then W / ↑ to lift off. A / D to bank and turn. 1 fly · 2 drive · 3 train. C changes camera, Esc for settings."}</p>
       </div>
     </div>
   );

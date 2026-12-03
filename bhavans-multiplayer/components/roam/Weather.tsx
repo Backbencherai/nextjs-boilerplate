@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { OCEAN_Z } from "@/lib/roam/gen";
 import { PoolMat } from "./Festive";
+import { chainShader } from "./shaderChain";
 
 let sprite: THREE.Texture | null = null;
 function dotSprite() {
@@ -56,7 +57,7 @@ export const snowy = (season: Season, lat: number, env: string) => env === "snow
 export const windU = { value: 0.15 };
 export const timeU = { value: 0 };
 export function addWind(m: THREE.Material, strength = 1) {
-  m.onBeforeCompile = (sh) => {
+  chainShader(m, "wind" + strength.toFixed(2), (sh) => {
     sh.uniforms.uTime = timeU;
     sh.uniforms.uWind = windU;
     sh.vertexShader =
@@ -71,8 +72,7 @@ export function addWind(m: THREE.Material, strength = 1) {
   transformed.z += cos(uTime * 1.7 + wp.z * 0.29) * uWind * hh * 0.1;
 #endif`
       );
-  };
-  m.needsUpdate = true;
+  });
 }
 
 /* ───────── rain & snow (particles around the camera) ───────── */

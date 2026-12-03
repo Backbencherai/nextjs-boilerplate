@@ -7,15 +7,20 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { FLAG, type CEvent, type PlaneKind, type Profile, type Seat } from "@/lib/couple/types";
+import { FLAG, type CEvent, type PlaneKind, type Profile, type Seat, type Snap } from "@/lib/couple/types";
 import { timeU, windU } from "@/components/roam/Weather";
 import { Flight, PLANES, noInput } from "./flight";
 import { readInput, prefs } from "./input";
-import { CoupleLink } from "./net";
+import { CoupleLink, worldNow } from "./net";
+import { Car, readCarInput } from "./car";
+import { railAt, trainAt } from "./rail";
+import { TRAINS, trainCars, trainState } from "./Rail";
+import { CarModel, Rider, type Pose } from "./Vehicles";
+import { PENS, ZOO_PARKING, zooBlocked } from "./Zoo";
 import { PlaneModel, newView, type Fitted, type PlaneView } from "./Plane";
-import { Sound } from "./sound";
+import { Sound, type Sfx } from "./sound";
 import { S } from "./state";
-import { AIRPORT, TOWN, groundAt, rings as makeRings, slopeAt, spawnSpot, town, type Grid, type Ring } from "./world";
+import { AIRPORT, TOWN, ZOO, groundAt, rings as makeRings, slopeAt, spawnSpot, town, type Grid, type Ring } from "./world";
 import { FX, KIND, explode, heartBurst, releaseLantern, rocket } from "./Effects";
 
 export type CamMode = "chase" | "cockpit" | "couple" | "flyby";
@@ -26,6 +31,31 @@ export const CAM_META: Record<CamMode, { icon: string; name: string }> = {
   flyby: { icon: "🎬", name: "Flyby" },
 };
 export type Toast = { id: number; icon: string; text: string; big?: boolean };
+/* ───────── the zoo's voices (positions from the enclosures; timing from the shared clock) ───────── */
+function hash01(a: number, b: number) {
+  let x = (Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263)) | 0;
+  x = Math.imul(x ^ (x >>> 13), 1274126177);
+  x ^= x >>> 16;
+  return (x >>> 0) / 4294967296;
+}
+const penAt = (kind: string) => PENS.find((p) => p.kind === kind) ?? { x: ZOO.x, z: ZOO.z };
+const ZOO_CALLS: { name: string; sfx: Sfx; x: number; z: number; every: number; chance: number; salt: number; vol: number; near: number }[] = [
+  { name: "lion", sfx: "lion", ...penAt("lion"), every: 38, chance: 0.75, salt: 11, vol: 1, near: 70 },
+  { name: "tiger", sfx: "lion", ...penAt("tiger"), every: 61, chance: 0.5, salt: 21, vol: 0.7, near: 50 },
+  { name: "elephant", sfx: "elephant", x: ZOO.x - 60, z: ZOO.z + 25, every: 47, chance: 0.7, salt: 31, vol: 1, near: 70 },
+  { name: "zebra", sfx: "zebra", x: ZOO.x + 50, z: ZOO.z + 65, every: 53, chance: 0.6, salt: 41, vol: 0.8, near: 40 },
+  { name: "peafowl", sfx: "peacock", x: ZOO.x, z: ZOO.z - 240, every: 71, chance: 0.6, salt: 51, vol: 0.7, near: 35 },
+];
+
+export type Mode = "plane" | "car" | "train";
+export const MODE_META: Record<Mode, { icon: string; name: string }> = {
+  plane: { icon: "✈️", name: "Fly" },
+  car: { icon: "🚗", name: "Drive" },
+  train: { icon: "🚆", name: "Train" },
+};
+/** Seats on the train: side by side in the second car, by the left-hand windows. */
+const SEAT = { a: new THREE.Vector3(1.15, 1.5, 2.32), b: new THREE.Vector3(0.67, 1.5, 2.32) };
+const fmtEta = (s: number) => (s < 60 ? `${Math.max(0, Math.round(s))} s` : `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`);
 
 /** Everything the HUD and the 3D scene share about this flight. */
 export class Ctl {
@@ -49,6 +79,14 @@ export class Ctl {
   onToast: () => void = () => {};
   partnerProfile: Profile | null = null;
   respawnAt = 0;
+  mode: Mode = "plane";
+  car = new Car();
+  trainK = 0;
+  seatP = new THREE.Vector3();
+  seatQ = new THREE.Quaternion();
+  seatV = new THREE.Vector3();
+  partnerSeat = { p: new THREE.Vector3(), q: new THREE.Quaternion(), on: false };
+  onMode: () => void = () => {};
   private tid = 0;
   link: CoupleLink;
 
@@ -64,7 +102,7 @@ export class Ctl {
     this.flight.park(s.x, s.z, groundAt(g, s.x, s.z), Math.PI / 2);
     this.link = new CoupleLink(
       token,
-      () => (this.started || this.riding ? this.flight.snap(this.flags(), Date.now()) : null),
+      () => this.snapNow(Date.now()),
       () => this.profile
     );
     this.link.onEvent = (e) => this.onEvent(e);
@@ -79,7 +117,114 @@ export class Ctl {
   }
 
   flags() {
+    if (this.mode !== "plane") return 0;
     return (this.trail === 1 ? FLAG.smoke : 0) | (this.trail === 2 ? FLAG.hearts : 0) | (this.riding ? FLAG.ride : 0);
+  }
+
+  /** What goes to your partner many times a second: your plane, your car, or your seat on the train. */
+  snapNow(now: number): Snap | null {
+    if (this.mode === "car") return this.car.snap(FLAG.car | FLAG.ground, now);
+    if (this.mode === "train") {
+      const r = (x: number) => Math.round(x * 100) / 100;
+      const r4 = (x: number) => Math.round(x * 10000) / 10000;
+      const { seatP: p, seatQ: q, seatV: v } = this;
+      return { p: [r(p.x), r(p.y), r(p.z)], q: [r4(q.x), r4(q.y), r4(q.z), r4(q.w)], v: [r(v.x), r(v.y), r(v.z)], th: this.trainK, f: FLAG.train, t: Math.round(now) };
+    }
+    return this.started || this.riding ? this.flight.snap(this.flags(), now) : null;
+  }
+  get partnerMode(): Mode {
+    const f = this.partner.f;
+    return f & FLAG.car ? "car" : f & FLAG.train ? "train" : "plane";
+  }
+  /** Where you are right now, whatever you're in. */
+  here() {
+    return this.mode === "car" ? this.car.p : this.mode === "train" ? this.seatP : this.flight.p;
+  }
+
+  /** Switch between flying, driving and the train. */
+  setMode(m: Mode) {
+    if (m === this.mode) return;
+    if (this.riding) {
+      this.riding = false;
+      this.link.send({ k: "ride", d: "off" });
+    }
+    const from = this.here().clone();
+    const was = this.mode;
+    if (m === "car") this.placeCar(from, was);
+    else if (m === "train") this.board(from);
+    this.mode = m;
+    if (m === "plane") {
+      this.respawn("auto");
+      this.toast("✈️", S.partnerOn && this.partnerMode === "plane" ? `Back in the air beside ${this.partnerName}` : "Back in your plane");
+    }
+    this.look.yaw = 0;
+    this.look.pitch = 0;
+    this.camMode = m === "train" ? "cockpit" : "chase";
+    this.onMode();
+  }
+
+  private placeCar(from: THREE.Vector3, was: Mode) {
+    const g = this.g;
+    const pv = this.partner;
+    let x = 0;
+    let z = 0;
+    let yaw = 0;
+    let note = "";
+    if (S.partnerOn && this.partnerMode === "car") {
+      const fwd = _a.set(0, 0, 1).applyQuaternion(pv.q);
+      yaw = Math.atan2(fwd.x, fwd.z);
+      const side = this.seat === "a" ? 1 : -1;
+      x = pv.p.x + Math.cos(yaw) * 4.5 * side - Math.sin(yaw) * 7;
+      z = pv.p.z - Math.sin(yaw) * 4.5 * side - Math.cos(yaw) * 7;
+      note = ` right behind ${this.partnerName}`;
+    } else if (was === "plane" && this.flight.onGround && !this.flight.crashed) {
+      const fw = _a.set(0, 0, 1).applyQuaternion(this.flight.q);
+      yaw = Math.atan2(fw.x, fw.z);
+      const f = this.flight.p;
+      x = f.x - Math.cos(yaw) * 12;
+      z = f.z + Math.sin(yaw) * 12;
+    } else if (was === "train") {
+      const st = trainState[this.trainK];
+      const p = railAt(st.s, 30);
+      x = p.x;
+      z = p.z;
+      yaw = Math.atan2(p.tx, p.tz);
+      note = " outside the station";
+    } else {
+      const spots = parkingSpots();
+      let best = spots[0];
+      for (const sp of spots) if (Math.hypot(sp.x - from.x, sp.z - from.z) < Math.hypot(best.x - from.x, best.z - from.z)) best = sp;
+      x = best.x;
+      z = best.z;
+      yaw = best.yaw;
+      note = ` at ${best.name}`;
+    }
+    if (groundAt(g, x, z) < 0.8 || zooBlocked(x, z)) {
+      const sp = parkingSpots()[0];
+      x = sp.x;
+      z = sp.z;
+      yaw = sp.yaw;
+    }
+    this.car.place(x, z, yaw, groundAt(g, x, z));
+    this.toast("🚗", `Behind the wheel${note}. ${matchMedia("(pointer: coarse)").matches ? "Push the stick up to go" : "W / ↑ to drive, A D to steer"}`);
+  }
+
+  private board(from: THREE.Vector3) {
+    let k = 0;
+    if (S.partnerOn && this.partnerMode === "train") k = Math.round(this.partner.th) % TRAINS;
+    else {
+      let bd = 1e12;
+      for (let i = 0; i < TRAINS; i++) {
+        const p = railAt(trainAt(i, worldNow()).s);
+        const d = Math.hypot(p.x - from.x, p.z - from.z);
+        if (d < bd) (bd = d), (k = i);
+      }
+    }
+    this.trainK = k;
+    const st = trainAt(k, worldNow());
+    const stop = ["Airport", "Town Centre", "Zoo"][st.next] ?? "";
+    const together = S.partnerOn && this.partnerMode === "train" && Math.round(this.partner.th) % TRAINS === k;
+    this.toast("🚆", together ? `You're sitting next to ${this.partnerName}. Next stop: ${stop}` : `All aboard! Next stop: ${stop} in ${fmtEta(st.eta)}`, together);
   }
 
   toast(icon: string, text: string, big = false) {
@@ -161,7 +306,7 @@ export class Ctl {
     setTimeout(() => this.sound.boom(0.6), 900);
   }
   ride(on: boolean) {
-    if (on && !S.partnerOn) return this.toast("🤝", `${this.partnerName} isn't flying right now`);
+    if (on && (!S.partnerOn || this.partnerMode !== "plane")) return this.toast("🤝", `${this.partnerName} isn't flying right now`);
     this.riding = on;
     this.link.send({ k: "ride", d: on ? "on" : "off" });
     if (on) this.toast("🤝", `Riding with ${this.partnerName}. Enjoy the view`);
@@ -238,6 +383,16 @@ const _a = new THREE.Vector3();
 const _b = new THREE.Vector3();
 const _c3 = new THREE.Vector3();
 
+/** Car parks to start a drive from: the airport apron, a street downtown, the zoo car park. */
+function parkingSpots() {
+  const rot = 0.18;
+  return [
+    { name: "the airport", x: AIRPORT.x + 260, z: AIRPORT.z + 150, yaw: Math.PI / 2 },
+    { name: "downtown", x: TOWN.x - 47.5 * Math.sin(rot), z: TOWN.z + 47.5 * Math.cos(rot), yaw: Math.atan2(Math.cos(rot), Math.sin(rot)) },
+    { name: "the zoo", x: ZOO_PARKING.x, z: ZOO_PARKING.z, yaw: ZOO_PARKING.yaw },
+  ];
+}
+
 /* ───────── heart rings ───────── */
 function heartCurve(r: number) {
   const pts: THREE.Vector3[] = [];
@@ -309,6 +464,14 @@ export function Game({ ctl, onFit }: { ctl: Ctl; onFit?: (f: Fitted) => void }) 
     }),
     [g, blds]
   );
+  const carEnv = useMemo(
+    () => ({
+      ground: (x: number, z: number) => groundAt(g, x, z),
+      blocked: (x: number, z: number, y: number) => zooBlocked(x, z) || env.hitsBuilding(x, y + 1, z),
+    }),
+    [g, env]
+  );
+  const lastStop = useRef(-2);
   const prev = useRef(new THREE.Vector3());
   const camVel = useRef(new THREE.Vector3());
   const flyby = useRef({ at: new THREE.Vector3(), t: -99 });
@@ -333,27 +496,50 @@ export function Game({ ctl, onFit }: { ctl: Ctl; onFit?: (f: Fitted) => void }) 
     const f = ctl.flight;
     env.assist = prefs.assist;
 
-    // fly
-    const inp = ctl.started && !ctl.riding && !f.crashed ? readInput() : noInput();
-    if (!ctl.started && !f.crashed) inp.throttle = 0;
+    const mode = ctl.mode;
+    // fly, drive or ride
     prev.current.copy(f.p);
-    if (!ctl.riding) f.step(dt, inp, env, S.time);
-    if (f.crashed && lastCrash.current !== f.crashed.at) {
+    if (mode === "plane") {
+      const inp = ctl.started && !ctl.riding && !f.crashed ? readInput() : noInput();
+      if (!ctl.started && !f.crashed) inp.throttle = 0;
+      if (!ctl.riding) f.step(dt, inp, env, S.time);
+    } else if (mode === "car") {
+      const knock = ctl.car.bump;
+      ctl.car.step(dt, readCarInput(), carEnv);
+      if (ctl.car.bump > 6 && ctl.car.bump !== knock) ctl.sound.boom(Math.min(0.5, ctl.car.bump / 40));
+      ctl.car.bump = 0;
+    } else {
+      const grp = trainCars[ctl.trainK]?.[1];
+      if (grp) {
+        grp.updateMatrixWorld(true);
+        ctl.seatP.copy(SEAT[ctl.seat]).applyMatrix4(grp.matrixWorld);
+        grp.getWorldQuaternion(ctl.seatQ);
+      }
+      const st = trainState[ctl.trainK];
+      const rp = railAt(st.s);
+      ctl.seatV.set(rp.tx * st.v * st.dir, 0, rp.tz * st.v * st.dir);
+      if (st.station !== lastStop.current) {
+        if (st.station >= 0 && lastStop.current !== -2) ctl.toast("🚉", `${["Airport", "Town Centre", "Zoo"][st.station]}. Doors open for ${Math.round(st.eta)} s`);
+        lastStop.current = st.station;
+      }
+    }
+    if (mode === "plane" && f.crashed && lastCrash.current !== f.crashed.at) {
       lastCrash.current = f.crashed.at;
       explode(f.p, f.crashed.kind === "splash");
       ctl.sound.boom(1);
       ctl.toast(f.crashed.kind === "splash" ? "🌊" : "💥", f.crashed.kind === "splash" ? "Splash! Back to the sky in a moment" : f.crashed.kind === "building" ? "Oops, that building came out of nowhere" : "Too hard! Gentle and level next time");
       ctl.respawnAt = S.time + 3;
     }
-    if (f.crashed && ctl.respawnAt && S.time > ctl.respawnAt) ctl.respawn("auto");
+    if (mode === "plane" && f.crashed && ctl.respawnAt && S.time > ctl.respawnAt) ctl.respawn("auto");
+    if (mode !== "train") lastStop.current = -2;
 
     // my plane as drawn
     const me = ctl.me;
-    me.p.copy(f.p);
-    me.q.copy(f.q);
+    me.p.copy(ctl.here());
+    me.q.copy(mode === "car" ? ctl.car.q : mode === "train" ? ctl.seatQ : f.q);
     me.th = f.throttle;
     me.f = ctl.flags() | (f.onGround ? FLAG.ground : 0) | (f.crashed ? FLAG.crashed : 0);
-    me.visible = !f.crashed && !ctl.riding;
+    me.visible = mode === "plane" && !f.crashed && !ctl.riding;
 
     // trails: smoke or hearts streaming from the tail
     trailT.current += dt;
@@ -373,17 +559,30 @@ export function Game({ ctl, onFit }: { ctl: Ctl; onFit?: (f: Fitted) => void }) 
       pv.th = snap.th;
       pv.f = snap.f;
       ctl.partnerRiding = !!(snap.f & FLAG.ride);
-      pv.visible = !(snap.f & FLAG.crashed) && !ctl.partnerRiding;
+      pv.visible = !(snap.f & (FLAG.crashed | FLAG.car | FLAG.train)) && !ctl.partnerRiding;
+      // on the train, sit them in their seat on our copy of the same train (no lag at 90 km/h)
+      const ps = ctl.partnerSeat;
+      ps.on = !!(snap.f & FLAG.train);
+      if (ps.on) {
+        const grp = trainCars[Math.round(snap.th) % TRAINS]?.[1];
+        if (grp) {
+          grp.updateMatrixWorld(true);
+          ps.p.copy(SEAT[ctl.seat === "a" ? "b" : "a"]).applyMatrix4(grp.matrixWorld);
+          grp.getWorldQuaternion(ps.q);
+          pv.p.copy(ps.p);
+        }
+      }
       S.partnerOn = true;
       S.partner.copy(pv.p);
       S.partnerQ.copy(pv.q);
       if (pv.visible) emitTrail(pv, Math.hypot(snap.v[0], snap.v[1], snap.v[2]), null, true);
     } else {
       pv.visible = false;
+      ctl.partnerSeat.on = false;
       S.partnerOn = false;
     }
     // riding along: you sit in their plane
-    if (ctl.riding) {
+    if (ctl.riding && mode === "plane") {
       if (!S.partnerOn || pv.f & FLAG.crashed) {
         if (!S.partnerOn) ctl.ride(false);
       } else {
@@ -392,21 +591,26 @@ export function Game({ ctl, onFit }: { ctl: Ctl; onFit?: (f: Fitted) => void }) 
       }
     }
 
-    // together meter: formation flying fills it up
+    // together meter: formation flying, a road trip side by side or a train ride next to each other fills it up
     const sep = S.partnerOn ? me.p.distanceTo(pv.p) : 1e9;
-    const bothFlying = S.partnerOn && !f.onGround && !(pv.f & FLAG.ground) && !f.crashed;
+    const pm = ctl.partnerMode;
+    const bothFlying = mode === "plane" && pm === "plane" && S.partnerOn && !f.onGround && !(pv.f & FLAG.ground) && !f.crashed;
+    const roadTrip = mode === "car" && pm === "car" && S.partnerOn && sep < 40 && Math.abs(ctl.car.speed) > 4;
+    const sameTrain = mode === "train" && pm === "train" && S.partnerOn && sep < 3;
     if (bothFlying && sep < 160 && !ctl.riding) ctl.together += dt * (sep < 60 ? 10 : 6);
+    else if (roadTrip) ctl.together += dt * 3.5;
+    else if (sameTrain) ctl.together += dt * 1.2;
     else ctl.together = Math.max(0, ctl.together - dt * 1.5);
     if (ctl.together >= 100) {
       ctl.together = 0;
-      heartBurst(me.p.clone().lerp(pv.p, 0.5), 50);
-      ctl.toast("💞", "Formation flight! +1 heart", true);
+      heartBurst(me.p.clone().lerp(pv.p, 0.5).add(_e3.set(0, 2, 0)), 50);
+      ctl.toast("💞", mode === "car" ? "Road trip together! +1 heart" : mode === "train" ? "A train ride side by side. +1 heart" : "Formation flight! +1 heart", true);
       ctl.sound.chime(true);
       if (ctl.seat === "a") void ctl.link.meta_({ hearts: (ctl.link.meta?.hearts ?? 0) + 1 });
     }
 
     // heart rings
-    if (!f.crashed && !ctl.riding && ctl.started)
+    if (mode === "plane" && !f.crashed && !ctl.riding && ctl.started)
       for (const r of ctl.rings) {
         const nx = Math.sin(r.yaw);
         const nz = Math.cos(r.yaw);
@@ -419,19 +623,26 @@ export function Game({ ctl, onFit }: { ctl: Ctl; onFit?: (f: Fitted) => void }) 
       }
 
     // camera
-    const focus = ctl.riding ? pv : me;
+    const focus = ctl.riding && mode === "plane" ? pv : me;
     S.focus.copy(focus.p);
-    camFollow(dt, focus, f.speed);
+    if (mode === "car") camCar(dt);
+    else if (mode === "train") camTrain(dt);
+    else camFollow(dt, focus, f.speed);
     ctl.link.frame(now);
 
-    // sound
+    // sound: a propeller, an engine or the hum of the train
     const vp = camera.position;
-    ctl.sound.update(f.crashed ? 0 : ctl.riding ? pv.th : f.throttle, f.speed, S.partnerOn ? { rpm: pv.th, dist: vp.distanceTo(pv.p), pan: panOf(pv.p) } : null, Math.max(S.rain, S.storm), !f.crashed && ctl.started);
+    const partnerSound = S.partnerOn && pm !== "train" ? { rpm: pm === "car" ? 0.2 + pv.th * 0.4 : pv.th, dist: vp.distanceTo(pv.p), pan: panOf(pv.p) } : null;
+    const wet = Math.max(S.rain, S.storm);
+    if (mode === "car") ctl.sound.update(0.18 + ctl.car.gas * 0.45 + Math.min(0.25, Math.abs(ctl.car.speed) / 160), Math.abs(ctl.car.speed) * 0.8, partnerSound, wet, true);
+    else if (mode === "train") ctl.sound.update(0.06 + trainState[ctl.trainK].v / 200, trainState[ctl.trainK].v * 0.5, partnerSound, wet, true);
+    else ctl.sound.update(f.crashed ? 0 : ctl.riding ? pv.th : f.throttle, f.speed, partnerSound, wet, !f.crashed && ctl.started);
+    worldSound(mode, wet);
 
     // the off-screen arrow pointing at your partner
     const dom = HUDDOM.arrow;
     if (dom) {
-      if (!S.partnerOn || ctl.riding || ctl.partnerRiding) dom.style.opacity = "0";
+      if (!S.partnerOn || ctl.riding || ctl.partnerRiding || (mode === "train" && pm === "train" && sep < 5)) dom.style.opacity = "0";
       else {
         proj.copy(pv.p).project(camera);
         const behind = proj.z > 1;
@@ -477,6 +688,170 @@ export function Game({ ctl, onFit }: { ctl: Ctl; onFit?: (f: Fitted) => void }) 
     const tail = _a.set(0, 0, fit ? fit.tail : -4).applyQuaternion(v.q).add(v.p);
     if (v.f & FLAG.hearts) soft.emit(tail, [0, 0.6, 0], 5.5, 2.2 + Math.random() * 1.2, KIND.heart, other ? [1, 0.55, 0.75] : [1, 0.42, 0.62], 0.15);
     else soft.emit(tail, [0, 0.2, 0], 7, 3.2, KIND.puff, [0.97, 0.97, 1], 0.1);
+  }
+
+  /**
+   * The world's own sounds: birdsong over the fields by day, insects at dusk, the train's cabin, and the zoo's
+   * residents calling on the shared clock (so you both hear the lion roar at the same moment), trains sounding
+   * their horns as they leave a platform, and the odd peacock in the countryside.
+   */
+  const heard = useRef({ calls: new Map<string, number>(), dep: [-1, -1], peacock: 0 });
+  function worldSound(mode: Mode, wet: number) {
+    const snd = ctl.sound;
+    const cp = camera.position;
+    const fw = _a.set(0, 0, -1).applyQuaternion(camera.quaternion);
+    const up = _b.set(0, 1, 0).applyQuaternion(camera.quaternion);
+    snd.listen(cp.x, cp.y, cp.z, fw.x, fw.y, fw.z, up.x, up.y, up.z);
+    const gy = groundAt(g, cp.x, cp.z);
+    const low = 1 - THREE.MathUtils.smoothstep(cp.y - Math.max(gy, 0), 25, 260);
+    const land = gy > 1.5 ? 1 : 0.15;
+    const town = Math.hypot(cp.x - TOWN.x, cp.z - TOWN.z) < TOWN.r ? 0.35 : 1;
+    const day = THREE.MathUtils.clamp(1 - S.night * 1.6, 0, 1);
+    const dusk = THREE.MathUtils.clamp(S.night * 2.2, 0, 1) * (1 - THREE.MathUtils.smoothstep(S.night, 0.85, 1) * 0.5);
+    const dry = 1 - wet * 0.85;
+    const inCabin = (mode === "car" && ctl.camMode === "cockpit") || (mode === "train" && (ctl.camMode === "cockpit" || ctl.camMode === "couple"));
+    const v = mode === "train" ? trainState[ctl.trainK].v : 0;
+    snd.ambience({ birds: low * land * town * day * dry, cicadas: low * land * (0.25 * day + dusk) * dry, train: mode === "train" ? (inCabin ? 0.35 + v / 30 : 0.15 + v / 60) : 0 }, inCabin ? (mode === "train" ? 0.75 : 0.6) : 0);
+    // the zoo calls out on the shared clock
+    const t = worldNow() / 1000;
+    const zd = Math.hypot(cp.x - ZOO.x, cp.z - ZOO.z);
+    if (zd < 1800)
+      for (const c of ZOO_CALLS) {
+        const slot = Math.floor(t / c.every);
+        const at = slot * c.every + hash01(slot, c.salt) * c.every * 0.75;
+        if (t < at || hash01(slot, c.salt + 1) > c.chance || (heard.current.calls.get(c.name) ?? -1) >= slot) continue;
+        heard.current.calls.set(c.name, slot);
+        if (t - at < 3) snd.emit(c.sfx, c.x, ZOO.h + 1.5, c.z, c.vol, c.near);
+      }
+    // trains sound their horns as they pull out
+    for (let k = 0; k < TRAINS; k++) {
+      const ts = trainState[k];
+      const was = heard.current.dep[k];
+      heard.current.dep[k] = ts.station;
+      if (was >= 0 && ts.station < 0) {
+        const lead = trainCars[k]?.[0];
+        if (lead) snd.emit("horn", lead.matrixWorld.elements[12], lead.matrixWorld.elements[13] + 4, lead.matrixWorld.elements[14], 0.9, 90);
+      }
+    }
+    // a peacock somewhere nearby in the countryside
+    if (low > 0.5 && day > 0.4 && town === 1 && land === 1 && S.time > heard.current.peacock) {
+      if (heard.current.peacock > 0) {
+        const a = Math.random() * Math.PI * 2;
+        const r = 60 + Math.random() * 160;
+        const px = cp.x + Math.sin(a) * r;
+        const pz = cp.z + Math.cos(a) * r;
+        snd.emit("peacock", px, Math.max(0, groundAt(g, px, pz)) + 3, pz, 0.8, 35);
+      }
+      heard.current.peacock = S.time + 35 + Math.random() * 60;
+    }
+  }
+
+  /** Behind the car, in the driver's seat, both of you, or a roadside camera. */
+  function camCar(dt: number) {
+    const cam = camera as THREE.PerspectiveCamera;
+    const c = ctl.car;
+    const fwd = _a.set(Math.sin(c.yaw), 0, Math.cos(c.yaw));
+    const k = 1 - Math.exp(-dt * 4.5);
+    lookSpring(dt);
+    let mode = ctl.camMode;
+    if (mode === "couple" && !S.partnerOn) mode = "chase";
+    if (mode === "cockpit") {
+      cam.position.copy(_b.set(0.35, 1.13, -0.2).applyQuaternion(c.q).add(c.p)); // (the driver's seat, left-hand drive)
+      cam.quaternion.copy(c.q).multiply(_q.setFromEuler(_e.set(ctl.look.pitch - 0.04, Math.PI + ctl.look.yaw, 0, "YXZ")));
+      cam.fov += (72 - cam.fov) * k;
+      cam.near = 0.08;
+    } else if (mode === "flyby") {
+      const fb = flyby.current;
+      if (S.time - fb.t > 9 || fb.at.distanceTo(c.p) > 160 || _b.copy(fb.at).sub(c.p).dot(fwd) < -40) {
+        const side = _c3.set(-fwd.z, 0, fwd.x).multiplyScalar(Math.random() < 0.5 ? 9 : -9);
+        fb.at.copy(c.p).addScaledVector(fwd, 30 + Math.abs(c.speed) * 2.5).add(side);
+        fb.at.y = Math.max(groundAt(g, fb.at.x, fb.at.z), 0) + 1.4;
+        fb.t = S.time;
+        cam.position.copy(fb.at);
+      }
+      cam.lookAt(_b.copy(c.p).add(_e3.set(0, 0.9, 0)));
+      cam.fov += (40 - cam.fov) * k;
+      cam.near = 0.2;
+    } else {
+      let target = keyCam.current.copy(c.p).addScaledVector(fwd, 2.2).add(_e3.set(0, 1.2, 0));
+      let dist = 7.4 + Math.min(3, Math.abs(c.speed) / 14);
+      let hgt = 2.5;
+      if (mode === "couple") {
+        target = keyCam.current.copy(c.p).lerp(S.partner, 0.5).add(_e3.set(0, 1, 0));
+        dist = Math.min(400, Math.max(10, c.p.distanceTo(S.partner) * 0.9 + 8));
+        hgt = dist * 0.35;
+      }
+      const back = _c3.copy(fwd).applyAxisAngle(_Y, ctl.look.yaw);
+      const want = _d2.copy(target).addScaledVector(back, -dist).add(_e3.set(0, hgt - ctl.look.pitch * dist * 0.6, 0));
+      cam.position.lerp(want, 1 - Math.exp(-dt * 7));
+      const gy = Math.max(groundAt(g, cam.position.x, cam.position.z), 0) + 0.8;
+      if (cam.position.y < gy) cam.position.y = gy;
+      cam.up.set(0, 1, 0);
+      cam.lookAt(target);
+      cam.fov += (60 + Math.min(1, Math.abs(c.speed) / 40) * 10 - cam.fov) * k;
+      cam.near = 0.2;
+    }
+    cam.updateProjectionMatrix();
+  }
+
+  /** Your window seat, the driver's cab, a chase view outside, or a trackside camera as the train sweeps by. */
+  function camTrain(dt: number) {
+    const cam = camera as THREE.PerspectiveCamera;
+    const k = 1 - Math.exp(-dt * 4.5);
+    const st = trainState[ctl.trainK];
+    lookSpring(dt);
+    const mode = ctl.camMode;
+    const seatCar = trainCars[ctl.trainK]?.[1];
+    const lead = trainCars[ctl.trainK]?.[0];
+    if (mode === "cockpit" && seatCar) {
+      // eyes a little in from the glass, so you see the window frame and the carriage around you
+      cam.position.copy(_b.copy(SEAT[ctl.seat]).add(_e3.set(-0.42, 0.78, -0.35))).applyMatrix4(seatCar.matrixWorld);
+      cam.quaternion.copy(ctl.seatQ).multiply(_q.setFromEuler(_e.set(ctl.look.pitch - 0.05, -Math.PI / 2 - 0.38 + ctl.look.yaw, 0, "YXZ")));
+      cam.fov += (70 - cam.fov) * k;
+      cam.near = 0.05;
+    } else if (mode === "couple" && lead) {
+      lead.updateMatrixWorld(true);
+      cam.position.set(0, 3.5, 12.2).applyMatrix4(lead.matrixWorld);
+      lead.getWorldQuaternion(_q2);
+      cam.quaternion.copy(_q2).multiply(_q.setFromEuler(_e.set(ctl.look.pitch - 0.06, Math.PI + ctl.look.yaw, 0, "YXZ")));
+      cam.fov += (66 - cam.fov) * k;
+      cam.near = 0.05;
+    } else {
+      const off = ctl.trainK === 0 ? 2.6 : -2.6;
+      const here = railAt(st.s, off, _rp);
+      const inTunnel = here.tunnel;
+      const fb = flyby.current;
+      if (mode === "flyby" && !inTunnel) {
+        if (S.time - fb.t > 12 || fb.at.distanceTo(ctl.seatP) > 420) {
+          const ahead = railAt(st.s + st.dir * (120 + st.v * 3), off * 0 + (Math.random() < 0.5 ? 22 : -22), _rp2);
+          fb.at.set(ahead.x, Math.max(ahead.y - 4, groundAt(g, ahead.x, ahead.z) + 1.7), ahead.z);
+          if (ahead.tunnel) fb.at.y = ahead.y + 12;
+          fb.t = S.time;
+          cam.position.copy(fb.at);
+        }
+        cam.lookAt(ctl.seatP);
+        cam.fov += (38 - cam.fov) * k;
+      } else {
+        const back = railAt(st.s - st.dir * (inTunnel ? 62 : 80), off, _rp2);
+        const want = _d2.set(back.x, back.y + (inTunnel ? 4.2 : 11), back.z);
+        if (!inTunnel) want.add(_e3.set(-back.tz, 0, back.tx).multiplyScalar(6 * Math.sin(ctl.look.yaw + 0.4) * 3));
+        cam.position.lerp(want, inTunnel ? 1 : 1 - Math.exp(-dt * 3));
+        const gy = Math.max(groundAt(g, cam.position.x, cam.position.z), 0) + 2;
+        if (!inTunnel && cam.position.y < gy) cam.position.y = gy;
+        const look = railAt(st.s + st.dir * 25, off, _rp);
+        cam.up.set(0, 1, 0);
+        cam.lookAt(_b.set(look.x, look.y + 2.5, look.z));
+        cam.fov += (55 - cam.fov) * k;
+      }
+      cam.near = 0.3;
+    }
+    cam.updateProjectionMatrix();
+  }
+
+  function lookSpring(dt: number) {
+    if (S.time - ctl.look.at < 2.5) return;
+    ctl.look.yaw *= 1 - Math.min(1, dt * 2.5);
+    ctl.look.pitch *= 1 - Math.min(1, dt * 2.5);
   }
 
   function camFollow(dt: number, v: PlaneView, speed: number) {
@@ -556,6 +931,11 @@ export function Game({ ctl, onFit }: { ctl: Ctl; onFit?: (f: Fitted) => void }) 
   }
 
   void scene;
+  const partnerProfile = ctl.link.partner?.p ?? ctl.partnerProfile;
+  const myCar = useMemo<Pose>(() => ({ p: ctl.car.p, q: ctl.car.q, on: false }), [ctl]);
+  const theirCar = useMemo<Pose>(() => ({ p: ctl.partner.p, q: ctl.partner.q, on: false }), [ctl]);
+  const meSeat = useMemo<Pose>(() => ({ p: ctl.seatP, q: ctl.seatQ, on: false }), [ctl]);
+  const themSeat = useMemo<Pose>(() => ({ p: ctl.partnerSeat.p, q: ctl.partnerSeat.q, on: false }), [ctl]);
   return (
     <>
       <Suspense fallback={null}>
@@ -574,6 +954,10 @@ export function Game({ ctl, onFit }: { ctl: Ctl; onFit?: (f: Fitted) => void }) 
       </Suspense>
       <PartnerPlane ctl={ctl} />
       <Rings ctl={ctl} />
+      <CarModel key={"me" + ctl.profile.livery} color={ctl.profile.livery} pose={() => ((myCar.on = ctl.mode === "car"), (myCar.speed = ctl.car.speed), (myCar.steer = ctl.car.steer), myCar)} />
+      <CarModel key={"them" + (partnerProfile?.livery ?? "")} color={partnerProfile?.livery ?? "#ff5fa2"} label={`❤ ${ctl.partnerName}`} pose={() => ((theirCar.p = ctl.partner.p), (theirCar.q = ctl.partner.q), (theirCar.on = S.partnerOn && ctl.partnerMode === "car"), theirCar)} />
+      <Rider color={ctl.profile.livery} pose={() => ((meSeat.on = ctl.mode === "train" && ctl.camMode !== "cockpit"), meSeat)} />
+      <Rider color={partnerProfile?.livery ?? "#ff5fa2"} label={`❤ ${ctl.partnerName}`} pose={() => ((themSeat.on = ctl.partnerSeat.on), themSeat)} />
     </>
   );
 }
@@ -595,3 +979,6 @@ const _e = new THREE.Euler();
 const _d = new THREE.Vector3();
 const _d2 = new THREE.Vector3();
 const _e3 = new THREE.Vector3();
+const _q2 = new THREE.Quaternion();
+const _rp = { x: 0, y: 0, z: 0, tx: 0, tz: 1, grade: 0, tunnel: false };
+const _rp2 = { x: 0, y: 0, z: 0, tx: 0, tz: 1, grade: 0, tunnel: false };

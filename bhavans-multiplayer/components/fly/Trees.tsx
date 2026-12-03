@@ -13,7 +13,9 @@ import { addWind, timeU, windU } from "@/components/roam/Weather";
 import { HALF, trees, type Grid, type Tree } from "./world";
 
 const H = { 0: 19, 1: 12, 2: 11 } as const; // base heights (m) for conifer, broadleaf, palm
-const nearU = { c: { value: new THREE.Vector3(1e9, 0, 1e9) }, r: { value: 0 } };
+// where the real models are standing (per kind), so the stand-ins step aside exactly there
+const nearU = [0, 1, 2].map(() => ({ c: { value: new THREE.Vector3(1e9, 0, 1e9) }, r: { value: 0 } }));
+const MODEL = { 0: "pine", 1: "oak", 2: "palm" } as const;
 
 function proxyGeo(kind: 0 | 1 | 2) {
   const parts: THREE.BufferGeometry[] = [];
@@ -29,9 +31,17 @@ function proxyGeo(kind: 0 | 1 | 2) {
     parts.push(paint(new THREE.ConeGeometry(0.17, 0.45, 7, 1, true).translate(0, 0.78, 0), "#f2f2f2"));
   } else if (kind === 1) {
     parts.push(paint(new THREE.CylinderGeometry(0.035, 0.05, 0.45, 5, 1, true).translate(0, 0.22, 0), "#56402c"));
-    const crown = new THREE.IcosahedronGeometry(0.36, 0).scale(1, 0.8, 1).translate(0, 0.66, 0);
-    parts.push(paint(crown, "#ffffff"));
-    parts.push(paint(new THREE.IcosahedronGeometry(0.22, 0).translate(0.16, 0.56, 0.1), "#ececec"));
+    // a spreading crown of uneven lumps, lighter on top, darker underneath
+    const lumps: [number, number, number, number][] = [[0, 0.68, 0, 0.3], [0.2, 0.6, 0.08, 0.22], [-0.18, 0.62, -0.06, 0.23], [0.04, 0.58, -0.2, 0.2], [-0.05, 0.6, 0.2, 0.21], [0.02, 0.84, 0.02, 0.2]];
+    lumps.forEach(([x, y, z, r], k) => {
+      const b = new THREE.IcosahedronGeometry(r, 1).scale(1, 0.82, 1);
+      const pa = b.getAttribute("position");
+      for (let i = 0; i < pa.count; i++) {
+        const w = 1 + Math.sin(pa.getX(i) * 31 + k) * Math.cos(pa.getZ(i) * 27 - k) * 0.14;
+        pa.setXYZ(i, pa.getX(i) * w, pa.getY(i) * w, pa.getZ(i) * w);
+      }
+      parts.push(paint(b.translate(x, y, z), k === 5 ? "#ffffff" : "#e2e2e2"));
+    });
   } else {
     parts.push(paint(new THREE.CylinderGeometry(0.018, 0.03, 0.85, 5, 1, true).translate(0, 0.42, 0), "#7a6146"));
     parts.push(paint(new THREE.ConeGeometry(0.34, 0.22, 6, 1, true).rotateX(Math.PI).translate(0, 0.9, 0), "#ffffff"));
@@ -49,11 +59,11 @@ function proxyGeo(kind: 0 | 1 | 2) {
   return g;
 }
 
-function proxyMat(hideNear: boolean) {
+function proxyMat(kind: 0 | 1 | 2) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0, side: THREE.DoubleSide });
   m.onBeforeCompile = (sh) => {
-    sh.uniforms.uNearC = nearU.c;
-    sh.uniforms.uNearR = nearU.r;
+    sh.uniforms.uNearC = nearU[kind].c;
+    sh.uniforms.uNearR = nearU[kind].r;
     sh.uniforms.uTime = timeU;
     sh.uniforms.uWind = windU;
     sh.vertexShader =
@@ -62,7 +72,7 @@ function proxyMat(hideNear: boolean) {
         "#include <begin_vertex>",
         `#include <begin_vertex>
         vec4 ipT = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
-        ${hideNear ? "if (distance(ipT.xz, uNearC.xz) < uNearR) transformed *= 0.0;" : ""}
+        if (distance(ipT.xz, uNearC.xz) < uNearR) transformed *= 0.0;
         float hT = max(position.y, 0.0);
         transformed.x += sin(uTime * 1.6 + ipT.x * 0.05 + ipT.z * 0.03) * (0.01 + uWind * 0.05) * hT;
         transformed.z += cos(uTime * 1.3 + ipT.z * 0.04) * (0.006 + uWind * 0.03) * hT;`
@@ -70,14 +80,14 @@ function proxyMat(hideNear: boolean) {
     // foliage that faces the sky catches more light, the underside stays darker
     sh.fragmentShader = sh.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\n diffuseColor.rgb *= 0.75 + 0.25 * vColor.g;");
   };
-  m.customProgramCacheKey = () => (hideNear ? "sky2-tree-h" : "sky2-tree");
+  m.customProgramCacheKey = () => "sky2-tree-h";
   return m;
 }
 
 const CH = 4;
 function FarTrees({ list, kind }: { list: Tree[]; kind: 0 | 1 | 2 }) {
   const geo = useMemo(() => proxyGeo(kind), [kind]);
-  const mat = useMemo(() => proxyMat(kind !== 1), [kind]);
+  const mat = useMemo(() => proxyMat(kind), [kind]);
   const chunks = useMemo(() => {
     const out: Tree[][] = Array.from({ length: CH * CH }, () => []);
     const size = (HALF * 2) / CH;
@@ -101,7 +111,7 @@ function FarTrees({ list, kind }: { list: Tree[]; kind: 0 | 1 | 2 }) {
 
 const PALETTE: Record<0 | 1 | 2, string[]> = {
   0: ["#22402a", "#2b4a2c", "#1f3a2a", "#34512f", "#2a4636"],
-  1: ["#4d6b2c", "#5a7a33", "#6b8a3a", "#7d8a3a", "#8a7d3a", "#9a6a30"],
+  1: ["#3f5a2a", "#4a6630", "#55702f", "#5f7434", "#6a7032", "#4d5f2c"],
   2: ["#6f8f3a", "#7f9a40", "#5f8436"],
 };
 function FarChunk({ trees, geo, mat, kind }: { trees: Tree[]; geo: THREE.BufferGeometry; mat: THREE.Material; kind: 0 | 1 | 2 }) {
@@ -115,7 +125,7 @@ function FarChunk({ trees, geo, mat, kind }: { trees: Tree[]; geo: THREE.BufferG
     const pal = PALETTE[kind];
     trees.forEach((t, i) => {
       const h = H[t.kind] * t.s;
-      m.compose(new THREE.Vector3(t.x, t.y - 0.4, t.z), q.setFromAxisAngle(_Y, t.r), new THREE.Vector3(h * (kind === 0 ? 0.9 : 1), h, h * (kind === 0 ? 0.9 : 1)));
+      m.compose(new THREE.Vector3(t.x, t.y - 0.4, t.z), q.setFromAxisAngle(_Y, t.r), new THREE.Vector3(h * (kind === 0 ? 0.9 : kind === 1 ? 1.35 : 1), h, h * (kind === 0 ? 0.9 : kind === 1 ? 1.35 : 1)));
       im.setMatrixAt(i, m);
       im.setColorAt(i, c.set(pal[Math.floor((t.r / 6.29) * pal.length) % pal.length]).multiplyScalar(0.85 + (t.s % 0.3)));
     });
@@ -128,19 +138,23 @@ function FarChunk({ trees, geo, mat, kind }: { trees: Tree[]; geo: THREE.BufferG
 const _Y = new THREE.Vector3(0, 1, 0);
 
 /** Real models near the camera, refilled whenever you've moved a little. */
-function NearTrees({ list, kind, cap, radius }: { list: Tree[]; kind: 0 | 2; cap: number; radius: number }) {
-  const parts = useRealParts(SF(kind === 0 ? "pine" : "palm"), { height: 1 });
+function NearTrees({ list, kind, cap, radius }: { list: Tree[]; kind: 0 | 1 | 2; cap: number; radius: number }) {
+  const parts = useRealParts(SF(MODEL[kind]), { height: 1 });
   const refs = useRef<(THREE.InstancedMesh | null)[]>([]);
   const mine = useMemo(() => list.filter((t) => t.kind === kind), [list, kind]);
   const last = useRef(new THREE.Vector3(1e9, 0, 1e9));
   const { camera } = useThree();
   useEffect(() => {
-    for (const p of parts) addWind(p.mat, 0.35);
+    for (const p of parts) {
+      const m = p.mat as THREE.MeshStandardMaterial;
+      if (m.emissiveMap) (m.emissiveMap = null), m.emissive.set(0); // (the oak's leaves carry a baked glow we don't want)
+      addWind(p.mat, 0.35);
+    }
   }, [parts]);
   useEffect(
     () => () => {
       // let the far stand-ins show everywhere again if the real ones go away
-      if (kind === 0) nearU.r.value = 0;
+      nearU[kind].r.value = 0;
     },
     [kind]
   );
@@ -160,11 +174,9 @@ function NearTrees({ list, kind, cap, radius }: { list: Tree[]; kind: 0 | 2; cap
       R = Math.sqrt(near[cap][1]) - 0.01;
       near.length = cap;
     }
-    // the stand-ins step aside exactly where the real trees appear (pines and palms share one radius)
-    if (kind === 0) {
-      nearU.c.value.set(cp.x, 0, cp.z);
-      nearU.r.value = R;
-    }
+    // the stand-ins step aside exactly where the real trees appear
+    nearU[kind].c.value.set(cp.x, 0, cp.z);
+    nearU[kind].r.value = R;
     const m = new THREE.Matrix4();
     const q = new THREE.Quaternion();
     near.forEach(([t], i) => {
@@ -197,6 +209,7 @@ export function Forest({ g, mobile }: { g: Grid; mobile: boolean }) {
       <FarTrees list={list} kind={2} />
       <Suspense fallback={null}>
         <NearTrees list={list} kind={0} cap={mobile ? 260 : 900} radius={radius} />
+        <NearTrees list={list} kind={1} cap={mobile ? 70 : 280} radius={radius} />
         <NearTrees list={list} kind={2} cap={mobile ? 60 : 160} radius={radius} />
       </Suspense>
     </>

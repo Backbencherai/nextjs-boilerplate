@@ -8,10 +8,33 @@ import * as THREE from "three";
 import { RGBELoader } from "three/examples/jsm/loaders/RGBELoader.js";
 import { clone as skClone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { leafAlpha } from "./shaderChain";
 
 export const SF = (n: string) => `/models/sf/${n}.glb`;
 export const PH = (n: string) => `/models/ph/${n}.glb`;
 const useModel = (url: string) => useGLTF(url, "/draco/");
+
+/**
+ * Plain float copies of a geometry's attributes. Compressed models store positions as normalised 16-bit
+ * integers (scaled by the node), so baking a transform straight into them would clamp everything to ±1.
+ */
+export function toFloat(g: THREE.BufferGeometry) {
+  for (const name of Object.keys(g.attributes)) {
+    const a = g.getAttribute(name) as THREE.BufferAttribute | THREE.InterleavedBufferAttribute;
+    if (!("isInterleavedBufferAttribute" in a && a.isInterleavedBufferAttribute) && a.array instanceof Float32Array && !a.normalized) continue;
+    const n = a.count;
+    const sz = a.itemSize;
+    const out = new Float32Array(n * sz);
+    for (let i = 0; i < n; i++) {
+      out[i * sz] = a.getX(i);
+      if (sz > 1) out[i * sz + 1] = a.getY(i);
+      if (sz > 2) out[i * sz + 2] = a.getZ(i);
+      if (sz > 3) out[i * sz + 3] = a.getW(i);
+    }
+    g.setAttribute(name, new THREE.BufferAttribute(out, sz));
+  }
+  return g;
+}
 
 /** Size a scene: fit its height (or its length) to a target and stand it on the ground, centred. */
 function fitScene(obj: THREE.Object3D, opts: { height?: number; length?: number }) {
@@ -116,7 +139,7 @@ export function useRealParts(url: string, size: { height?: number; length?: numb
     root.traverse((o) => {
       const m = o as THREE.Mesh;
       if (!m.isMesh) return;
-      const geo = m.geometry.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(base, m.matrixWorld));
+      const geo = toFloat(m.geometry.clone()).applyMatrix4(new THREE.Matrix4().multiplyMatrices(base, m.matrixWorld));
       const mats = Array.isArray(m.material) ? m.material : [m.material];
       for (const src of mats as THREE.MeshStandardMaterial[]) {
         const mt = src.clone();
@@ -125,6 +148,7 @@ export function useRealParts(url: string, size: { height?: number; length?: numb
           mt.alphaTest = 0.45;
           mt.transparent = false;
           mt.side = THREE.DoubleSide;
+          leafAlpha(mt);
         }
         out.push({ name: m.name + out.length, geo, mat: mt, leaves });
         break; // glTF primitives arrive as one mesh per material

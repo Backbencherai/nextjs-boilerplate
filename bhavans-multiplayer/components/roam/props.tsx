@@ -3,6 +3,7 @@
 import { useGLTF } from "@react-three/drei";
 import { useMemo } from "react";
 import * as THREE from "three";
+import { toFloat } from "./Real";
 
 export const PROPS_URL = "/models/props.glb";
 
@@ -185,7 +186,7 @@ export function useParts(root: string): Part[] {
     r.traverse((o) => {
       const mesh = o as THREE.Mesh;
       if (!mesh.isMesh) return;
-      const geo = mesh.geometry.clone().applyMatrix4(inv.clone().multiply(mesh.matrixWorld));
+      const geo = toFloat(mesh.geometry.clone()).applyMatrix4(inv.clone().multiply(mesh.matrixWorld));
       const src = mesh.material as THREE.MeshStandardMaterial;
       const paint = /Paint/.test(mesh.name);
       const leaves = /Crown|Core/.test(mesh.name);

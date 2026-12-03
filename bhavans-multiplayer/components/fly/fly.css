@@ -1351,3 +1351,234 @@
     animation: none !important;
   }
 }
+
+/* ───────── the clean HUD: a pill, one readout, one bar ───────── */
+.sk-hud .sk-top {
+  justify-content: space-between;
+}
+.sk-hud .sk-couple {
+  align-items: flex-start;
+  text-align: left;
+  padding: 6px 16px 6px 14px;
+  max-width: min(420px, calc(100vw - 80px));
+}
+.sk-hud .sk-couple b {
+  font-size: 15px;
+}
+.sk-hud .sk-toasts {
+  top: calc(64px + var(--sk-st));
+  gap: 5px;
+}
+.sk-hud .sk-toast {
+  padding: 6px 14px;
+  font-size: 13px;
+  font-weight: 700;
+  max-width: 100%;
+}
+.sk-hud .sk-toast.big {
+  font-size: 17px;
+  padding: 9px 18px;
+}
+.sk-read {
+  position: absolute;
+  left: calc(16px + var(--sk-sl));
+  bottom: calc(18px + var(--sk-sb));
+  min-width: 112px;
+  padding: 8px 14px 9px;
+  border-radius: 16px;
+  background: var(--sk-glass);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  line-height: 1.15;
+}
+.sk-read b {
+  font-family: var(--font-display, "Outfit"), sans-serif;
+  font-size: 24px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.mode-train .sk-read b {
+  font-size: 17px;
+}
+.sk-read b i {
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--sk-dim);
+}
+.sk-read small {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--sk-dim);
+  white-space: nowrap;
+}
+.sk-read .sk-tog {
+  display: block;
+  height: 5px;
+  margin-top: 6px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.15);
+  overflow: hidden;
+}
+.sk-camtip {
+  position: absolute;
+  left: 50%;
+  bottom: calc(80px + var(--sk-sb));
+  transform: translateX(-50%);
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: var(--sk-glass-2);
+  font-weight: 800;
+  font-size: 13px;
+  animation: sk-pop 0.25s ease;
+}
+.sk-bar2 {
+  position: absolute;
+  left: 50%;
+  bottom: calc(16px + var(--sk-sb));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 5px;
+  border-radius: 999px;
+  background: var(--sk-glass);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  pointer-events: auto;
+}
+.sk-bar2 > button,
+.sk-veh button {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 0;
+  background: transparent;
+  font-size: 19px;
+  display: grid;
+  place-items: center;
+  transition:
+    transform 0.1s,
+    background 0.15s;
+}
+.sk-bar2 > button:hover,
+.sk-veh button:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+.sk-bar2 > button:active,
+.sk-veh button:active {
+  transform: scale(0.88);
+}
+.sk-bar2 > button.on {
+  background: rgba(255, 95, 162, 0.35);
+}
+.sk-veh {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.22);
+}
+.sk-veh button.on {
+  background: #fff;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+}
+.sk-sep {
+  width: 1px;
+  height: 24px;
+  margin: 0 4px;
+  background: rgba(255, 255, 255, 0.18);
+}
+.sk-live-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.sk-live-list span {
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 13px;
+  font-weight: 700;
+}
+.sk-live-list .sk-btn {
+  padding: 6px 12px;
+  font-size: 13px;
+}
+.sk-hud .sk-warn {
+  font-size: 18px;
+  top: 30%;
+}
+@media (pointer: coarse) {
+  .sk-read {
+    left: calc(10px + var(--sk-sl));
+    top: calc(62px + var(--sk-st));
+    bottom: auto;
+    min-width: 0;
+    padding: 5px 11px 6px;
+    border-radius: 12px;
+  }
+  .sk-read b {
+    font-size: 17px;
+  }
+  .mode-train .sk-read b {
+    font-size: 14px;
+  }
+  .sk-read small {
+    font-size: 10px;
+  }
+  .sk-hud .sk-toasts {
+    top: calc(62px + var(--sk-st));
+    left: auto;
+    right: calc(10px + var(--sk-sr));
+    transform: none;
+    width: min(320px, 55vw);
+    align-items: flex-end;
+  }
+  .sk-bar2 {
+    bottom: calc(10px + var(--sk-sb));
+    max-width: calc(100vw - 2 * (178px + var(--sk-sl)));
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .mode-train .sk-bar2 {
+    max-width: calc(100vw - 20px);
+  }
+  .sk-bar2::-webkit-scrollbar {
+    display: none;
+  }
+  .sk-bar2 > button,
+  .sk-veh button {
+    width: 36px;
+    height: 36px;
+    font-size: 17px;
+  }
+  .sk-camtip {
+    bottom: calc(62px + var(--sk-sb));
+  }
+}
+@media (pointer: coarse) and (orientation: portrait) {
+  .sk-bar2 {
+    max-width: calc(100vw - 20px);
+    bottom: calc(196px + var(--sk-sb));
+  }
+  .mode-train .sk-bar2 {
+    bottom: calc(14px + var(--sk-sb));
+  }
+  .sk-hud .sk-toasts {
+    top: calc(112px + var(--sk-st));
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    width: calc(100vw - 20px);
+    align-items: center;
+  }
+}
