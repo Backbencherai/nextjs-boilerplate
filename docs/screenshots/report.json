@@ -1,0 +1,30 @@
+{
+  "invite": "http://localhost:3177/r/JE_hjzJ3KdZg",
+  "hostSeesPlayers": [
+    "Adarsh",
+    "Phone"
+  ],
+  "phoneClaim": {
+    "ok": true,
+    "data": {
+      "egg": "goose-3-e1908e",
+      "species": "goose",
+      "marked": false
+    }
+  },
+  "phoneDeposit": {
+    "ok": true,
+    "data": {
+      "slot": 0,
+      "hatchAt": 1796492077948
+    }
+  },
+  "hostSeesPhonePen": 1,
+  "desktopMedianFrameMs": 589,
+  "phoneEmuMedianFrameMs": 801.5,
+  "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "errors": {
+    "host": [],
+    "phone": []
+  }
+}

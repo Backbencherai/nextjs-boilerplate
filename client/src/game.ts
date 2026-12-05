@@ -289,7 +289,7 @@ export class Game {
     if (me && this.havePred) {
       this.acc += dt * 1000;
       let n = 0;
-      while (this.acc >= TICK_MS && n++ < 4) {
+      while (this.acc >= TICK_MS && n++ < 8) {
         this.acc -= TICK_MS;
         const { f, r } = this.cam.basis();
         let dx = f.x * this.input.fwd + r.x * this.input.strafe, dz = f.z * this.input.fwd + r.z * this.input.strafe;
@@ -303,7 +303,7 @@ export class Game {
         if (this.pending.length > 100) this.pending.shift();
         this.audio.step(TICK_DT, this.pred.moving ? (this.pred.sprinting ? 6 : inp.crouch ? 2 : 3.6) : 0, terrainAt(this.pred.x, this.pred.z) === "gravel", ["water", "ford"].includes(terrainAt(this.pred.x, this.pred.z)), inp.crouch);
       }
-      if (this.acc > TICK_MS * 4) this.acc = 0;
+      if (this.acc > TICK_MS * 8) this.acc = 0;
     }
     const alpha = this.acc / TICK_MS;
     const decay = Math.exp(-dt * 10);

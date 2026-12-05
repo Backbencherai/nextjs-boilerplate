@@ -52,7 +52,7 @@ try {
 
   // meadow and pond, daytime
   await hideUi(host, true);
-  await cam(host, [-15, 4.2, 30], [0, 0.4, 9]);
+  await cam(host, [-14, 4.4, 25.5], [0, 0.4, 9]);
   await wait(host, 1500);
   await host.screenshot({ path: `${out}/03-meadow-pond.png` });
   await cam(host, [-48, 9, 6], [-32, 0, -16]);
@@ -68,7 +68,7 @@ try {
   await dbg(host, { cmd: "guardian", id: "goose-b", x: 30, z: 20, yaw: 0 });
   await dbg(host, { cmd: "warn" });
   await wait(host, 1500);
-  await cam(host, [0.8, 0.9, 21.8], [-1.2, 0.45, 19.5]);
+  await cam(host, [0.9, 1.0, 17.4], [-1.2, 0.45, 19.5]); // side-on: neck low and forward, wings half open
   await wait(host, 900);
   await host.screenshot({ path: `${out}/06-goose-warning-pose.png` });
   await dbg(host, { cmd: "guardian", id: "turkey-a", x: -30, z: 0, yaw: 0.3 });
@@ -112,6 +112,9 @@ try {
   report.hostSeesPlayers = seen;
 
   // ---------------- measured run: phone walks to a pond egg, claims, returns, deposits (server-validated)
+  // park the geese far away so this scripted check measures the network path, not the AI
+  await dbg(phone, { cmd: "guardian", id: "goose-a", x: -40, z: 22 });
+  await dbg(phone, { cmd: "guardian", id: "goose-b", x: 40, z: 22 });
   await dbg(phone, { cmd: "teleport", x: -6.2, z: 16.6 });
   await wait(phone, 600);
   const target = await phone.evaluate(() => { const g = window.__nest.game; const me = g.me(); const e = g.latest.e.filter((x) => x.s === "nest" && x.sp === "goose").sort((a, b) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z))[0]; return e; });
