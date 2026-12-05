@@ -9,6 +9,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { SF, useRealParts } from "@/components/roam/Real";
+import { chainShader } from "@/components/roam/shaderChain";
 import { addWind, timeU, windU } from "@/components/roam/Weather";
 import { HALF, trees, type Grid, type Tree } from "./world";
 
@@ -164,6 +165,32 @@ function FarChunk({ trees, geo, mat, kind }: { trees: Tree[]; geo: THREE.BufferG
 }
 const _Y = new THREE.Vector3(0, 1, 0);
 
+/*
+ * Leaf cards in a tree model face every which way, so half of a crown faces away from the sun and goes black.
+ * Foliage artists bend leaf normals outward from the crown's centre so the whole crown shades like one soft ball;
+ * this does the same, keeping a little of each card's own normal for texture.
+ */
+function crownNormals(geo: THREE.BufferGeometry) {
+  const pos = geo.getAttribute("position");
+  const nor = geo.getAttribute("normal");
+  if (!pos || !nor) return;
+  geo.computeBoundingBox();
+  const bb = geo.boundingBox!;
+  const c = bb.getCenter(new THREE.Vector3());
+  const size = bb.getSize(new THREE.Vector3());
+  c.y -= size.y * 0.12; // (a crown's light falls from above, so centre the ball a little low)
+  const v = new THREE.Vector3();
+  const n = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i).sub(c);
+    v.set(v.x / Math.max(size.x, 1e-3), v.y / Math.max(size.y, 1e-3), v.z / Math.max(size.z, 1e-3)).normalize();
+    n.fromBufferAttribute(nor, i).multiplyScalar(0.25).addScaledVector(v, 0.75).normalize();
+    nor.setXYZ(i, n.x, n.y, n.z);
+  }
+  nor.needsUpdate = true;
+  geo.userData.crownNormals = true;
+}
+
 /** Real models near the camera, refilled whenever you've moved a little. */
 function NearTrees({ list, kind, cap, radius }: { list: Tree[]; kind: 0 | 1 | 2; cap: number; radius: number }) {
   const parts = useRealParts(SF(MODEL[kind]), { height: 1 });
@@ -184,6 +211,13 @@ function NearTrees({ list, kind, cap, radius }: { list: Tree[]; kind: 0 | 1 | 2;
         if (p.leaves) m.color.multiply(new THREE.Color(1.9, 2.4, 1.5));
         else m.color.multiplyScalar(1.5);
         m.userData.lifted = true;
+      }
+      if (kind === 1 && p.leaves) {
+        if (!p.geo.userData.crownNormals) crownNormals(p.geo);
+        // (and no flipping on the back of a card: the crown's normal is the same from either side)
+        chainShader(p.mat, "crownN", (sh) => {
+          sh.fragmentShader = sh.fragmentShader.replace("#include <normal_fragment_begin>", THREE.ShaderChunk.normal_fragment_begin.replaceAll("normal *= faceDirection;", ""));
+        });
       }
       addWind(p.mat, 0.35);
     }

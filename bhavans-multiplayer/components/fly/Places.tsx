@@ -226,8 +226,11 @@ function buildTown(g: Grid) {
   const bs = Math.sin(t.rot);
   const n = 5;
   const half = 42;
+  const hash = (x: number, z: number) => {
+    const s = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453;
+    return s - Math.floor(s);
+  };
   for (const bk of t.blocks) {
-    const to = bk.core ? grounds.paving : grounds.dirt;
     const tone = 0.82 + ((Math.sin(bk.x * 0.013 + bk.z * 0.021) + 1) / 2) * 0.22;
     const pt = (i: number, j: number) => {
       const u = -half + (i / n) * half * 2;
@@ -240,10 +243,15 @@ function buildTown(g: Grid) {
       for (let j = 0; j < n; j++) {
         const q = [pt(i, j), pt(i + 1, j), pt(i + 1, j + 1), pt(i, j + 1)];
         if (q.some((p) => p[1] < 3.3 || Math.hypot(p[0] - TOWN.x, p[2] - TOWN.z) > TOWN.r - 20)) continue;
+        // a real town's lots are a patchwork: paved yards, packed earth, and scraps of grass where nothing's built
+        const h = hash(bk.x + i * 17.3, bk.z + j * 31.7);
+        if (h < (bk.core ? 0.06 : 0.22)) continue; // (the meadow underneath shows through)
+        const to = bk.core ? (h < 0.2 ? grounds.dirt : grounds.paving) : h < 0.36 ? grounds.paving : grounds.dirt;
+        const qt = tone * (0.84 + hash(bk.z + j * 5.1, bk.x + i * 3.7) * 0.24);
         for (const k of [0, 2, 1, 0, 3, 2]) {
           to.P.push(...q[k]);
           to.U.push(q[k][0] / 3, q[k][2] / 3);
-          to.C.push(tone, tone, tone * 0.98);
+          to.C.push(qt, qt * 0.985, qt * 0.95);
         }
       }
   }
@@ -301,7 +309,7 @@ export function Town({ g, cap = 160, radius = 900 }: { g: Grid; cap?: number; ra
   );
   const lotMats = useMemo(
     () => ({
-      paving: new THREE.MeshStandardMaterial({ map: groundTex("paving", "diff", 1), normalMap: groundTex("paving", "nor", 1), vertexColors: true, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -1 }),
+      paving: new THREE.MeshStandardMaterial({ map: groundTex("paving", "diff", 1), normalMap: groundTex("paving", "nor", 1), color: "#a39c92", vertexColors: true, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -1 }),
       dirt: new THREE.MeshStandardMaterial({ map: groundTex("dirt", "diff", 0.5), normalMap: groundTex("dirt", "nor", 0.5), vertexColors: true, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1 }),
     }),
     []

@@ -18,20 +18,20 @@ import { GFX_ICON, HeartMark, Ico, MODE_ICON, PointerTip, TIME_ICON, ToastIcon, 
 
 export const LIVERIES = ["#3a86ff", "#ff5fa2", "#e0464e", "#ffbe0b", "#06d6a0", "#8338ec", "#ffffff", "#1d3557"];
 const QUICK = ["Follow me! ✈️", "Love you ❤️", "Look left 👈", "Look right 👉", "Race you! 🏁", "Let's land 🛬", "Beautiful view 😍", "Miss you 🥺"];
-const TIMES: { id: TimeMode; icon: string; name: string }[] = [
-  { id: "live", icon: "🕒", name: "Live" },
-  { id: "dawn", icon: "🌅", name: "Sunrise" },
-  { id: "day", icon: "☀️", name: "Day" },
-  { id: "sunset", icon: "🌇", name: "Sunset" },
-  { id: "night", icon: "🌙", name: "Night" },
+const TIMES: { id: TimeMode; name: string }[] = [
+  { id: "live", name: "Live" },
+  { id: "dawn", name: "Sunrise" },
+  { id: "day", name: "Day" },
+  { id: "sunset", name: "Sunset" },
+  { id: "night", name: "Night" },
 ];
-const WXS: { id: WxMode; icon: string; name: string }[] = [
-  { id: "live", icon: "📡", name: "Live" },
-  { id: "clear", icon: "☀️", name: "Clear" },
-  { id: "cloudy", icon: "☁️", name: "Cloudy" },
-  { id: "rain", icon: "🌧️", name: "Rain" },
-  { id: "snow", icon: "🌨️", name: "Snow" },
-  { id: "storm", icon: "⛈️", name: "Storm" },
+const WXS: { id: WxMode; name: string }[] = [
+  { id: "live", name: "Live" },
+  { id: "clear", name: "Clear" },
+  { id: "cloudy", name: "Cloudy" },
+  { id: "rain", name: "Rain" },
+  { id: "snow", name: "Snow" },
+  { id: "storm", name: "Storm" },
 ];
 
 type Snap = {

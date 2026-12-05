@@ -20,7 +20,8 @@ const TOWN_URL = "/models/town/town.glb";
 /** Material slots, in the generator's order (the shader picks colour, texture and finish by this index). */
 const SLOTS = ["paint", "accent", "trim", "glass", "frame", "metal", "tank", "shutter", "sign", "dark", "tile", "cwall"];
 /** House paints you see on Indian streets: whites and creams, sunny yellows, peach, salmon, sky blue, mint. */
-const PAINT = ["#f3ede2", "#efe2c4", "#f2d9a6", "#ecc9a8", "#e9b9a4", "#d3e2e6", "#cfe0c6", "#f4f1ea", "#e8d4c8", "#dfd6c3", "#e6c58f", "#c9d7e3", "#f0e0b0", "#ddd9d2"];
+// house paints: plenty of whites and creams, plus the ochres, salmons, mints and sky blues of a real town
+const PAINT = ["#f3ede2", "#efe2c4", "#f2d38f", "#e9b48f", "#de9a83", "#b9d3db", "#b8d4ad", "#f4f1ea", "#e3c3b5", "#d8cdb5", "#e2b56e", "#a9c3dd", "#efd77e", "#cfc9bf", "#e7a3a8", "#9fcbbf"];
 
 /** Where the detailed models stand: the plain far blocks hide inside this circle. */
 export const townNear = { c: { value: new THREE.Vector2(1e9, 1e9) }, r: { value: 0 } };
