@@ -5,7 +5,7 @@
  */
 import { useProgress } from "@react-three/drei";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { Bloom, EffectComposer, ToneMapping, Vignette } from "@react-three/postprocessing";
+import { Bloom, EffectComposer, N8AO, ToneMapping, Vignette } from "@react-three/postprocessing";
 import { ToneMappingMode } from "postprocessing";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
@@ -319,7 +319,7 @@ function Flight({ room, g, gfx, setGfx }: { room: Saved; g: Grid; gfx: Gfx; setG
           }}
         >
           <SkySystem shadows={shadows} envKey={envKey} />
-          <Terrain g={g} />
+          <Terrain g={g} hq={!(MOBILE || gfx === "fast")} />
           <Ocean g={g} />
           <Forest g={g} mobile={MOBILE || gfx === "fast"} />
           <Suspense fallback={null}>
@@ -353,7 +353,7 @@ function Flight({ room, g, gfx, setGfx }: { room: Saved; g: Grid; gfx: Gfx; setG
 }
 
 /**
- * The camera's lens: glow on lights, filmic colour and a soft vignette (or plain and fast).
+ * The camera's lens: ambient occlusion (desktop), glow on lights, filmic colour and a soft vignette (or plain and fast).
  * Edges are smoothed with real multisampling on desktop Ultra; a screen-space AA pass (FXAA/SMAA) is
  * deliberately not used: it reads the HDR image before tone mapping and draws contour lines across the sky.
  */
@@ -361,6 +361,8 @@ function Lens({ gfx, night }: { gfx: Gfx; night: boolean }) {
   if (gfx === "fast") return <PlainRender />;
   return (
     <EffectComposer multisampling={gfx === "ultra" && !MOBILE ? 4 : 0} key={gfx}>
+      {/* contact shadows where things meet: under cars and trees, in doorways, between buildings */}
+      {!MOBILE ? <N8AO aoRadius={4} distanceFalloff={1.2} intensity={2.2} quality={gfx === "ultra" ? "medium" : "performance"} halfRes={gfx !== "ultra"} /> : <></>}
       <Bloom mipmapBlur luminanceThreshold={night ? 0.8 : 1.5} luminanceSmoothing={0.3} intensity={night ? 0.95 : 0.42} radius={0.75} />
       <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
       <Vignette offset={0.32} darkness={0.38} />

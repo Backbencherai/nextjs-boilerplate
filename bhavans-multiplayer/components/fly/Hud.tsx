@@ -725,7 +725,7 @@ function Menu({ ctl, gfx, setGfx, onPlane, onClose, onLeave, onForget, live, fes
           Back
         </button>
         <p className="sk-muted">
-          Plane and tree models: Sketchfab artists (CC-BY), ground textures: Poly Haven (CC0). <a href="/credits/">Credits</a>
+          Plane and tree models: Sketchfab artists (CC-BY), ground and wall textures: Poly Haven (CC0); town buildings and distant trees made in Blender. <a href="/credits/">Credits</a>
         </p>
       </div>
     </div>

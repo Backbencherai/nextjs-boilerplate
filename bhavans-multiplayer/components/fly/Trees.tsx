@@ -1,8 +1,8 @@
 "use client";
 /*
  * Forests: tens of thousands of trees, swaying in the real wind.
- * Near you they're real scanned-style models (pine and palm, Sketchfab CC-BY); further out, light stand-ins
- * of the same size and colour take over, and the hand-over happens in the shader so nothing is uploaded per frame.
+ * Near you they're real models (pine, oak and palm, Sketchfab CC-BY); further out, Blender-baked impostors of
+ * the same trees take over, and the hand-over happens in the shader so nothing is uploaded per frame.
  * Far trees are split into chunks so the ones behind you are skipped.
  */
 import { useFrame, useThree } from "@react-three/fiber";
@@ -17,76 +17,101 @@ const H = { 0: 19, 1: 12, 2: 11 } as const; // base heights (m) for conifer, bro
 const nearU = [0, 1, 2].map(() => ({ c: { value: new THREE.Vector3(1e9, 0, 1e9) }, r: { value: 0 } }));
 const MODEL = { 0: "pine", 1: "oak", 2: "palm" } as const;
 
-function proxyGeo(kind: 0 | 1 | 2) {
-  const parts: THREE.BufferGeometry[] = [];
-  const paint = (g: THREE.BufferGeometry, c: string) => {
-    const col = new THREE.Color(c);
-    const n = g.getAttribute("position").count;
-    g.setAttribute("color", new THREE.Float32BufferAttribute(Array.from({ length: n }, () => [col.r, col.g, col.b]).flat(), 3));
-    return g.index ? g.toNonIndexed() : g;
-  };
-  if (kind === 0) {
-    parts.push(paint(new THREE.CylinderGeometry(0.02, 0.03, 0.3, 5, 1, true).translate(0, 0.15, 0), "#4a3526"));
-    parts.push(paint(new THREE.ConeGeometry(0.24, 0.62, 7, 1, true).translate(0, 0.5, 0), "#ffffff"));
-    parts.push(paint(new THREE.ConeGeometry(0.17, 0.45, 7, 1, true).translate(0, 0.78, 0), "#f2f2f2"));
-  } else if (kind === 1) {
-    parts.push(paint(new THREE.CylinderGeometry(0.035, 0.05, 0.45, 5, 1, true).translate(0, 0.22, 0), "#56402c"));
-    // a spreading crown of uneven lumps, lighter on top, darker underneath
-    const lumps: [number, number, number, number][] = [[0, 0.68, 0, 0.3], [0.2, 0.6, 0.08, 0.22], [-0.18, 0.62, -0.06, 0.23], [0.04, 0.58, -0.2, 0.2], [-0.05, 0.6, 0.2, 0.21], [0.02, 0.84, 0.02, 0.2]];
-    lumps.forEach(([x, y, z, r], k) => {
-      const b = new THREE.IcosahedronGeometry(r, 1).scale(1, 0.82, 1);
-      const pa = b.getAttribute("position");
-      for (let i = 0; i < pa.count; i++) {
-        const w = 1 + Math.sin(pa.getX(i) * 31 + k) * Math.cos(pa.getZ(i) * 27 - k) * 0.14;
-        pa.setXYZ(i, pa.getX(i) * w, pa.getY(i) * w, pa.getZ(i) * w);
-      }
-      parts.push(paint(b.translate(x, y, z), k === 5 ? "#ffffff" : "#e2e2e2"));
-    });
-  } else {
-    parts.push(paint(new THREE.CylinderGeometry(0.018, 0.03, 0.85, 5, 1, true).translate(0, 0.42, 0), "#7a6146"));
-    parts.push(paint(new THREE.ConeGeometry(0.34, 0.22, 6, 1, true).rotateX(Math.PI).translate(0, 0.9, 0), "#ffffff"));
+/*
+ * Far trees are impostors: each real tree model was rendered in Blender (Cycles) from 8 directions at 4 heights,
+ * as colour (with baked ambient occlusion) and as normals. Every far tree is one camera-facing card that shows
+ * the view closest to yours and is lit by the game's sun, so distant forests look like the real trees, not cones.
+ * (Bake: R is the frame's half-size and cy its centre height, both as a fraction of the tree's height.)
+ */
+const IMP = {
+  0: { name: "pine", R: 0.5325, cy: 0.5 },
+  1: { name: "oak", R: 0.6389, cy: 0.5 },
+  2: { name: "palm", R: 0.6354, cy: 0.5 },
+} as const;
+const IMP_ELS = "el < 10.0 ? 0.0 : el < 31.0 ? 1.0 : el < 55.0 ? 2.0 : 3.0"; // nearest of the 0/20/42/68° rows
+const impTex = new Map<string, THREE.Texture>();
+function impTexture(url: string, srgb: boolean) {
+  let t = impTex.get(url);
+  if (!t) {
+    t = new THREE.TextureLoader().load(url);
+    t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+    t.anisotropy = 4;
+    impTex.set(url, t);
   }
-  const pos: number[] = [];
-  const col: number[] = [];
-  for (const p of parts) {
-    pos.push(...(p.getAttribute("position").array as Float32Array));
-    col.push(...(p.getAttribute("color").array as Float32Array));
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
-  g.computeVertexNormals();
-  return g;
+  return t;
+}
+
+function proxyGeo() {
+  return new THREE.PlaneGeometry(1, 1);
 }
 
 function proxyMat(kind: 0 | 1 | 2) {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0, side: THREE.DoubleSide });
+  const info = IMP[kind];
+  const m = new THREE.MeshStandardMaterial({ map: impTexture(`/models/imp/${info.name}_c.webp`, true), alphaTest: 0.42, roughness: 0.9, metalness: 0 });
+  const nmap = impTexture(`/models/imp/${info.name}_n.webp`, false);
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uNearC = nearU[kind].c;
     sh.uniforms.uNearR = nearU[kind].r;
     sh.uniforms.uTime = timeU;
     sh.uniforms.uWind = windU;
+    sh.uniforms.uNorm = { value: nmap };
     sh.vertexShader =
-      "uniform vec3 uNearC;\nuniform float uNearR;\nuniform float uTime;\nuniform float uWind;\n" +
-      sh.vertexShader.replace(
-        "#include <begin_vertex>",
-        `#include <begin_vertex>
-        vec4 ipT = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
-        if (distance(ipT.xz, uNearC.xz) < uNearR) transformed *= 0.0;
-        float hT = max(position.y, 0.0);
-        transformed.x += sin(uTime * 1.6 + ipT.x * 0.05 + ipT.z * 0.03) * (0.01 + uWind * 0.05) * hT;
-        transformed.z += cos(uTime * 1.3 + ipT.z * 0.04) * (0.006 + uWind * 0.03) * hT;`
-      );
-    // foliage that faces the sky catches more light, the underside stays darker
-    sh.fragmentShader = sh.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\n diffuseColor.rgb *= 0.75 + 0.25 * vColor.g;");
+      `uniform vec3 uNearC;\nuniform float uNearR;\nuniform float uTime;\nuniform float uWind;\nvarying vec2 vImpUv;\nvarying vec3 vImpR;\nvarying vec3 vImpU;\nvarying vec3 vImpF;\n` +
+      sh.vertexShader
+        .replace(
+          "#include <begin_vertex>",
+          `vec3 iP = (instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+          vec3 iX = (instanceMatrix * vec4(1.0, 0.0, 0.0, 0.0)).xyz;
+          float iH = length((instanceMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+          if (distance(iP.xz, uNearC.xz) < uNearR) iH = 0.0; // the real model stands here
+          vec3 ax = normalize(iX);
+          vec3 az = vec3(-ax.z, 0.0, ax.x);
+          vec3 C = iP + vec3(0.0, ${info.cy.toFixed(4)} * iH, 0.0);
+          vec3 f = normalize(cameraPosition - C);
+          // which baked view: azimuth and height of the camera in the tree's own frame
+          vec3 lv = vec3(dot(f, ax), f.y, dot(f, az));
+          float ai = mod(floor(atan(lv.x, lv.z) / 0.7853982 + 0.5), 8.0);
+          float el = degrees(asin(clamp(lv.y, -1.0, 1.0)));
+          float ei = ${IMP_ELS};
+          vImpUv = (vec2(ai, ei) + uv) / vec2(8.0, 4.0);
+          vec3 fb = normalize(vec3(f.x, clamp(f.y, -0.97, 0.97), f.z));
+          vec3 rr = normalize(cross(vec3(0.0, 1.0, 0.0), fb));
+          vec3 uu = cross(fb, rr);
+          vImpR = rr;
+          vImpU = uu;
+          vImpF = f;
+          float sway = sin(uTime * 1.3 + iP.x * 0.05 + iP.z * 0.03) * (0.004 + uWind * 0.018) * (uv.y);
+          vec3 transformed = C + (rr * (position.x + sway) + uu * position.y) * ${(info.R * 2).toFixed(4)} * iH;`
+        )
+        .replace("#include <project_vertex>", "vec4 mvPosition = viewMatrix * vec4(transformed, 1.0);\ngl_Position = projectionMatrix * mvPosition;")
+        .replace("#include <worldpos_vertex>", "vec4 worldPosition = vec4(transformed, 1.0);");
+    sh.fragmentShader =
+      `uniform sampler2D uNorm;\nvarying vec2 vImpUv;\nvarying vec3 vImpR;\nvarying vec3 vImpU;\nvarying vec3 vImpF;\n` +
+      sh.fragmentShader
+        .replace(
+          "#include <map_fragment>",
+          `vec4 impC = texture2D(map, vImpUv);
+          vec2 impT = vImpUv * vec2(textureSize(map, 0));
+          vec2 impX = dFdx(impT);
+          vec2 impY = dFdy(impT);
+          impC.a *= 1.0 + max(0.0, 0.5 * log2(max(dot(impX, impX), dot(impY, impY)))) * 0.3; // keep crowns full in the distance
+          diffuseColor *= impC;`
+        )
+        .replace(
+          "#include <normal_fragment_maps>",
+          `vec3 impN = texture2D(uNorm, vImpUv).xyz * 2.0 - 1.0;
+          // (lean a little toward the viewer, so leaves whose normals averaged away in the mip-maps never give a zero vector)
+          vec3 impW = vImpR * impN.x + vImpU * impN.y + vImpF * (impN.z + 0.12);
+          normal = normalize((viewMatrix * vec4(normalize(impW + vec3(0.0, 1e-4, 0.0)), 0.0)).xyz);`
+        );
   };
-  m.customProgramCacheKey = () => "sky2-tree-h";
+  m.customProgramCacheKey = () => "sky2-tree-imp" + kind;
   return m;
 }
 
 const CH = 4;
 function FarTrees({ list, kind }: { list: Tree[]; kind: 0 | 1 | 2 }) {
-  const geo = useMemo(() => proxyGeo(kind), [kind]);
+  const geo = useMemo(() => proxyGeo(), []);
   const mat = useMemo(() => proxyMat(kind), [kind]);
   const chunks = useMemo(() => {
     const out: Tree[][] = Array.from({ length: CH * CH }, () => []);
@@ -109,10 +134,11 @@ function FarTrees({ list, kind }: { list: Tree[]; kind: 0 | 1 | 2 }) {
   );
 }
 
+// gentle per-tree variation on top of the real colours
 const PALETTE: Record<0 | 1 | 2, string[]> = {
-  0: ["#22402a", "#2b4a2c", "#1f3a2a", "#34512f", "#2a4636"],
-  1: ["#3f5a2a", "#4a6630", "#55702f", "#5f7434", "#6a7032", "#4d5f2c"],
-  2: ["#6f8f3a", "#7f9a40", "#5f8436"],
+  0: ["#ffffff", "#e6eedf", "#f3f1e2", "#dce6d6", "#eef4e8"],
+  1: ["#ffffff", "#f4eed6", "#e4ecd4", "#fff3dc", "#e9f0dc", "#f7f0cf"],
+  2: ["#ffffff", "#f2efd8", "#e8eedc"],
 };
 function FarChunk({ trees, geo, mat, kind }: { trees: Tree[]; geo: THREE.BufferGeometry; mat: THREE.Material; kind: 0 | 1 | 2 }) {
   const ref = useRef<THREE.InstancedMesh>(null);
@@ -125,13 +151,14 @@ function FarChunk({ trees, geo, mat, kind }: { trees: Tree[]; geo: THREE.BufferG
     const pal = PALETTE[kind];
     trees.forEach((t, i) => {
       const h = H[t.kind] * t.s;
-      m.compose(new THREE.Vector3(t.x, t.y - 0.4, t.z), q.setFromAxisAngle(_Y, t.r), new THREE.Vector3(h * (kind === 0 ? 0.9 : kind === 1 ? 1.35 : 1), h, h * (kind === 0 ? 0.9 : kind === 1 ? 1.35 : 1)));
+      m.compose(new THREE.Vector3(t.x, t.y - 0.3, t.z), q.setFromAxisAngle(_Y, t.r), new THREE.Vector3(h, h, h));
       im.setMatrixAt(i, m);
-      im.setColorAt(i, c.set(pal[Math.floor((t.r / 6.29) * pal.length) % pal.length]).multiplyScalar(0.85 + (t.s % 0.3)));
+      im.setColorAt(i, c.set(pal[Math.floor((t.r / 6.29) * pal.length) % pal.length]).multiplyScalar(0.9 + (t.s % 0.2)));
     });
     im.instanceMatrix.needsUpdate = true;
     if (im.instanceColor) im.instanceColor.needsUpdate = true;
     im.computeBoundingSphere();
+    if (im.boundingSphere) im.boundingSphere.radius += 40; // (cards reach a little past the plane they're drawn from)
   }, [trees, kind]);
   return <instancedMesh ref={ref} args={[geo, mat, trees.length]} />;
 }
@@ -147,10 +174,15 @@ function NearTrees({ list, kind, cap, radius }: { list: Tree[]; kind: 0 | 1 | 2;
   useEffect(() => {
     for (const p of parts) {
       const m = p.mat as THREE.MeshStandardMaterial;
-      if (m.emissiveMap) (m.emissiveMap = null), m.emissive.set(0); // (the oak's leaves carry a baked glow we don't want)
+      if (m.emissiveMap) {
+        // (the oak's leaves carry a baked glow we don't want; its albedo is dark without it, so lift it to match the impostors)
+        m.emissiveMap = null;
+        m.emissive.set(0);
+      }
+      if (kind === 1 && !m.userData.lifted) (m.color.multiplyScalar(1.65), (m.userData.lifted = true));
       addWind(p.mat, 0.35);
     }
-  }, [parts]);
+  }, [parts, kind]);
   useEffect(
     () => () => {
       // let the far stand-ins show everywhere again if the real ones go away

@@ -19,6 +19,13 @@ const POLY_HAVEN = {
     ["Grass Path 2", "grass_path_2", "Dino Valley"],
     ["Sandstone Blocks 08", "sandstone_blocks_08", "monuments"],
     ["Marble 01", "marble_01", "the Taj Mahal"],
+    ["Rocky Terrain 02", "rocky_terrain_02", "Sky Island's meadows from the air"],
+    ["Forest Leaves 02", "forest_leaves_02", "Sky Island's forest floor"],
+    ["Sparse Grass", "sparse_grass", "close-up grass detail on Sky Island"],
+    ["Painted Plaster Wall", "painted_plaster_wall", "the town's painted walls"],
+    ["Dirty Concrete", "dirty_concrete", "slabs, sunshades and roofs in the town"],
+    ["Painted Metal Shutter", "painted_metal_shutter", "shop shutters"],
+    ["Clay Roof Tiles", "clay_roof_tiles", "tiled house roofs"],
   ],
   models: [
     ["Sofa 02", "sofa_02"],

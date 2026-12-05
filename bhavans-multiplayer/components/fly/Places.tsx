@@ -6,12 +6,14 @@
  * windsock that follows the live wind) and the lighthouse sweeping its beam over the sea at night.
  */
 import { useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useMemo, useRef } from "react";
+import { Suspense, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { buildingMat } from "@/components/roam/Facade";
+import { chainShader } from "@/components/roam/shaderChain";
 import { groundTex } from "@/components/roam/Real";
 import { AIRPORT, HARBOUR, LIGHTHOUSE, TOWN, groundAt, town, type Grid } from "./world";
 import { S } from "./state";
+import { TownNear, townNear } from "./TownReal";
 
 /* ───────── glowing points (lamps, runway lights, headlights) ───────── */
 const L_VS = /* glsl */ `
@@ -128,12 +130,14 @@ const ROOFS = ["#b5523b", "#8d4a3a", "#6d4c41", "#5b6b7a", "#a0522d", "#3f6e8c"]
 
 function buildTown(g: Grid) {
   const t = town(g);
-  const A = { P: [] as number[], N: [] as number[], U: [] as number[], C: [] as number[] };
-  const B = { P: [] as number[], N: [] as number[], U: [] as number[], C: [] as number[] };
+  const A = { P: [] as number[], N: [] as number[], U: [] as number[], C: [] as number[], X: [] as number[] };
+  const B = { P: [] as number[], N: [] as number[], U: [] as number[], C: [] as number[], X: [] as number[] };
+  let cx = 0;
+  let cz = 0;
   const solid = [0.003, 0.003, 0.003, 0.003];
   const quad = (to: typeof A, a: number[], b: number[], c: number[], d: number[], n: number[], uv: number[], col: THREE.Color) => {
     to.P.push(...a, ...b, ...c, ...a, ...c, ...d);
-    for (let k = 0; k < 6; k++) to.N.push(...n), to.C.push(col.r, col.g, col.b);
+    for (let k = 0; k < 6; k++) to.N.push(...n), to.C.push(col.r, col.g, col.b), to.X.push(cx, cz);
     const [u0, v0, u1, v1] = uv;
     to.U.push(u0, v0, u1, v0, u1, v1, u0, v0, u1, v1, u0, v1);
   };
@@ -142,6 +146,8 @@ function buildTown(g: Grid) {
   for (const b of t.b) {
     const y0 = groundAt(g, b.x, b.z) - 1.5;
     const to = b.kind === "tower" ? B : A;
+    cx = b.x;
+    cz = b.z;
     col.set(b.kind === "tower" ? GLASS[Math.floor(b.color * GLASS.length)] : FACADE[Math.floor(b.color * FACADE.length)]);
     const cs = Math.cos(b.rot);
     const sn = Math.sin(b.rot);
@@ -155,7 +161,7 @@ function buildTown(g: Grid) {
     quad(to, P(w, y0, -d), P(-w, y0, -d), P(-w, y1, -d), P(w, y1, -d), N(0, -1), uv(b.w), col);
     quad(to, P(w, y0, d), P(w, y0, -d), P(w, y1, -d), P(w, y1, d), N(1, 0), uv(b.d), col);
     quad(to, P(-w, y0, -d), P(-w, y0, d), P(-w, y1, d), P(-w, y1, -d), N(-1, 0), uv(b.d), col);
-    if (b.kind === "house") {
+    if (b.tile) {
       // a pitched tile roof
       const h = Math.min(b.w, b.d) * 0.38;
       roof.set(ROOFS[Math.floor(b.color * 97) % ROOFS.length]);
@@ -166,7 +172,7 @@ function buildTown(g: Grid) {
       for (const sx of [-1, 1]) {
         const n = N(sx, 0);
         A.P.push(...P(sx * w, y1, -d), ...P(sx * w, y1, d), ...P(sx * w, y1 + h, 0));
-        for (let k = 0; k < 3; k++) A.N.push(...n), A.U.push(0.003, 0.003), A.C.push(col.r, col.g, col.b);
+        for (let k = 0; k < 3; k++) A.N.push(...n), A.U.push(0.003, 0.003), A.C.push(col.r, col.g, col.b), A.X.push(cx, cz);
       }
     } else {
       roof.copy(col).multiplyScalar(0.7);
@@ -179,6 +185,7 @@ function buildTown(g: Grid) {
     out.setAttribute("normal", new THREE.Float32BufferAttribute(a.N, 3));
     out.setAttribute("uv", new THREE.Float32BufferAttribute(a.U, 2));
     out.setAttribute("color", new THREE.Float32BufferAttribute(a.C, 3));
+    out.setAttribute("aCtr", new THREE.Float32BufferAttribute(a.X, 2));
     out.computeBoundingSphere();
     return out;
   };
@@ -230,12 +237,28 @@ function buildTown(g: Grid) {
   return { a: geo(A), b: geo(B), roads, lights, list: t.b };
 }
 
-export function Town({ g }: { g: Grid }) {
+/** The shared plaster / glass block materials, but stepping aside where the real models stand. */
+function farMat(kind: "facade" | "tower") {
+  const base = buildingMat(kind, false);
+  const m = base.clone();
+  m.onBeforeCompile = base.onBeforeCompile;
+  m.userData = {};
+  chainShader(m, "townFar-" + kind, (sh) => {
+    sh.uniforms.uNearC = townNear.c;
+    sh.uniforms.uNearR = townNear.r;
+    sh.vertexShader = sh.vertexShader
+      .replace("#include <common>", "#include <common>\nattribute vec2 aCtr;\nuniform vec2 uNearC;\nuniform float uNearR;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nif (distance(aCtr, uNearC) < uNearR) transformed = vec3(0.0, -1.0e5, 0.0);");
+  });
+  return m;
+}
+
+export function Town({ g, cap = 160, radius = 900 }: { g: Grid; cap?: number; radius?: number }) {
   const built = useMemo(() => buildTown(g), [g]);
   const lights = useLights(built.lights, 0);
   const roadMat = useMemo(() => new THREE.MeshStandardMaterial({ color: "#3b3e44", roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -2 }), []);
-  const facade = buildingMat("facade", false);
-  const tower = buildingMat("tower", false);
+  const facade = useMemo(() => farMat("facade"), []);
+  const tower = useMemo(() => farMat("tower"), []);
   useFrame(() => {
     // windows glow as the evening comes (the shared materials only change a number, never recompile)
     const n = Math.min(1, (S.pal?.night ?? 0) * 1.5 + S.cloud * 0.15);
@@ -243,12 +266,18 @@ export function Town({ g }: { g: Grid }) {
     tower.emissiveIntensity = n * 0.75;
   });
   useEffect(() => () => (built.a.dispose(), built.b.dispose(), built.roads.dispose(), roadMat.dispose()), [built, roadMat]);
+  useEffect(() => () => (facade.dispose(), tower.dispose()), [facade, tower]);
   return (
     <>
       <mesh geometry={built.a} material={facade} castShadow receiveShadow />
       <mesh geometry={built.b} material={tower} castShadow receiveShadow />
       <mesh geometry={built.roads} material={roadMat} receiveShadow />
       <primitive object={lights} />
+      {cap > 0 ? (
+        <Suspense fallback={null}>
+          <TownNear g={g} list={built.list} cap={cap} radius={radius} />
+        </Suspense>
+      ) : null}
     </>
   );
 }

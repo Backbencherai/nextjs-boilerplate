@@ -7,6 +7,7 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { SkyFog } from "./atmosphere";
 import { S } from "./state";
 
 const SKY_VS = /* glsl */ `
@@ -145,7 +146,7 @@ export function SkySystem({ shadows, envKey }: { shadows: boolean; envKey: strin
     []
   );
   const halo = useMemo(() => new THREE.SpriteMaterial({ map: glow(), color: "#c9d6ff", transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, fog: false }), []);
-  const fog = useMemo(() => new THREE.FogExp2("#a9c6e6", 0.00009), []);
+  const fog = useMemo(() => new SkyFog("#a9c6e6"), []);
 
   useLayoutEffect(() => {
     scene.fog = fog;
@@ -214,6 +215,7 @@ export function SkySystem({ shadows, envKey }: { shadows: boolean; envKey: strin
     fog.color.copy(pal.fog);
     if (S.flash > 0) fog.color.lerp(_c.setRGB(0.6, 0.65, 0.8), S.flash * 0.6);
     fog.density = 0.000075 + S.murk * 0.0011 + S.rain * 0.00018 + S.snow * 0.00025 + S.cloud * 0.00002;
+    fog.setSun(cel.sun);
     const up = cel.sun.y > -0.02;
     if (sun.current) {
       const l = sun.current;

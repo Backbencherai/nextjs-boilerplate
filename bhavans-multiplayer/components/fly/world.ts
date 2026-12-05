@@ -334,10 +334,34 @@ export function trees(g: Grid, spacing: number): Tree[] {
 }
 
 /* ───────── the town ───────── */
-export type Building = { x: number; z: number; w: number; d: number; h: number; rot: number; kind: "tower" | "facade" | "house"; color: number };
+export type Building = { x: number; z: number; w: number; d: number; h: number; rot: number; kind: "tower" | "facade" | "house"; color: number; v: number; tile: boolean };
+/**
+ * The town's buildings, modelled in Blender (scratchpad generator: apartments with balconies, sunshades, AC boxes and
+ * shopfronts; flat-roofed and tile-roofed houses; glass towers). Order matches the meshes in /models/town/town.glb
+ * and the cells of its baked ambient-occlusion atlas. w/d: footprint (m), h: roof height (m) above the ground.
+ */
+export const VARIANTS: readonly { n: string; k: Building["kind"]; w: number; d: number; h: number; tile?: boolean }[] = [
+  { n: "apt_a", k: "facade", w: 20, d: 15, h: 15.5 },
+  { n: "apt_b", k: "facade", w: 24, d: 17, h: 21.7 },
+  { n: "apt_c", k: "facade", w: 22, d: 14, h: 12.9 },
+  { n: "apt_d", k: "facade", w: 26, d: 20, h: 27.9 },
+  { n: "apt_e", k: "facade", w: 17, d: 17, h: 18.6 },
+  { n: "apt_f", k: "facade", w: 26, d: 22, h: 37.2 },
+  { n: "apt_g", k: "facade", w: 20, d: 16, h: 16.0 },
+  { n: "house_a", k: "house", w: 11, d: 10, h: 6.2 },
+  { n: "house_b", k: "house", w: 9, d: 13, h: 9.3 },
+  { n: "house_c", k: "house", w: 12, d: 10, h: 6.2, tile: true },
+  { n: "house_d", k: "house", w: 13, d: 11, h: 9.8 },
+  { n: "house_e", k: "house", w: 10, d: 9, h: 3.1, tile: true },
+  { n: "tower_a", k: "tower", w: 26, d: 26, h: 68.4 },
+  { n: "tower_b", k: "tower", w: 30, d: 24, h: 98.8 },
+  { n: "tower_c", k: "tower", w: 28, d: 20, h: 45.6 },
+  { n: "tower_d", k: "tower", w: 24, d: 24, h: 121.6 },
+];
 export type Lamp = [number, number, number];
 export function town(g: Grid) {
   const r = mulberry(99);
+  const rv = mulberry(7); // (its own stream, so choosing models doesn't reshuffle the layout)
   const b: Building[] = [];
   const lamps: Lamp[] = [];
   const roads: { x: number; z: number; len: number; rot: number }[] = [];
@@ -366,7 +390,20 @@ export function town(g: Grid) {
         const core = d < 0.3;
         const tall = core ? 45 + r() * 85 * (1 - d * 2) : d < 0.6 ? 14 + r() * 26 : 6 + r() * 7;
         const kind: Building["kind"] = core && r() < 0.65 ? "tower" : d < 0.62 ? "facade" : "house";
-        b.push({ x: p.x, z: p.z, w: kind === "house" ? 12 + r() * 8 : 22 + r() * 12, d: kind === "house" ? 10 + r() * 8 : 22 + r() * 12, h: tall, rot: rot + (kind === "house" ? (r() - 0.5) * 0.3 : 0), kind, color: r() });
+        const wob = kind === "house" ? (r() - 0.5) * 0.3 : 0;
+        r(), r(); // (were the old random footprints)
+        const color = r();
+        // the model of this kind whose height is nearest, with a little luck; its front (shops, entrance) faces the street
+        let v = 0;
+        let best = 1e9;
+        VARIANTS.forEach((m, i) => {
+          if (m.k !== kind) return;
+          const dd = Math.abs(m.h - tall) * (0.6 + rv() * 0.8);
+          if (dd < best) (best = dd), (v = i);
+        });
+        const m = VARIANTS[v];
+        const front = lots === 4 ? (oz < 0 ? Math.PI : 0) : rv() < 0.5 ? Math.PI : 0;
+        b.push({ x: p.x, z: p.z, w: m.w, d: m.d, h: m.h, rot: rot + wob + front, kind, color, v, tile: !!m.tile });
       }
     }
   // street grid with lamps every 30 m
