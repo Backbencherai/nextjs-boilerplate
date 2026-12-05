@@ -190,7 +190,7 @@ function buildTown(g: Grid) {
     return out;
   };
   // streets: strips that follow the ground
-  const R = { P: [] as number[], N: [] as number[] };
+  const R = { P: [] as number[], N: [] as number[], U: [] as number[] };
   for (const rd of t.roads) {
     const cs = Math.cos(rd.rot);
     const sn = Math.sin(rd.rot);
@@ -198,25 +198,64 @@ function buildTown(g: Grid) {
     for (let s = 0; s < steps; s++) {
       const a0 = -rd.len / 2 + (s * rd.len) / steps;
       const a1 = a0 + rd.len / steps;
-      const pts = [
+      const uvs = [
         [a0, -5],
         [a1, -5],
         [a1, 5],
         [a0, 5],
-      ].map(([u, v]) => {
+      ];
+      const pts = uvs.map(([u, v]) => {
         const x = rd.x + u * cs - v * sn;
         const z = rd.z + u * sn + v * cs;
         return [x, groundAt(g, x, z) + 0.35, z];
       });
       if (pts.some((p) => p[1] < 3.2 || Math.hypot(p[0] - TOWN.x, p[2] - TOWN.z) > TOWN.r - 20)) continue;
       R.P.push(...pts[0], ...pts[2], ...pts[1], ...pts[0], ...pts[3], ...pts[2]);
+      for (const k of [0, 2, 1, 0, 3, 2]) R.U.push(uvs[k][0] / 7, (uvs[k][1] + 5) / 10);
       for (let k = 0; k < 6; k++) R.N.push(0, 1, 0);
     }
   }
   const roads = new THREE.BufferGeometry();
   roads.setAttribute("position", new THREE.Float32BufferAttribute(R.P, 3));
   roads.setAttribute("normal", new THREE.Float32BufferAttribute(R.N, 3));
+  roads.setAttribute("uv", new THREE.Float32BufferAttribute(R.U, 2));
   roads.computeBoundingSphere();
+  // the blocks between the streets: paving downtown, packed earth further out (a little lower than the roads)
+  const grounds = { paving: { P: [] as number[], U: [] as number[], C: [] as number[] }, dirt: { P: [] as number[], U: [] as number[], C: [] as number[] } };
+  const bc = Math.cos(t.rot);
+  const bs = Math.sin(t.rot);
+  const n = 5;
+  const half = 42;
+  for (const bk of t.blocks) {
+    const to = bk.core ? grounds.paving : grounds.dirt;
+    const tone = 0.82 + ((Math.sin(bk.x * 0.013 + bk.z * 0.021) + 1) / 2) * 0.22;
+    const pt = (i: number, j: number) => {
+      const u = -half + (i / n) * half * 2;
+      const v = -half + (j / n) * half * 2;
+      const x = bk.x + u * bc - v * bs;
+      const z = bk.z + u * bs + v * bc;
+      return [x, groundAt(g, x, z) + 0.22, z];
+    };
+    for (let i = 0; i < n; i++)
+      for (let j = 0; j < n; j++) {
+        const q = [pt(i, j), pt(i + 1, j), pt(i + 1, j + 1), pt(i, j + 1)];
+        if (q.some((p) => p[1] < 3.3 || Math.hypot(p[0] - TOWN.x, p[2] - TOWN.z) > TOWN.r - 20)) continue;
+        for (const k of [0, 2, 1, 0, 3, 2]) {
+          to.P.push(...q[k]);
+          to.U.push(q[k][0] / 3, q[k][2] / 3);
+          to.C.push(tone, tone, tone * 0.98);
+        }
+      }
+  }
+  const groundGeo = (a: { P: number[]; U: number[]; C: number[] }) => {
+    const out = new THREE.BufferGeometry();
+    out.setAttribute("position", new THREE.Float32BufferAttribute(a.P, 3));
+    out.setAttribute("uv", new THREE.Float32BufferAttribute(a.U, 2));
+    out.setAttribute("color", new THREE.Float32BufferAttribute(a.C, 3));
+    out.computeVertexNormals();
+    out.computeBoundingSphere();
+    return out;
+  };
   // lamps, and cars with headlights driving the streets
   const lights: LightPt[] = t.lamps.map((p) => ({ p, c: "#ffc27a", s: 5 }));
   let k = 0;
@@ -234,7 +273,7 @@ function buildTown(g: Grid) {
       lights.push({ p: [x, y + 1.2, z], c: "#fff4dc", s: 2.2, mode: 3, phase: (k * 0.37) % 1, end: [len * cs, 0.012 + (k % 5) * 0.004, len * sn] });
     }
   }
-  return { a: geo(A), b: geo(B), roads, lights, list: t.b };
+  return { a: geo(A), b: geo(B), roads, lights, list: t.b, paving: groundGeo(grounds.paving), dirt: groundGeo(grounds.dirt) };
 }
 
 /** The shared plaster / glass block materials, but stepping aside where the real models stand. */
@@ -256,7 +295,17 @@ function farMat(kind: "facade" | "tower") {
 export function Town({ g, cap = 160, radius = 900 }: { g: Grid; cap?: number; radius?: number }) {
   const built = useMemo(() => buildTown(g), [g]);
   const lights = useLights(built.lights, 0);
-  const roadMat = useMemo(() => new THREE.MeshStandardMaterial({ color: "#3b3e44", roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -2 }), []);
+  const roadMat = useMemo(
+    () => new THREE.MeshStandardMaterial({ map: groundTex("asphalt", "diff", 1), normalMap: groundTex("asphalt", "nor", 1), color: "#9a9ca2", roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2 }),
+    []
+  );
+  const lotMats = useMemo(
+    () => ({
+      paving: new THREE.MeshStandardMaterial({ map: groundTex("paving", "diff", 1), normalMap: groundTex("paving", "nor", 1), vertexColors: true, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -1 }),
+      dirt: new THREE.MeshStandardMaterial({ map: groundTex("dirt", "diff", 0.5), normalMap: groundTex("dirt", "nor", 0.5), vertexColors: true, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1 }),
+    }),
+    []
+  );
   const facade = useMemo(() => farMat("facade"), []);
   const tower = useMemo(() => farMat("tower"), []);
   useFrame(() => {
@@ -265,13 +314,16 @@ export function Town({ g, cap = 160, radius = 900 }: { g: Grid; cap?: number; ra
     facade.emissiveIntensity = n * 1.1;
     tower.emissiveIntensity = n * 0.75;
   });
-  useEffect(() => () => (built.a.dispose(), built.b.dispose(), built.roads.dispose(), roadMat.dispose()), [built, roadMat]);
+  useEffect(() => () => (built.a.dispose(), built.b.dispose(), built.roads.dispose(), built.paving.dispose(), built.dirt.dispose(), roadMat.dispose()), [built, roadMat]);
+  useEffect(() => () => (lotMats.paving.dispose(), lotMats.dirt.dispose()), [lotMats]);
   useEffect(() => () => (facade.dispose(), tower.dispose()), [facade, tower]);
   return (
     <>
       <mesh geometry={built.a} material={facade} castShadow receiveShadow />
       <mesh geometry={built.b} material={tower} castShadow receiveShadow />
       <mesh geometry={built.roads} material={roadMat} receiveShadow />
+      <mesh geometry={built.paving} material={lotMats.paving} receiveShadow />
+      <mesh geometry={built.dirt} material={lotMats.dirt} receiveShadow />
       <primitive object={lights} />
       {cap > 0 ? (
         <Suspense fallback={null}>

@@ -3,12 +3,14 @@
  * Sky for Two: the front page. Made for Adarsh and Dewanshi; any couple can make their own sky,
  * share the code or link, and fly together. The background is the real sky right now.
  */
+import { ArrowRight, CalendarHeart, Clock, CloudSun, Download, Heart, MapPin, Moon, Newspaper, Plane, PlaneTakeoff, Share2, Smartphone, Sparkles, Sun, Sunrise, Users, Wind, type LucideIcon } from "lucide-react";
 import qrcode from "qrcode-generator";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { normCode, validCode, type Loc, type RoomMeta, type Seat } from "@/lib/couple/types";
-import { CALM, WX_META, compass, fetchNews, fetchWeather, festivalInfo, wxKind, type FestivalInfo, type News, type Weather } from "./live";
+import { CALM, compass, fetchNews, fetchWeather, festivalInfo, wxKind, type FestivalInfo, type News, type Weather } from "./live";
 import { api, forgetRoom, lastRoom, saveRoom, savedRooms, shareSky, shareUrl, type Saved } from "./net";
-import { celestial, clockAt, guessLoc, moonIcon, moonName, palette } from "./sky";
+import { celestial, clockAt, guessLoc, moonName, palette } from "./sky";
+import { HeartMark, Ico, WX_ICON } from "./ui";
 import "./fly.css";
 
 type BIP = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
@@ -43,8 +45,9 @@ export function Landing() {
 
         <section className="sk-hero">
           <div>
+            <p className="sk-kicker">A live sky for the two of you</p>
             <h1>
-              Adarsh <em>❤</em> Dewanshi
+              Adarsh <HeartMark /> Dewanshi
             </h1>
             <p className="sk-lede">
               Two planes, one sky. Take off from the same runway, fly wing to wing over forests, beaches, a little town and the sea, chase heart rings, light lanterns and watch the real sunset and moon rise
@@ -64,16 +67,20 @@ export function Landing() {
                     <div className="sk-skies">
                       {rooms.map((r) => (
                         <a key={r.code} className="sk-sky-item" href={`/fly/?c=${r.code}`}>
-                          <span>✈️</span>
+                          <span>
+                            <Ico i={Plane} size={18} />
+                          </span>
                           <span>
                             <b>
-                              {r.names[0]} ❤ {r.names[1]}
+                              {r.names[0]} <HeartMark size={12} /> {r.names[1]}
                             </b>
                             <small>
                               Code {r.code} · you fly as {r.names[r.seat === "a" ? 0 : 1]}
                             </small>
                           </span>
-                          <span>Fly →</span>
+                          <span>
+                            Fly <Ico i={ArrowRight} size={15} />
+                          </span>
                         </a>
                       ))}
                     </div>
@@ -93,18 +100,28 @@ export function Landing() {
           </div>
         </section>
 
-        <section className="sk-feats">
+        <section>
+          <h2 className="sk-section-title">Everything, together</h2>
+          <p className="sk-muted" style={{ margin: "0 0 18px", fontSize: 15 }}>
+            Fly, drive or ride the train over one shared island, in the real sky above where you live.
+          </p>
+          <div className="sk-feats">
           {FEATS.map((f) => (
             <div className="sk-feat" key={f.t}>
-              <span>{f.i}</span>
+              <span>
+                <Ico i={f.i} size={19} />
+              </span>
               <b>{f.t}</b>
               <p>{f.d}</p>
             </div>
           ))}
+          </div>
         </section>
 
         <footer className="sk-foot">
-          <span>Made with ❤ for Adarsh &amp; Dewanshi. Any couple can make their own sky.</span>
+          <span>
+            Made with <HeartMark size={11} /> for Adarsh &amp; Dewanshi. Any couple can make their own sky.
+          </span>
           <a href="/nation/">Bhavan&apos;s Multiplayer (nation game)</a>
           <a href="/credits/">Credits</a>
           {rooms.length > 0 && (
@@ -126,13 +143,13 @@ export function Landing() {
   );
 }
 
-const FEATS = [
-  { i: "🛩️", t: "Fly together, live", d: "See each other's plane in real time, wing to wing. A direct link between your two phones, with a server fallback so it always works." },
-  { i: "💗", t: "Heart rings & love", d: "14 glowing rings around the island. Fly through one together and it counts triple. Send hearts, waves, kisses and little messages mid-air." },
-  { i: "🌅", t: "The real sky", d: "The sun and moon sit exactly where they are right now where you live, with the real moon phase, stars and Milky Way at night." },
-  { i: "🌦️", t: "Live weather & wind", d: "Real clouds, rain, snow, fog and wind from your city's weather. The trees sway, the windsock turns and the sea gets choppy." },
-  { i: "🪔", t: "Festivals & news", d: "Diwali diyas and lanterns, New Year fireworks and more on the real dates, plus live headlines on a banner plane and in the sky." },
-  { i: "📲", t: "Install it", d: "Add it to your home screen and it opens full screen like an app. Works on phones, tablets and computers, with touch, keyboard or a controller." },
+const FEATS: { i: LucideIcon; t: string; d: string }[] = [
+  { i: Users, t: "Fly together, live", d: "See each other's plane in real time, wing to wing. A direct link between your two phones, with a server fallback so it always works." },
+  { i: Heart, t: "Heart rings & love", d: "14 glowing rings around the island. Fly through one together and it counts triple. Send hearts, waves, kisses and little messages mid-air." },
+  { i: Sunrise, t: "The real sky", d: "The sun and moon sit exactly where they are right now where you live, with the real moon phase, stars and Milky Way at night." },
+  { i: CloudSun, t: "Live weather & wind", d: "Real clouds, rain, snow, fog and wind from your city's weather. The trees sway, the windsock turns and the sea gets choppy." },
+  { i: Sparkles, t: "Festivals & news", d: "Diwali diyas and lanterns, New Year fireworks and more on the real dates, plus live headlines on a banner plane and in the sky." },
+  { i: Smartphone, t: "Install it", d: "Add it to your home screen and it opens full screen like an app. Works on phones, tablets and computers, with touch, keyboard or a controller." },
 ];
 
 function MakeSky({ loc, onMade }: { loc: Loc | null; onMade: (r: Saved) => void }) {
@@ -162,18 +179,29 @@ function MakeSky({ loc, onMade }: { loc: Loc | null; onMade: (r: Saved) => void 
         Your names
         <span className="sk-names">
           <input value={a} maxLength={20} onChange={(e) => setA(e.target.value)} aria-label="Your name" placeholder="You" />
-          <span>❤</span>
+          <span>
+            <HeartMark size={16} />
+          </span>
           <input value={b} maxLength={20} onChange={(e) => setB(e.target.value)} aria-label="Your partner's name" placeholder="Your partner" />
         </span>
       </label>
       {loc && (
-        <p className="sk-muted">
-          📍 Sky over {loc.place}
+        <p className="sk-muted" style={{ display: "flex", gap: 6, alignItems: "flex-start" }}>
+          <Ico i={MapPin} size={14} style={{ marginTop: 2 }} />
+          <span>
+          Sky over {loc.place}
           {loc.country ? `, ${loc.country}` : ""}: real sun, moon, weather and festivals from there.
+          </span>
         </p>
       )}
       <button className="sk-btn big" disabled={busy || !a.trim() || !b.trim()}>
-        {busy ? "Making your sky…" : "✈️ Make our sky"}
+        {busy ? (
+          "Making your sky…"
+        ) : (
+          <>
+            <Ico i={Plane} size={18} /> Make our sky
+          </>
+        )}
       </button>
       {err && <p className="sk-err">{err}</p>}
       <p className="sk-muted">You&apos;ll get a 6-letter code and a link. Send it to your partner and they join your sky.</p>
@@ -197,7 +225,7 @@ function JoinSky() {
         <input className="sk-code-in" value={code} onChange={(e) => setCode(normCode(e.target.value))} placeholder="ABC234" inputMode="text" autoCapitalize="characters" autoComplete="off" spellCheck={false} />
       </label>
       <button className="sk-btn big" disabled={!ok}>
-        Join their sky →
+        Join their sky <Ico i={ArrowRight} size={17} />
       </button>
       <p className="sk-muted">Or just open the link they sent you.</p>
     </form>
@@ -216,8 +244,8 @@ function Made({ room }: { room: Saved }) {
   return (
     <>
       <p className="sk-kicker">Your sky is ready</p>
-      <h3>
-        {room.names[0]} ❤ {room.names[1]}
+      <h3 className="sk-serif" style={{ fontSize: 30, display: "flex", alignItems: "center", gap: 8 }}>
+        {room.names[0]} <HeartMark size={18} /> {room.names[1]}
       </h3>
       <p className="sk-muted">Send this to {room.names[1]}. They open the link (or type the code) and land in your sky.</p>
       <div className="sk-qr">
@@ -231,13 +259,13 @@ function Made({ room }: { room: Saved }) {
               setMsg(r === "copied" ? "Link copied!" : r === "shared" ? "Sent!" : `Code: ${room.code}`);
             }}
           >
-            🔗 Share link
+            <Ico i={Share2} size={16} /> Share link
           </button>
           {msg && <small className="sk-muted">{msg}</small>}
         </div>
       </div>
       <a className="sk-btn big" href={`/fly/?c=${room.code}`}>
-        🛫 Take off now
+        <Ico i={PlaneTakeoff} size={18} /> Take off now
       </a>
     </>
   );
@@ -285,12 +313,12 @@ function InstallButton() {
   return (
     <>
       <button className="sk-btn ghost" onClick={go}>
-        📲 {can ? "Install the game" : "Get the app"}
+        <Ico i={Download} size={16} /> {can ? "Install the game" : "Get the app"}
       </button>
       {hint && (
         <div className="sk-modal" style={{ position: "fixed" }} onClick={() => setHint(false)}>
           <div className="sk-card" onClick={(e) => e.stopPropagation()}>
-            <h3>📲 Install Sky for Two</h3>
+            <h3>Install Sky for Two</h3>
             {ios ? (
               <p>
                 In Safari, tap <b>Share</b> (the square with the arrow), then <b>Add to Home Screen</b>. It opens full screen like a normal app.
@@ -330,30 +358,38 @@ function LiveStrip({ loc }: { loc: Loc }) {
   return (
     <div className="sk-live" style={{ marginTop: 18 }}>
       <span className="sk-chip">
-        🕒 {clockAt(now, loc.tz)} in {loc.place}
+        <Ico i={Clock} size={14} /> {clockAt(now, loc.tz)} in {loc.place}
       </span>
       <span className="sk-chip" title={moonName(cel.moonAge)}>
-        {cel.sunAlt > 0 ? `☀️ Sun ${Math.round(cel.sunAlt)}° up` : `${moonIcon(cel.moonAge)} ${moonName(cel.moonAge)}`}
+        {cel.sunAlt > 0 ? (
+          <>
+            <Ico i={Sun} size={14} /> Sun {Math.round(cel.sunAlt)}° up
+          </>
+        ) : (
+          <>
+            <Ico i={Moon} size={14} /> {moonName(cel.moonAge)}
+          </>
+        )}
       </span>
       {wx && (
         <span className="sk-chip">
-          {WX_META[kind].icon} {Math.round(w.temp)}°C · 💨 {Math.round(w.wind)} km/h {compass(w.windDir)}
-          {!w.live && " (offline)"}
+          <Ico i={WX_ICON[kind]} size={14} /> {Math.round(w.temp)}°C <Ico i={Wind} size={14} style={{ marginLeft: 4 }} /> {Math.round(w.wind)} km/h {compass(w.windDir)}
+          {!w.live && <span style={{ opacity: 0.6 }}>· offline</span>}
         </span>
       )}
       {fest.now.map((f) => (
         <span className="sk-chip fest" key={f.id}>
-          {f.icon} {f.name} today
+          <Ico i={CalendarHeart} size={14} /> {f.name} today
         </span>
       ))}
       {!fest.now.length && fest.next[0] && (
         <span className="sk-chip">
-          {fest.next[0].icon} {fest.next[0].name} in {fest.next[0].inDays} days
+          <Ico i={CalendarHeart} size={14} /> {fest.next[0].name} in {fest.next[0].inDays} days
         </span>
       )}
       {news && (
         <a className="sk-chip" href={news.link || undefined} target="_blank" rel="noreferrer noopener" style={{ color: "inherit", textDecoration: "none", whiteSpace: "normal" }}>
-          📰 {news.title}
+          <Ico i={Newspaper} size={14} /> {news.title}
         </a>
       )}
     </div>
@@ -433,9 +469,12 @@ function LiveSky({ loc }: { loc: Loc | null }) {
       }
       // the sun or moon low on the right
       const up = cel.sunAlt > -4;
-      const by = H * (0.72 - Math.max(-0.1, Math.min(0.55, (up ? cel.sunAlt : cel.moonAlt) / 60)) * 0.9);
-      const bx = W * 0.82;
-      const r = up ? 34 : 22;
+      const lift = Math.max(-0.1, Math.min(0.55, (up ? cel.sunAlt : cel.moonAlt) / 60));
+      // the hero text and the sign-up card fill the middle, so the sun or moon sits in the clear top-right corner
+      const narrow = W < 640;
+      const by = narrow ? H * (0.24 - lift * 0.14) : H * (0.2 - lift * 0.1);
+      const bx = W * (narrow ? 0.84 : 0.92);
+      const r = (up ? 34 : 22) * (narrow ? 0.6 : 1);
       const glow = ctx.createRadialGradient(bx, by, 0, bx, by, r * 5);
       glow.addColorStop(0, up ? "rgba(255,226,170,0.6)" : "rgba(220,230,255,0.35)");
       glow.addColorStop(1, "rgba(255,220,170,0)");

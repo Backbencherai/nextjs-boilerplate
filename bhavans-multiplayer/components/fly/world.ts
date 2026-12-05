@@ -365,6 +365,7 @@ export function town(g: Grid) {
   const b: Building[] = [];
   const lamps: Lamp[] = [];
   const roads: { x: number; z: number; len: number; rot: number }[] = [];
+  const blocks: { x: number; z: number; core: boolean }[] = [];
   const rot = 0.18;
   const cos = Math.cos(rot);
   const sin = Math.sin(rot);
@@ -378,6 +379,7 @@ export function town(g: Grid) {
       const c = W(lx, lz);
       const d = Math.hypot(c.x - TOWN.x, c.z - TOWN.z) / TOWN.r;
       if (d > 1 || groundAt(g, c.x, c.z) < 3) continue;
+      blocks.push({ x: c.x, z: c.z, core: d < 0.45 });
       // two to four buildings per block, taller towards the centre
       const lots = d < 0.35 ? 2 : 4;
       for (let k = 0; k < lots; k++) {
@@ -422,7 +424,7 @@ export function town(g: Grid) {
       }
     }
   }
-  return { b, lamps, roads, rot };
+  return { b, lamps, roads, rot, blocks };
 }
 
 /* ───────── the scenic route: heart rings to fly through together ───────── */

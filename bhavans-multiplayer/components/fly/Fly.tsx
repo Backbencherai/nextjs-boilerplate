@@ -17,6 +17,8 @@ import { Ctl, Game } from "./Game";
 import { Railway } from "./Rail";
 import { Zoo, zooLawn } from "./Zoo";
 import { Hud, LIVERIES, shareSky } from "./Hud";
+import { ArrowRight, CarFront, Cloud, Keyboard, PlaneTakeoff, Share2, Smartphone, TrainFront } from "lucide-react";
+import { HeartMark, Ico } from "./ui";
 import { bindKeys, loadPrefs } from "./input";
 import { Ocean, Terrain } from "./Land";
 import { Balloons, BannerPlane, Birds, Boats, Clouds, Precip } from "./Life";
@@ -83,11 +85,11 @@ function JoinCard({ code, onJoined }: { code: string; onJoined: (r: Saved) => vo
   return (
     <div className="sk-page sk-center sk-dawn">
       <div className="sk-card sk-join">
-        <div className="sk-logo">✈️❤️✈️</div>
+        <SkyMark />
         {info ? (
           <>
-            <h2>
-              {info.names[0]} <span className="sk-heartbeat">❤</span> {info.names[1]}
+            <h2 className="sk-serif">
+              {info.names[0]} <HeartMark size={20} /> {info.names[1]}
             </h2>
             <p className="sk-muted">Sky for Two · code {code}</p>
             <button className="sk-btn big" disabled={busy} onClick={() => join(info.taken.b ? undefined : "b")}>
@@ -142,11 +144,28 @@ function SkyForTwo({ room }: { room: Saved }) {
   return <Flight room={room} g={g} gfx={gfx} setGfx={setGfx} />;
 }
 
+/** The brand mark: two planes' contrails crossing into a heart. */
+function SkyMark() {
+  return (
+    <svg className="sk-mark" viewBox="0 0 64 64" width="56" height="56" aria-hidden>
+      <defs>
+        <linearGradient id="skm" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#ffffff" />
+          <stop offset="1" stopColor="#ffd3e2" />
+        </linearGradient>
+      </defs>
+      <circle cx="32" cy="32" r="31" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.22)" />
+      <path d="M32 47c-9-6.5-15-12-15-18.5A7.5 7.5 0 0 1 32 24a7.5 7.5 0 0 1 15 4.5C47 35 41 40.5 32 47Z" fill="none" stroke="url(#skm)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M12 40c6-2 11-6 15-12M52 40c-6-2-11-6-15-12" fill="none" stroke="rgba(255,255,255,0.45)" strokeWidth="1.4" strokeDasharray="2 3" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 function Loading({ text, progress }: { text: string; progress?: number }) {
   return (
     <div className="sk-loading sk-dawn">
-      <div className="sk-logo">✈️❤️✈️</div>
-      <h2>Sky for Two</h2>
+      <SkyMark />
+      <h2 className="sk-serif">Sky for Two</h2>
       <p>{text}</p>
       <div className="sk-bar">
         <em style={{ width: `${Math.round(progress ?? 8)}%` }} />
@@ -424,9 +443,9 @@ function Preflight({ ctl, room, onPlane, onGo }: { ctl: Ctl; room: Saved; onPlan
     <div className="sk-pre">
       <div className="sk-card">
         <p className="sk-kicker">
-          {names[0]} ❤ {names[1]} · Sky for Two
+          {names[0]} <HeartMark size={11} /> {names[1]} <span className="sk-amp">·</span> Sky for Two
         </p>
-        <h2>Ready for take-off, {p.name}?</h2>
+        <h2 className="sk-serif">Ready for take-off, {p.name}?</h2>
         <p className={`sk-status ${here ? "on" : ""}`}>
           <i className={`sk-dot ${here ? "direct" : "waiting"}`} /> {S.partnerOn ? `${partner} is already flying. Start in the sky to join them` : here ? `${partner} is here` : `${partner} isn't here yet`}
         </p>
@@ -441,7 +460,7 @@ function Preflight({ ctl, room, onPlane, onGo }: { ctl: Ctl; room: Saved; onPlan
                 setMsg(r === "copied" ? "Link copied!" : r === "shared" ? "Sent!" : "");
               }}
             >
-              Share link
+              <Ico i={Share2} size={16} /> Share link
             </button>
             {msg && <small>{msg}</small>}
           </div>
@@ -461,21 +480,40 @@ function Preflight({ ctl, room, onPlane, onGo }: { ctl: Ctl; room: Saved; onPlan
         </div>
         <div className="sk-row">
           <button className="sk-btn big" onClick={() => onGo(S.partnerOn ? "air" : "runway")}>
-            {S.partnerOn ? `☁️ Fly to ${partner}` : "🛫 Take off"}
+            {S.partnerOn ? (
+              <>
+                <Ico i={Cloud} /> Fly to {partner} <Ico i={ArrowRight} size={16} />
+              </>
+            ) : (
+              <>
+                <Ico i={PlaneTakeoff} /> Take off
+              </>
+            )}
           </button>
           <button className="sk-btn ghost" onClick={() => onGo(S.partnerOn ? "runway" : "air")}>
-            {S.partnerOn ? "🛫 From the runway" : "☁️ Start in the sky"}
+            {S.partnerOn ? (
+              <>
+                <Ico i={PlaneTakeoff} /> From the runway
+              </>
+            ) : (
+              <>
+                <Ico i={Cloud} /> Start in the sky
+              </>
+            )}
           </button>
         </div>
         <div className="sk-row">
           <button className="sk-btn ghost" onClick={() => onGo("car")}>
-            🚗 Drive a car
+            <Ico i={CarFront} /> Drive a car
           </button>
           <button className="sk-btn ghost" onClick={() => onGo("train")}>
-            🚆 Ride the train
+            <Ico i={TrainFront} /> Ride the train
           </button>
         </div>
-        <p className="sk-muted sk-keys">{MOBILE ? "Left thumb: steer (up to climb). Right thumb: power. Push power to full, roll down the runway, then pull up gently. Switch to a car or the train any time from the bar at the bottom." : "Shift for power, then W / ↑ to lift off. A / D to bank and turn. 1 fly · 2 drive · 3 train. C changes camera, Esc for settings."}</p>
+        <p className="sk-muted sk-keys">
+          <Ico i={MOBILE ? Smartphone : Keyboard} size={15} />
+          <span>{MOBILE ? "Left thumb: steer (up to climb). Right thumb: power. Push power to full, roll down the runway, then pull up gently. Switch to a car or the train any time from the bar at the bottom." : "Shift for power, then W / ↑ to lift off. A / D to bank and turn. 1 fly · 2 drive · 3 train. C changes camera, Esc for settings."}</span>
+        </p>
       </div>
     </div>
   );

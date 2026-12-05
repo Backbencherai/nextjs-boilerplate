@@ -19,6 +19,6 @@ If you change a building's size, update `VARIANTS` in `components/fly/world.ts` 
 1. `python tree_impostor_bake.py pine.glb frames pine` renders 8 azimuths × 4 elevations of colour (with AO) and normals.
 2. `python3 tree_impostor_atlas.py frames out pine` packs them into `pine_imp_c.webp` / `pine_imp_n.webp`
    (copied in as `pine_c.webp` / `pine_n.webp`). The printed `R` goes into `IMP` in `components/fly/Trees.tsx`.
-   The oak was packed with `GAIN=1.65`: its leaves are dark without the glow its model ships with.
+   The oak was packed with `GAIN=1.65` and its leaves then lifted greener (×1.18, 1.5, 0.9): they are dark without the glow its model ships with.
 
 Web-optimised GLBs from Sketchfab are meshopt/quantized; decode them to plain glTF before importing into Blender.

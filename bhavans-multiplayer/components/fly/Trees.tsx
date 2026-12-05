@@ -179,7 +179,12 @@ function NearTrees({ list, kind, cap, radius }: { list: Tree[]; kind: 0 | 1 | 2;
         m.emissiveMap = null;
         m.emissive.set(0);
       }
-      if (kind === 1 && !m.userData.lifted) (m.color.multiplyScalar(1.65), (m.userData.lifted = true));
+      if (kind === 1 && !m.userData.lifted) {
+        // (leaves lifted greener, bark a little brighter, to match the impostors in the distance)
+        if (p.leaves) m.color.multiply(new THREE.Color(1.9, 2.4, 1.5));
+        else m.color.multiplyScalar(1.5);
+        m.userData.lifted = true;
+      }
       addWind(p.mat, 0.35);
     }
   }, [parts, kind]);

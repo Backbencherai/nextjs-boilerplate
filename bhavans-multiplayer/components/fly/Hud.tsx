@@ -1,6 +1,7 @@
 "use client";
 /* Everything on screen over the 3D world: instruments, your partner's status, love buttons, chat,
    live news, weather, festivals, touch controls and the settings sheet. */
+import { CalendarHeart, Camera, Clock, Cloud, Flame, Hand, Heart, House, LogOut, Menu as MenuIcon, MessageCircle, Mic, MicOff, Moon, Newspaper, PartyPopper, PlaneLanding, Share2, Sun, Users, Video, Volume2, Wind, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { PlaneKind, TimeMode, WxMode } from "@/lib/couple/types";
 import { GFX_META, type Gfx } from "@/components/roam/PostFX";
@@ -11,8 +12,9 @@ import { prefs, savePrefs, touch } from "./input";
 import { WX_META, compass, wxKind, type FestivalInfo, type News } from "./live";
 import { shareSky } from "./net";
 export { shareSky };
-import { clockAt, moonIcon, moonName } from "./sky";
+import { clockAt, moonName } from "./sky";
 import { S } from "./state";
+import { GFX_ICON, HeartMark, Ico, MODE_ICON, PointerTip, TIME_ICON, ToastIcon, WXMODE_ICON, WX_ICON } from "./ui";
 
 export const LIVERIES = ["#3a86ff", "#ff5fa2", "#e0464e", "#ffbe0b", "#06d6a0", "#8338ec", "#ffffff", "#1d3557"];
 const QUICK = ["Follow me! ✈️", "Love you ❤️", "Look left 👈", "Look right 👉", "Race you! 🏁", "Let's land 🛬", "Beautiful view 😍", "Miss you 🥺"];
@@ -210,14 +212,14 @@ export function Hud({ ctl, news, fest, gfx, setGfx, onPlane, onLeave, onForget }
       <div className="sk-top">
         <div className="sk-couple">
           <b>
-            {m?.names[0] ?? "Adarsh"} <span className="sk-heartbeat">❤</span> {m?.names[1] ?? "Dewanshi"}
+            {m?.names[0] ?? "Adarsh"} <HeartMark size={13} className="sk-heartbeat" /> {m?.names[1] ?? "Dewanshi"}
           </b>
           <small>
             <i className={`sk-dot ${s?.status ?? ""}`} /> {statusText}
           </small>
         </div>
         <button className="sk-round" onClick={() => setMenu(true)} aria-label="Menu">
-          ☰
+          <Ico i={MenuIcon} size={20} />
         </button>
       </div>
 
@@ -225,14 +227,18 @@ export function Hud({ ctl, news, fest, gfx, setGfx, onPlane, onLeave, onForget }
       <div className="sk-toasts">
         {ctl.toasts.slice(-2).map((t) => (
           <div key={t.id} className={`sk-toast ${t.big ? "big" : ""}`}>
-            <span>{t.icon}</span> {t.text}
+            <ToastIcon icon={t.icon} /> <span>{t.text}</span>
           </div>
         ))}
       </div>
 
       <div className="sk-arrow" ref={(el) => void (HUDDOM.arrow = el)}>
-        <div className="sk-arrow-tip">➤</div>
-        <small>❤ {partner}</small>
+        <div className="sk-arrow-tip">
+          <PointerTip />
+        </div>
+        <small>
+          <HeartMark size={9} /> {partner}
+        </small>
       </div>
 
       {/* one small readout */}
@@ -268,25 +274,25 @@ export function Hud({ ctl, news, fest, gfx, setGfx, onPlane, onLeave, onForget }
           <div className="sk-veh" role="group" aria-label="Travel by">
             {(Object.keys(MODE_META) as Mode[]).map((k) => (
               <button key={k} className={mode === k ? "on" : ""} onClick={() => ctl.setMode(k)} title={`${MODE_META[k].name} (${k === "plane" ? 1 : k === "car" ? 2 : 3})`}>
-                {MODE_META[k].icon}
+                <Ico i={MODE_ICON[k]} size={20} />
               </button>
             ))}
           </div>
           <i className="sk-sep" />
-          <button onClick={() => ctl.emote("heart")} title="Send love (J)">
-            ❤️
+          <button className="love" onClick={() => ctl.emote("heart")} title="Send love (J)" aria-label="Send love">
+            <Heart size={20} fill="currentColor" strokeWidth={0} />
           </button>
-          <button onClick={() => setChat(true)} title="Message (T)">
-            💬
+          <button onClick={() => setChat(true)} title="Message (T)" aria-label="Message">
+            <Ico i={MessageCircle} size={20} />
           </button>
-          <button onClick={snap} title="Photo (P)">
-            📸
+          <button onClick={snap} title="Photo (P)" aria-label="Photo">
+            <Ico i={Camera} size={20} />
           </button>
-          <button onClick={cycleCam} title={`Camera: ${CAM_NAMES[mode][cam]} (C)`}>
-            🎥
+          <button onClick={cycleCam} title={`Camera: ${CAM_NAMES[mode][cam]} (C)`} aria-label="Change camera">
+            <Ico i={Video} size={20} />
           </button>
-          <button onClick={() => void ctl.link.setMic(!ctl.link.micOn)} className={s?.mic ? "on" : ""} title="Voice (V)">
-            {s?.mic ? "🎙️" : "🔇"}
+          <button onClick={() => void ctl.link.setMic(!ctl.link.micOn)} className={s?.mic ? "on" : ""} title="Voice (V)" aria-label={s?.mic ? "Mute voice" : "Talk"}>
+            <Ico i={s?.mic ? Mic : MicOff} size={20} />
           </button>
         </div>
       )}
@@ -452,7 +458,12 @@ function ChatBox({ ctl, onClose }: { ctl: Ctl; onClose: () => void }) {
   return (
     <div className="sk-modal" onClick={onClose}>
       <div className="sk-card" onClick={(e) => e.stopPropagation()}>
-        <h3>Message {ctl.partnerName}</h3>
+        <div className="sk-card-head">
+          <h3>Message {ctl.partnerName}</h3>
+          <button className="sk-x" onClick={onClose} aria-label="Close">
+            <Ico i={X} size={16} />
+          </button>
+        </div>
         <div className="sk-quick">
           {QUICK.map((q) => (
             <button key={q} onClick={() => send(q)}>
@@ -481,7 +492,12 @@ function NewsSheet({ news, onClose }: { news: News[]; onClose: () => void }) {
   return (
     <div className="sk-modal" onClick={onClose}>
       <div className="sk-card sk-scroll" onClick={(e) => e.stopPropagation()}>
-        <h3>📰 Live headlines</h3>
+        <div className="sk-card-head">
+          <h3>Live headlines</h3>
+          <button className="sk-x" onClick={onClose} aria-label="Close">
+            <Ico i={X} size={16} />
+          </button>
+        </div>
         <p className="sk-muted">World and India, refreshed every 10 minutes. Tap one to read it.</p>
         <ul className="sk-news-list">
           {news.map((n) => (
@@ -520,7 +536,9 @@ function PhotoSheet({ url, names, onClose }: { url: string; names: [string, stri
   return (
     <div className="sk-modal" onClick={onClose}>
       <div className="sk-card" onClick={(e) => e.stopPropagation()}>
-        <h3>📸 Our moment</h3>
+        <h3 className="sk-serif" style={{ fontSize: 28 }}>
+          Our moment
+        </h3>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={url} alt="A photo from the sky" className="sk-photo" />
         <div className="sk-row">
@@ -559,7 +577,14 @@ function Menu({ ctl, gfx, setGfx, onPlane, onClose, onLeave, onForget, live, fes
   return (
     <div className="sk-modal" onClick={onClose}>
       <div className="sk-card sk-scroll sk-menu" onClick={(e) => e.stopPropagation()}>
-        <h3>Our sky · {m?.code}</h3>
+        <div className="sk-card-head">
+          <h3 className="sk-serif" style={{ fontSize: 28, display: "flex", alignItems: "center", gap: 8 }}>
+            {m?.names[0]} <HeartMark size={16} /> {m?.names[1]}
+          </h3>
+          <button className="sk-x" onClick={onClose} aria-label="Close">
+            <Ico i={X} size={16} />
+          </button>
+        </div>
         <div className="sk-row">
           <button
             className="sk-btn"
@@ -568,7 +593,7 @@ function Menu({ ctl, gfx, setGfx, onPlane, onClose, onLeave, onForget, live, fes
               setMsg(r === "copied" ? "Link copied. Send it to your partner" : r === "shared" ? "Shared" : "Couldn't share. The code is " + m!.code);
             }}
           >
-            Share our sky
+            <Ico i={Share2} size={16} /> Share our sky
           </button>
           <span className="sk-code">{m?.code}</span>
         </div>
@@ -576,27 +601,43 @@ function Menu({ ctl, gfx, setGfx, onPlane, onClose, onLeave, onForget, live, fes
 
         <h4>Right now</h4>
         <div className="sk-live-list">
-          <span>🕒 {live?.clock}</span>
-          {S.cel && <span>{S.cel.sunAlt > 0 ? `☀️ Sun ${Math.round(S.cel.sunAlt)}° up` : `${moonIcon(S.cel.moonAge)} ${moonName(S.cel.moonAge)}`}</span>}
+          <span>
+            <Ico i={Clock} size={14} /> {live?.clock}
+          </span>
+          {S.cel && (
+            <span title={moonName(S.cel.moonAge)}>
+              {S.cel.sunAlt > 0 ? (
+                <>
+                  <Ico i={Sun} size={14} /> Sun {Math.round(S.cel.sunAlt)}° up
+                </>
+              ) : (
+                <>
+                  <Ico i={Moon} size={14} /> {moonName(S.cel.moonAge)}
+                </>
+              )}
+            </span>
+          )}
           {wx && (
-            <span>
-              {WX_META[kind].icon} {Math.round(wx.temp)}°C · wind {Math.round(wx.wind)} km/h {compass(wx.windDir)}
-              {!wx.live && " (offline)"}
+            <span title={WX_META[kind].name}>
+              <Ico i={WX_ICON[kind]} size={14} /> {Math.round(wx.temp)}°C <Ico i={Wind} size={14} style={{ marginLeft: 4 }} /> {Math.round(wx.wind)} km/h {compass(wx.windDir)}
+              {!wx.live && <span style={{ opacity: 0.6, padding: 0, border: 0, background: "none" }}>· offline</span>}
             </span>
           )}
           {fest.now.map((f) => (
             <span key={f.id}>
-              {f.icon} {f.name} today
+              <Ico i={CalendarHeart} size={14} /> {f.name} today
             </span>
           ))}
           {!fest.now.length && fest.next[0] && (
             <span>
-              {fest.next[0].icon} {fest.next[0].name} in {fest.next[0].inDays} days
+              <Ico i={CalendarHeart} size={14} /> {fest.next[0].name} in {fest.next[0].inDays} days
             </span>
           )}
-          <span>💗 {live?.hearts ?? 0} hearts together</span>
+          <span>
+            <Heart size={14} fill="var(--sk-pink)" strokeWidth={0} /> {live?.hearts ?? 0} hearts together
+          </span>
           <button className="sk-btn ghost" onClick={onNews}>
-            📰 Headlines
+            <Ico i={Newspaper} size={15} /> Headlines
           </button>
         </div>
 
@@ -604,7 +645,7 @@ function Menu({ ctl, gfx, setGfx, onPlane, onClose, onLeave, onForget, live, fes
         <div className="sk-seg">
           {(Object.keys(MODE_META) as Mode[]).map((k) => (
             <button key={k} className={ctl.mode === k ? "on" : ""} onClick={() => (ctl.setMode(k), onClose())}>
-              {MODE_META[k].icon} {k === "plane" ? "Fly" : k === "car" ? "Drive a car" : "Ride the train"}
+              <Ico i={MODE_ICON[k]} size={16} /> {k === "plane" ? "Fly" : k === "car" ? "Drive a car" : "Ride the train"}
             </button>
           ))}
         </div>
@@ -612,18 +653,26 @@ function Menu({ ctl, gfx, setGfx, onPlane, onClose, onLeave, onForget, live, fes
 
         <h4>Love and fun</h4>
         <div className="sk-seg">
-          <button onClick={() => (ctl.emote("wave"), onClose())}>👋 Wave</button>
-          <button onClick={() => (ctl.emote("kiss"), onClose())}>😘 Kiss</button>
-          <button onClick={() => (ctl.lantern(), onClose())}>🏮 Lantern</button>
-          <button onClick={() => (ctl.firework(), onClose())}>🎆 Fireworks</button>
+          <button onClick={() => (ctl.emote("wave"), onClose())}>
+            <Ico i={Hand} size={15} /> Wave
+          </button>
+          <button onClick={() => (ctl.emote("kiss"), onClose())}>
+            <Ico i={Heart} size={15} /> Kiss
+          </button>
+          <button onClick={() => (ctl.lantern(), onClose())}>
+            <Ico i={Flame} size={15} /> Lantern
+          </button>
+          <button onClick={() => (ctl.firework(), onClose())}>
+            <Ico i={PartyPopper} size={15} /> Fireworks
+          </button>
           {ctl.mode === "plane" && (
             <button className={ctl.trail ? "on" : ""} onClick={() => set(() => (ctl.trail = ((ctl.trail + 1) % 3) as 0 | 1 | 2))}>
-              {ctl.trail === 2 ? "💗 Heart trail" : ctl.trail === 1 ? "💨 Smoke trail" : "〰️ No trail"}
+              <Ico i={ctl.trail === 2 ? Heart : Wind} size={15} /> {ctl.trail === 2 ? "Heart trail" : ctl.trail === 1 ? "Smoke trail" : "No trail"}
             </button>
           )}
           {ctl.mode === "plane" && (live?.partnerOn || ctl.riding) && (
             <button className={ctl.riding ? "on" : ""} onClick={() => (ctl.ride(!ctl.riding), onClose())}>
-              🤝 {ctl.riding ? "Fly my own plane" : `Ride with ${ctl.partnerName}`}
+              <Ico i={Users} size={15} /> {ctl.riding ? "Fly my own plane" : `Ride with ${ctl.partnerName}`}
             </button>
           )}
         </div>
@@ -647,7 +696,7 @@ function Menu({ ctl, gfx, setGfx, onPlane, onClose, onLeave, onForget, live, fes
         <div className="sk-seg">
           {TIMES.map((t) => (
             <button key={t.id} className={m?.time === t.id ? "on" : ""} onClick={() => void ctl.link.meta_({ time: t.id }).then(() => bump((x) => x + 1))}>
-              {t.icon} {t.name}
+              <Ico i={TIME_ICON[t.id]} size={15} /> {t.name}
             </button>
           ))}
         </div>
@@ -655,7 +704,7 @@ function Menu({ ctl, gfx, setGfx, onPlane, onClose, onLeave, onForget, live, fes
         <div className="sk-seg">
           {WXS.map((t) => (
             <button key={t.id} className={(m?.wx ?? "live") === t.id ? "on" : ""} onClick={() => void ctl.link.meta_({ wx: t.id }).then(() => bump((x) => x + 1))}>
-              {t.icon} {t.name}
+              <Ico i={WXMODE_ICON[t.id]} size={15} /> {t.name}
             </button>
           ))}
         </div>
@@ -664,7 +713,7 @@ function Menu({ ctl, gfx, setGfx, onPlane, onClose, onLeave, onForget, live, fes
         <div className="sk-seg">
           {(Object.keys(GFX_META) as Gfx[]).map((g) => (
             <button key={g} className={gfx === g ? "on" : ""} onClick={() => setGfx(g)}>
-              {GFX_META[g].icon} {GFX_META[g].name}
+              <Ico i={GFX_ICON[g]} size={15} /> {GFX_META[g].name}
             </button>
           ))}
         </div>
@@ -676,7 +725,7 @@ function Menu({ ctl, gfx, setGfx, onPlane, onClose, onLeave, onForget, live, fes
           <input type="checkbox" checked={prefs.invert} onChange={(e) => set(() => (prefs.invert = e.target.checked))} /> Pilot controls (pull back to climb)
         </label>
         <label className="sk-toggle">
-          🔊 Sound
+          <Ico i={Volume2} size={17} /> Sound
           <input
             type="range"
             min={0}
@@ -692,17 +741,17 @@ function Menu({ ctl, gfx, setGfx, onPlane, onClose, onLeave, onForget, live, fes
         </label>
         <div className="sk-row">
           <button className="sk-btn ghost" onClick={() => (ctl.respawn("runway"), onClose())}>
-            🛬 Back to the runway
+            <Ico i={PlaneLanding} size={16} /> Back to the runway
           </button>
           <button className="sk-btn ghost" onClick={() => (ctl.respawn("air"), onClose())}>
-            ☁️ Into the sky
+            <Ico i={Cloud} size={16} /> Into the sky
           </button>
         </div>
 
         <h4>Names</h4>
         <div className="sk-row">
           <input value={names[0]} maxLength={20} onChange={(e) => setNames([e.target.value, names[1]])} aria-label="First name" />
-          <span>❤</span>
+          <HeartMark size={15} />
           <input value={names[1]} maxLength={20} onChange={(e) => setNames([names[0], e.target.value])} aria-label="Second name" />
           <button className="sk-btn ghost" onClick={() => void ctl.link.meta_({ names }).then(() => setMsg("Names saved"))}>
             Save
@@ -715,10 +764,10 @@ function Menu({ ctl, gfx, setGfx, onPlane, onClose, onLeave, onForget, live, fes
         </p>
         <div className="sk-row">
           <button className="sk-btn ghost" onClick={onLeave}>
-            🏠 Home
+            <Ico i={House} size={16} /> Home
           </button>
           <button className="sk-btn ghost" onClick={onForget}>
-            Leave this sky
+            <Ico i={LogOut} size={16} /> Leave this sky
           </button>
         </div>
         <button className="sk-btn" onClick={onClose}>

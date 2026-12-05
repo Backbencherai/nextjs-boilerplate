@@ -153,6 +153,13 @@ export function Credits() {
         <div className="tiny">Characters: KayKit Adventurers by Kay Lousberg (CC0), re-dressed in Blender.</div>
         <div className="tiny">Explore supercar: &ldquo;Ferrari 458 Italia&rdquo; by vicent091036 (CC BY), via the three.js examples.</div>
         <div className="tiny">Flags: flag-icons (MIT). World map: Natural Earth via world-atlas.</div>
+        <div className="tiny">
+          Icons:{" "}
+          <a href="https://lucide.dev" target="_blank" rel="noreferrer">
+            Lucide
+          </a>{" "}
+          (ISC). Type: Inter by Rasmus Andersson and Instrument Serif by Instrument (both SIL Open Font License).
+        </div>
         <div className="tiny">Buildings, theme parks, UI, sounds and all game code are original.</div>
       </section>
 
