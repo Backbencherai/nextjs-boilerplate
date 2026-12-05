@@ -79,6 +79,7 @@ export class Room {
       const p = this.players.get(auth.seatId);
       if (p && safeEqual(p.token, auth.token)) {
         p.connected = true; p.reservedUntil = 0; p.queue = []; p.lastInputAt = now;
+        p.lastRecvSeq = -1; p.lastSeq = -1; // a reloaded client restarts its sequence numbers
         this.emptySince = null;
         this.onEvent({ type: "join", id: p.id, name: p.name });
         return { res: { ok: true, roomId: this.id, seatId: p.id, token: p.token, reconnected: true, serverTime: now }, player: p };

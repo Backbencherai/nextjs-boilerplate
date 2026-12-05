@@ -206,7 +206,7 @@ function buildMap(): WorldMap {
   // ---- Nests.
   const nests: NestDef[] = [];
   // Goose: around the pond shore.
-  const gooseAngles = [15, 62, 118, 165, 205, 250, 292, 335];
+  const gooseAngles = [350, 15, 165, 190, 220, 255, 285, 320]; // flanks + far shore: tuned for a ~30 s first loop
   gooseAngles.forEach((a, i) => {
     const r = (a * Math.PI) / 180;
     nests.push({ id: `goose-${i}`, species: "goose", x: +(POND.x + Math.cos(r) * (POND.rx + 1.5)).toFixed(2), z: +(POND.z + Math.sin(r) * (POND.rz + 1.4)).toFixed(2) });

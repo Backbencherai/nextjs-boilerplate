@@ -129,7 +129,7 @@ describe("guardian AI", () => {
       stepGuardian(g, [t], now, 0.05, rnd, noHooks);
       expect(g.z).toBeLessThan(SAFE_Z);
     }
-    expect(g.state === "search" || g.state === "return" || g.state === "patrol").toBe(true);
+    expect(["search", "return", "patrol"]).toContain(g.state as string);
   });
   it("chase target hysteresis: a slightly closer second runner does not steal the chase", () => {
     const g = createGuardian(home, rnd, 0);

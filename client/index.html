@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#5f7d4e" />
+  <meta name="description" content="Nest Run — a relaxed drop-in multiplayer egg run for up to ten friends. Made by Adarsh Birla." />
+  <meta property="og:title" content="Nest Run — join my room" />
+  <meta property="og:description" content="Sneak a pond egg past the goose, hatch it in your pen. Tap to join the live world." />
+  <link rel="icon" href="/favicon.svg" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <title>Nest Run</title>
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <section id="lobby" class="screen">
+    <div class="card">
+      <h1>Nest Run</h1>
+      <p class="tag">Sneak an egg past its guardian. Hatch it at home. Up to ten friends, one live world.</p>
+      <label class="field">Your name <input id="name" maxlength="16" autocomplete="nickname" placeholder="Runner" /></label>
+      <div id="lobby-main">
+        <button id="btn-create" class="big primary">Create Room</button>
+        <div class="or">or</div>
+        <div class="join-row">
+          <input id="room-code" placeholder="Invite link or room code" autocomplete="off" />
+          <button id="btn-join" class="big">Join Room</button>
+        </div>
+      </div>
+      <div id="lobby-invite" hidden>
+        <p>You were invited to a room.</p>
+        <button id="btn-join-invite" class="big primary">Join Room</button>
+        <button id="btn-back" class="link">Create my own room instead</button>
+      </div>
+      <p id="lobby-msg" class="msg" role="alert"></p>
+      <p class="credit">Made by Adarsh Birla</p>
+    </div>
+  </section>
+
+  <section id="loading" class="screen" hidden><div class="card small"><p id="loading-text">Joining…</p></div></section>
+
+  <div id="hud" hidden>
+    <div id="top-left">
+      <div id="objective"></div>
+      <div id="carry" hidden></div>
+    </div>
+    <div id="top-right">
+      <div class="stat"><span class="coin"></span><b id="coins">0</b></div>
+      <div class="stat" title="Free incubator slots"><span class="slot-ico"></span><b id="slots">3/3</b></div>
+      <div class="stat" title="Treadmill sprint bonus"><span>⚡</span><b id="train">+0.00</b></div>
+      <button id="btn-roster" class="hud-btn" aria-expanded="false">Players <b id="roster-count">1</b></button>
+      <button id="btn-invite" class="hud-btn">Invite</button>
+      <button id="btn-settings" class="hud-btn" aria-label="Settings">⚙</button>
+    </div>
+    <ol id="roster" hidden></ol>
+    <div id="marked" hidden></div>
+    <div id="compass"><div id="compass-arrow"></div><span>home</span></div>
+    <div id="stamina"><div id="stamina-fill"></div></div>
+    <div id="prompt" hidden></div>
+    <div id="warning" hidden>!</div>
+    <div id="toasts"></div>
+    <div id="session-note">Private-room session progress</div>
+    <div id="conn" hidden></div>
+  </div>
+
+  <div id="touch" hidden>
+    <div id="stick-zone"><div id="stick-base"><div id="stick-knob"></div></div></div>
+    <div id="look-zone"></div>
+    <button id="t-action" class="tbtn act">E</button>
+    <button id="t-sprint" class="tbtn">Sprint</button>
+    <button id="t-crouch" class="tbtn">Crouch</button>
+  </div>
+
+  <dialog id="dlg-invite">
+    <h2>Invite friends</h2>
+    <p>Send this link. Up to ten players can be in the room.</p>
+    <input id="invite-url" readonly />
+    <div class="row">
+      <button id="btn-copy" class="big primary">Copy Invite</button>
+      <a id="btn-whatsapp" class="big" target="_blank" rel="noopener">WhatsApp</a>
+    </div>
+    <p id="invite-note" class="note"></p>
+    <button class="close link" data-close>Close</button>
+  </dialog>
+
+  <dialog id="dlg-settings">
+    <h2>Settings</h2>
+    <label class="field">Look sensitivity <input id="set-sens" type="range" min="0.2" max="3" step="0.1" /></label>
+    <label class="check"><input id="set-reduced" type="checkbox" /> Reduced motion</label>
+    <label class="field">Graphics
+      <select id="set-quality"><option value="high">High (shadows + dense grass)</option><option value="low">Low (phones)</option></select>
+    </label>
+    <label class="check"><input id="set-invert" type="checkbox" /> Invert vertical look</label>
+    <label class="field">Volume <input id="set-vol" type="range" min="0" max="1" step="0.05" /></label>
+    <p class="note">Controls — PC: WASD move, mouse look (click to lock), Shift sprint, C crouch, E action. Phone (landscape): left stick, drag right side to look, big buttons.</p>
+    <p class="note">Progress is private-room session progress: it lives only in this room while it is open.</p>
+    <button id="btn-leave" class="link danger">Leave room</button>
+    <button class="close big" data-close>Done</button>
+  </dialog>
+
+  <dialog id="dlg-pen">
+    <h2 id="pen-title">Your pen</h2>
+    <p id="pen-msg"></p>
+    <ul id="pen-slots"></ul>
+    <div class="row"><button id="btn-upgrade" class="big">Expand</button></div>
+    <button class="close link" data-close>Close</button>
+  </dialog>
+
+  <div id="rotate-hint" hidden>Turn your phone sideways for the best view</div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

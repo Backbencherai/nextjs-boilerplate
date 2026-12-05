@@ -1,0 +1,1 @@
+{ "name": "Nest Run", "short_name": "Nest Run", "start_url": "/", "display": "fullscreen", "orientation": "landscape", "background_color": "#5f7d4e", "theme_color": "#5f7d4e", "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }] }
