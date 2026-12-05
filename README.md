@@ -8,12 +8,12 @@ their guardian birds, carry them home to your pen in the timber hatchery barn, h
 your sprint and expand your pen. There's no round timer. Players can join late, and the room stays alive when the
 creator leaves.
 
-![Meadow and pond at first light](docs/screenshots/03-meadow-pond.png)
+![Meadow and pond at first light](docs/screenshots/03-meadow-pond.jpg)
 
 | | |
 |---|---|
-| ![Goose warning pose](docs/screenshots/06-goose-warning-pose.png) | ![Finished hatchery pen](docs/screenshots/09-hatchery-pen-finished.png) |
-| ![Turkey tail-fan warning](docs/screenshots/07-turkey-warning-fan.png) | ![Phone landscape controls](docs/screenshots/12-phone-landscape-touch.png) |
+| ![Goose warning pose](docs/screenshots/06-goose-warning-pose.jpg) | ![Finished hatchery pen](docs/screenshots/09-hatchery-pen-finished.jpg) |
+| ![Turkey tail-fan warning](docs/screenshots/07-turkey-warning-fan.jpg) | ![Phone landscape controls](docs/screenshots/12-phone-landscape-touch.jpg) |
 
 ---
 

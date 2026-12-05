@@ -85,8 +85,8 @@ try {
   const views = await Promise.all([desk, phone].map((p: Page) => p.evaluate(() => { const g = (window as any).__nest.game; return g.latest.pens.filter((pp: any) => pp.o).map((pp: any) => ({ owner: pp.on, eggs: pp.sl.filter(Boolean).length })); })));
   const fps = await Promise.all([desk, phone].map((p: Page) => p.evaluate(() => (window as any).__nest.game.medianFrameMs())));
   console.log(JSON.stringify({ invite, results, desktopView: views[0], phoneView: views[1], medianFrameMs: { desktop: fps[0], phone: fps[1] } }, null, 2));
-  await desk.screenshot({ path: "docs/screenshots/14-e2e-desktop.png" });
-  await phone.screenshot({ path: "docs/screenshots/15-e2e-phone.png" });
+  await desk.screenshot({ path: "docs/screenshots/14-e2e-desktop.jpg", quality: 85 });
+  await phone.screenshot({ path: "docs/screenshots/15-e2e-phone.jpg", quality: 85 });
 } finally {
   await browser.close();
   server.kill();
