@@ -12,7 +12,7 @@ export const content = {
   total: 22000,
 
   heroLine: "I wrote “I love you” 22,000 times…",
-  heroSub: "in 117 languages, and grew them into one flower for you.",
+  heroSub: "Each one in one of 117 languages, and every single one placed, word by word, into a flower that grows only for you.",
 
   quote: ["Love has no language,", "yet every language knows how to express it."],
 
@@ -100,6 +100,24 @@ export const content = {
   ],
   signoff: "Forever yours",
 
-  // Optional background music: put a file at /public/music.mp3 and set this to "/music.mp3"
-  music: "",
+  // Background song: put the mp3 at /public/music.mp3 (any song works; keep the filename)
+  music: "/music.mp3",
+  songTitle: "Jiya Dhadak Dhadak",
+  songStartAt: 0, // seconds: set e.g. 45 to start straight at the chorus
+
+  // Opening screen
+  introTitle: "For you",
+  introHint: "Tap anywhere to open. Sound on.",
+
+  // "Reasons I love you": one per scroll step, each with a photo behind it
+  reasons: [
+    { text: "the way you laugh at everything", photo: "/photos/056.jpg" },
+    { text: "your 'I'm fine' pout 😤", photo: "/photos/005.jpg" },
+    { text: "how you hug plushies like babies", photo: "/photos/004.jpg" },
+    { text: "garba nights with you", photo: "/photos/042.jpg" },
+    { text: "your voice on late night calls", photo: "/photos/037.jpg" },
+    { text: "your sunshine energy ☀️", photo: "/photos/031.jpg" },
+    { text: "how every place feels like home with you", photo: "/photos/049.jpg" },
+    { text: "simply because you're you", photo: "/photos/069.jpg" },
+  ],
 };

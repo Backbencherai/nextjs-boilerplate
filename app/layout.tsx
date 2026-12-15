@@ -1,25 +1,27 @@
 import type { Metadata, Viewport } from "next";
-import { Cormorant_Garamond, Geist_Mono, Dancing_Script, Space_Grotesk } from "next/font/google";
+import { Bodoni_Moda, Inter, Caveat } from "next/font/google";
+import "lenis/dist/lenis.css";
 import "./globals.css";
 
-const serif = Cormorant_Garamond({ variable: "--font-serif", subsets: ["latin"], weight: ["400", "500", "600"], style: ["normal", "italic"] });
-const mono = Geist_Mono({ variable: "--font-mono", subsets: ["latin"] });
-const script = Dancing_Script({ variable: "--font-script", subsets: ["latin"] });
-const sans = Space_Grotesk({ variable: "--font-sans", subsets: ["latin"] });
+const serif = Bodoni_Moda({ variable: "--font-serif", subsets: ["latin"], style: ["normal", "italic"], weight: ["400", "500", "600"] });
+const sans = Inter({ variable: "--font-sans", subsets: ["latin"] });
+const hand = Caveat({ variable: "--font-hand", subsets: ["latin"], weight: ["400", "600"] });
 
 export const metadata: Metadata = {
-  title: "22,000 times I love you · 117 languages",
-  description: "I wrote “I love you” 22,000 times in 117 languages and grew them into one flower.",
+  title: "22,000 times I love you",
+  description: "“I love you”, written 22,000 times in 117 languages and grown into one flower.",
 };
 
 export const viewport: Viewport = {
-  themeColor: "#07030a",
+  themeColor: "#2a0711",
+  width: "device-width",
+  initialScale: 1,
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
-      <body className={`${serif.variable} ${mono.variable} ${script.variable} ${sans.variable}`}>{children}</body>
+    <html lang="en" className={`${serif.variable} ${sans.variable} ${hand.variable}`}>
+      <body>{children}</body>
     </html>
   );
 }

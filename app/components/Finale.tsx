@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { content } from "../content";
 import { LANGUAGES } from "../data/languages";
-import Reveal from "./Reveal";
+import confetti from "canvas-confetti";
 
 type Burst = { id: number; x: number; y: number; r: number; d: number; s: number; t: string };
 
@@ -21,30 +21,39 @@ export default function Finale() {
       t: Math.random() < 0.6 ? "♥" : LANGUAGES[i].text,
     }));
     setBursts(b);
+    const shapes = ["💖", "💕", "🌸", "❤️"].map((t) => confetti.shapeFromText({ text: t, scalar: 2.2 }));
+    const shoot = (x: number, angle: number) =>
+      confetti({ particleCount: 60, angle, spread: 70, origin: { x, y: 0.9 }, shapes, scalar: 2.2, ticks: 260, gravity: 0.8 });
+    shoot(0.1, 60);
+    shoot(0.9, 120);
+    setTimeout(() => confetti({ particleCount: 90, spread: 160, origin: { x: 0.5, y: 0.4 }, shapes, scalar: 2, ticks: 300 }), 500);
     setTimeout(() => setBursts([]), 4200);
   };
   return (
-    <section className="section finale" id="end">
-      <Reveal>
+    <section className="finale wine" id="end">
+      <div className="wrap finale-inner">
         <p className="finale-num">{content.total.toLocaleString("en-US")}</p>
-        <p className="finale-sub">times · {LANGUAGES.length} languages · 1 person</p>
+        <p className="finale-sub">
+          times, in {LANGUAGES.length} languages, for one person.
+        </p>
         <blockquote className="finale-quote">
-          {content.quote[0]}
-          <br />
-          {content.quote[1]}
+          {content.quote[0]} {content.quote[1]}
         </blockquote>
         <div className="finale-actions">
-          <button className="btn-love" onClick={fire}>
-            send {LANGUAGES.length} hearts
+          <button className="btn" onClick={fire}>
+            Send {LANGUAGES.length} hearts
           </button>
-          <a className="btn-ghost" href="#flower">
-            watch it bloom again ↑
+          <a className="btn ghost" href="#flower">
+            Watch it bloom again
           </a>
         </div>
-        <p className="finale-sign">
-          made with every word I know, for {content.to} — {content.from}
-        </p>
-      </Reveal>
+      </div>
+      <footer className="wrap foot">
+        <span>
+          Made with every word I know, for {content.to}.
+        </span>
+        <span>{content.from}</span>
+      </footer>
       <div className="burst" aria-hidden>
         {bursts.map((b) => (
           <span

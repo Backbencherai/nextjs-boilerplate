@@ -2,42 +2,48 @@
 
 import { useState } from "react";
 import { content } from "../content";
-import Reveal from "./Reveal";
 import Photo from "./Photo";
+import Title from "./Title";
 
 export default function LoveCards() {
   const [flipped, setFlipped] = useState<Record<number, boolean>>({});
   return (
-    <section className="section cards" id="cards">
-      <Reveal>
-        <p className="eyebrow">love cards</p>
-        <h2 className="title">Open each one</h2>
-        <p className="lede">Tap a card to turn it over.</p>
-      </Reveal>
-      <div className="card-grid">
-        {content.cards.map((c, i) => (
-          <Reveal key={i} delay={i * 90}>
+    <section className="band paper cards" id="cards">
+      <div className="wrap">
+        <header className="sec-head">
+          <p className="kicker">Six cards, six languages</p>
+          <Title text="Turn each one" accent="over" />
+          <p className="lede">Every card says it differently. The back says it in my words.</p>
+        </header>
+        <div className="card-grid">
+          {content.cards.map((c, i) => (
             <button
+              key={i}
               className={`love-card ${flipped[i] ? "flipped" : ""}`}
               onClick={() => setFlipped((f) => ({ ...f, [i]: !f[i] }))}
-              style={{ ["--tilt" as string]: `${(i % 2 ? 1 : -1) * (1.5 + (i % 3))}deg` }}
+              aria-pressed={!!flipped[i]}
+              style={{ ["--tilt" as string]: `${[-2.5, 1.5, -1, 2, -1.8, 1][i % 6]}deg` }}
             >
               <span className="lc-inner">
                 <span className="lc-front">
-                  <span className="lc-corner">♡ {String(i + 1).padStart(2, "0")}</span>
+                  <span className="lc-lang">{c.lang}</span>
                   <span className="lc-big">{c.text}</span>
-                  <span className="lc-small">{c.lang} · “I love you”</span>
-                  <span className="lc-seal">tap to open</span>
+                  <span className="lc-foot">
+                    <span>I love you</span>
+                    <svg viewBox="0 0 24 24" aria-hidden>
+                      <path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4" />
+                    </svg>
+                  </span>
                 </span>
                 <span className="lc-back">
                   {c.photo && <Photo src={c.photo} alt="" className="lc-photo" />}
                   <span className="lc-msg">{c.message}</span>
-                  <span className="lc-from">— {content.from}</span>
+                  <span className="lc-from">{content.from}</span>
                 </span>
               </span>
             </button>
-          </Reveal>
-        ))}
+          ))}
+        </div>
       </div>
     </section>
   );

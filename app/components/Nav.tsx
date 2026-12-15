@@ -1,29 +1,39 @@
 "use client";
 
+import { useEffect, useState } from "react";
+import { content } from "../content";
+import MusicPlayer from "./MusicPlayer";
+
 const LINKS = [
-  ["#flower", "flower"],
-  ["#story", "story"],
-  ["#languages", "117"],
-  ["#cards", "cards"],
-  ["#bouquet", "bouquet"],
-  ["#memories", "memories"],
-  ["#heart", "heart"],
-  ["#letter", "letter"],
+  ["#story", "Story"],
+  ["#languages", "Languages"],
+  ["#cards", "Cards"],
+  ["#reasons", "Reasons"],
+  ["#memories", "Memories"],
+  ["#letter", "Letter"],
 ];
 
 export default function Nav() {
+  const [solid, setSolid] = useState(false);
+  useEffect(() => {
+    const on = () => setSolid(window.scrollY > 40);
+    on();
+    window.addEventListener("scroll", on, { passive: true });
+    return () => window.removeEventListener("scroll", on);
+  }, []);
   return (
-    <nav className="nav">
-      <a href="#flower" className="nav-logo">
-        ♡
+    <header className={`site-head ${solid ? "solid" : ""}`}>
+      <a href="#flower" className="mark">
+        For <em>{content.to}</em>
       </a>
-      <div className="nav-links">
+      <nav className="links" aria-label="Sections">
         {LINKS.map(([h, l]) => (
           <a key={h} href={h}>
             {l}
           </a>
         ))}
-      </div>
-    </nav>
+      </nav>
+      <MusicPlayer />
+    </header>
   );
 }

@@ -1,7 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Builds a fully static site (plain HTML/JS/CSS in /out): works on Vercel, Netlify or any host.
+  output: "export",
+  images: { unoptimized: true },
 };
 
 export default nextConfig;

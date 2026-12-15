@@ -1,36 +1,44 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 22,000 times "I love you" 💖
 
-## Getting Started
+A romantic, fully animated website: a 3D flower made of 22,000 "I love you"s in 117 languages,
+plus love cards, reasons, a bouquet, our memories, a photo heart, a letter and a song.
 
-First, run the development server:
+## 1. Add the song 🎵
+Put your song file in `public/` and name it **`music.mp3`** (e.g. *Jiya Dhadak Dhadak*).
+It starts playing when she taps the opening heart, and she can mute/unmute it with the
+little vinyl button in the bottom-left corner.
+To start the song at a particular moment (like the chorus), set `songStartAt` in `app/content.ts`.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## 2. Personalise ✍️
+Everything personal is in **`app/content.ts`**: names (`from`, `to`), the letter, the love cards,
+the reasons, and the note under every photo. Photos live in `public/photos/`.
+
+## 3. Put it online (Vercel) 🚀
+**Option A: no coding (easiest)**
+1. Install Node.js from nodejs.org.
+2. Open a terminal in this folder and run:
+   ```
+   npm install
+   npx vercel
+   ```
+3. Log in when it asks, press Enter for every question. It prints your website link.
+   Run `npx vercel --prod` to get the final link.
+
+**Option B: through GitHub**
+Upload this folder to a **private** GitHub repo, then on vercel.com click
+*Add New → Project*, pick the repo, and press *Deploy*. (Keep the repo private so only you
+have the photos.)
+
+**Option C: the ready-made folder**
+`npm install && npm run build` creates an `out/` folder: a finished website you can
+drag-and-drop onto https://app.netlify.com/drop, or deploy with `npx vercel out`.
+
+## Run it on your computer
 ```
+npm install
+npm run dev
+```
+then open http://localhost:3000
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Made with: Next.js · React · Three.js (the flower) · GSAP ScrollTrigger (scroll animations) ·
+Lenis (smooth scroll) · canvas-confetti (hearts).

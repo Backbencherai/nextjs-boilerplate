@@ -2,13 +2,12 @@
 
 import { useMemo } from "react";
 import { content } from "../content";
-import Reveal, { useInView } from "./Reveal";
+import Title from "./Title";
 
 const COLS = 15;
 const ROWS = 13;
 
 export default function HeartMosaic() {
-  const { ref, inView } = useInView<HTMLDivElement>(0.25);
   const cells = useMemo(() => {
     const out: { c: number; r: number; d: number }[] = [];
     for (let r = 0; r < ROWS; r++) {
@@ -23,14 +22,12 @@ export default function HeartMosaic() {
   }, []);
   const n = content.mosaicCount;
   return (
-    <section className="section mosaic" id="heart">
-      <Reveal>
-        <p className="eyebrow">every photo we have</p>
-        <h2 className="title">
-          {n} photos, <span className="accent">one heart</span>
-        </h2>
-      </Reveal>
-      <div ref={ref} className={`mosaic-grid ${inView ? "in" : ""}`} style={{ gridTemplateColumns: `repeat(${COLS}, 1fr)` }}>
+    <section className="band paper mosaic" id="heart">
+      <header className="sec-head">
+        <p className="kicker">Every photo we have</p>
+        <Title text={`${n} photos,`} accent="one heart" />
+      </header>
+      <div className="mosaic-grid" style={{ gridTemplateColumns: `repeat(${COLS}, 1fr)` }}>
         {cells.map((cell, i) => (
           <span
             key={i}
@@ -39,7 +36,6 @@ export default function HeartMosaic() {
               gridColumn: cell.c + 1,
               gridRow: cell.r + 1,
               backgroundImage: `url(/photos/mosaic/${String((i * 7) % n).padStart(3, "0")}.jpg)`,
-              animationDelay: `${Math.round(cell.d * 700)}ms, ${Math.round(cell.d * 700) + 1200}ms`,
             }}
           />
         ))}

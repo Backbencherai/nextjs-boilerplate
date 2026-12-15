@@ -1,20 +1,16 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { content } from "../content";
+import { useEffect, useRef } from "react";
 
-/* Floating hearts in the background, hearts on every tap, and optional music */
+/* Floating hearts in the background and hearts on every tap */
 export default function Ambient() {
   const layer = useRef<HTMLDivElement>(null);
-  const audio = useRef<HTMLAudioElement>(null);
-  const [playing, setPlaying] = useState(false);
-  const [hasMusic, setHasMusic] = useState(Boolean(content.music));
 
   useEffect(() => {
     const onDown = (e: PointerEvent) => {
       const el = layer.current;
       if (!el) return;
-      for (let k = 0; k < 6; k++) {
+      for (let k = 0; k < 4; k++) {
         const h = document.createElement("span");
         h.className = "tap-heart";
         h.textContent = "♥";
@@ -31,48 +27,9 @@ export default function Ambient() {
     return () => window.removeEventListener("pointerdown", onDown);
   }, []);
 
-  const toggle = async () => {
-    const a = audio.current;
-    if (!a) return;
-    if (playing) {
-      a.pause();
-      setPlaying(false);
-    } else {
-      try {
-        await a.play();
-        setPlaying(true);
-      } catch {
-        setHasMusic(false);
-      }
-    }
-  };
-
   return (
     <>
-      <div className="float-hearts" aria-hidden>
-        {Array.from({ length: 18 }, (_, i) => (
-          <span
-            key={i}
-            style={{
-              left: `${(i * 53) % 100}%`,
-              animationDuration: `${14 + ((i * 7) % 12)}s`,
-              animationDelay: `${-((i * 3.7) % 20)}s`,
-              fontSize: `${10 + ((i * 5) % 16)}px`,
-            }}
-          >
-            ♥
-          </span>
-        ))}
-      </div>
       <div ref={layer} className="tap-layer" aria-hidden />
-      {hasMusic && (
-        <>
-          <audio ref={audio} src={content.music} loop onError={() => setHasMusic(false)} />
-          <button className="music-btn" onClick={toggle} aria-label="Toggle music">
-            {playing ? "❚❚ music" : "♪ play our song"}
-          </button>
-        </>
-      )}
     </>
   );
 }

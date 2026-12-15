@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { LANGUAGES } from "../data/languages";
 import { content } from "../content";
+import { onOpen } from "./events";
 
 /* ------------------------------------------------------------------ */
 /*  Seeded random so the flower is the same every visit               */
@@ -25,7 +26,7 @@ const CELL_H = 64;
 const ASPECT = CELL_W / CELL_H;
 
 /* Draw every phrase once into a texture atlas */
-function buildAtlas() {
+function buildAtlas(family: string) {
   const rows = Math.ceil(LANGUAGES.length / COLS);
   const canvas = document.createElement("canvas");
   canvas.width = COLS * CELL_W;
@@ -38,11 +39,11 @@ function buildAtlas() {
     const cx = (i % COLS) * CELL_W + CELL_W / 2;
     const cy = Math.floor(i / COLS) * CELL_H + CELL_H / 2;
     let size = 44;
-    ctx.font = `500 ${size}px "Cormorant Garamond", Georgia, "Noto Serif", serif`;
+    ctx.font = `500 ${size}px ${family}`;
     const w = ctx.measureText(l.text).width;
     if (w > CELL_W - 16) {
       size = Math.floor((size * (CELL_W - 16)) / w);
-      ctx.font = `500 ${size}px "Cormorant Garamond", Georgia, "Noto Serif", serif`;
+      ctx.font = `500 ${size}px ${family}`;
     }
     ctx.fillText(l.text, cx, cy);
   });
@@ -131,12 +132,12 @@ function buildFlower(total: number): Built {
   const nLeaf = total - nPetal - nSepal - nStem;
 
   const pink = [
-    new THREE.Color("#ff8fc2"),
-    new THREE.Color("#ff5fa2"),
-    new THREE.Color("#e8487f"),
-    new THREE.Color("#ffb3d4"),
+    new THREE.Color("#ff9db5"),
+    new THREE.Color("#ff6f8f"),
+    new THREE.Color("#f24d72"),
+    new THREE.Color("#ffc4d2"),
   ];
-  const green = [new THREE.Color("#7ef0bf"), new THREE.Color("#4fd39b"), new THREE.Color("#a6ffd9")];
+  const green = [new THREE.Color("#9fe0b8"), new THREE.Color("#74c79a"), new THREE.Color("#c4f0d4")];
 
   const p = [0, 0, 0];
   const totalPetals = LAYERS.reduce((s, l) => s + l.n, 0);
@@ -345,15 +346,7 @@ const fragment = /* glsl */ `
   }
 `;
 
-/* ------------------------------------------------------------------ */
-/*  Code panel lines (languageData.json being typed)                  */
-/* ------------------------------------------------------------------ */
-function codeLine(i: number) {
-  const l = LANGUAGES[i];
-  return `  { "lang": "${l.lang}", "text": "${l.text}" },`;
-}
-
-const PHASES = ["bud", "stem", "bloom", "quote"] as const;
+const PHASES = ["Words", "Stem", "Bloom", "For you"] as const;
 
 const BUILD_SECONDS = 11;
 const BLOOM_SECONDS = 6;
@@ -362,7 +355,6 @@ export default function LoveFlower() {
   const mountRef = useRef<HTMLDivElement>(null);
   const sentRef = useRef<HTMLSpanElement>(null);
   const langRef = useRef<HTMLSpanElement>(null);
-  const codeRef = useRef<HTMLDivElement>(null);
   const restartRef = useRef<() => void>(() => {});
   const [phase, setPhase] = useState(0);
   const [showQuote, setShowQuote] = useState(false);
@@ -371,6 +363,7 @@ export default function LoveFlower() {
 
   useEffect(() => {
     const mount = mountRef.current!;
+    let disposed = false;
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
@@ -393,7 +386,15 @@ export default function LoveFlower() {
     controls.enabled = false;
     controls.autoRotateSpeed = 0.6;
 
-    const { tex, rows } = buildAtlas();
+    const family = (getComputedStyle(document.body).getPropertyValue("--font-serif").trim() || "Georgia") + ', Georgia, "Noto Serif", serif';
+    const { tex, rows } = buildAtlas(family);
+    // redraw the words once the web font has arrived
+    document.fonts?.ready.then(() => {
+      if (disposed) return;
+      const fresh = buildAtlas(family);
+      uniforms.uAtlas.value = fresh.tex;
+      tex.dispose();
+    });
     const data = buildFlower(total);
 
     const geo = new THREE.InstancedBufferGeometry();
@@ -441,7 +442,7 @@ export default function LoveFlower() {
     starGeo.setAttribute("position", new THREE.BufferAttribute(starPos, 3));
     const stars = new THREE.Points(
       starGeo,
-      new THREE.PointsMaterial({ color: "#ffc4de", size: 0.05, transparent: true, opacity: 0.55, depthWrite: false })
+      new THREE.PointsMaterial({ color: "#ffd9e1", size: 0.04, transparent: true, opacity: 0.45, depthWrite: false })
     );
     scene.add(stars);
 
@@ -454,7 +455,6 @@ export default function LoveFlower() {
     let running = false;
     let handed = false;
     let lastPhase = -1;
-    let lastKey = "";
     const fmt = new Intl.NumberFormat("en-US");
 
     const restart = () => {
@@ -463,8 +463,6 @@ export default function LoveFlower() {
       controls.enabled = false;
       controls.autoRotate = false;
       setShowQuote(false);
-      if (codeRef.current) codeRef.current.innerHTML = "";
-      lastKey = "";
       lastPhase = -1;
     };
     restartRef.current = restart;
@@ -480,13 +478,24 @@ export default function LoveFlower() {
     };
     window.addEventListener("resize", resize);
 
-    // only animate while visible
-    const io = new IntersectionObserver(([e]) => {
+    // only animate while visible, and only once the site has been opened
+    let opened = false;
+    let visible = false;
+    const sync = () => {
       const was = running;
-      running = e.isIntersecting;
+      running = opened && visible;
       if (running && !was) loop();
+    };
+    const io = new IntersectionObserver(([e]) => {
+      visible = e.isIntersecting;
+      sync();
     });
     io.observe(mount);
+    const stopOpen = onOpen(() => {
+      opened = true;
+      restart();
+      sync();
+    });
 
     const clock = new THREE.Clock();
     let raf = 0;
@@ -509,20 +518,6 @@ export default function LoveFlower() {
       const langs = Math.min(LANGUAGES.length, Math.floor(Math.min(1, build) * LANGUAGES.length * 1.02) + (build > 0 ? 1 : 0));
       if (sentRef.current) sentRef.current.textContent = fmt.format(written);
       if (langRef.current) langRef.current.textContent = String(langs);
-      const key = `${langs}-${build >= 1}`;
-      if (codeRef.current && key !== lastKey) {
-        lastKey = key;
-        const from = Math.max(0, langs - 7);
-        let html = "";
-        for (let k = from; k < langs; k++) {
-          html += `<div class="code-row"><span class="ln">${k + 2}</span>${escapeHtml(codeLine(k))}</div>`;
-        }
-        if (langs >= LANGUAGES.length && build >= 1) {
-          html += `<div class="code-row"><span class="ln">${langs + 2}</span>]</div><div class="code-row cm"><span class="ln">${langs + 3}</span>// ${LANGUAGES.length} languages → ${fmt.format(total)} sentences → one flower</div>`;
-        }
-        codeRef.current.innerHTML = html;
-      }
-
       const ph = build < 0.68 ? 0 : build < 1 ? 1 : el < BUILD_SECONDS + BLOOM_SECONDS + 1 ? 2 : 3;
       if (ph !== lastPhase) {
         lastPhase = ph;
@@ -564,13 +559,15 @@ export default function LoveFlower() {
     return () => {
       cancelAnimationFrame(raf);
       running = false;
+      stopOpen();
       io.disconnect();
       window.removeEventListener("resize", resize);
       controls.dispose();
       geo.dispose();
       plane.dispose();
       mat.dispose();
-      tex.dispose();
+      disposed = true;
+      (uniforms.uAtlas.value as THREE.Texture).dispose();
       starGeo.dispose();
       renderer.dispose();
       mount.removeChild(renderer.domElement);
@@ -579,77 +576,59 @@ export default function LoveFlower() {
 
   return (
     <section className="hero" id="flower">
-      <div className="hero-window">
-        <div className="win-bar">
-          <span className="dots">
-            <i style={{ background: "#ff5f57" }} />
-            <i style={{ background: "#febc2e" }} />
-            <i style={{ background: "#28c840" }} />
-          </span>
-          <span className="win-title">Language_of_Love · React · Three.js</span>
-          <span className="win-meta">instances: {total.toLocaleString("en-US")}</span>
-        </div>
-
-        <div className="stage" ref={mountRef}>
-          {!webgl && <div className="nogl">Your browser can’t show 3D. Every word is still here for you ♡</div>}
-          <div className="hud">
-            <div className="hud-label">sentences</div>
-            <div className="hud-num">
-              <span ref={sentRef}>0</span>
-              <small> / {total.toLocaleString("en-US")}</small>
-            </div>
-            <div className="hud-label">languages</div>
-            <div className="hud-num">
-              <span ref={langRef}>0</span>
-              <small> / {LANGUAGES.length}</small>
-            </div>
-          </div>
-
-          <div className={`quote ${showQuote ? "on" : ""}`}>
-            <p>{content.quote[0]}</p>
-            <p>{content.quote[1]}</p>
-          </div>
-
-          <button className="replay" onClick={() => restartRef.current()} aria-label="Replay">
-            ↻ replay
-          </button>
-          {phase === 3 && <div className="drag-hint">drag to spin · pinch / scroll to zoom into the words</div>}
-        </div>
-
-        <div className="phase-bar">
-          {PHASES.map((p, k) => (
-            <span key={p} className={k <= phase ? "on" : ""}>
-              <i /> {p}
-            </span>
-          ))}
-        </div>
+      <div className="hero-stage" ref={mountRef}>
+        {!webgl && <p className="nogl">Your browser can’t draw the flower, but every word is still here.</p>}
+        <p className={`hero-quote ${showQuote ? "on" : ""}`}>
+          {content.quote[0]}
+          <br />
+          {content.quote[1]}
+        </p>
       </div>
 
       <div className="hero-copy">
+        <p className="kicker">A love letter in {LANGUAGES.length} languages</p>
         <h1>
-          {content.heroLine}
-          <br />
-          <em>{content.heroSub}</em>
+          I wrote <em>“I love you”</em> {total.toLocaleString("en-US")} times.
         </h1>
-      </div>
+        <p className="hero-sub">{content.heroSub}</p>
 
-      <div className="code-panel">
-        <div className="code-tabs">
-          <span className="active">languageData.json</span>
-          <span>petalCoordinates.js</span>
-          <span>bloomShader.glsl</span>
-        </div>
-        <div className="code-body">
-          <div className="code-row">
-            <span className="ln">1</span>[
+        <dl className="hero-stats">
+          <div>
+            <dt>Sentences written</dt>
+            <dd>
+              <span ref={sentRef}>0</span>
+            </dd>
           </div>
-          <div ref={codeRef} />
-          <span className="caret" />
+          <div>
+            <dt>Languages</dt>
+            <dd>
+              <span ref={langRef}>0</span>
+              <small>/{LANGUAGES.length}</small>
+            </dd>
+          </div>
+        </dl>
+
+        <ol className="hero-steps" aria-label="Progress">
+          {PHASES.map((p, k) => (
+            <li key={p} className={k <= phase ? "on" : ""}>
+              {p}
+            </li>
+          ))}
+        </ol>
+
+        <div className="hero-actions">
+          <button className="link-btn" onClick={() => restartRef.current()}>
+            <svg viewBox="0 0 24 24" aria-hidden>
+              <path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4" />
+            </svg>
+            Watch it grow again
+          </button>
+          {phase === 3 && <span className="hint">Drag the flower to turn it. Zoom in to read the words.</span>}
         </div>
       </div>
 
-      <a href="#story" className="scroll-cue">
-        scroll for our story ↓
+      <a href="#story" className="scroll-cue" aria-label="Scroll down">
+        <span />
       </a>
     </section>
   );
@@ -659,6 +638,3 @@ function ease(t: number) {
   return t * t * (3 - 2 * t);
 }
 
-function escapeHtml(s: string) {
-  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-}

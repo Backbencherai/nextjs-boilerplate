@@ -2,21 +2,25 @@
 
 import { useState } from "react";
 import { content } from "../content";
-import Reveal from "./Reveal";
 import Photo from "./Photo";
+import Title from "./Title";
 
 export default function Gallery() {
   const [open, setOpen] = useState<number | null>(null);
   return (
-    <section className="section gallery" id="memories">
-      <Reveal>
-        <p className="eyebrow">our memories</p>
-        <h2 className="title">Pages of us</h2>
-      </Reveal>
-      <div className="polaroids">
-        {content.photos.map((p, i) => (
-          <Reveal key={i} delay={i * 80}>
+    <section className="gallery wine" id="memories">
+      <header className="wrap gallery-head">
+        <div>
+          <p className="kicker">{content.photos.length} little moments</p>
+          <Title text="Pages of" accent="us" />
+        </div>
+        <p className="lede">Keep scrolling and our story slides by. Tap any photo to open it.</p>
+      </header>
+      <div className="film">
+        <div className="film-track">
+          {content.photos.map((p, i) => (
             <button
+              key={i}
               className="polaroid"
               style={{ ["--r" as string]: `${[-6, 4, -3, 7, -5, 3, -7, 5][i % 8]}deg` }}
               onClick={() => setOpen(i)}
@@ -25,18 +29,22 @@ export default function Gallery() {
               <Photo src={p.src} alt={p.caption} className="pol-img" />
               <span className="pol-cap">{p.caption}</span>
             </button>
-          </Reveal>
-        ))}
+          ))}
+          <div className="film-end">
+            <span>To be continued</span>
+            <small>for the rest of our lives</small>
+          </div>
+        </div>
       </div>
       {open !== null && (
-        <div className="lightbox" onClick={() => setOpen(null)}>
+        <div className="lightbox" onClick={() => setOpen(null)} data-lenis-prevent>
           <div className="lb-inner" onClick={(e) => e.stopPropagation()}>
             <Photo src={content.photos[open].src} alt={content.photos[open].caption} className="lb-img" />
             <p>{content.photos[open].caption}</p>
             <div className="lb-nav">
-              <button onClick={() => setOpen((open - 1 + content.photos.length) % content.photos.length)}>‹</button>
-              <button onClick={() => setOpen(null)}>close</button>
-              <button onClick={() => setOpen((open + 1) % content.photos.length)}>›</button>
+              <button aria-label="Previous" onClick={() => setOpen((open - 1 + content.photos.length) % content.photos.length)}>←</button>
+              <button onClick={() => setOpen(null)}>Close</button>
+              <button aria-label="Next" onClick={() => setOpen((open + 1) % content.photos.length)}>→</button>
             </div>
           </div>
         </div>
