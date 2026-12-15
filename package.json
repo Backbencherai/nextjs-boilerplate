@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "next dev --turbopack",
     "build": "next build --turbopack",
-    "start": "next start"
+    "start": "next start",
+    "build:single": "next build && python3 scripts/single-file.py out love-website.html"
   },
   "dependencies": {
     "canvas-confetti": "^1.9.4",

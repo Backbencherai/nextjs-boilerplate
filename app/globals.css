@@ -35,6 +35,13 @@ html {
   background: var(--wine);
   scroll-padding-top: 72px;
 }
+/* letters and cards fly in from off-screen: clip them per section so phones
+   never widen the page (mobile Chrome ignores overflow on body for this) */
+main,
+main > section,
+.band {
+  overflow-x: clip;
+}
 html.locked,
 html.locked body {
   overflow: hidden;
@@ -341,6 +348,9 @@ a {
   font: 400 clamp(20px, 2.4vw, 28px) / 1.3 var(--serif);
   color: var(--on-wine-muted);
   animation: wordIn 1.4s var(--ease) both;
+}
+.intro:not(.ready) .intro-hint {
+  visibility: hidden;
 }
 .intro-hint {
   position: absolute;
@@ -1744,14 +1754,69 @@ html.has-cursor * {
   transition: translate 0.35s var(--ease);
 }
 
-.yt-host {
+/* hidden YouTube player; becomes a small card if the phone wants a tap on the video */
+.yt-card {
   position: fixed;
-  left: -400px;
+  left: -480px;
   bottom: 0;
-  width: 200px;
-  height: 200px;
+  z-index: 90;
+  width: 288px;
+  padding: 14px 16px 16px;
+  border-radius: 14px;
+  background: var(--wine-2);
+  border: 1px solid rgba(247, 236, 232, 0.14);
+  box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.7);
   opacity: 0;
   pointer-events: none;
+  transform: translateY(20px);
+  transition: opacity 0.5s var(--ease), transform 0.5s var(--ease);
+}
+.yt-card.show {
+  left: max(16px, env(safe-area-inset-left));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+}
+.yt-card p {
+  margin: 0 28px 10px 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--on-wine-muted);
+}
+.yt-card p b {
+  color: var(--paper);
+  font-weight: 500;
+}
+.yt-host {
+  width: 256px;
+  height: 144px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #000;
+}
+.yt-host iframe {
+  display: block;
+  width: 256px;
+  height: 144px;
+  border: 0;
+}
+.yt-close {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--on-wine-muted);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+.yt-close:hover {
+  color: var(--paper);
 }
 
 /* ═══════════════ scratch card ═══════════════ */

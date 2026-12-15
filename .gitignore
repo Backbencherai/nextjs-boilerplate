@@ -43,3 +43,6 @@ next-env.d.ts
 # private: our photos and the song stay out of the public repo (they ship in the zip)
 /public/photos/
 /public/music.mp3
+
+# single-file build (contains the photos)
+/love-website.html

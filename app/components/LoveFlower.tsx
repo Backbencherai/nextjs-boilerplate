@@ -534,7 +534,7 @@ export default function LoveFlower() {
       sync();
     });
 
-    const clock = new THREE.Clock();
+    const tStart = performance.now();
     let raf = 0;
     const tmp = new THREE.Vector3();
     const tmpL = new THREE.Vector3();
@@ -543,7 +543,7 @@ export default function LoveFlower() {
       if (!running) return;
       raf = requestAnimationFrame(loop);
       const el = (performance.now() - t0) / 1000;
-      uniforms.uTime.value = clock.getElapsedTime();
+      uniforms.uTime.value = (performance.now() - tStart) / 1000;
       uniforms.uMouseOn.value += (mouseTarget - uniforms.uMouseOn.value) * 0.08;
       pulseV *= 0.93;
       uniforms.uPulse.value = Math.sin((1 - pulseV) * Math.PI) * pulseV * 1.6;

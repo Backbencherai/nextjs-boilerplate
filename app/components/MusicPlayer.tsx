@@ -3,9 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import { content } from "../content";
 import { onOpen } from "./events";
+import { createMusicBox, type MusicBox } from "./musicbox";
 
 /* Plays /music.mp3 if it exists, otherwise streams the song from YouTube.
-   Starts on the opening tap, fades in, and can be muted from the header. */
+   Starts on the opening tap, fades in, and can be muted from the header.
+   If the song can't start (YouTube blocked, not embeddable, or the phone
+   wants a tap on the video itself) a synthesised music box plays instead,
+   and a small card invites one tap to start the real song. */
 
 type YTPlayer = {
   playVideo: () => void;
@@ -56,11 +60,28 @@ export default function MusicPlayer() {
   const ytHost = useRef<HTMLDivElement>(null);
   const yt = useRef<YTPlayer | null>(null);
   const ytReady = useRef(false);
+  const ytPlaying = useRef(false);
   const wantPlay = useRef(false);
+  const mutedRef = useRef(false);
+  const box = useRef<MusicBox | null>(null);
   const startYT = useRef<() => void>(() => {});
   const [source, setSource] = useState<"checking" | "file" | "youtube" | "none">("checking");
-  const [playing, setPlaying] = useState(false);
+  const [playing, setPlaying] = useState(false); // the real song
+  const [boxOn, setBoxOn] = useState(false); // the music box fallback
   const [muted, setMuted] = useState(false);
+  const [needTap, setNeedTap] = useState(false);
+
+  const startBox = () => {
+    if (!box.current) box.current = createMusicBox();
+    if (!box.current) return;
+    box.current.setMuted(mutedRef.current);
+    box.current.start();
+    setBoxOn(true);
+  };
+  const stopBox = () => {
+    box.current?.stop(1800);
+    setBoxOn(false);
+  };
 
   // 1. pick a source
   useEffect(() => {
@@ -94,8 +115,8 @@ export default function MusicPlayer() {
         const el = document.createElement("div");
         ytHost.current!.appendChild(el);
         yt.current = new YT.Player(el, {
-          width: 200,
-          height: 200,
+          width: 256,
+          height: 144,
           videoId: ids[0],
           playerVars: { autoplay: 0, controls: 0, disablekb: 1, playsinline: 1, loop: 1, playlist: ids[0], start: content.songStartAt || 0, rel: 0 },
           events: {
@@ -104,14 +125,23 @@ export default function MusicPlayer() {
               if (wantPlay.current) start();
             },
             onStateChange: (e) => {
-              if (e.data === 1) setPlaying(true);
+              if (e.data === 1) {
+                ytPlaying.current = true;
+                if (mutedRef.current) e.target.mute();
+                setPlaying(true);
+                setNeedTap(false);
+                stopBox();
+              }
               if (e.data === 0) e.target.playVideo(); // loop
             },
             onError: () => {
               // video not embeddable or removed: try the next one
               idx += 1;
               if (idx < ids.length) yt.current?.loadVideoById({ videoId: ids[idx], startSeconds: content.songStartAt || 0 });
-              else setSource("none");
+              else {
+                setNeedTap(false);
+                setSource("none");
+              }
             },
           },
         });
@@ -136,19 +166,31 @@ export default function MusicPlayer() {
     return () => clearInterval(fade);
   }, [source]);
 
-  // 3. start on the opening tap
+  // 3. start on the opening tap (and again, immediately, once the source is known)
   useEffect(() => {
-    return onOpen(() => {
-      // runs once on the tap, and again (immediately) if the source was still being checked then
+    let watchdog = 0;
+    const off = onOpen(() => {
+      if (!box.current) box.current = createMusicBox();
+      box.current?.unlock(); // inside the tap, so audio is allowed from now on
+      wantPlay.current = true;
       if (source === "file") {
         if (!playing) playFile();
       } else if (source === "youtube") {
-        wantPlay.current = true;
-        if (ytReady.current) startYT.current();
-      } else {
-        wantPlay.current = true; // still checking: play as soon as we know
+        if (ytReady.current && !ytPlaying.current) startYT.current();
+        // if the song hasn't started in a few seconds, play the music box and offer a tap
+        watchdog = window.setTimeout(() => {
+          if (ytPlaying.current) return;
+          startBox();
+          if (ytReady.current) setNeedTap(true);
+        }, 4000);
+      } else if (source === "none") {
+        startBox();
       }
     });
+    return () => {
+      off?.();
+      clearTimeout(watchdog);
+    };
   }, [source]);
 
   function playFile() {
@@ -158,9 +200,11 @@ export default function MusicPlayer() {
       if (content.songStartAt) a.currentTime = content.songStartAt;
     } catch {}
     a.volume = 0;
+    a.muted = mutedRef.current;
     a.play()
       .then(() => {
         setPlaying(true);
+        stopBox();
         let v = 0;
         const id = setInterval(() => {
           v = Math.min(0.85, v + 0.05);
@@ -168,47 +212,68 @@ export default function MusicPlayer() {
           if (v >= 0.85) clearInterval(id);
         }, 120);
       })
-      .catch(() => setPlaying(false));
+      .catch(() => {
+        setPlaying(false);
+        startBox();
+      });
   }
 
   const toggle = () => {
-    if (source === "file") {
-      const a = audio.current;
-      if (!a) return;
-      if (!playing) return playFile();
-      a.muted = !a.muted;
-      setMuted(a.muted);
-    } else if (source === "youtube") {
-      const p = yt.current;
-      if (!p || !ytReady.current) return;
-      if (!playing) {
+    // nothing audible yet: start whatever we can
+    if (!playing && !boxOn) {
+      mutedRef.current = false;
+      setMuted(false);
+      box.current ??= createMusicBox();
+      box.current?.unlock();
+      if (source === "file") return playFile();
+      if (source === "youtube" && ytReady.current) {
         startYT.current();
-        setMuted(false);
+        window.setTimeout(() => {
+          if (!ytPlaying.current) {
+            startBox();
+            setNeedTap(true);
+          }
+        }, 2500);
         return;
       }
-      if (muted) p.unMute();
-      else p.mute();
-      setMuted(!muted);
+      return startBox();
     }
+    const m = !muted;
+    mutedRef.current = m;
+    setMuted(m);
+    if (audio.current) audio.current.muted = m;
+    if (yt.current && ytPlaying.current) {
+      if (m) yt.current.mute();
+      else yt.current.unMute();
+    }
+    box.current?.setMuted(m);
   };
 
-  const active = playing && !muted;
-  const hidden = source === "none";
+  const audible = (playing || boxOn) && !muted;
+  const title = playing || !boxOn ? content.songTitle : "A little melody";
 
   return (
     <>
       {source === "file" && <audio ref={audio} src={content.music} loop preload="auto" />}
-      <div ref={ytHost} className="yt-host" aria-hidden />
-      {!hidden && (
+      <div className={`yt-card ${needTap ? "show" : ""}`} aria-hidden={!needTap}>
+        <p>
+          Tap the video to play <b>{content.songTitle}</b>
+        </p>
+        <div ref={ytHost} className="yt-host" />
+        <button className="yt-close" onClick={() => setNeedTap(false)} aria-label="Close">
+          ×
+        </button>
+      </div>
+      {source !== "checking" && (
         <button
-          className={`sound ${active ? "on" : ""}`}
-          data-cursor={active ? "Mute" : "Play"}
+          className={`sound ${audible ? "on" : ""}`}
+          data-cursor={audible ? "Mute" : "Play"}
           onClick={(e) => {
             e.stopPropagation();
             toggle();
           }}
-          aria-label={active ? "Mute the song" : "Play the song"}
-          aria-pressed={active}
+          aria-label={audible ? "Mute the music" : "Play the music"}
+          aria-pressed={audible}
         >
           <span className="eq" aria-hidden>
             <i />
@@ -217,8 +282,8 @@ export default function MusicPlayer() {
             <i />
           </span>
           <span className="sound-text">
-            <b>{content.songTitle}</b>
-            <small>{active ? "Playing · tap to mute" : playing ? "Muted · tap for sound" : "Tap to play"}</small>
+            <b>{title}</b>
+            <small>{audible ? "Playing · tap to mute" : playing || boxOn ? "Muted · tap for sound" : "Tap to play"}</small>
           </span>
         </button>
       )}

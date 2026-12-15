@@ -42,3 +42,10 @@ then open http://localhost:3000
 
 Made with: Next.js · React · Three.js (the flower) · GSAP ScrollTrigger (scroll animations) ·
 Lenis (smooth scroll) · canvas-confetti (hearts).
+
+## One file with everything
+
+`npm run build:single` builds `love-website.html`: the whole site, fonts and photos in a single
+file (needs Python 3 with Pillow: `pip install pillow`). To embed your own mp3 as well:
+`python3 scripts/single-file.py out love-website.html public/music.mp3`.
+Drop it in a folder as `index.html` and drag the folder onto Netlify Drop, or run `npx vercel --prod` in it.

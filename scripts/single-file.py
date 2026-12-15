@@ -1,0 +1,149 @@
+"""Bundle the static export (out/) into ONE self-contained index.html.
+
+usage: python3 single.py OUT_DIR DEST_HTML [music.mp3]
+
+- CSS and fonts inline in <head>; the page paints as soon as the HTML arrives
+- all JS inline at the end of <body> (so the intro shows while it loads)
+- photos re-encoded to WebP and appended last as one data map; images are
+  filled in as soon as it arrives (no requests for /photos/*)
+- Next's runtime preloads of already-inlined files are neutralised (no 404s)
+- optional mp3 embedded as /music.mp3
+"""
+import base64, io, json, os, re, sys
+from PIL import Image
+
+OUT, DEST = sys.argv[1], sys.argv[2]
+MUSIC = sys.argv[3] if len(sys.argv) > 3 else None
+
+
+def data_uri(raw, mime):
+    return f"data:{mime};base64," + base64.b64encode(raw).decode()
+
+
+def read(p, mode="rb"):
+    with open(p, mode) as f:
+        return f.read()
+
+
+html = read(os.path.join(OUT, "index.html"), "r")
+inlined = set()
+
+# ── CSS (+ fonts) ────────────────────────────────────────────────
+def css_inline(m):
+    href = m.group(1)
+    inlined.add(href.split("?")[0])
+    p = os.path.join(OUT, href.lstrip("/"))
+    css = read(p, "r")
+    base = os.path.dirname(p)
+
+    def font(u):
+        fp = os.path.normpath(os.path.join(base, u.group(1)))
+        inlined.add("/" + os.path.relpath(fp, OUT).replace(os.sep, "/"))
+        return "url(" + data_uri(read(fp), "font/woff2") + ")"
+
+    return "<style>" + re.sub(r"url\(([^)]+\.woff2)\)", font, css) + "</style>"
+
+html = re.sub(r'<link rel="stylesheet" href="([^"]+)"[^>]*/>', css_inline, html)
+for m in re.finditer(r'<link rel="preload" href="([^"]+)"', html):
+    inlined.add(m.group(1).split("?")[0])
+html = re.sub(r'<link rel="preload"[^>]*/>', "", html)
+
+# ── favicon ─────────────────────────────────────────────────────
+def icon(m):
+    p = os.path.join(OUT, m.group(1).split("?")[0].lstrip("/"))
+    mime = "image/svg+xml" if p.endswith(".svg") else "image/x-icon"
+    return f'<link rel="icon" href="{data_uri(read(p), mime)}" type="{mime}"/>'
+
+html = re.sub(r'<link rel="icon" href="([^"]+)"[^>]*/>', icon, html)
+
+# ── JS: inline every script, move them to the end of <body> ─────
+moved = []
+
+def js_take(m):
+    src = m.group(1)
+    if m.group(2):  # legacy nomodule polyfill: not needed
+        return ""
+    inlined.add(src.split("?")[0])
+    code = read(os.path.join(OUT, src.lstrip("/")), "r")
+    code = code.replace("</script", "<\\/script").replace("document.currentScript", "window.__CS")
+    fake = "window.__CS={src:new URL(%s,location.href).href,getAttribute:function(){return %s}};" % (json.dumps(src), json.dumps(src))
+    moved.append("<script>" + fake + "</script><script>" + code + "</script>")
+    return ""
+
+head_end = html.index("</head>")
+head, rest = html[:head_end], html[head_end:]
+# scripts that live in <head> (external chunks + the bootstrap) move to the end of the body
+def head_script(m):
+    tag = m.group(0)
+    s = re.match(r'<script src="([^"]+)"( noModule="")?[^>]*></script>', tag)
+    if s:
+        return js_take(s)
+    moved.append(tag)
+    return ""
+
+head = re.sub(r"<script\b[^>]*>.*?</script>", head_script, head, flags=re.S)
+rest = re.sub(r'<script src="([^"]+)"( noModule="")?[^>]*></script>', js_take, rest)
+html = head + rest
+
+# ── photos ──────────────────────────────────────────────────────
+assets = {}
+pdir = os.path.join(OUT, "photos")
+for root, _, files in os.walk(pdir):
+    for fn in sorted(files):
+        if not fn.lower().endswith(".jpg"):
+            continue
+        full = os.path.join(root, fn)
+        key = "/" + os.path.relpath(full, OUT).replace(os.sep, "/")
+        im = Image.open(full).convert("RGB")
+        thumb = "mosaic" in key
+        im.thumbnail((240, 240) if thumb else (1300, 1300), Image.LANCZOS)
+        buf = io.BytesIO()
+        im.save(buf, "WEBP", quality=72 if thumb else 80, method=6)
+        assets[key] = data_uri(buf.getvalue(), "image/webp")
+if MUSIC:
+    assets["/music.mp3"] = data_uri(read(MUSIC), "audio/mpeg")
+
+# keep the browser's preload scanner from requesting /photos/* before the map arrives
+html = html.replace(' src="/photos/', ' data-psrc="/photos/')
+
+# ── the shim: first thing in <head> ─────────────────────────────
+SHIM = r"""<script>(function(){
+var INL=new Set(%(inl)s),HAS_MUSIC=%(music)s,P=null,pend=[];
+var RE=/url\((["']?)(\/photos\/[^"')]+)\1\)/;
+/* 1. Next re-requests files that are already inline in this page: answer them locally */
+function neuter(n){if(!n||n.nodeType!==1)return;var t=n.tagName;if(t!=='LINK'&&t!=='SCRIPT')return;
+var a=t==='LINK'?'href':'src',v=n.getAttribute(a);if(!v)return;var i=v.indexOf('/_next/static/');if(i<0)return;
+var p=v.slice(i).split('?')[0];if(!INL.has(p))return;
+if(t==='LINK'&&n.getAttribute('rel')==='preload'){setTimeout(function(){n.dispatchEvent(new Event('load'));},0);return 1;}
+n.setAttribute(a,/\.css$/.test(p)?'data:text/css,':/\.js$/.test(p)?'data:text/javascript,':'data:,');}
+['appendChild','insertBefore'].forEach(function(m){var o=Node.prototype[m];Node.prototype[m]=function(n){if(neuter(n)===1)return n;return o.apply(this,arguments);};});
+var of=window.fetch;window.fetch=function(u){var s=typeof u==='string'?u:(u&&u.url)||String(u);
+if(/\/music\.mp3(\?|$)/.test(s))return Promise.resolve(new Response(null,{status:HAS_MUSIC?200:404,headers:{'content-type':HAS_MUSIC?'audio/mpeg':'text/plain'}}));
+return of.apply(this,arguments);};
+/* 2. photos (and the song) arrive as one map at the very end; fill them in when it lands */
+function asset(v){return v&&(v.indexOf('/photos/')===0||v==='/music.mp3');}
+function fix(el){if(!el||el.nodeType!==1)return;
+var s=el.getAttribute('src')||el.getAttribute('data-psrc');
+if(asset(s)){if(P){if(P[s])el.setAttribute('src',P[s]);el.removeAttribute('data-psrc');}
+else{if(el.hasAttribute('src'))el.removeAttribute('src');if(el.getAttribute('data-psrc')!==s)el.setAttribute('data-psrc',s);pend.push(el);}}
+var k=el.getAttribute('data-pbg');var st=el.getAttribute('style');var m=st&&st.indexOf('/photos/')>-1&&RE.exec(st);if(m)k=m[2];
+if(k){if(P){el.style.backgroundImage=P[k]?'url("'+P[k]+'")':'';el.removeAttribute('data-pbg');}
+else if(m){el.setAttribute('data-pbg',k);el.style.backgroundImage='none';pend.push(el);}}}
+function all(r){fix(r);if(r.querySelectorAll){var l=r.querySelectorAll('[src^="/photos/"],[src="/music.mp3"],[data-psrc],[data-pbg],[style*="/photos/"]');for(var i=0;i<l.length;i++)fix(l[i]);}}
+new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var m=ms[i];if(m.type==='attributes')fix(m.target);else for(var j=0;j<m.addedNodes.length;j++)all(m.addedNodes[j]);}})
+.observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['src','style']});
+window.__assets=function(map){P=map;var l=pend;pend=[];for(var i=0;i<l.length;i++)fix(l[i]);all(document.documentElement);};
+})();</script>""" % {"inl": json.dumps(sorted(inlined)), "music": "true" if MUSIC else "false"}
+
+html = re.sub(r"(<head[^>]*>)", lambda m: m.group(1) + SHIM, html, count=1)
+
+# chunks first, runtime last: every chunk is registered before the runtime looks for it
+moved.sort(key=lambda t: "turbopack-" in t[:200] or "/turbopack-" in t[:400])
+tail = "".join(moved) + "<script>window.__assets(" + json.dumps(assets) + ");</script>"
+html = html.replace("</body>", tail + "</body>", 1)
+
+with open(DEST, "w", encoding="utf-8") as f:
+    f.write(html)
+
+left = re.findall(r'(?:src|href)="/_next[^"]*"', html)
+print(f"written {DEST}: {os.path.getsize(DEST)/1e6:.2f} MB · assets {len(assets)} · inlined {len(inlined)} · leftover {left[:3]}")
