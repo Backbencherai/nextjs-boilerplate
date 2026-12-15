@@ -289,6 +289,10 @@ const vertex = /* glsl */ `
   uniform float uTime;
   uniform vec2 uGrid;
   uniform float uAspect;
+  uniform vec2 uMouse;
+  uniform float uMouseOn;
+  uniform float uScreen;
+  uniform float uPulse;
   varying vec2 vUv;
   varying vec3 vColor;
   varying float vAlpha;
@@ -302,6 +306,9 @@ const vertex = /* glsl */ `
     float b = ease(clamp((uBloom - aInfo2.x) / 0.55, 0.0, 1.0));
 
     vec3 flower = mix(aBud, aBloom, b);
+    // a tap makes the whole flower breathe out
+    vec3 fromHeart = flower - vec3(0.0, 1.0, 0.0);
+    flower += normalize(fromHeart + 0.0001) * uPulse * 0.35 * (0.6 + 0.4 * sin(aInfo2.y * 3.0)) * (1.0 - aInfo2.z * 0.7);
     // breathing + sway once built
     float sway = sin(uTime * 0.7 + flower.y * 0.6) * 0.03 * (flower.y + 4.6) / 5.6;
     flower.x += sway;
@@ -321,6 +328,13 @@ const vertex = /* glsl */ `
     q = mat2(c, s, -s, c) * q;
     mv.xy += q;
     gl_Position = projectionMatrix * mv;
+
+    // words scatter away from the pointer
+    vec2 ndc = gl_Position.xy / gl_Position.w;
+    vec2 dv = (ndc - uMouse) * vec2(uScreen, 1.0);
+    float d = length(dv);
+    float push = uMouseOn * smoothstep(0.32, 0.0, d) * 0.16 * te;
+    gl_Position.xy += (normalize(dv + 0.00001) / vec2(uScreen, 1.0)) * push * gl_Position.w;
 
     float cell = aInfo.y;
     vec2 cr = vec2(mod(cell, uGrid.x), floor(cell / uGrid.x));
@@ -417,7 +431,29 @@ export default function LoveFlower() {
       uGrid: { value: new THREE.Vector2(COLS, rows) },
       uAspect: { value: ASPECT },
       uAtlas: { value: tex },
+      uMouse: { value: new THREE.Vector2(9, 9) },
+      uMouseOn: { value: 0 },
+      uScreen: { value: mount.clientWidth / mount.clientHeight },
+      uPulse: { value: 0 },
     };
+    let mouseTarget = 0;
+    let pulseV = 0;
+    let downAt = { x: 0, y: 0, t: 0 };
+    const pm = (e: PointerEvent) => {
+      const r = renderer.domElement.getBoundingClientRect();
+      uniforms.uMouse.value.set(((e.clientX - r.left) / r.width) * 2 - 1, -(((e.clientY - r.top) / r.height) * 2 - 1));
+      mouseTarget = 1;
+    };
+    const pl = () => (mouseTarget = 0);
+    const pd = (e: PointerEvent) => (downAt = { x: e.clientX, y: e.clientY, t: performance.now() });
+    const pu = (e: PointerEvent) => {
+      // a quick tap (not a drag) = pulse
+      if (performance.now() - downAt.t < 300 && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 8) pulseV = 1;
+    };
+    renderer.domElement.addEventListener("pointermove", pm);
+    renderer.domElement.addEventListener("pointerleave", pl);
+    renderer.domElement.addEventListener("pointerdown", pd);
+    renderer.domElement.addEventListener("pointerup", pu);
     const mat = new THREE.ShaderMaterial({
       vertexShader: vertex,
       fragmentShader: fragment,
@@ -474,6 +510,7 @@ export default function LoveFlower() {
         h = mount.clientHeight;
       renderer.setSize(w, h);
       camera.aspect = w / h;
+      uniforms.uScreen.value = w / h;
       camera.updateProjectionMatrix();
     };
     window.addEventListener("resize", resize);
@@ -507,6 +544,9 @@ export default function LoveFlower() {
       raf = requestAnimationFrame(loop);
       const el = (performance.now() - t0) / 1000;
       uniforms.uTime.value = clock.getElapsedTime();
+      uniforms.uMouseOn.value += (mouseTarget - uniforms.uMouseOn.value) * 0.08;
+      pulseV *= 0.93;
+      uniforms.uPulse.value = Math.sin((1 - pulseV) * Math.PI) * pulseV * 1.6;
 
       const build = Math.min(1.08, el / BUILD_SECONDS);
       const bloomT = Math.max(0, Math.min(1.1, (el - BUILD_SECONDS - 0.4) / BLOOM_SECONDS));
@@ -563,6 +603,10 @@ export default function LoveFlower() {
       io.disconnect();
       window.removeEventListener("resize", resize);
       controls.dispose();
+      renderer.domElement.removeEventListener("pointermove", pm);
+      renderer.domElement.removeEventListener("pointerleave", pl);
+      renderer.domElement.removeEventListener("pointerdown", pd);
+      renderer.domElement.removeEventListener("pointerup", pu);
       geo.dispose();
       plane.dispose();
       mat.dispose();
@@ -576,7 +620,7 @@ export default function LoveFlower() {
 
   return (
     <section className="hero" id="flower">
-      <div className="hero-stage" ref={mountRef}>
+      <div className="hero-stage" ref={mountRef} data-cursor="Touch">
         {!webgl && <p className="nogl">Your browser can’t draw the flower, but every word is still here.</p>}
         <p className={`hero-quote ${showQuote ? "on" : ""}`}>
           {content.quote[0]}
@@ -617,13 +661,13 @@ export default function LoveFlower() {
         </ol>
 
         <div className="hero-actions">
-          <button className="link-btn" onClick={() => restartRef.current()}>
+          <button className="link-btn magnet" onClick={() => restartRef.current()}>
             <svg viewBox="0 0 24 24" aria-hidden>
               <path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4" />
             </svg>
             Watch it grow again
           </button>
-          {phase === 3 && <span className="hint">Drag the flower to turn it. Zoom in to read the words.</span>}
+          {phase === 3 && <span className="hint">Touch the words, tap the flower, drag to turn it, zoom in to read.</span>}
         </div>
       </div>
 

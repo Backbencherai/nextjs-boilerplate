@@ -20,6 +20,7 @@ export default function LoveCards() {
             <button
               key={i}
               className={`love-card ${flipped[i] ? "flipped" : ""}`}
+              data-cursor={flipped[i] ? "Turn back" : "Flip"}
               onClick={() => setFlipped((f) => ({ ...f, [i]: !f[i] }))}
               aria-pressed={!!flipped[i]}
               style={{ ["--tilt" as string]: `${[-2.5, 1.5, -1, 2, -1.8, 1][i % 6]}deg` }}

@@ -88,6 +88,15 @@ export const content = {
     { src: "/photos/070.jpg", caption: "pink light, prettier you 🌸" },
   ],
 
+  // Scratch card: a hidden photo and line revealed by scratching
+  secret: {
+    photo: "/photos/048.jpg",
+    line: "Every version of my future has you in it.",
+  },
+
+  // "Say it back": what pops out each time she holds the heart
+  sayItBack: "Hold the heart to say it back.",
+
   // Heart mosaic: how many thumbnails are in /public/photos/mosaic (named 000.jpg, 001.jpg, …)
   mosaicCount: 71,
 
@@ -100,8 +109,10 @@ export const content = {
   ],
   signoff: "Forever yours",
 
-  // Background song: put the mp3 at /public/music.mp3 (any song works; keep the filename)
+  // Background song. If /public/music.mp3 exists it is used; otherwise the song streams
+  // from YouTube, trying these videos in order until one allows embedding.
   music: "/music.mp3",
+  youtube: ["XzYriUsG7Ro", "iasxMdSu7Jo", "lAGux3uoGco", "I6ZHmeT_8rQ"],
   songTitle: "Jiya Dhadak Dhadak",
   songStartAt: 0, // seconds: set e.g. 45 to start straight at the chorus
 

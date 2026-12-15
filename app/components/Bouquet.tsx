@@ -118,7 +118,7 @@ export default function Bouquet() {
           {/* flowers */}
           {FLOWERS.map((f, i) => (
             <g key={i} transform={`translate(${f.x},${f.y}) scale(${f.s})`}>
-              <g className="bq-flower" style={{ animationDelay: `${300 + i * 140}ms, ${i * 0.3}s` }} onClick={() => pick(i)}>
+              <g className="bq-flower" data-cursor="Listen" style={{ animationDelay: `${300 + i * 140}ms, ${i * 0.3}s` }} onClick={() => pick(i)}>
                 {f.kind === "rose" && <Rose c={f.c} c2={f.c2} />}
                 {f.kind === "tulip" && <Tulip c={f.c} c2={f.c2} />}
                 {f.kind === "daisy" && <Daisy c={f.c} c2={f.c2} />}

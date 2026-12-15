@@ -22,6 +22,7 @@ export default function Gallery() {
             <button
               key={i}
               className="polaroid"
+              data-cursor="Open"
               style={{ ["--r" as string]: `${[-6, 4, -3, 7, -5, 3, -7, 5][i % 8]}deg` }}
               onClick={() => setOpen(i)}
             >

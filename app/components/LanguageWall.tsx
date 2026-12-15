@@ -40,7 +40,7 @@ export default function LanguageWall() {
         <ul className="lang-index">
           {shown.map((l, i) => (
             <li key={l.lang}>
-              <button className={`lang-row ${picked === i ? "on" : ""}`} onClick={() => setPicked(i)}>
+              <button className={`lang-row ${picked === i ? "on" : ""}`} data-cursor="Show" onClick={() => setPicked(i)}>
                 <span className="lr-lang">{l.lang}</span>
                 <span className="lr-text">{l.text}</span>
               </button>
@@ -48,7 +48,7 @@ export default function LanguageWall() {
           ))}
         </ul>
         {!all && (
-          <button className="btn ghost show-all" onClick={() => setAll(true)}>
+          <button className="btn ghost show-all magnet" onClick={() => setAll(true)}>
             Show all {LANGUAGES.length} languages
           </button>
         )}

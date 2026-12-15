@@ -13,7 +13,7 @@ export default function Letter() {
         <Title text="A letter for" accent={content.to} />
       </header>
       <div className={`envelope-wrap ${open ? "open" : ""}`}>
-        <button className="envelope" onClick={() => setOpen(true)} aria-label="Open the letter" aria-expanded={open}>
+        <button className="envelope" data-cursor={open ? "" : "Open"} onClick={() => setOpen(true)} aria-label="Open the letter" aria-expanded={open}>
           <span className="env-back" />
           <span className="env-paper">
             {content.letter.map((p, i) => (

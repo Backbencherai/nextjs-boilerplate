@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import Lenis from "lenis";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { onOpen } from "./events";
+import { onOpen, setGlider } from "./events";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -14,6 +14,7 @@ export default function SmoothScroll() {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const lenis = new Lenis({ lerp: 0.09, anchors: { offset: 0 }, autoRaf: false });
     lenis.stop();
+    setGlider(lenis);
     const stopOpen = onOpen(() => lenis.start());
     lenis.on("scroll", ScrollTrigger.update);
     const raf = (t: number) => lenis.raf(t * 1000);
@@ -26,18 +27,44 @@ export default function SmoothScroll() {
 
       if (reduce) return;
 
-      // titles: words rise in
+      // titles: letters fly in from everywhere and assemble as you scroll
       gsap.utils.toArray<HTMLElement>(".title.split").forEach((t) => {
-        gsap.from(t.querySelectorAll(".w > span"), {
-          yPercent: 115,
-          rotate: 6,
-          opacity: 0,
-          duration: 1.1,
-          stagger: 0.07,
-          ease: "power4.out",
-          scrollTrigger: { trigger: t, start: "top 85%" },
-        });
+        gsap.fromTo(
+          t.querySelectorAll(".c"),
+          {
+            opacity: 0,
+            x: () => gsap.utils.random(-180, 180),
+            y: () => gsap.utils.random(-140, 140),
+            rotate: () => gsap.utils.random(-120, 120),
+            scale: () => gsap.utils.random(0.2, 2),
+          },
+          {
+            opacity: 1,
+            x: 0,
+            y: 0,
+            rotate: 0,
+            scale: 1,
+            ease: "power3.out",
+            stagger: { each: 0.02, from: "random" },
+            scrollTrigger: { trigger: t, start: "top 95%", end: "top 50%", scrub: 0.8 },
+          }
+        );
+        // kicker and intro line slide in with it
+        const head = t.parentElement;
+        if (head) {
+          gsap.from(head.querySelectorAll(":scope > .kicker, :scope > .lede"), {
+            opacity: 0,
+            y: 30,
+            stagger: 0.1,
+            ease: "none",
+            scrollTrigger: { trigger: t, start: "top 95%", end: "top 55%", scrub: 0.8 },
+          });
+        }
       });
+
+      // secret + say-it-back: the interactive objects drop in and settle
+      gsap.from(".scratch", { y: 120, rotate: 8, scale: 0.85, opacity: 0, ease: "none", scrollTrigger: { trigger: ".secret", start: "top 90%", end: "top 30%", scrub: 0.8 } });
+      gsap.from(".hold", { scale: 0.3, rotate: -25, opacity: 0, ease: "back.out(2)", scrollTrigger: { trigger: ".say", start: "top 80%", end: "top 35%", scrub: 0.8 } });
 
       // hero: flower window sinks back as you leave
       gsap.to(".hero-stage", {
@@ -87,7 +114,7 @@ export default function SmoothScroll() {
       const reasons = gsap.utils.toArray<HTMLElement>(".reason");
 
       if (reasons.length) {
-        gsap.set(reasons, { autoAlpha: 0 });
+        gsap.set(reasons.slice(1), { autoAlpha: 0 });
         const tl = gsap.timeline({
           scrollTrigger: { trigger: ".reasons", start: "top top", end: `+=${reasons.length * 70}%`, scrub: 0.5, pin: ".reasons-pin" },
         });
@@ -95,6 +122,16 @@ export default function SmoothScroll() {
         reasons.forEach((r, i) => {
           const photo = r.querySelector(".reason-photo img, .reason-photo .photo-ph");
           const words = r.querySelectorAll(".reason-copy > *");
+          if (i === 0) {
+            // first reason is already on screen when the pin starts; it builds as the section arrives
+            gsap.set(r, { autoAlpha: 1 });
+            gsap.timeline({ scrollTrigger: { trigger: ".reasons", start: "top 75%", end: "top top", scrub: 0.5 } })
+              .fromTo(photo, { scale: 1.18 }, { scale: 1.06, ease: "none" }, 0)
+              .fromTo(r.querySelector(".reason-photo"), { clipPath: "inset(14% 14% 14% 14%)" }, { clipPath: "inset(0% 0% 0% 0%)", ease: "power2.out" }, 0)
+              .fromTo(words, { y: 50, opacity: 0 }, { y: 0, opacity: 1, stagger: 0.08, ease: "power2.out" }, 0.1);
+            tl.to(r, { autoAlpha: 0, duration: 0.25 }, 0.8);
+            return;
+          }
           tl.to(r, { autoAlpha: 1, duration: 0.25 }, i)
             .fromTo(photo, { scale: 1.18 }, { scale: 1, duration: 1, ease: "none" }, i)
             .fromTo(r.querySelector(".reason-photo"), { clipPath: "inset(12% 12% 12% 12%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.45, ease: "power2.out" }, i)
@@ -178,6 +215,7 @@ export default function SmoothScroll() {
       window.removeEventListener("load", refresh);
       ctx.revert();
       gsap.ticker.remove(raf);
+      setGlider(null);
       lenis.destroy();
     };
   }, []);
