@@ -34,6 +34,7 @@
 html {
   background: var(--wine);
   scroll-padding-top: 72px;
+  scrollbar-gutter: stable;
 }
 /* letters and cards fly in from off-screen: clip them per section so phones
    never widen the page (mobile Chrome ignores overflow on body for this) */
@@ -374,9 +375,11 @@ a {
   position: absolute;
   top: 0;
   right: 0;
-  bottom: 0;
+  z-index: 1;
   width: 64%;
+  height: 100%;
   cursor: grab;
+  transition: width 1.7s var(--ease), height 1.7s var(--ease);
 }
 .hero-stage:active {
   cursor: grabbing;
@@ -1477,7 +1480,7 @@ a {
   }
   .hero-stage {
     width: 100%;
-    bottom: 34%;
+    height: 66%;
   }
   .hero-copy {
     padding-top: 60svh;
@@ -1985,5 +1988,258 @@ html.has-cursor * {
 @media (max-width: 860px) {
   .secret-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ═══════════════ opening film ═══════════════ */
+html.film,
+html.film body {
+  overflow: hidden;
+}
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(60% 60% at 50% 45%, #1a050a 0%, #070103 100%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 1.8s var(--ease);
+}
+html.film .hero::before {
+  opacity: 1;
+  transition-duration: 0.6s;
+}
+html.film .hero-stage {
+  width: 100%;
+  height: 100svh;
+  cursor: default;
+}
+.hero-copy,
+.scroll-cue,
+.secnav {
+  transition: opacity 0.8s var(--ease), visibility 0.8s;
+}
+html.film .hero-copy,
+html.film .scroll-cue,
+html.film .secnav,
+html.film .progress {
+  opacity: 0;
+  visibility: hidden;
+}
+html.film .hero-quote {
+  bottom: 8%;
+  font-size: clamp(18px, 2vw, 28px);
+}
+
+.film-ui {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.9s var(--ease), visibility 0.9s;
+}
+html.film .film-ui {
+  opacity: 1;
+  visibility: visible;
+}
+.film-hud {
+  position: absolute;
+  top: max(26px, env(safe-area-inset-top));
+  left: max(5vw, 20px);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.film-hud span {
+  display: block;
+  font-size: 12px;
+  color: var(--on-wine-muted);
+}
+.film-hud b {
+  display: block;
+  margin-top: 2px;
+  font: 400 clamp(36px, 4vw, 58px) / 1 var(--serif);
+  color: var(--paper);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.film-hud div + div b {
+  font-size: clamp(26px, 2.6vw, 36px);
+}
+.film-hud b span {
+  display: inline;
+  font-size: inherit;
+  color: inherit;
+}
+.film-hud small {
+  margin-left: 3px;
+  font-size: 0.5em;
+  color: var(--on-wine-muted);
+}
+
+.film-code {
+  position: absolute;
+  left: max(5vw, 20px);
+  bottom: max(28px, env(safe-area-inset-bottom));
+  width: min(520px, calc(100vw - 40px));
+  overflow: hidden;
+  border-radius: 12px;
+  background: rgba(12, 3, 6, 0.62);
+  border: 1px solid rgba(247, 236, 232, 0.1);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.8);
+  transition: opacity 0.9s var(--ease), transform 0.9s var(--ease);
+}
+.film-ui.late .film-code {
+  opacity: 0;
+  transform: translateY(16px);
+}
+.fc-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 14px;
+  border-bottom: 1px solid rgba(247, 236, 232, 0.08);
+  font-size: 11.5px;
+  color: var(--on-wine-muted);
+}
+.fc-file {
+  color: var(--blush);
+}
+.fc-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.fc-status i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--rose);
+  box-shadow: 0 0 0 3px rgba(242, 77, 114, 0.18);
+  animation: breathe 1.6s ease-in-out infinite;
+}
+.fc-body {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: calc(9 * 19px + 16px);
+  padding: 8px 0;
+  overflow: hidden;
+  font: 400 12px/19px ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
+.fc-body .ln {
+  display: flex;
+  white-space: nowrap;
+}
+.fc-body .ln > b {
+  flex: 0 0 42px;
+  padding-right: 14px;
+  text-align: right;
+  font-weight: 400;
+  color: rgba(251, 228, 231, 0.25);
+}
+.fc-body .ln > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fc-body .p {
+  color: rgba(251, 228, 231, 0.45);
+}
+.fc-body .k {
+  color: #9fe0b8;
+}
+.fc-body .s {
+  color: #ff9db5;
+}
+.caret {
+  display: inline-block;
+  width: 7px;
+  height: 14px;
+  margin-left: 1px;
+  vertical-align: -2px;
+  background: var(--rose);
+  animation: blink 1s steps(1) infinite;
+}
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+.film-skip {
+  position: absolute;
+  right: max(5vw, 20px);
+  bottom: max(28px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 128px;
+  padding: 10px 0;
+  border: 0;
+  background: none;
+  font: 500 13px/1 var(--sans);
+  color: var(--blush);
+  text-align: left;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.film-skip:hover {
+  color: var(--paper);
+}
+.film-skip i {
+  display: block;
+  height: 1px;
+  overflow: hidden;
+  background: rgba(251, 228, 231, 0.2);
+}
+.film-skip b {
+  display: block;
+  height: 100%;
+  background: var(--rose);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+@media (max-width: 760px) {
+  .film-hud {
+    gap: 10px;
+  }
+  .film-hud b {
+    font-size: 34px;
+  }
+  .film-hud div + div b {
+    font-size: 24px;
+  }
+  .film-code {
+    left: 12px;
+    right: 12px;
+    width: auto;
+    bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  .fc-body {
+    height: calc(6 * 17px + 12px);
+    padding: 6px 0;
+    font-size: 10.5px;
+    line-height: 17px;
+  }
+  .fc-body .ln > b {
+    flex-basis: 32px;
+    padding-right: 10px;
+  }
+  .film-skip {
+    top: max(74px, calc(env(safe-area-inset-top) + 60px));
+    bottom: auto;
+    right: 20px;
+    min-width: 96px;
+  }
+  html.film .hero-quote {
+    display: block;
+    bottom: 10%;
+    padding: 0 28px;
+    font-size: 17px;
   }
 }

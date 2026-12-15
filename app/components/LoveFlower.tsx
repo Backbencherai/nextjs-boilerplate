@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { LANGUAGES } from "../data/languages";
 import { content } from "../content";
-import { onOpen } from "./events";
+import { onOpen, startFilm, finishFilm, REPLAY_EVENT } from "./events";
 
 /* ------------------------------------------------------------------ */
 /*  Seeded random so the flower is the same every visit               */
@@ -117,7 +117,7 @@ type Built = {
   color: Float32Array;
 };
 
-function buildFlower(total: number): Built {
+function buildFlower(total: number, spread: number): Built {
   const rand = mulberry32(22000);
   const start = new Float32Array(total * 3);
   const bud = new Float32Array(total * 3);
@@ -160,16 +160,19 @@ function buildFlower(total: number): Built {
     a[idx * 3 + 1] = y;
     a[idx * 3 + 2] = z;
   };
+  // words stream in from both sides, roughly at the height where they will land
   const setStart = (idx: number) => {
-    // scattered across a wide plane in front, like words being typed everywhere
-    set(start, idx, (rand() - 0.5) * 16, (rand() - 0.5) * 9 + 0.0, (rand() - 0.5) * 6 + 1.5);
+    const side = rand() < 0.5 ? -1 : 1;
+    const ty = bud[idx * 3 + 1];
+    const tz = bud[idx * 3 + 2];
+    set(start, idx, side * spread * (0.55 + rand() * 0.95), ty + (rand() - 0.5) * 2.4, tz + (rand() - 0.5) * 5);
   };
-  let order = 0; // the order words were written; draw order (idx) is separate so greens render under petals
-  const setInfo = (idx: number, kind: number, scale: number, rot: number, bloomDelay: number) => {
-    const delay = order++ / total;
+  // delay = when this word is written (0…1). Bud and stem grow together, like the words are being typed into both.
+  const setInfo = (idx: number, delay: number, kind: number, scale: number, rot: number, bloomDelay: number) => {
+    const d = Math.min(0.999, Math.max(0, delay));
     // only languages "learned" so far can be written
-    const unlocked = Math.min(LANGUAGES.length, Math.floor(delay * LANGUAGES.length * 1.02) + 1);
-    info[idx * 4] = delay;
+    const unlocked = Math.min(LANGUAGES.length, Math.floor(d * LANGUAGES.length * 1.02) + 1);
+    info[idx * 4] = d;
     info[idx * 4 + 1] = Math.floor(rand() * unlocked);
     info[idx * 4 + 2] = scale;
     info[idx * 4 + 3] = rot;
@@ -197,7 +200,7 @@ function buildFlower(total: number): Built {
     setStart(i);
     const layerF = pt.layer / (LAYERS.length - 1);
     // petals: text runs roughly along the petal
-    setInfo(i, 0, 0.034 + rand() * 0.014, (rand() - 0.5) * 0.5, (1 - layerF) * 0.45 + rand() * 0.1);
+    setInfo(i, (k / nPetal) * 0.9 + rand() * 0.04, 0, 0.034 + rand() * 0.014, (rand() - 0.5) * 0.5, (1 - layerF) * 0.45 + rand() * 0.1);
     const c = pink[Math.floor(rand() * pink.length)].clone();
     c.lerp(new THREE.Color("#b0174f"), (1 - layerF) * 0.35 * (1 - u));
     // brighter rims so each petal reads as a shape
@@ -218,7 +221,7 @@ function buildFlower(total: number): Built {
     petalPoint(p, theta, 9, 0.6, 2.25, 0.5, 0.08, u, v * 0.6, 0);
     set(bloom, i, p[0], p[1] + 0.02, p[2]);
     setStart(i);
-    setInfo(i, 1, 0.045, (rand() - 0.5) * 0.6, 0.1);
+    setInfo(i, 0.08 + rand() * 0.25, 1, 0.045, (rand() - 0.5) * 0.6, 0.1);
     const c = green[Math.floor(rand() * green.length)];
     color.set([c.r, c.g, c.b], i * 3);
     i++;
@@ -235,7 +238,7 @@ function buildFlower(total: number): Built {
     set(bloom, i, sx + Math.cos(a) * r, y, sz + Math.sin(a) * r);
     setStart(i);
     // text runs along the stem (vertical)
-    setInfo(i, 1, 0.034 + rand() * 0.008, Math.PI / 2 + (rand() - 0.5) * 0.3, 0);
+    setInfo(i, 0.04 + ((HEAD_Y - y) / (HEAD_Y - STEM_BOTTOM)) * 0.8 + rand() * 0.06, 1, 0.034 + rand() * 0.008, Math.PI / 2 + (rand() - 0.5) * 0.3, 0);
     const c = green[Math.floor(rand() * green.length)];
     color.set([c.r * 0.9, c.g * 0.9, c.b * 0.9], i * 3);
     i++;
@@ -265,7 +268,7 @@ function buildFlower(total: number): Built {
     set(bud, i, x, y, z);
     set(bloom, i, x, y, z);
     setStart(i);
-    setInfo(i, 1, 0.045, -Math.atan2(lf.lift, 1) * 0.6 + (rand() - 0.5) * 0.4, 0);
+    setInfo(i, 0.3 + ((k % leaves.length) / leaves.length) * 0.45 + u * 0.2 + rand() * 0.04, 1, 0.045, -Math.atan2(lf.lift, 1) * 0.6 + (rand() - 0.5) * 0.4, 0);
     const c = green[Math.floor(rand() * green.length)];
     color.set([c.r, c.g, c.b], i * 3);
     i++;
@@ -301,8 +304,9 @@ const vertex = /* glsl */ `
 
   void main(){
     float delay = aInfo.x;
-    float t = clamp((uBuild - delay) / 0.06, 0.0, 1.0);
-    float te = ease(t);
+    float t = clamp((uBuild - delay) / 0.085, 0.0, 1.0);
+    float te = t < 0.5 ? 4.0 * t * t * t : 1.0 - pow(-2.0 * t + 2.0, 3.0) * 0.5;
+    float appear = smoothstep(delay - 0.025, delay, uBuild);   // fades in where it was "typed"
     float b = ease(clamp((uBloom - aInfo2.x) / 0.55, 0.0, 1.0));
 
     vec3 flower = mix(aBud, aBloom, b);
@@ -314,16 +318,15 @@ const vertex = /* glsl */ `
     flower.x += sway;
     flower += normalize(flower - vec3(0.0, 1.0, 0.0) + 0.0001) * sin(uTime * 1.3 + aInfo2.y) * 0.006 * (1.0 - aInfo2.z);
 
-    // words drift in from where they were "typed"
-    vec3 from = aStart + vec3(sin(uTime*0.3 + aInfo2.y)*0.15, cos(uTime*0.25 + aInfo2.y)*0.1, 0.0);
-    vec3 arc = vec3(0.0, sin(te * 3.14159) * 0.6, 0.0);
-    vec3 pos = mix(from, flower, te) + arc;
+    // words stream in sideways from where they were "typed"
+    vec3 from = aStart + vec3(0.0, sin(uTime * 0.6 + aInfo2.y) * 0.05, 0.0);
+    vec3 pos = mix(from, flower, te);
 
-    float visible = step(0.0001, uBuild - delay + 0.02);   // not yet written → hidden
-    float scale = mix(0.22, aInfo.z, te) * visible;
+    float scale = mix(0.19, aInfo.z, te) * appear;
+    float rot = mix(0.0, aInfo.w, te);
 
     vec4 mv = modelViewMatrix * vec4(pos, 1.0);
-    float c = cos(aInfo.w), s = sin(aInfo.w);
+    float c = cos(rot), s = sin(rot);
     vec2 q = position.xy * vec2(uAspect, 1.0) * scale;
     q = mat2(c, s, -s, c) * q;
     mv.xy += q;
@@ -344,7 +347,7 @@ const vertex = /* glsl */ `
     float twinkle = 0.85 + 0.15 * sin(uTime * 2.0 + aInfo2.y);
     vColor = aColor * aInfo2.w * twinkle;
     // flying words are bright and readable; settled words are soft so they blend into petals
-    vAlpha = mix(0.95, aInfo2.z > 0.5 ? 0.7 : 0.8, te);
+    vAlpha = mix(0.9, aInfo2.z > 0.5 ? 0.7 : 0.8, te) * appear;
   }
 `;
 
@@ -362,14 +365,63 @@ const fragment = /* glsl */ `
 
 const PHASES = ["Words", "Stem", "Bloom", "For you"] as const;
 
-const BUILD_SECONDS = 11;
-const BLOOM_SECONDS = 6;
+/* ------------------------------------------------------------------ */
+/*  The opening film (seconds)                                         */
+/* ------------------------------------------------------------------ */
+const FILM = { build: 9, bloomAt: 10.4, bloomDur: 6.6, quoteAt: 21, end: 24.5, settle: 1.9 };
+
+// camera flight: [time, position, look-at]
+type V3 = [number, number, number];
+const KEYS: [number, V3, V3][] = [
+  [0, [0, -0.5, 14.5], [0, -1.0, 0]], //        wide: words stream in from both sides
+  [4.5, [-0.7, -0.2, 11.6], [0, -0.8, 0]],
+  [9, [0.8, 0.9, 6.6], [0, 0.6, 0]], //          the flower is written
+  [11, [0.95, 2.7, 2.4], [0, 1.5, 0]], //        rise towards the bud…
+  [12.6, [0.24, 1.86, 0.78], [0, 1.35, -0.3]], // …and dive through the petals, past the words
+  [14.2, [0.14, 0.38, 0.52], [0.05, -1.2, 0]], // slide down the stem
+  [15.8, [0.6, -1.7, 1.0], [0, -0.2, 0]], //     look back up as it opens
+  [18.2, [2.7, 2.3, 3.5], [0, 1.0, 0]], //       pull out: the bloom
+  [21, [-1.5, 2.9, 4.4], [0, 0.95, 0]], //       slow turn
+  [24.5, [0, 0.3, 10.8], [0, -1.0, 0]], //       the whole flower
+];
+
+const CODE_LINES = LANGUAGES.map((l) => [
+  ["p", "{ "],
+  ["k", '"lang"'],
+  ["p", ": "],
+  ["s", JSON.stringify(l.lang)],
+  ["p", ", "],
+  ["k", '"text"'],
+  ["p", ": "],
+  ["s", JSON.stringify(l.text)],
+  ["p", " },"],
+]);
+const CODE_LEN = CODE_LINES.map((t) => t.reduce((n, [, x]) => n + Array.from(x).length, 0));
+const esc = (x: string) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+function codeHTML(i: number, chars: number) {
+  let left = chars;
+  let out = "";
+  for (const [cls, text] of CODE_LINES[i]) {
+    if (left <= 0) break;
+    const cps = Array.from(text);
+    out += `<span class="${cls}">${esc(cps.slice(0, left).join(""))}</span>`;
+    left -= cps.length;
+  }
+  return out;
+}
 
 export default function LoveFlower() {
   const mountRef = useRef<HTMLDivElement>(null);
   const sentRef = useRef<HTMLSpanElement>(null);
   const langRef = useRef<HTMLSpanElement>(null);
+  const fSentRef = useRef<HTMLElement>(null);
+  const fLangRef = useRef<HTMLSpanElement>(null);
+  const codeRef = useRef<HTMLDivElement>(null);
+  const statusRef = useRef<HTMLSpanElement>(null);
+  const barRef = useRef<HTMLElement>(null);
+  const uiRef = useRef<HTMLDivElement>(null);
   const restartRef = useRef<() => void>(() => {});
+  const skipRef = useRef<() => void>(() => {});
   const [phase, setPhase] = useState(0);
   const [showQuote, setShowQuote] = useState(false);
   const [webgl, setWebgl] = useState(true);
@@ -383,14 +435,15 @@ export default function LoveFlower() {
       renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
     } catch {
       setWebgl(false);
-      return;
+      return onOpen(() => finishFilm()); // no film without WebGL: build the site straight away
     }
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(mount.clientWidth, mount.clientHeight);
     mount.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(42, mount.clientWidth / mount.clientHeight, 0.05, 100);
+    const camera = new THREE.PerspectiveCamera(42, mount.clientWidth / mount.clientHeight, 0.03, 100);
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
@@ -409,7 +462,8 @@ export default function LoveFlower() {
       uniforms.uAtlas.value = fresh.tex;
       tex.dispose();
     });
-    const data = buildFlower(total);
+    const phone = window.innerWidth < 700;
+    const data = buildFlower(total, phone ? 5.5 : 11);
 
     const geo = new THREE.InstancedBufferGeometry();
     const plane = new THREE.PlaneGeometry(1, 1);
@@ -482,38 +536,121 @@ export default function LoveFlower() {
     );
     scene.add(stars);
 
-    // timeline
-    const camFar = new THREE.Vector3(0, -1.0, 11.5);
-    const lookFar = new THREE.Vector3(0, -1.6, 0);
-    const camBloom = new THREE.Vector3(0.4, 3.4, 5.6);
-    const lookBloom = new THREE.Vector3(0, 0.75, 0);
+    /* ---------------- camera flight ---------------- */
+    const posCurve = new THREE.CatmullRomCurve3(KEYS.map((k) => new THREE.Vector3(...k[1])), false, "centripetal");
+    const lookCurve = new THREE.CatmullRomCurve3(KEYS.map((k) => new THREE.Vector3(...k[2])), false, "centripetal");
+    const isMobile = () => mount.clientWidth / mount.clientHeight < 0.8;
+    const camAt = (t: number, P: THREE.Vector3, L: THREE.Vector3) => {
+      const n = KEYS.length;
+      let u = 1;
+      if (t <= 0) u = 0;
+      else if (t < KEYS[n - 1][0]) {
+        let i = 0;
+        while (KEYS[i + 1][0] <= t) i++;
+        let f = (t - KEYS[i][0]) / (KEYS[i + 1][0] - KEYS[i][0]);
+        if (i === 0 || i === n - 2) f = ease(f); // start and land softly
+        u = (i + f) / (n - 1);
+      }
+      posCurve.getPoint(u, P);
+      lookCurve.getPoint(u, L);
+      // portrait screens: step back on the wide shots so the whole flower fits
+      if (isMobile()) {
+        const d = P.distanceTo(L);
+        const k = 1 + 0.3 * Math.min(1, Math.max(0, (d - 2.5) / 4));
+        P.sub(L).multiplyScalar(k).add(L);
+      }
+    };
+    const heroFrame = (P: THREE.Vector3, L: THREE.Vector3) => {
+      P.set(0.4, 3.4, 5.6);
+      L.set(0, 0.75, 0);
+      if (isMobile()) P.multiplyScalar(1.35);
+    };
+
+    /* ---------------- code panel ---------------- */
+    let codeKey = "";
+    const renderCode = (lf: number) => {
+      const N = LANGUAGES.length;
+      const full = Math.min(N, Math.floor(lf));
+      const chars = full < N ? Math.floor((lf - full) * CODE_LEN[full]) : 0;
+      const key = full + ":" + chars;
+      if (key === codeKey || !codeRef.current) return;
+      codeKey = key;
+      const row = (no: number, html: string, caret = false) =>
+        `<div class="ln"><b>${no}</b><span>${html}${caret ? '<i class="caret"></i>' : ""}</span></div>`;
+      const rowsOut: string[] = [];
+      for (let i = Math.max(-1, full - 8); i <= full; i++) {
+        if (i === -1) rowsOut.push(row(1, '<span class="p">[</span>', full === 0 && chars === 0));
+        else if (i < full) rowsOut.push(row(i + 2, codeHTML(i, Infinity)));
+        else if (i < N) rowsOut.push(row(i + 2, codeHTML(i, chars), true));
+        else rowsOut.push(row(N + 2, '<span class="p">]</span>', true));
+      }
+      codeRef.current.innerHTML = rowsOut.join("");
+    };
+
+    /* ---------------- timeline ---------------- */
     let t0 = performance.now();
     let running = false;
     let handed = false;
+    let finished = false;
+    let endCaptured = false;
     let lastPhase = -1;
+    let lastSent = -1;
+    let lastLang = -1;
+    let lastStatus = "";
+    let late = false;
     const fmt = new Intl.NumberFormat("en-US");
+    const P = new THREE.Vector3();
+    const L = new THREE.Vector3();
+    const endP = new THREE.Vector3();
+    const endL = new THREE.Vector3();
+    const heroP = new THREE.Vector3();
+    const heroL = new THREE.Vector3();
 
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      finishFilm();
+    };
     const restart = () => {
+      startFilm();
       t0 = performance.now();
       handed = false;
+      finished = false;
+      endCaptured = false;
+      late = false;
+      uiRef.current?.classList.remove("late");
       controls.enabled = false;
       controls.autoRotate = false;
       setShowQuote(false);
       lastPhase = -1;
+      codeKey = "";
     };
     restartRef.current = restart;
-
-    const isMobile = () => mount.clientWidth < 700;
+    skipRef.current = () => {
+      if (finished) return;
+      t0 = Math.min(t0, performance.now() - FILM.end * 1000);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && document.documentElement.classList.contains("film")) skipRef.current();
+    };
+    window.addEventListener("keydown", onKey);
+    const onReplay = () => {
+      if (opened) restart();
+    };
+    window.addEventListener(REPLAY_EVENT, onReplay);
 
     const resize = () => {
       const w = mount.clientWidth,
         h = mount.clientHeight;
+      if (!w || !h) return;
       renderer.setSize(w, h);
       camera.aspect = w / h;
       uniforms.uScreen.value = w / h;
       camera.updateProjectionMatrix();
     };
-    window.addEventListener("resize", resize);
+    // the stage changes size when the film hands over to the page
+    const ro = new ResizeObserver(resize);
+    ro.observe(mount);
 
     // only animate while visible, and only once the site has been opened
     let opened = false;
@@ -528,66 +665,100 @@ export default function LoveFlower() {
       sync();
     });
     io.observe(mount);
+    let safety = 0;
     const stopOpen = onOpen(() => {
       opened = true;
-      restart();
+      if (reduce) {
+        // no film: show the finished flower and build the page right away
+        t0 = performance.now() - FILM.end * 1000;
+      } else {
+        restart();
+        // never leave the page locked, whatever happens to the animation
+        safety = window.setTimeout(finish, (FILM.end + 8) * 1000);
+      }
       sync();
     });
 
     const tStart = performance.now();
     let raf = 0;
-    const tmp = new THREE.Vector3();
-    const tmpL = new THREE.Vector3();
 
     function loop() {
       if (!running) return;
       raf = requestAnimationFrame(loop);
-      const el = (performance.now() - t0) / 1000;
-      uniforms.uTime.value = (performance.now() - tStart) / 1000;
+      const now = performance.now();
+      const el = (now - t0) / 1000;
+      uniforms.uTime.value = (now - tStart) / 1000;
       uniforms.uMouseOn.value += (mouseTarget - uniforms.uMouseOn.value) * 0.08;
       pulseV *= 0.93;
       uniforms.uPulse.value = Math.sin((1 - pulseV) * Math.PI) * pulseV * 1.6;
 
-      const build = Math.min(1.08, el / BUILD_SECONDS);
-      const bloomT = Math.max(0, Math.min(1.1, (el - BUILD_SECONDS - 0.4) / BLOOM_SECONDS));
+      // fast at first, then the last words settle in
+      const p = Math.min(1, el / FILM.build);
+      const build = (1 - Math.pow(1 - p, 1.7)) * 1.1;
+      const bloomT = Math.max(0, Math.min(1.1, (el - FILM.bloomAt) / FILM.bloomDur));
       uniforms.uBuild.value = build;
       uniforms.uBloom.value = bloomT;
 
-      // HUD
-      const written = Math.min(total, Math.floor(Math.min(1, build) * total));
-      const langs = Math.min(LANGUAGES.length, Math.floor(Math.min(1, build) * LANGUAGES.length * 1.02) + (build > 0 ? 1 : 0));
-      if (sentRef.current) sentRef.current.textContent = fmt.format(written);
-      if (langRef.current) langRef.current.textContent = String(langs);
-      const ph = build < 0.68 ? 0 : build < 1 ? 1 : el < BUILD_SECONDS + BLOOM_SECONDS + 1 ? 2 : 3;
+      // counters + the code being written
+      const b1 = Math.min(1, build);
+      const written = Math.min(total, Math.floor(b1 * total));
+      const lf = b1 * LANGUAGES.length;
+      const langs = Math.min(LANGUAGES.length, Math.ceil(lf));
+      if (written !== lastSent) {
+        lastSent = written;
+        const txt = fmt.format(written);
+        if (sentRef.current) sentRef.current.textContent = txt;
+        if (fSentRef.current) fSentRef.current.textContent = txt;
+      }
+      if (langs !== lastLang) {
+        lastLang = langs;
+        if (langRef.current) langRef.current.textContent = String(langs);
+        if (fLangRef.current) fLangRef.current.textContent = String(langs);
+      }
+      renderCode(build >= 1 ? LANGUAGES.length + 1 : lf);
+      const status =
+        build < 1 ? "Writing" : el < FILM.bloomAt ? "Placing every word" : el < FILM.bloomAt + FILM.bloomDur ? "Blooming" : "Done · for you";
+      if (status !== lastStatus && statusRef.current) {
+        lastStatus = status;
+        statusRef.current.textContent = status;
+      }
+      if (barRef.current) barRef.current.style.transform = `scaleX(${Math.min(1, el / FILM.end)})`;
+      if (!late && el > FILM.quoteAt) {
+        late = true;
+        uiRef.current?.classList.add("late");
+      }
+
+      const ph = build < 0.7 ? 0 : build < 1.08 ? 1 : el < FILM.quoteAt ? 2 : 3;
       if (ph !== lastPhase) {
         lastPhase = ph;
         setPhase(ph);
         if (ph === 3) setShowQuote(true);
       }
 
-      // camera choreography
+      // camera: the flight, then hand the flower over to the page
       if (!handed) {
-        const far = camFar.clone();
-        const lf = lookFar.clone();
-        if (isMobile()) {
-          far.z = 16;
+        if (el < FILM.end) {
+          camAt(el, P, L);
+        } else {
+          if (!endCaptured) {
+            endCaptured = true;
+            camAt(FILM.end, endP, endL);
+            finish();
+          }
+          const k = ease(Math.min(1, (el - FILM.end) / FILM.settle));
+          heroFrame(heroP, heroL);
+          P.lerpVectors(endP, heroP, k);
+          L.lerpVectors(endL, heroL, k);
+          if (k >= 1) {
+            handed = true;
+            controls.target.copy(heroL);
+            controls.enabled = true;
+            controls.autoRotate = true;
+          }
         }
-        const k = ease(Math.max(0, Math.min(1, (el - BUILD_SECONDS + 0.5) / (BLOOM_SECONDS + 0.5))));
-        const orbit = el * 0.06;
-        tmp.lerpVectors(far, isMobile() ? camBloom.clone().multiplyScalar(1.35) : camBloom, k);
-        const rr = Math.hypot(tmp.x, tmp.z);
-        tmp.x = Math.sin(orbit) * rr;
-        tmp.z = Math.cos(orbit) * rr;
-        tmpL.lerpVectors(lf, lookBloom, k);
-        camera.position.copy(tmp);
-        camera.lookAt(tmpL);
-        if (el > BUILD_SECONDS + BLOOM_SECONDS + 0.6) {
-          handed = true;
-          controls.target.copy(tmpL);
-          controls.enabled = true;
-          controls.autoRotate = true;
-          controls.update();
-        }
+        camera.position.copy(P);
+        camera.lookAt(L);
+        if (handed) controls.update();
       } else {
         controls.update();
       }
@@ -598,10 +769,13 @@ export default function LoveFlower() {
 
     return () => {
       cancelAnimationFrame(raf);
+      clearTimeout(safety);
       running = false;
       stopOpen();
       io.disconnect();
-      window.removeEventListener("resize", resize);
+      ro.disconnect();
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener(REPLAY_EVENT, onReplay);
       controls.dispose();
       renderer.domElement.removeEventListener("pointermove", pm);
       renderer.domElement.removeEventListener("pointerleave", pl);
@@ -627,6 +801,39 @@ export default function LoveFlower() {
           <br />
           {content.quote[1]}
         </p>
+      </div>
+
+      {/* the opening film's overlay: live counters, the words being written, skip */}
+      <div className="film-ui" ref={uiRef}>
+        <div className="film-hud" aria-hidden>
+          <div>
+            <span>Sentences written</span>
+            <b ref={fSentRef}>0</b>
+          </div>
+          <div>
+            <span>Languages</span>
+            <b>
+              <span ref={fLangRef}>0</span>
+              <small>/{LANGUAGES.length}</small>
+            </b>
+          </div>
+        </div>
+        <div className="film-code" aria-hidden>
+          <div className="fc-bar">
+            <span className="fc-file">languages.json</span>
+            <span className="fc-status">
+              <i />
+              <span ref={statusRef}>Writing</span>
+            </span>
+          </div>
+          <div className="fc-body" ref={codeRef} />
+        </div>
+        <button className="film-skip" onClick={() => skipRef.current()}>
+          Skip intro
+          <i>
+            <b ref={barRef} />
+          </i>
+        </button>
       </div>
 
       <div className="hero-copy">
@@ -665,7 +872,7 @@ export default function LoveFlower() {
             <svg viewBox="0 0 24 24" aria-hidden>
               <path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4" />
             </svg>
-            Watch it grow again
+            Watch it again
           </button>
           {phase === 3 && <span className="hint">Touch the words, tap the flower, drag to turn it, zoom in to read.</span>}
         </div>
@@ -681,4 +888,3 @@ export default function LoveFlower() {
 function ease(t: number) {
   return t * t * (3 - 2 * t);
 }
-

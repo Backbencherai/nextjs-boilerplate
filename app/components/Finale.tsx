@@ -4,7 +4,7 @@ import { useState } from "react";
 import { content } from "../content";
 import { LANGUAGES } from "../data/languages";
 import confetti from "canvas-confetti";
-import { glideTo } from "./events";
+import { replayFilm } from "./events";
 
 type Burst = { id: number; x: number; y: number; r: number; d: number; s: number; t: string };
 
@@ -44,8 +44,8 @@ export default function Finale() {
           <button className="btn magnet" onClick={fire} data-cursor="Send">
             Send {LANGUAGES.length} hearts
           </button>
-          <a className="btn ghost magnet" href="#flower" onClick={(e) => { e.preventDefault(); glideTo("#flower"); }}>
-            Watch it bloom again
+          <a className="btn ghost magnet" href="#flower" onClick={(e) => { e.preventDefault(); replayFilm(); }}>
+            Watch it all again
           </a>
         </div>
       </div>

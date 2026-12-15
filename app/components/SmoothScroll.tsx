@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import Lenis from "lenis";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { onOpen, setGlider } from "./events";
+import { onBuilt, onFilm, setGlider } from "./events";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -15,7 +15,15 @@ export default function SmoothScroll() {
     const lenis = new Lenis({ lerp: 0.09, anchors: { offset: 0 }, autoRaf: false });
     lenis.stop();
     setGlider(lenis);
-    const stopOpen = onOpen(() => lenis.start());
+    // the page is locked while the opening film plays, and handed over once the site has built itself
+    const offBuilt = onBuilt(() => {
+      lenis.start();
+      ScrollTrigger.refresh();
+    });
+    const offFilm = onFilm(() => {
+      lenis.scrollTo(0, { immediate: true, force: true });
+      lenis.stop();
+    });
     lenis.on("scroll", ScrollTrigger.update);
     const raf = (t: number) => lenis.raf(t * 1000);
     gsap.ticker.add(raf);
@@ -208,7 +216,8 @@ export default function SmoothScroll() {
     heightWatch.observe(document.body);
 
     return () => {
-      stopOpen();
+      offBuilt();
+      offFilm();
       clearTimeout(t);
       clearTimeout(debounce);
       heightWatch.disconnect();

@@ -2,10 +2,10 @@
 
 import { useEffect } from "react";
 import gsap from "gsap";
-import { onOpen } from "./events";
+import { onBuilt } from "./events";
 
-/* After the opening tap the page builds itself: a layout grid draws in,
-   the header and the hero copy fly into place letter by letter, then the grid dissolves. */
+/* When the opening film ends the page builds itself around the flower: a layout grid
+   draws in, the header and the hero copy fly into place letter by letter, then the grid dissolves. */
 export default function Assemble() {
   useEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -40,7 +40,7 @@ export default function Assemble() {
     }
 
     const q = (s: string) => gsap.utils.toArray<HTMLElement>(s);
-    const head = q(".site-head > *");
+    const head = q(".site-head > .mark, .site-head > .links"); // the music button stays visible during the film
     const chars = q(".hero-copy h1 .hc");
     const bits = q(".hero-copy .kicker, .hero-sub, .hero-stats dt, .hero-stats dd, .hero-steps li, .hero-actions");
     const rules = q(".asm-grid i");
@@ -60,8 +60,8 @@ export default function Assemble() {
     gsap.set(".hero-stats", { "--line": 0 });
     gsap.set(rules, { scaleY: 0 });
 
-    return onOpen(() => {
-      const tl = gsap.timeline({ delay: 0.5 });
+    return onBuilt(() => {
+      const tl = gsap.timeline({ delay: 0.25 });
       tl.to(rules, { scaleY: 1, duration: 0.9, stagger: 0.04, ease: "power3.inOut" })
         .to(".asm-label", { opacity: 1, duration: 0.3 }, 0.3)
         .to(head, { y: 0, opacity: 1, duration: 0.8, stagger: 0.08, ease: "power3.out" }, 0.5)
@@ -71,7 +71,7 @@ export default function Assemble() {
         .to(".asm-label", { opacity: 0, duration: 0.4 }, 2.4)
         .to(rules, { scaleY: 0, transformOrigin: "bottom", duration: 0.9, stagger: 0.03, ease: "power3.inOut" }, 2.5)
         .set(".asm-grid", { display: "none" });
-    });
+    }, true);
   }, []);
 
   return (
