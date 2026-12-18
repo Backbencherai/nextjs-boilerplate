@@ -31,8 +31,9 @@ a small music box plays instead. The cassette in the corner mutes it.
 * Everything personal is in **`app/content.ts`**: names, captions, the story, the book,
   the notes on the back of the polaroids, reasons, the letter, the question, the song.
 * Photos live in `public/photos/full/NNN.jpg` and `public/photos/thumbs/NNN.jpg`
-  (`../adashi/scripts/photos.py` makes both from a folder). Only the ids listed in `BOTH`
-  are used. They are git-ignored on purpose.
+  (`photos.py` makes both from a folder: it is in `adashi/scripts/` in the repository and in
+  `scripts/` in the source download). Only the ids listed in `BOTH` are used.
+  They are git-ignored on purpose.
 * Song (optional): put an mp3 at `public/music.mp3`.
 
 ## Run and build
