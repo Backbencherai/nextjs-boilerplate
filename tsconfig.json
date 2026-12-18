@@ -36,5 +36,5 @@
     ".next/dev/types/**/*.ts"
   ],
   "exclude": [
-    "node_modules", "adashi"]
+    "node_modules", "adashi", "adarsh-dewanshi"]
 }
