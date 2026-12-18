@@ -1,6 +1,7 @@
 """Bundle the static export (out/) into ONE self-contained index.html.
 
 usage: python3 single.py OUT_DIR DEST_HTML [music.mp3]
+       HERO_PHOTOS=038,042 python3 single.py ...   (full-size photos to keep sharper)
 
 - CSS and fonts inline in <head>; the page paints as soon as the HTML arrives
 - all JS inline at the end of <body> (so the intro shows while it loads)
@@ -86,6 +87,19 @@ rest = re.sub(r'<script src="([^"]+)"( noModule="")?[^>]*></script>', js_take, r
 html = head + rest
 
 # ── photos ──────────────────────────────────────────────────────
+HERO = set(os.environ.get("HERO_PHOTOS", "").split(","))  # e.g. "038,042": kept sharper
+
+def size_for(key):
+    """longest side and WebP quality for one photo, by where the site uses it"""
+    name = os.path.splitext(os.path.basename(key))[0]
+    if "mosaic" in key:
+        return 240, 72
+    if "/thumbs/" in key:
+        return 440, 72
+    if "/full/" in key:
+        return (1800, 80) if name in HERO else (1100, 74)
+    return 1300, 80
+
 assets = {}
 pdir = os.path.join(OUT, "photos")
 for root, _, files in os.walk(pdir):
@@ -95,10 +109,10 @@ for root, _, files in os.walk(pdir):
         full = os.path.join(root, fn)
         key = "/" + os.path.relpath(full, OUT).replace(os.sep, "/")
         im = Image.open(full).convert("RGB")
-        thumb = "mosaic" in key
-        im.thumbnail((240, 240) if thumb else (1300, 1300), Image.LANCZOS)
+        side, q = size_for(key)
+        im.thumbnail((side, side), Image.LANCZOS)
         buf = io.BytesIO()
-        im.save(buf, "WEBP", quality=72 if thumb else 80, method=6)
+        im.save(buf, "WEBP", quality=q, method=6)
         assets[key] = data_uri(buf.getvalue(), "image/webp")
 if MUSIC:
     assets["/music.mp3"] = data_uri(read(MUSIC), "audio/mpeg")
@@ -108,7 +122,10 @@ html = html.replace(' src="/photos/', ' data-psrc="/photos/')
 
 # ── the shim: first thing in <head> ─────────────────────────────
 SHIM = r"""<script>(function(){
-var INL=new Set(%(inl)s),HAS_MUSIC=%(music)s,P=null,pend=[];
+var INL=new Set(%(inl)s),HAS_MUSIC=%(music)s,P=null,pend=[],READY;
+/* code that loads photos itself (WebGL textures) waits for this, then asks for the embedded copy */
+window.__assetsReady=new Promise(function(r){READY=r;});
+window.__asset=function(u){return P&&P[u]||u;};
 var RE=/url\((["']?)(\/photos\/[^"')]+)\1\)/;
 /* 1. Next re-requests files that are already inline in this page: answer them locally */
 function neuter(n){if(!n||n.nodeType!==1)return;var t=n.tagName;if(t!=='LINK'&&t!=='SCRIPT')return;
@@ -132,7 +149,7 @@ else if(m){el.setAttribute('data-pbg',k);el.style.backgroundImage='none';pend.pu
 function all(r){fix(r);if(r.querySelectorAll){var l=r.querySelectorAll('[src^="/photos/"],[src="/music.mp3"],[data-psrc],[data-pbg],[style*="/photos/"]');for(var i=0;i<l.length;i++)fix(l[i]);}}
 new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var m=ms[i];if(m.type==='attributes')fix(m.target);else for(var j=0;j<m.addedNodes.length;j++)all(m.addedNodes[j]);}})
 .observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['src','style']});
-window.__assets=function(map){P=map;var l=pend;pend=[];for(var i=0;i<l.length;i++)fix(l[i]);all(document.documentElement);};
+window.__assets=function(map){P=map;var l=pend;pend=[];for(var i=0;i<l.length;i++)fix(l[i]);all(document.documentElement);READY();};
 })();</script>""" % {"inl": json.dumps(sorted(inlined)), "music": "true" if MUSIC else "false"}
 
 html = re.sub(r"(<head[^>]*>)", lambda m: m.group(1) + SHIM, html, count=1)

@@ -1,0 +1,9 @@
+/node_modules
+/.next/
+/out/
+next-env.d.ts
+*.tsbuildinfo
+# personal photos and song: never committed (this repository is public)
+/public/photos/
+/public/music.mp3
+/adashi.html
