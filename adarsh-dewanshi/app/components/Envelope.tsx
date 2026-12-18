@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { us } from "../content";
 import { enter, reveal } from "../lib/events";
 import { gsap, reduced } from "../lib/gsap";
+import { sfx } from "../lib/sfx";
 import { Doodle } from "./ui";
 
 /* The opening: a sealed envelope. Tap the wax seal, it cracks, the flap opens,
@@ -36,6 +37,7 @@ export default function Envelope() {
     if (busy.current || !root.current) return;
     busy.current = true;
     enter(quiet); // inside the tap, so the song may start
+    if (!quiet) sfx.crack(true);
     const q = gsap.utils.selector(root);
     gsap.killTweensOf(q(".env-float-wrap, .seal"));
     const f = reduced() ? 0.4 : 1;

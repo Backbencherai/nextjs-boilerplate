@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { us } from "../content";
 import { LANGUAGES } from "../data/languages";
 import { gsap, seeded } from "../lib/gsap";
+import { sfx } from "../lib/sfx";
 import { Kicker } from "./ui";
 
 /* A glass jar full of folded paper hearts. Tap it and one flies out and unfolds
@@ -54,6 +55,7 @@ export default function Jar() {
 
     const tl = gsap.timeline({ onComplete: () => void (busy.current = false) });
     tl.to(jar, { keyframes: { rotation: [0, -5, 5, -3, 2, 0] }, duration: 0.5, ease: "none" })
+      .call(() => sfx.whoosh(), [], 0.3)
       .to(out, { y: -40, opacity: 0, duration: 0.25 }, 0.15)
       .to(note, { rotationY: 90, opacity: 0, duration: 0.25, ease: "power2.in" }, 0.1)
       .fromTo(
@@ -69,6 +71,7 @@ export default function Jar() {
         0.3
       )
       .add(() => {
+        sfx.pop();
         setI(next);
         setPulled((p) => p + 1);
         setLeft((l) => (refill ? HEARTS.length : l - 1));
@@ -82,7 +85,7 @@ export default function Jar() {
   return (
     <section className="jarwrap" id="jar" ref={root}>
       <div className="jr-head">
-        <Kicker>chapter five</Kicker>
+        <Kicker>chapter six</Kicker>
         <h2 className="display">
           the jar of <em>{us.languages}</em>
         </h2>

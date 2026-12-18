@@ -30,7 +30,7 @@ export default function Reasons() {
 
   return (
     <section className="reasons" id="reasons" ref={root}>
-      <Kicker className="rs-kicker">chapter six</Kicker>
+      <Kicker className="rs-kicker">chapter seven</Kicker>
       <div className="rs-paper">
         <span className="tape tape-sage" aria-hidden />
         <span className="tape tape-pink t2" aria-hidden />

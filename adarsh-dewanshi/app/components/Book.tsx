@@ -5,6 +5,7 @@ import { book, full, us, type Page } from "../content";
 import { ratio } from "../data/ratio";
 import { openPhoto } from "../lib/events";
 import { gsap } from "../lib/gsap";
+import { sfx } from "../lib/sfx";
 import { Doodle, Kicker, Tape } from "./ui";
 
 /* A little book whose pages turn as you scroll. On a phone the view pans
@@ -68,12 +69,18 @@ export default function Book() {
     const leaves = gsap.utils.toArray<HTMLElement>(".leaf", el);
     const n = leaves.length;
     const P = () => bk.offsetWidth / 2;
+    const turned = leaves.map(() => false);
 
     // pages that have turned stack on the left, the newest on top
     const order = () =>
       leaves.forEach((leaf, i) => {
         const rot = Number(gsap.getProperty(leaf, "rotationY"));
-        leaf.style.zIndex = String(rot < -90 ? 100 + i : 50 - i);
+        const over = rot < -90;
+        if (over !== turned[i]) {
+          turned[i] = over;
+          sfx.page();
+        }
+        leaf.style.zIndex = String(over ? 100 + i : 50 - i);
         const p = Math.min(1, Math.abs(rot) / 180);
         leaf.style.setProperty("--sh", String(Math.sin(p * Math.PI) * 0.32));
       });
@@ -129,7 +136,7 @@ export default function Book() {
   return (
     <section className="bookwrap" id="book" ref={root}>
       <div className="bk-head">
-        <Kicker>chapter three</Kicker>
+        <Kicker>chapter four</Kicker>
         <h2 className="display">
           our little <em>book</em>
         </h2>

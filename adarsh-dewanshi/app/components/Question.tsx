@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { full, question, us } from "../content";
-import { gsap, touch } from "../lib/gsap";
+import { gsap, reduced, touch } from "../lib/gsap";
+import { sfx } from "../lib/sfx";
 import { Kicker } from "./ui";
 
 /* One question. The "no" button doesn't really want to be pressed. */
@@ -21,6 +22,19 @@ export default function Question() {
     return () => ctx.revert();
   }, []);
 
+  // the ticket gets printed and stamped
+  useEffect(() => {
+    if (!said) return;
+    const q = gsap.utils.selector(root);
+    const f = reduced() ? 0.3 : 1;
+    const tl = gsap.timeline({ delay: 0.25 * f });
+    tl.from(q(".ticket"), { y: 90, rotation: -14, scale: 0.6, opacity: 0, duration: 1 * f, ease: "back.out(1.5)" })
+      .from(q(".tk-stamp"), { scale: 2.6, rotation: -40, opacity: 0, duration: 0.35 * f, ease: "power4.in" }, "-=0.2")
+      .to(q(".ticket"), { keyframes: { x: [0, -6, 5, -3, 0] }, duration: 0.3 * f }, ">-0.02")
+      .from(q(".qn-small, .qn-again"), { y: 20, opacity: 0, stagger: 0.1, duration: 0.6 * f, ease: "power3.out" }, "-=0.1");
+    return () => void tl.kill();
+  }, [said]);
+
   const dodge = () => {
     const b = noBtn.current;
     const box = root.current?.querySelector<HTMLElement>(".qn-buttons");
@@ -37,6 +51,7 @@ export default function Question() {
 
   const yes = () => {
     setSaid(true);
+    sfx.chime();
     const r = yesBtn.current!.getBoundingClientRect();
     const layer = document.createElement("div");
     layer.className = "confetti";
@@ -75,7 +90,7 @@ export default function Question() {
         <img src={full(question.photo)} alt="us" loading="lazy" draggable={false} />
       </div>
       <div className="qn-inner">
-        <Kicker>chapter eight</Kicker>
+        <Kicker>chapter nine</Kicker>
         {!said ? (
           <>
             <h2 className="qn-ask">{question.ask}</h2>
@@ -99,9 +114,31 @@ export default function Question() {
         ) : (
           <div className="qn-done">
             <h2 className="qn-ask">{question.after}</h2>
-            <p className="qn-names hand">
-              {us.him} ♥ {us.her}
-            </p>
+            <div className="ticket" role="img" aria-label={`A lifetime pass for ${us.him} and ${us.her}. Admit two, valid forever.`}>
+              <div className="tk-main">
+                <span className="tk-top">admit two ✦ lifetime pass</span>
+                <b className="tk-names">
+                  {us.him} <i>&</i> {us.her}
+                </b>
+                <span className="tk-row">
+                  <span>
+                    valid from<b>today</b>
+                  </span>
+                  <span>
+                    valid until<b>forever</b>
+                  </span>
+                  <span>
+                    seat<b>next to you</b>
+                  </span>
+                </span>
+              </div>
+              <div className="tk-stub">
+                <span>no.</span>
+                <b>{us.total.toLocaleString("en-US")}</b>
+                <span>♥</span>
+              </div>
+              <span className="tk-stamp hand">she said yes</span>
+            </div>
             <p className="qn-small">forever, starting every single day. (no take-backs. it’s in writing now.)</p>
             <button className="qn-again hand" onClick={again}>
               ask me again ↺

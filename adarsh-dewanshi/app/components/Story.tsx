@@ -80,7 +80,7 @@ export default function Story() {
       <div className="st-stars" aria-hidden />
       <div className="st-track" ref={track}>
         <div className="st-intro">
-          <Kicker>chapter one</Kicker>
+          <Kicker>chapter three</Kicker>
           <h2 className="display">
             our story,
             <br />

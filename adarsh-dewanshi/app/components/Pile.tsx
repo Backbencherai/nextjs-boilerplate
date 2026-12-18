@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { backs, captions, pile } from "../content";
 import { Draggable, Flip, gsap, ScrollTrigger, seeded, touch } from "../lib/gsap";
+import { sfx } from "../lib/sfx";
 import { Kicker, Polaroid } from "./ui";
 
 /* A pile of polaroids on a picnic blanket. Drag them, throw them, tap one to
@@ -13,14 +14,17 @@ const SPOTS = pile.map((_, i) => {
   const col = i % 4;
   const row = Math.floor(i / 4);
   return {
-    // four across on a computer, two across on a phone
-    left: 3 + col * 23.5 + rnd() * 6,
-    top: 2 + row * 29 + rnd() * 8,
-    pl: 1 + (i % 2) * 50 + rnd() * 5,
-    pt: 1 + Math.floor(i / 2) * 15.2 + rnd() * 3,
-    rot: Math.round((rnd() - 0.5) * 28),
+    // four across on a computer, two across on a phone; scattered, but
+    // spaced so no photo hides another until you move it
+    left: 1.6 + col * 25.3 + rnd() * 2,
+    top: 1 + row * 32.8 + rnd() * 1.2,
+    pl: 2.2 + (i % 2) * 50.6 + rnd() * 1,
+    pt: 0.6 + Math.floor(i / 2) * 16.6 + rnd() * 0.3,
+    rot: Math.round((rnd() - 0.5) * 14),
   };
 });
+// less tilt on a phone, where two have to fit side by side
+const tilt = (i: number) => SPOTS[i].rot * (window.matchMedia("(max-width: 760px)").matches ? 0.55 : 1);
 const pos = (i: number) =>
   ({ "--l": `${SPOTS[i].left}%`, "--t": `${SPOTS[i].top}%`, "--pl": `${SPOTS[i].pl}%`, "--pt": `${SPOTS[i].pt}%` }) as React.CSSProperties;
 
@@ -33,7 +37,7 @@ export default function Pile() {
   useEffect(() => {
     const el = root.current!;
     const items = gsap.utils.toArray<HTMLElement>(".pl-item", el);
-    items.forEach((it, i) => gsap.set(it, { rotation: SPOTS[i].rot }));
+    items.forEach((it, i) => gsap.set(it, { rotation: tilt(i) }));
     const isTouch = touch();
     let z = 10;
     drags.current = items.map((it) => {
@@ -53,6 +57,7 @@ export default function Pile() {
         },
         onClick() {
           const flipped = card.classList.toggle("flipped");
+          sfx.tick();
           gsap.to(card, { rotationY: flipped ? 180 : 0, duration: 0.8, ease: "back.out(1.4)" });
         },
       })[0];
@@ -81,7 +86,7 @@ export default function Pile() {
     const state = Flip.getState(items);
     const next = !tidy;
     area.current!.classList.toggle("tidy", next);
-    items.forEach((it, i) => gsap.set(it, { x: 0, y: 0, rotation: next ? 0 : SPOTS[i].rot }));
+    items.forEach((it, i) => gsap.set(it, { x: 0, y: 0, rotation: next ? 0 : tilt(i) }));
     drags.current.forEach((d) => d.update());
     Flip.from(state, {
       duration: 1,
@@ -99,7 +104,7 @@ export default function Pile() {
   return (
     <section className="pile" id="pile" ref={root}>
       <div className="pl-head">
-        <Kicker>chapter four</Kicker>
+        <Kicker>chapter five</Kicker>
         <h2 className="display">
           the <em>pile</em>
         </h2>

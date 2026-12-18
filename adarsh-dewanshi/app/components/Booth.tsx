@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { booth, captions, thumb } from "../content";
 import { assetNow } from "../lib/asset";
 import { openPhoto } from "../lib/events";
-import { gsap } from "../lib/gsap";
+import { gsap, reduced } from "../lib/gsap";
+import { sfx } from "../lib/sfx";
 import { Kicker } from "./ui";
 
 /* Our burst of selfies, played back like a live photo. Press the big button and
@@ -17,6 +18,8 @@ export default function Booth() {
   const [frame, setFrame] = useState(0);
   const [strips, setStrips] = useState<number[]>([0]);
   const count = useRef(0);
+  const busy = useRef(false);
+  const [cd, setCd] = useState(0);
 
   // stop-motion while it's on screen
   useEffect(() => {
@@ -52,13 +55,41 @@ export default function Booth() {
     if (el) gsap.fromTo(el, { yPercent: -100 }, { yPercent: 0, duration: 1.6, ease: "power1.inOut" });
   }, [strips]);
 
-  const snap = () => {
-    const flash = root.current!.querySelector(".bo-flash");
+  const fire = () => {
+    if (!root.current) return;
+    const flash = root.current.querySelector(".bo-flash");
     gsap.fromTo(flash, { opacity: 1 }, { opacity: 0, duration: 0.7, ease: "power2.out" });
-    gsap.fromTo(".bo-button", { scale: 0.88 }, { scale: 1, duration: 0.6, ease: "elastic.out(1, 0.4)" });
+    sfx.shutter();
     count.current += 1;
     const n = count.current;
     setStrips((s) => [...s.slice(-3), n]);
+  };
+
+  // 3, 2, 1, flash
+  const snap = () => {
+    if (busy.current) return;
+    busy.current = true;
+    gsap.fromTo(".bo-button", { scale: 0.88 }, { scale: 1, duration: 0.6, ease: "elastic.out(1, 0.4)" });
+    const step = reduced() ? 0.35 : 0.62;
+    const tl = gsap.timeline({ onComplete: () => void (busy.current = false) });
+    [3, 2, 1].forEach((k, j) =>
+      tl.call(
+        () => {
+          setCd(k);
+          sfx.beep();
+        },
+        [],
+        j * step
+      )
+    );
+    tl.call(
+      () => {
+        setCd(0);
+        fire();
+      },
+      [],
+      3 * step
+    ).to({}, { duration: 0.4 });
   };
 
   const id = booth[frame];
@@ -80,6 +111,11 @@ export default function Booth() {
               <img key={b} src={thumb(b)} alt="" className={k === frame ? "on" : ""} draggable={false} />
             ))}
             <span className="bo-rec">● live</span>
+            {cd > 0 && (
+              <span className="bo-count" key={cd} aria-live="polite">
+                {cd}
+              </span>
+            )}
           </span>
           <span className="bo-cap hand">{captions[id]}</span>
         </button>
@@ -91,7 +127,7 @@ export default function Booth() {
             </div>
             <button className="bo-button" onClick={snap} data-cursor="say cheese">
               <span>📸</span>
-              take our photo
+              {cd > 0 ? "smile!" : "take our photo"}
             </button>
             <div className="bo-slot" aria-hidden />
           </div>

@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev --turbopack",
     "build": "next build --turbopack",
-    "build:single": "next build --turbopack && HERO_PHOTOS=055,050,051,052 python3 ../scripts/single-file.py out adarsh-dewanshi.html"
+    "build:single": "next build --turbopack && HERO_PHOTOS=055,050,051,052,038,014 python3 ../scripts/single-file.py out adarsh-dewanshi.html"
   },
   "dependencies": {
     "gsap": "^3.15.1",

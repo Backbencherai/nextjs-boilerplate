@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { music } from "../content";
 import { isQuiet, onEnter } from "../lib/events";
 import { createMusicBox, type MusicBox } from "../lib/musicbox";
+import { setSfx } from "../lib/sfx";
 
 /* A little cassette in the corner. Plays /music.mp3 if the site has one, otherwise streams the song from YouTube.
    If the song can't start (YouTube blocked, or the phone wants a tap on the video
@@ -243,6 +244,8 @@ export default function Sound() {
   };
 
   const audible = (playing || boxOn) && !muted;
+  // the little sound effects follow the music: on with it, off with it
+  useEffect(() => setSfx(audible), [audible]);
 
   return (
     <>
@@ -271,7 +274,7 @@ export default function Sound() {
           <span className="cs-label">{playing || !boxOn ? "jiya dhadak dhadak" : "a little melody"} ♡</span>
           <span className="cs-window">
             <span className="cs-reel" />
-            <span className="cs-tape" />
+            <span className="cs-tape">{audible ? "♪" : "▶"}</span>
             <span className="cs-reel" />
           </span>
         </span>

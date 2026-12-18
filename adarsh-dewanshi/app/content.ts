@@ -55,6 +55,13 @@ export const captions: Record<string, string> = {
   "069": "the two of us ♡",
 };
 
+/** the photo written in 22,000 i love yous: one for wider screens, one for phones.
+    focus = what to keep when the photo is cropped; zoom = where the camera moves in (0..1) */
+export const mosaic = {
+  wide: { id: "038", focus: [0.5, 0.4], zoom: [0.71, 0.21] },
+  tall: { id: "014", focus: [0.5, 0.42], zoom: [0.7, 0.5] },
+};
+
 /** polaroids tossed around the names */
 export const heroPolaroids = ["042", "014", "056", "053", "069", "048"];
 

@@ -6,9 +6,11 @@ import { lockScroll, onReveal, scrollToTarget } from "../lib/events";
 import { gsap, ScrollTrigger } from "../lib/gsap";
 import Sound from "./Sound";
 
-export const CHAPTERS = [
-  { id: "story", label: "our story, so far" },
+export const CHAPTERS: { id: string; label: string; extra?: boolean }[] = [
+  { id: "words", label: "22,000 i love yous" },
   { id: "booth", label: "the photo booth" },
+  { id: "live", label: "the live booth (camera)", extra: true },
+  { id: "story", label: "our story, so far" },
   { id: "book", label: "our little book" },
   { id: "pile", label: "the pile of polaroids" },
   { id: "jar", label: "the jar of 117" },
@@ -75,6 +77,7 @@ export default function Nav() {
           <span>{us.monogram}</span>
         </button>
         <div className="nav-right">
+          <Sound />
           <svg className="nav-heart" viewBox="0 0 100 100" aria-hidden>
             <defs>
               <clipPath id="hfill">
@@ -89,7 +92,6 @@ export default function Nav() {
           </button>
         </div>
       </header>
-      <Sound />
       <div className="contents" style={{ display: "none" }} aria-hidden={!open}>
         <div className="contents-dim" onClick={() => setOpen(false)} />
         <div className="ct-card" ref={card}>
@@ -110,7 +112,7 @@ export default function Nav() {
                 >
                   <span>{c.label}</span>
                   <i />
-                  <b>{i + 1}</b>
+                  <b>{c.extra ? "✦" : CHAPTERS.slice(0, i + 1).filter((x) => !x.extra).length}</b>
                 </a>
               </li>
             ))}
