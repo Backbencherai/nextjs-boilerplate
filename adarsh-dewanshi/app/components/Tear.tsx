@@ -11,8 +11,13 @@ const PAPER = {
   story: "var(--grain), linear-gradient(90deg, var(--night) 45%, #30244e)",
   book: "var(--grain), var(--sage)",
   pile: "var(--grain), linear-gradient(90deg, rgba(200, 36, 58, 0.08) 50%, transparent 0) 0 0 / 44px 44px, linear-gradient(rgba(200, 36, 58, 0.08) 50%, transparent 0) 0 0 / 44px 44px, #f7e1de",
+  memory: "var(--grain), #17473a",
   jar: "var(--grain), var(--sky)",
+  sayit: "var(--grain), #fbe3d2",
+  bouquet: "var(--grain), #d8e9dd",
   reasons: "var(--grain), var(--desk)",
+  coupons: "var(--grain), radial-gradient(circle, rgba(90, 55, 25, 0.1) 1px, transparent 1.5px) 0 0 / 14px 14px, #d8b48a",
+  openwhen: "var(--grain), #2c4a78",
   letter: "var(--grain), var(--lav)",
   question: "var(--grain), #ae1e34",
 };

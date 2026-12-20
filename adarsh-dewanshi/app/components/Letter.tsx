@@ -91,7 +91,7 @@ export default function Letter() {
 
   return (
     <section className="letter" id="letter" ref={root}>
-      <Kicker className="lt-kicker">chapter eight</Kicker>
+      <Kicker className="lt-kicker">chapter thirteen</Kicker>
       <div className="lt-paper">
         <button className="lt-photo" onClick={() => openPhoto(letter.photo)} data-cursor="read it">
           <span className="clip" aria-hidden />

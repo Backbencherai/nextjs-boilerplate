@@ -61,6 +61,7 @@ export default function Footer() {
         <br />
         by {us.him}, for {us.her} ♡
       </p>
+      <p className="ft-hint hand">psst: hold the stamp up top for a secret, or double-tap anywhere ♡</p>
       <p className="ft-small">
         {us.monogram} · {us.languages} languages · one us
       </p>

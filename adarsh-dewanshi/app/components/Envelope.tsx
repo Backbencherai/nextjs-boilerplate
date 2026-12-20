@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { us } from "../content";
 import { enter, reveal } from "../lib/events";
 import { gsap, reduced } from "../lib/gsap";
+import { buzz } from "../lib/haptic";
 import { sfx } from "../lib/sfx";
 import { Doodle } from "./ui";
 
@@ -38,6 +39,7 @@ export default function Envelope() {
     busy.current = true;
     enter(quiet); // inside the tap, so the song may start
     if (!quiet) sfx.crack(true);
+    buzz([15, 40, 25]);
     const q = gsap.utils.selector(root);
     gsap.killTweensOf(q(".env-float-wrap, .seal"));
     const f = reduced() ? 0.4 : 1;

@@ -7,6 +7,7 @@ import { CHANGED, deleteOrder, deleteShot, listOrders, listShots, newId, saveOrd
 import { lockScroll } from "../lib/events";
 import { gsap } from "../lib/gsap";
 import { develop, FILTERS, findSize, grab, LOOKS, polaroid, SIZES, strip, toBlob, type FilterName } from "../lib/polaroid";
+import { buzz } from "../lib/haptic";
 import { sfx } from "../lib/sfx";
 import { Kicker } from "./ui";
 
@@ -330,6 +331,7 @@ function BoothApp({ first, shots, orders, onClose }: { first: Tab; shots: View[]
     const f = app.current?.querySelector(".bx-flash");
     if (f) gsap.fromTo(f, { opacity: 1 }, { opacity: 0, duration: 0.6, ease: "power2.out" });
     sfx.shutter();
+    buzz(18);
   };
 
   const render = useCallback((r: Omit<Result, "url">) => {

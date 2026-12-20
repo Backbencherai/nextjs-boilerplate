@@ -18,10 +18,15 @@ MotionPath, Physics2D, SplitText) · Lenis
 | 3 | Our story, so far | polaroids pegged on a string of fairy lights that slides past; they swing as you scroll |
 | 4 | Our little book | a book that opens and turns its own pages as you scroll (page by page on phones) |
 | 5 | The pile | polaroids on a picnic blanket: drag, throw, tap to read the back, "tidy up" |
-| 6 | The jar of 117 | tap the jar: a paper heart flies out and unfolds into "I love you" in one of 117 languages |
-| 7 | Things I love about you | a notebook page, ticked off one line at a time |
-| 8 | A letter | on lined paper, written line by line by a fountain pen, then signed |
-| 9 | One question | the "no" button doesn't want to be pressed; "yes" ends in confetti and a lifetime pass, stamped |
+| 6 | Do you remember? | a memory game: 12 face-down polaroids, find the 6 pairs of us. Counts moves and time and remembers the best score |
+| 7 | The jar of 117 | tap the jar: a paper heart flies out and unfolds into "I love you" in one of 117 languages |
+| 8 | Your turn: say it back | she writes "I love you" on a note in any language (native script or typed out, like "hu tane prem karu chu") and the page says which language it was, stamps it and keeps count: "22,000 me vs N you". A share button sends it to Adarsh |
+| 9 | A bouquet of love cards | a wrapped bouquet blooms as you scroll; tap any of the 9 flowers and a little card flies out of it. Opening all nine rains hearts |
+| 10 | Things I love about you | a notebook page, ticked off one line at a time |
+| 11 | Love coupons | scratch the silver foil (finger or mouse) to find out she won 8 love coupons, then a book of 8 tickets: tap "use this coupon" twice and it gets stamped "redeemed" with the date; "tell Adarsh" shares it |
+| 12 | Open when… | six airmail envelopes (open when you miss me, can't sleep, are sad, we've had a fight, need a laugh, feel like you're not enough). The seal cracks, the flap opens and a letter with a photo comes out |
+| 13 | A letter | on lined paper, written line by line by a fountain pen, then signed |
+| 14 | One question | the "no" button doesn't want to be pressed; "yes" ends in confetti and a lifetime pass, stamped |
 | | Footer | every photo of us on one contact sheet; a paper plane back to the top |
 
 Chapters are torn from each other like paper, and every polaroid develops like
@@ -29,7 +34,18 @@ instant film the first time it is seen. While the music is on, little sounds are
 made on the spot (seal, shutter, pages, pops, a chime).
 
 Nothing on the page sits on top of anything else: the polaroids are placed so no photo
-covers another photo or any words until you drag it there.
+covers another photo or any words until you drag it there. The bar at the top (stamp,
+cassette, heart, contents) slides away while you scroll down, so it never covers what you
+are reading, and comes back as soon as you scroll up.
+
+**contents** (top right) lists all 15 chapters and jumps to any of them.
+
+### Little surprises
+
+* **double-tap** (or double-click) anywhere quiet: a heart pops out where you tapped,
+* **hold the A♥D stamp** at the top for a second: a secret note (a quick tap still goes back to the top),
+* **type** `dewuuu`, `iloveyou`, `adarsh` or `dewanshi` anywhere on the page: it rains hearts,
+* on Android phones the shutter, the seal, the jar and "yes" give a little buzz (iPhones don't let websites vibrate).
 
 ### The live booth
 
@@ -58,6 +74,12 @@ nothing is uploaded. Orders placed on her phone show on her phone. A shared orde
 between two phones would need a small backend. The camera only works on `https://`
 (Vercel and Netlify are) or `localhost`.
 
+The games remember things on the same device too (in `localStorage`, never uploaded):
+the best memory score (`us-memory-best`), the languages she has said it in (`us-said`),
+the flowers already opened (`us-bouquet`), scratched and redeemed coupons (`us-coupons`)
+and opened letters (`us-openwhen`). Clearing the browser's site data starts them over;
+the coupons also have a "start again" link.
+
 Every photo opens in a lightbox (arrows, keys, swipe). The song plays from
 `public/music.mp3` if present, otherwise it streams from YouTube; if neither can play,
 a small music box plays instead. The cassette in the corner mutes it.
@@ -65,7 +87,11 @@ a small music box plays instead. The cassette in the corner mutes it.
 ## Make it yours
 
 * Everything personal is in **`app/content.ts`**: names, captions, the story, the book,
-  the notes on the back of the polaroids, reasons, the letter, the question, the song.
+  the notes on the back of the polaroids, reasons, the letter, the question, the song,
+  the memory-game photos (`memory`), the say-it examples (`sayit`), the bouquet cards
+  (`bouquet`), the coupons (`coupons`) and the open-when letters (`openWhen`).
+* Say-it-back recognises the 117 languages of the 22,000 plus common typed-out forms;
+  add more spellings in `app/data/aliases.ts`.
 * The photo written in 22,000 words is `mosaic` in `content.ts` (one for wide screens,
   one for phones, with where the faces are).
 * Photos live in `public/photos/full/NNN.jpg` and `public/photos/thumbs/NNN.jpg`

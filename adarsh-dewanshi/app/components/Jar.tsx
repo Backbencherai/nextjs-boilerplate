@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { us } from "../content";
 import { LANGUAGES } from "../data/languages";
 import { gsap, seeded } from "../lib/gsap";
+import { buzz } from "../lib/haptic";
 import { sfx } from "../lib/sfx";
 import { Kicker } from "./ui";
 
@@ -72,6 +73,7 @@ export default function Jar() {
       )
       .add(() => {
         sfx.pop();
+        buzz(12);
         setI(next);
         setPulled((p) => p + 1);
         setLeft((l) => (refill ? HEARTS.length : l - 1));
@@ -85,7 +87,7 @@ export default function Jar() {
   return (
     <section className="jarwrap" id="jar" ref={root}>
       <div className="jr-head">
-        <Kicker>chapter six</Kicker>
+        <Kicker>chapter seven</Kicker>
         <h2 className="display">
           the jar of <em>{us.languages}</em>
         </h2>

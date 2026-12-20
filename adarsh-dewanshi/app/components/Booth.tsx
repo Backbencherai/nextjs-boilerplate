@@ -5,6 +5,7 @@ import { booth, captions, thumb } from "../content";
 import { assetNow } from "../lib/asset";
 import { openPhoto } from "../lib/events";
 import { gsap, reduced } from "../lib/gsap";
+import { buzz } from "../lib/haptic";
 import { sfx } from "../lib/sfx";
 import { Kicker } from "./ui";
 
@@ -60,6 +61,7 @@ export default function Booth() {
     const flash = root.current.querySelector(".bo-flash");
     gsap.fromTo(flash, { opacity: 1 }, { opacity: 0, duration: 0.7, ease: "power2.out" });
     sfx.shutter();
+    buzz(18);
     count.current += 1;
     const n = count.current;
     setStrips((s) => [...s.slice(-3), n]);

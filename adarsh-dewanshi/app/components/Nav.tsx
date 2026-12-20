@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { us } from "../content";
 import { lockScroll, onReveal, scrollToTarget } from "../lib/events";
-import { gsap, ScrollTrigger } from "../lib/gsap";
+import { gsap, reduced, ScrollTrigger } from "../lib/gsap";
 import Sound from "./Sound";
 
 export const CHAPTERS: { id: string; label: string; extra?: boolean }[] = [
@@ -13,8 +13,13 @@ export const CHAPTERS: { id: string; label: string; extra?: boolean }[] = [
   { id: "story", label: "our story, so far" },
   { id: "book", label: "our little book" },
   { id: "pile", label: "the pile of polaroids" },
+  { id: "memory", label: "do you remember? (a game)" },
   { id: "jar", label: "the jar of 117" },
+  { id: "sayit", label: "your turn: say it back" },
+  { id: "bouquet", label: "a bouquet of love cards" },
   { id: "reasons", label: "things i love about you" },
+  { id: "coupons", label: "love coupons" },
+  { id: "openwhen", label: "open when…" },
   { id: "letter", label: "a letter" },
   { id: "question", label: "one question" },
 ];
@@ -34,13 +39,58 @@ export default function Nav() {
         gsap.to(bar.current, { autoAlpha: 1, y: 0, duration: 1, delay: 1.2, ease: "back.out(1.6)" });
         gsap.to(".cassette", { autoAlpha: 1, y: 0, duration: 1, delay: 1.5, ease: "back.out(1.6)" });
       });
+      // the bar tucks away while you scroll down, so it never sits on top of what you're reading,
+      // and comes back as soon as you scroll up (or reach the top, or tab into it).
+      // below the cover it comes back as a compact frosted band ("solid"); the switch happens
+      // while it is out of sight, so nothing visibly changes size on the way in or out
+      let tucked = false;
+      let solid = false;
+      let last = 0;
+      let travel = 0;
+      const solidify = (on: boolean) => {
+        if (on === solid || !bar.current) return;
+        solid = on;
+        bar.current.classList.toggle("solid", on);
+      };
+      const below = () => window.scrollY > 120;
+      const tuck = (on: boolean) => {
+        if (on === tucked || !bar.current) return;
+        tucked = on;
+        bar.current.classList.toggle("tucked", on);
+        if (!on) solidify(below());
+        gsap.to(bar.current, {
+          yPercent: on ? -140 : 0,
+          duration: reduced() ? 0 : on ? 0.35 : 0.5,
+          ease: on ? "power2.in" : "back.out(1.5)",
+          overwrite: "auto",
+          onComplete: on ? () => solidify(below()) : undefined,
+        });
+      };
       // the heart fills up as you scroll
       ScrollTrigger.create({
         start: 0,
         end: "max",
-        onUpdate: (s) => fill.current?.setAttribute("y", String(100 - s.progress * 100)),
+        onUpdate: (s) => {
+          fill.current?.setAttribute("y", String(100 - s.progress * 100));
+          const y = s.scroll();
+          const dy = y - last;
+          last = y;
+          if (dy * travel < 0) travel = 0;
+          travel += dy;
+          if (y < 120) {
+            tuck(false);
+            solidify(false);
+          } else if (travel < -30) tuck(false);
+          else if (travel > 30 && !bar.current?.contains(document.activeElement)) tuck(true);
+        },
       });
-      return off;
+      const show = () => tuck(false);
+      const header = bar.current;
+      header?.addEventListener("focusin", show);
+      return () => {
+        off();
+        header?.removeEventListener("focusin", show);
+      };
     });
     return () => ctx.revert();
   }, []);
@@ -94,7 +144,7 @@ export default function Nav() {
       </header>
       <div className="contents" style={{ display: "none" }} aria-hidden={!open}>
         <div className="contents-dim" onClick={() => setOpen(false)} />
-        <div className="ct-card" ref={card}>
+        <div className="ct-card" ref={card} data-lenis-prevent>
           <span className="tape tape-butter" aria-hidden />
           <p className="ct-title hand">contents</p>
           <ol className="ct-list">

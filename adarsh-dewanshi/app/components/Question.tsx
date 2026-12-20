@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { full, question, us } from "../content";
 import { gsap, reduced, touch } from "../lib/gsap";
+import { buzz } from "../lib/haptic";
 import { sfx } from "../lib/sfx";
 import { Kicker } from "./ui";
 
@@ -52,6 +53,7 @@ export default function Question() {
   const yes = () => {
     setSaid(true);
     sfx.chime();
+    buzz([20, 40, 20, 40, 60]);
     const r = yesBtn.current!.getBoundingClientRect();
     const layer = document.createElement("div");
     layer.className = "confetti";
@@ -90,7 +92,7 @@ export default function Question() {
         <img src={full(question.photo)} alt="us" loading="lazy" draggable={false} />
       </div>
       <div className="qn-inner">
-        <Kicker>chapter nine</Kicker>
+        <Kicker>chapter fourteen</Kicker>
         {!said ? (
           <>
             <h2 className="qn-ask">{question.ask}</h2>

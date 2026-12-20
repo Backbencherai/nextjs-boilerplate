@@ -38,6 +38,7 @@ export default function Lightbox() {
   useEffect(() => {
     if (!open) return;
     lockScroll(true);
+    document.documentElement.classList.add("modal");
     gsap.fromTo(root.current, { opacity: 0 }, { opacity: 1, duration: 0.35 });
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") close();
@@ -48,6 +49,7 @@ export default function Lightbox() {
     return () => {
       window.removeEventListener("keydown", key);
       lockScroll(false);
+      document.documentElement.classList.remove("modal");
     };
   }, [open, close, step]);
 
