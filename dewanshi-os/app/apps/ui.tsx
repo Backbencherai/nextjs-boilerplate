@@ -1,0 +1,83 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { load, save } from "../lib/store";
+import { G } from "../os/icons";
+
+/** state that is kept on this device between visits */
+export function useLocal<T>(key: string, fallback: T) {
+  const [v, setV] = useState<T>(() => load<T>(key, fallback));
+  const set = useCallback(
+    (next: T | ((p: T) => T)) =>
+      setV((p) => {
+        const n = typeof next === "function" ? (next as (p: T) => T)(p) : next;
+        save(key, n);
+        return n;
+      }),
+    [key]
+  );
+  return [v, set] as const;
+}
+
+/** a short message at the bottom of an app */
+export function useToast() {
+  const [msg, setMsg] = useState<{ t: string; k: number } | null>(null);
+  const timer = useRef(0);
+  const show = useCallback((t: string) => {
+    clearTimeout(timer.current);
+    setMsg({ t, k: Date.now() });
+    timer.current = window.setTimeout(() => setMsg(null), 2400);
+  }, []);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const node = msg ? (
+    <div className="toast" key={msg.k} role="status">
+      {msg.t}
+    </div>
+  ) : null;
+  return [node, show] as const;
+}
+
+/** an app's header: an optional back button, the title, and buttons on the right */
+export function Head({ title, sub, back, onBack, children, big = true }: { title: React.ReactNode; sub?: React.ReactNode; back?: string; onBack?: () => void; children?: React.ReactNode; big?: boolean }) {
+  return (
+    <header className={`app-head ${big ? "" : "small"}`}>
+      {onBack && (
+        <button className="back" onClick={onBack} aria-label={back ? `Back to ${back}` : "Back"}>
+          <G n="back" />
+          {back && <span>{back}</span>}
+        </button>
+      )}
+      <div className="head-txt">
+        <h1 className="app-title">{title}</h1>
+        {sub && <p className="app-sub">{sub}</p>}
+      </div>
+      {children && <div className="head-end">{children}</div>}
+    </header>
+  );
+}
+
+/** Esc closes an overlay inside an app first (and keeps the window open) */
+export function useEsc(on: boolean, close: () => void) {
+  const ref = useRef(close);
+  useEffect(() => {
+    ref.current = close;
+  });
+  useEffect(() => {
+    if (!on) return;
+    const k = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      ref.current();
+    };
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [on]);
+}
+
+export const pick = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)];
+export const when = (t: number) => {
+  const d = new Date(t);
+  const today = new Date();
+  const same = d.toDateString() === today.toDateString();
+  return same ? d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : d.toLocaleDateString([], { day: "numeric", month: "short" });
+};
