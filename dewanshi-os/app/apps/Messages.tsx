@@ -5,6 +5,7 @@ import type { AppProps } from "../os/registry";
 import { bumpBadges } from "../os/badges";
 import { useOS, type AppId } from "../os/store";
 import { AppIcon, G } from "../os/icons";
+import { callHim } from "../os/calls";
 import { chat, thumb, BOTH } from "../content";
 import { detect } from "../lib/detect";
 import { load, save } from "../lib/store";
@@ -20,7 +21,7 @@ const LINKS: Partial<Record<AppId, string>> = {
   music: "our song",
 };
 
-/** what he says back */
+/** what comes back */
 function answer(text: string): Omit<Msg, "id" | "t">[] {
   const t = text.toLowerCase();
   if (/^[\s♥❤️💕💖💗💓💞💘🥰😍😘🫶]+$/u.test(text)) return [{ from: "him", text: pick(["🥹♥", "♥♥♥", "stop it I'm blushing"]) }];
@@ -115,7 +116,7 @@ export default function Messages({ visible, params, nonce }: AppProps) {
     sfx.pop();
     setDraft("");
     if (/[♥❤💕💖💗💓💞💘🥰😍🫶]/u.test(v)) rain(26);
-    // he answers the latest thing she said
+    // the answer is to the latest thing she said
     replyTimer.current.forEach(clearTimeout);
     setReplyTyping(false);
     const out = answer(v);
@@ -154,6 +155,9 @@ export default function Messages({ visible, params, nonce }: AppProps) {
           <b>{chat.name} ♥</b>
           <small>{typing > 0 ? "typing…" : "online"}</small>
         </div>
+        <button className="ibtn msg-call" onClick={callHim} aria-label={`Call ${chat.name}`}>
+          <G n="phone" />
+        </button>
       </header>
 
       <div className="msg-body" ref={body} aria-live="polite">

@@ -34,7 +34,7 @@ export default function Music({ visible }: AppProps) {
         : m.source === "youtube" && m.playing
           ? "Streaming from YouTube"
           : m.box
-            ? "Playing the music box version of our song. Add music.mp3 next to the site to hear the real one."
+            ? "Playing the music box version of our song"
             : m.source === "youtube"
               ? "Streams from YouTube when you press play"
               : "Press play for the music box version of our song";

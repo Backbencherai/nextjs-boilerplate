@@ -157,7 +157,7 @@ export default function Flowers(_: AppProps) {
           </g>
           <g className="fl-tag" transform="translate(262 372) rotate(-10)">
             <path d="M-6 -2 L-22 -30" stroke="#8a5a3a" strokeWidth="1.2" />
-            <rect x="-4" y="-6" width="104" height="36" rx="6" fill="#fffaf2" stroke="#e5d6c2" />
+            <rect x="-12" y="-6" width="120" height="36" rx="6" fill="#fffaf2" stroke="#e5d6c2" />
             <text x="48" y="17" textAnchor="middle" className="fl-tag-txt">
               {bouquet.tag}
             </text>
@@ -165,7 +165,7 @@ export default function Flowers(_: AppProps) {
           {water > 0 &&
             Array.from({ length: 14 }, (_, i) => <circle key={i} className="fl-drop" cx={90 + ((i * 61) % 220)} cy="0" r="3" fill="#6cc4ff" style={{ "--d": `${(i % 7) * 0.12}s` } as React.CSSProperties} />)}
         </svg>
-        <p className="fl-foot hand">a bouquet from {us.him}. it never wilts, and neither will this.</p>
+        <p className="fl-foot hand">a bouquet from {us.from}. it never wilts, and neither will this.</p>
       </div>
 
       {card !== null && (
@@ -175,7 +175,7 @@ export default function Flowers(_: AppProps) {
               card {card + 1} of {bouquet.cards.length}
             </small>
             <p className="hand">{bouquet.cards[card]}</p>
-            <span className="fl-sig hand">— {us.him}</span>
+            <span className="fl-sig hand">— {us.from}</span>
             <div className="fl-card-btns">
               <button className="btn soft sm" onClick={() => setCard(null)}>
                 Close

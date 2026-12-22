@@ -12,7 +12,7 @@ import { burst, rain } from "../lib/burst";
 import { buzz } from "../lib/haptic";
 import { gsap, reduced } from "../lib/gsap";
 import { stamp } from "./chatlog";
-import { CODES } from "./Translate";
+import { CODES } from "../lib/speak";
 import { Head, useEsc, useLocal, useToast } from "./ui";
 
 type Game = "memory" | "guess" | "catch";

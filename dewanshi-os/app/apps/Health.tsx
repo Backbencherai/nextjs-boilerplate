@@ -220,7 +220,7 @@ export default function Health({ visible }: AppProps) {
             <b className="hl-big">
               8<small>h</small> 12<small>m</small>
             </b>
-            <p>dreamt about {us.him} (probably)</p>
+            <p>dreamt about {us.from} (probably)</p>
             <div className="hl-bars" aria-hidden="true">
               {[5, 7, 6, 8, 7, 9, 8].map((v, k) => (
                 <i key={k} style={{ "--h": v / 9 } as React.CSSProperties} />

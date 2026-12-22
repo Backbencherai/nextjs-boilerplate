@@ -2,6 +2,12 @@ import type { Metadata, Viewport } from "next";
 import { Fraunces, Kalam, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import "./apps.css";
+import "./os/live.css";
+import "./os/forever.css";
+import "./apps/phone.css";
+import "./apps/words.css";
+import "./apps/prints.css";
+import "./apps/story.css";
 
 const ui = Plus_Jakarta_Sans({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"], variable: "--f-ui" });
 const serif = Fraunces({ subsets: ["latin"], style: ["normal", "italic"], axes: ["SOFT", "opsz"], variable: "--f-serif" });

@@ -21,7 +21,11 @@ export type AppId =
   | "flowers"
   | "settings"
   | "update"
-  | "trash";
+  | "trash"
+  | "story"
+  | "words"
+  | "prints"
+  | "phone";
 export type Params = Record<string, string | number | boolean | undefined>;
 export type Win = { id: AppId; z: number; min: boolean; params?: Params; nonce: number };
 export type Ping = { id: number; app: AppId; title: string; body: string; go?: { id: AppId; params?: Params } };
@@ -56,7 +60,7 @@ type Action =
   | { t: "update"; u: State["update"] }
   | { t: "restart" };
 
-export const DEFAULT_PREFS: Prefs = { theme: "light", wallpaper: "069", sounds: true, dnd: false };
+export const DEFAULT_PREFS: Prefs = { theme: "light", wallpaper: "flower", sounds: true, dnd: false };
 
 const initial: State = { stage: "boot", wins: [], prefs: DEFAULT_PREFS, opened: [], update: "none", pings: [], quiet: false, z: 10, nonce: 0 };
 
@@ -145,8 +149,23 @@ function subscribeMode(cb: () => void) {
   m.addEventListener("change", cb);
   return () => m.removeEventListener("change", cb);
 }
-const getMode = (): Mode => (window.matchMedia(PHONE_QUERY).matches ? "phone" : "desktop");
+// a sheet of paper is narrow too: while printing, the layout stays what it was
+let lastMode: Mode | null = null;
+const getMode = (): Mode => {
+  if (lastMode && window.matchMedia("print").matches) return lastMode;
+  return (lastMode = window.matchMedia(PHONE_QUERY).matches ? "phone" : "desktop");
+};
 export const useMode = () => useSyncExternalStore(subscribeMode, getMode, () => "desktop" as Mode);
+
+/* the first version started with a photo behind the icons; everyone moves to the flower once */
+function comeBack(old: Partial<Prefs>): Prefs {
+  const p = { ...DEFAULT_PREFS, ...old };
+  if (!load<boolean>("dos-v2", false)) {
+    p.wallpaper = "flower";
+    save("dos-v2", true);
+  }
+  return p;
+}
 
 let pingId = 1;
 
@@ -159,7 +178,7 @@ export function OSProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     dispatch({
       t: "hydrate",
-      prefs: { ...DEFAULT_PREFS, ...load<Partial<Prefs>>("dos-prefs", {}) },
+      prefs: comeBack(load<Partial<Prefs>>("dos-prefs", {})),
       opened: load<AppId[]>("dos-opened", []),
       update: load<State["update"]>("dos-update", "none"),
     });

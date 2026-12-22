@@ -9,8 +9,8 @@ import { AppIcon, G } from "./icons";
 import { useNow, hhmm, ampm, shortDate } from "./time";
 import { useMusic, audible, toggle } from "./music";
 import { PhotoWidget, MusicWidget, CounterWidget, WeatherWidget } from "./Widgets";
-import { full, music as M } from "../content";
-import { wallPos } from "./wall";
+import Wallpaper from "./wall";
+import { playFilmNext } from "./Opening";
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
@@ -22,9 +22,7 @@ export default function Desktop() {
   const home = stage === "home";
   return (
     <div className="desk">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className="wall" src={full(prefs.wallpaper)} alt="" style={{ objectPosition: wallPos(prefs.wallpaper, true) }} />
-      <div className="wall-shade" />
+      <Wallpaper desktop />
       <MenuBar />
       <div className="dk-area" inert={!home}>
         <Files />
@@ -35,12 +33,19 @@ export default function Desktop() {
           <CounterWidget className="dw span2" i={3} />
         </aside>
         <div className="dk-wins" ref={area}>
-          {wins.map((w) => (
-            <Window key={w.id} win={w} area={area} />
-          ))}
+          {wins
+            .filter((w) => !APPS[w.id].full)
+            .map((w) => (
+              <Window key={w.id} win={w} area={area} />
+            ))}
         </div>
       </div>
       <Dock />
+      {wins
+        .filter((w) => APPS[w.id].full)
+        .map((w) => (
+          <Full key={w.id} win={w} />
+        ))}
     </div>
   );
 }
@@ -112,6 +117,15 @@ function MenuBar() {
             <button role="menuitem" onClick={pick(() => os.setStage("lock"))}>
               Lock Screen
             </button>
+            <button
+              role="menuitem"
+              onClick={pick(() => {
+                playFilmNext();
+                os.restart();
+              })}
+            >
+              Watch the Opening Again
+            </button>
             <button role="menuitem" onClick={pick(() => os.restart())}>
               Restart…
             </button>
@@ -126,7 +140,6 @@ function MenuBar() {
             <i />
           </span>
           <G n={on ? "pause" : "play"} />
-          <span className="mb-song">{M.title}</span>
         </button>
         <span className="mb-batt" aria-label="Battery: full of love">
           <svg viewBox="0 0 28 13" aria-hidden>
@@ -220,6 +233,14 @@ function Files() {
   );
 }
 
+/* the free space between the desktop icons and the widgets, when the screen is wide enough for both */
+const free = (W: number) => (W >= 1180 ? { lo: 124, hi: W - 380 } : { lo: 16, hi: W - 16 });
+/** windows open there, a little narrower if that is all it takes */
+const fitted = (w: number, W: number) => {
+  const { lo, hi } = free(W);
+  return Math.min(w, W - 32, hi - lo >= w * 0.8 ? hi - lo : Infinity);
+};
+
 /* a window: opens out of its dock icon, drags by its title bar, minimises back into the dock */
 function Window({ win, area }: { win: Win; area: React.RefObject<HTMLDivElement | null> }) {
   const os = useOS();
@@ -242,8 +263,8 @@ function Window({ win, area }: { win: Win; area: React.RefObject<HTMLDivElement 
   const dockRect = () => document.querySelector<HTMLElement>(`.dk-dock [data-launch="${win.id}"]`)?.getBoundingClientRect() ?? null;
   // the x/y that puts this window's centre on a point of the screen
   const toward = (r: DOMRect) => {
-    const A = area.current!.getBoundingClientRect();
     const node = el.current!;
+    const A = (area.current ?? node.parentElement!).getBoundingClientRect();
     return { x: r.left + r.width / 2 - A.left - node.offsetWidth / 2, y: r.top + r.height / 2 - A.top - node.offsetHeight / 2 };
   };
 
@@ -257,20 +278,22 @@ function Window({ win, area }: { win: Win; area: React.RefObject<HTMLDivElement 
 
   useLayoutEffect(() => {
     const node = el.current!;
-    const a = area.current!;
+    // when the whole desktop appears at once, its own ref isn't there yet
+    const a = area.current ?? node.parentElement!;
     const A = a.getBoundingClientRect();
-    const w = Math.min(def.w, A.width - 32);
+    const w = fitted(def.w, A.width);
     const h = Math.min(def.h, A.height - 20);
     const n = Math.max(0, osRef.current.s.wins.length - 1) % 6;
-    const room = A.width >= 1180 ? 380 : 0;
-    const x = clamp((A.width - room - w) / 2 + n * 28, 16, A.width - w - 16);
+    const { lo, hi } = free(A.width);
+    const x = clamp((lo + hi - w) / 2 + n * 28, w <= hi - lo ? lo : 16, A.width - w - 16);
     const y = clamp((A.height - h) / 2 - 8 + n * 24, 10, Math.max(10, A.height - h - 10));
     geo.current = { x, y, w, h };
-    gsap.set(node, { x, y, width: w, height: h });
+    gsap.set(node, { x, y, width: w, height: h, scale: 1, opacity: 1 });
     const r = origins.get(win.id);
     if (!reduced()) {
-      if (r) gsap.from(node, { ...toward(r), scale: 0.1, opacity: 0, duration: 0.5, ease: "expo.out" });
-      else gsap.from(node, { scale: 0.94, opacity: 0, duration: 0.28, ease: "power2.out" });
+      const here = { x, y, scale: 1, opacity: 1 };
+      if (r) gsap.fromTo(node, { ...toward(r), scale: 0.1, opacity: 0 }, { ...here, duration: 0.5, ease: "expo.out" });
+      else gsap.fromTo(node, { ...here, scale: 0.94, opacity: 0 }, { ...here, duration: 0.28, ease: "power2.out" });
     }
     node.focus({ preventScroll: true });
     dr.current = Draggable.create(node, {
@@ -296,7 +319,7 @@ function Window({ win, area }: { win: Win; area: React.RefObject<HTMLDivElement 
     const fit = () => {
       const B = a.getBoundingClientRect();
       const g = geo.current;
-      g.w = Math.min(def.w, B.width - 32);
+      g.w = fitted(def.w, B.width);
       g.h = Math.min(def.h, B.height - 20);
       g.x = clamp(g.x, 0, Math.max(0, B.width - g.w));
       g.y = clamp(g.y, 0, Math.max(0, B.height - g.h));
@@ -393,6 +416,54 @@ function Window({ win, area }: { win: Win; area: React.RefObject<HTMLDivElement 
         <def.C id={win.id} params={win.params} visible={!win.min} nonce={win.nonce} />
       </div>
     </section>
+  );
+}
+
+/* a film takes the whole screen. it opens and closes like an old lens, around its icon */
+function Full({ win }: { win: Win }) {
+  const os = useOS();
+  const def = APPS[win.id];
+  const el = useRef<HTMLDivElement>(null);
+  const osRef = useRef(os);
+  useEffect(() => {
+    osRef.current = os;
+  });
+  useLayoutEffect(() => {
+    const node = el.current!;
+    const lens = () => {
+      const r = (document.querySelector(`.dk-dock [data-launch="${win.id}"]`) ?? node).getBoundingClientRect();
+      return `${r.left + r.width / 2}px ${r.top + r.height / 2}px`;
+    };
+    const wide = Math.hypot(window.innerWidth, window.innerHeight);
+    const o = { r: 0 };
+    let at = lens();
+    const paint = () => void (node.style.clipPath = `circle(${o.r}px at ${at})`);
+    let closing = false;
+    if (!reduced()) {
+      paint();
+      gsap.to(o, { r: wide, duration: 0.85, ease: "power3.inOut", onUpdate: paint, onComplete: () => void (node.style.clipPath = "") });
+    }
+    closers.set(win.id, () => {
+      if (closing) return;
+      closing = true;
+      const done = () => osRef.current.closeNow(win.id);
+      if (reduced()) return done();
+      at = lens();
+      gsap.killTweensOf(o);
+      gsap.fromTo(o, { r: wide }, { r: 0, duration: 0.6, ease: "power3.inOut", onUpdate: paint, onComplete: done });
+    });
+    if (!node.contains(document.activeElement)) node.focus({ preventScroll: true });
+    return () => {
+      closers.delete(win.id);
+      gsap.killTweensOf(o);
+      // back to the icon it came from
+      if (closing) document.querySelector(`.dk-dock [data-launch="${win.id}"]`)?.closest("button")?.focus({ preventScroll: true });
+    };
+  }, [win.id]);
+  return (
+    <div ref={el} className="dk-full" role="dialog" aria-modal="true" aria-label={def.name} tabIndex={-1}>
+      <def.C id={win.id} params={win.params} visible={!win.min && os.top()?.id === win.id} nonce={win.nonce} />
+    </div>
   );
 }
 

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import type { AppId, Params } from "./store";
 import { load } from "../lib/store";
-import { openWhen } from "../content";
+import { openWhen, voicemails } from "../content";
 import { BADGES } from "./badges";
 import Messages from "../apps/Messages";
 import Photos from "../apps/Photos";
@@ -20,6 +20,10 @@ import Flowers from "../apps/Flowers";
 import Settings from "../apps/Settings";
 import Update from "../apps/Update";
 import Trash from "../apps/Trash";
+import Story from "../apps/Story";
+import Words from "../apps/Words";
+import Prints from "../apps/Prints";
+import PhoneApp from "../apps/PhoneApp";
 
 export type AppProps = { id: AppId; params?: Params; visible: boolean; nonce: number };
 
@@ -31,6 +35,8 @@ type Def = {
   h: number;
   /** status bar text on a phone: "light" for apps that are dark at the top */
   tone?: "light";
+  /** fills the whole screen on a computer, like a film */
+  full?: boolean;
 };
 
 export const APPS: Record<AppId, Def> = {
@@ -49,12 +55,16 @@ export const APPS: Record<AppId, Def> = {
   settings: { name: "Settings", C: Settings, w: 680, h: 620 },
   update: { name: "Software Update", C: Update, w: 480, h: 640 },
   trash: { name: "Trash", C: Trash, w: 420, h: 380 },
+  story: { name: "Our Story", C: Story, w: 1200, h: 780, tone: "light", full: true },
+  words: { name: "22,000", C: Words, w: 860, h: 720, tone: "light" },
+  prints: { name: "Print Shop", C: Prints, w: 720, h: 700 },
+  phone: { name: "Phone", C: PhoneApp, w: 420, h: 700 },
 };
 
 /** the home screen on a phone, the dock on a phone, and the dock on a computer */
-export const GRID: AppId[] = ["translate", "notes", "mail", "wallet", "games", "health", "weather", "flowers"];
+export const GRID: AppId[] = ["story", "words", "prints", "phone", "translate", "notes", "mail", "wallet", "games", "health", "weather", "flowers"];
 export const PHONE_DOCK: AppId[] = ["messages", "photos", "camera", "music", "settings"];
-export const DESK_DOCK: AppId[] = ["messages", "photos", "camera", "music", "translate", "notes", "mail", "wallet", "games", "health", "weather", "flowers", "settings"];
+export const DESK_DOCK: AppId[] = ["story", "words", "messages", "phone", "photos", "camera", "prints", "music", "translate", "notes", "mail", "wallet", "games", "health", "weather", "flowers", "settings"];
 
 export { BADGES, bumpBadges } from "./badges";
 
@@ -63,6 +73,7 @@ export function useBadges(update: "none" | "available" | "installed") {
     messages: load<boolean>("dos-chat-seen", false) ? 0 : 1,
     mail: Math.max(0, openWhen.length - load<number[]>("dos-mail-read", []).length),
     settings: update === "available" ? 1 : 0,
+    phone: Math.max(0, voicemails.length - load<number[]>("dos-vm", []).length),
   });
   const [b, setB] = useState<Partial<Record<AppId, number>>>({});
   useEffect(() => {

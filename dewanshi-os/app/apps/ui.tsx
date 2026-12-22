@@ -57,6 +57,7 @@ export function Head({ title, sub, back, onBack, children, big = true }: { title
 }
 
 /** Esc closes an overlay inside an app first (and keeps the window open) */
+const layers: object[] = [];
 export function useEsc(on: boolean, close: () => void) {
   const ref = useRef(close);
   useEffect(() => {
@@ -64,13 +65,18 @@ export function useEsc(on: boolean, close: () => void) {
   });
   useEffect(() => {
     if (!on) return;
+    // only what was opened last closes; the rest waits for the next Esc
+    layers.push(ref);
     const k = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
+      if (e.key !== "Escape" || e.defaultPrevented || layers[layers.length - 1] !== ref) return;
       e.preventDefault();
       ref.current();
     };
     window.addEventListener("keydown", k);
-    return () => window.removeEventListener("keydown", k);
+    return () => {
+      layers.splice(layers.indexOf(ref), 1);
+      window.removeEventListener("keydown", k);
+    };
   }, [on]);
 }
 

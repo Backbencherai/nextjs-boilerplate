@@ -31,7 +31,7 @@ export default function Wallet(_: AppProps) {
         <div className="head-txt">
           <h1 className="app-title">Wallet</h1>
           <p className="app-sub">
-            {ALL.length} passes from {us.him} · valid forever
+            {ALL.length} passes from {us.from} · valid forever
           </p>
         </div>
       </header>
@@ -153,7 +153,7 @@ function Pass({
               <div className="wl-fields">
                 <span>
                   <small>From</small>
-                  {us.him}
+                  {us.from}
                 </span>
                 <span>
                   <small>For</small>
@@ -183,7 +183,7 @@ function Pass({
                 }}
               >
                 <span className="wl-fill" ref={ring} aria-hidden />
-                <span className="wl-label">{just ? "Redeemed ♥ tell him!" : hold ? "Keep holding…" : "Hold to redeem"}</span>
+                <span className="wl-label">{just ? `Redeemed ♥ tell ${us.from}!` : hold ? "Keep holding…" : "Hold to redeem"}</span>
               </button>
               {last && <p className="wl-last">last used {new Date(last).toLocaleDateString([], { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</p>}
             </>

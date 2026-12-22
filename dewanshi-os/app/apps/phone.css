@@ -1,0 +1,114 @@
+/* ── Phone ────────────────────────────────────────────── */
+.pn-fav {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 24px 16px 18px;
+  text-align: center;
+}
+.pn-face {
+  position: relative;
+  width: 124px;
+  height: 124px;
+  margin-bottom: 12px;
+}
+.pn-face img {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 0 0 4px var(--card), 0 10px 30px rgba(232, 50, 90, 0.3);
+}
+.pn-face i {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid var(--accent-2);
+  animation: pnRing 2.8s ease-out infinite;
+}
+.pn-face i + i {
+  animation-delay: 1.4s;
+}
+@keyframes pnRing {
+  from {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.42);
+  }
+}
+.pn-fav h2 {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.pn-fav p {
+  color: var(--ink-2);
+  font-size: 14px;
+}
+.pn-btns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  width: 100%;
+  max-width: 320px;
+  margin-top: 14px;
+}
+.pn-call {
+  background: #22b053;
+}
+.pn-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex: none;
+}
+.pn-dot.new {
+  background: var(--accent);
+}
+.pn-vm + .pn-vm {
+  border-top: 1px solid var(--line);
+}
+.pn-vm .row-main b,
+.pn-app .list.plain .row-main b {
+  font-weight: 650;
+}
+.pn-app .row-main b.pn-missed {
+  color: #ff3b30;
+}
+.pn-times {
+  font-style: normal;
+  font-weight: 500;
+  color: var(--ink-3);
+}
+.pn-tr {
+  padding: 2px 18px 18px 35px;
+  display: grid;
+  gap: 8px;
+}
+.pn-tr .call-wave {
+  height: 20px;
+}
+.pn-tr p {
+  font: 500 17px/1.45 var(--f-serif), Georgia, serif;
+}
+/* the rest of the message holds its place, so nothing below jumps */
+.pn-ghost {
+  opacity: 0;
+}
+/* the call button sits beside the name, not under it */
+.msg-head {
+  position: relative;
+}
+.msg-head .msg-call {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  width: 44px;
+  height: 44px;
+  margin-top: -25px;
+  color: var(--accent);
+}

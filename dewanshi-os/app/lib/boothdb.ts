@@ -6,19 +6,22 @@ export type Kind = "polaroid" | "strip";
 export type Shot = { id: string; created: number; kind: Kind; caption: string; filter: string; blob: Blob };
 export type Status = "placed" | "printing" | "ready" | "delivered";
 export const STEPS: Status[] = ["placed", "printing", "ready", "delivered"];
+/** one line of an order: a print from the booth ("shot:id") or one of our photos ("photo:014") */
+export type Item = { src: string; kind: Kind; size: string; qty: number; caption: string };
 export type Order = {
   id: string;
   no: number;
   created: number;
-  shotId: string;
-  kind: Kind;
-  size: string;
-  qty: number;
+  items: Item[];
   finish: "glossy" | "matte";
   name: string;
   note: string;
   status: Status;
+  /** how many prints have come out of the printer */
+  done: number;
   history: { status: Status; at: number }[];
+  /** it came in through a link from her phone */
+  sent?: boolean;
 };
 
 export const CHANGED = "us:booth";

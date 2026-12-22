@@ -4,15 +4,148 @@ import { useEffect, useRef, useState } from "react";
 import type { AppProps } from "../os/registry";
 import { useOS } from "../os/store";
 import { AppIcon, G } from "../os/icons";
+import { wallThumb } from "../os/wall";
 import { useMusic, audible, toggle } from "../os/music";
 import { BOTH, thumb, us, wallpapers } from "../content";
 import { LANGUAGES } from "../data/languages";
 import { gsap, reduced } from "../lib/gsap";
 import { load } from "../lib/store";
+import { loveLink } from "../lib/lovelink";
+import { canAsk, install, installed, isApple, onInstall } from "../lib/install";
+import { playFilmNext } from "../os/Opening";
 import { sfx } from "../lib/sfx";
 import { useToast } from "./ui";
 
-type Page = "root" | "wallpaper" | "about";
+type Page = "root" | "wallpaper" | "about" | "note" | "home";
+const PAGES: Page[] = ["wallpaper", "about", "note", "home"];
+
+function Back({ to }: { to: () => void }) {
+  return (
+    <header className="app-head small">
+      <button className="back" onClick={to} aria-label="Back to Settings">
+        <G n="back" />
+        <span>Settings</span>
+      </button>
+    </header>
+  );
+}
+
+/* a note that travels inside a link and lands on this phone as a message */
+function NotePage({ show }: { show: (t: string) => void }) {
+  const [text, setText] = useState("");
+  const t = text.trim();
+  const online = typeof location !== "undefined" && location.protocol.startsWith("http");
+  const link = () => loveLink({ kind: "note", text: t });
+  const line = () => `a little something for you ♥\n${link()}`;
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(link());
+      sfx.success();
+      show("Link copied ♥");
+    } catch {
+      show("Couldn’t copy it here. Try WhatsApp.");
+    }
+  };
+  const share = async () => {
+    try {
+      await navigator.share({ text: line() });
+    } catch {
+      /* she changed her mind */
+    }
+  };
+  const can = typeof navigator !== "undefined" && !!navigator.share;
+  return (
+    <>
+      <h2 className="sec-title">
+        Send a love note
+        <small>Write it and send the link. Whoever opens it gets the note right here, as a message from {us.from}.</small>
+      </h2>
+      <label className="st-paper">
+        <span className="sr-only">Your note</span>
+        <textarea className="hand" rows={6} maxLength={300} value={text} onChange={(e) => setText(e.target.value)} placeholder={`${us.her}, look up at the moon tonight…`} />
+        <small>{text.length} / 300</small>
+      </label>
+      {online ? (
+        <div className="st-send">
+          <a
+            className="btn"
+            aria-disabled={!t}
+            href={t ? `https://wa.me/?text=${encodeURIComponent(line())}` : undefined}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={(e) => {
+              if (t) return;
+              e.preventDefault();
+              show("Write a few words first");
+            }}
+          >
+            <G n="send" />
+            WhatsApp
+          </a>
+          <button className="btn soft" disabled={!t} onClick={copy}>
+            <G n="link" />
+            Copy link
+          </button>
+          {can && (
+            <button className="btn soft" disabled={!t} onClick={share}>
+              <G n="share" />
+              Share
+            </button>
+          )}
+        </div>
+      ) : (
+        <p className="st-foot">Links work once the site is online.</p>
+      )}
+      <p className="st-foot">The words are inside the link itself. They are not saved anywhere else.</p>
+    </>
+  );
+}
+
+/* on the home screen it opens like a real app */
+function HomePage({ show }: { show: (t: string) => void }) {
+  const [, again] = useState(0);
+  useEffect(() => onInstall(() => again((n) => n + 1)), []);
+  const phone = useOS().mode === "phone";
+  const steps = isApple()
+    ? ["Open this page in Safari", "Tap the Share button", "Choose “Add to Home Screen”"]
+    : phone
+      ? ["Open this page in Chrome", "Tap the three dots at the top", "Choose “Add to Home screen”, then Install"]
+      : ["Open this page in Chrome or Edge", "Click the install icon in the address bar", "Click Install"];
+  return (
+    <>
+      <div className="st-about-top">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="st-rose" src="/icons/icon-512.png" alt="" />
+        <h2>{phone ? "Put it on your home screen" : "Keep it as an app"}</h2>
+        <p>{installed() ? "It’s already there. Hi ♥" : "With its own icon, full screen, no browser around it."}</p>
+      </div>
+      {!installed() &&
+        (canAsk() ? (
+          <button
+            className="btn st-install"
+            onClick={async () => {
+              if ((await install()) === "accepted") {
+                sfx.success();
+                show("Installed ♥");
+              }
+            }}
+          >
+            <G n="download" />
+            Install DewanshiOS
+          </button>
+        ) : (
+          <ol className="list plain st-how">
+            {steps.map((x, i) => (
+              <li key={x} className="row">
+                <b>{i + 1}</b>
+                <span className="row-main">{x}</span>
+              </li>
+            ))}
+          </ol>
+        ))}
+    </>
+  );
+}
 
 export default function Settings({ params, nonce }: AppProps) {
   const os = useOS();
@@ -24,7 +157,7 @@ export default function Settings({ params, nonce }: AppProps) {
   const loveRow = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (params?.page === "about" || params?.page === "wallpaper") setPage(params.page);
+    if (PAGES.includes(params?.page as Page)) setPage(params!.page as Page);
   }, [nonce, params?.page]);
 
   const love = () => {
@@ -61,12 +194,7 @@ export default function Settings({ params, nonce }: AppProps) {
   if (page === "wallpaper")
     return (
       <div className="app st-app">
-        <header className="app-head small">
-          <button className="back" onClick={() => setPage("root")} aria-label="Back to Settings">
-            <G n="back" />
-            <span>Settings</span>
-          </button>
-        </header>
+        <Back to={() => setPage("root")} />
         <div className="app-body st-body">
           <h2 className="sec-title">Wallpaper</h2>
           <div className="st-walls">
@@ -82,7 +210,7 @@ export default function Settings({ params, nonce }: AppProps) {
                 }}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={thumb(id)} alt="" loading="lazy" />
+                <img src={wallThumb(id)} alt="" loading="lazy" />
                 {p.wallpaper === id && (
                   <span className="st-tick">
                     <G n="check" />
@@ -95,13 +223,22 @@ export default function Settings({ params, nonce }: AppProps) {
       </div>
     );
 
+  if (page === "note" || page === "home")
+    return (
+      <div className="app st-app">
+        <Back to={() => setPage("root")} />
+        <div className="app-body st-body">{page === "note" ? <NotePage show={show} /> : <HomePage show={show} />}</div>
+        {toast}
+      </div>
+    );
+
   if (page === "about") {
     const date = load<number>("dos-update-date", 0);
     const rows: [string, string][] = [
       ["Name", "DewanshiOS"],
       ["Version", "22.117"],
       ["Forever", os.s.update === "installed" ? `1.0, installed ${date ? new Date(date).toLocaleDateString([], { day: "numeric", month: "short" }) : ""}` : os.s.update === "available" ? "1.0 ready to install" : "coming soon"],
-      ["Made by", `${us.him}, for ${us.her}`],
+      ["Made by", `${us.from}, for ${us.her}`],
       ["Photos", `${BOTH.length} of us`],
       ["Languages", `${LANGUAGES.length}`],
       ["I love yous", `${(us.total + load<number>("dos-count-extra", 0)).toLocaleString("en-US")} and counting`],
@@ -110,12 +247,7 @@ export default function Settings({ params, nonce }: AppProps) {
     ];
     return (
       <div className="app st-app">
-        <header className="app-head small">
-          <button className="back" onClick={() => setPage("root")} aria-label="Back to Settings">
-            <G n="back" />
-            <span>Settings</span>
-          </button>
-        </header>
+        <Back to={() => setPage("root")} />
         <div className="app-body st-body">
           <div className="st-about-top">
             <AppIcon id="update" className="st-about-ic" />
@@ -147,10 +279,10 @@ export default function Settings({ params, nonce }: AppProps) {
         <div className="list st-me">
           <div className="row">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="st-av" src={thumb("069")} alt="" />
+            <img className="st-av" src={thumb("014")} alt="" />
             <span className="row-main">
               <b>{us.her}</b>
-              <small>Love ID · made by {us.him}</small>
+              <small>Love ID · made by {us.from}</small>
             </span>
           </div>
         </div>
@@ -194,7 +326,7 @@ export default function Settings({ params, nonce }: AppProps) {
             <span className="row-main">Wallpaper</span>
             <span className="row-end">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img className="st-wall-mini" src={thumb(p.wallpaper)} alt="" />
+              <img className="st-wall-mini" src={wallThumb(p.wallpaper)} alt="" />
               <G n="next" />
             </span>
           </button>
@@ -207,11 +339,23 @@ export default function Settings({ params, nonce }: AppProps) {
         </div>
 
         <p className="list-label">Focus</p>
-        <div className="list">{sw("Do Not Disturb", p.dnd, () => os.setPrefs({ dnd: !p.dnd }), "pauses his little notifications", <G n="moon" />, "#6e56cf")}</div>
+        <div className="list">{sw("Do Not Disturb", p.dnd, () => os.setPrefs({ dnd: !p.dnd }), "pauses the little notifications", <G n="moon" />, "#6e56cf")}</div>
 
         <p className="list-label">Love</p>
         <div className="list" ref={loveRow}>
           {sw("Love", true, love, "always on", <G n="heartFill" />, "var(--accent)")}
+          <button className="row" onClick={() => setPage("note")}>
+            <span className="row-ic" style={{ background: "#25a55f" }}>
+              <G n="link" />
+            </span>
+            <span className="row-main">
+              Send a love note
+              <small>a link that opens as a message</small>
+            </span>
+            <span className="row-end">
+              <G n="next" />
+            </span>
+          </button>
         </div>
 
         <p className="list-label">System</p>
@@ -224,6 +368,27 @@ export default function Settings({ params, nonce }: AppProps) {
             <span className="row-end">
               <G n="next" />
             </span>
+          </button>
+          <button className="row" onClick={() => setPage("home")}>
+            <span className="row-ic" style={{ background: "#0a84ff" }}>
+              <G n="home" />
+            </span>
+            <span className="row-main">{os.mode === "phone" ? "Put it on your home screen" : "Keep it as an app"}</span>
+            <span className="row-end">
+              <G n="next" />
+            </span>
+          </button>
+          <button
+            className="row"
+            onClick={() => {
+              playFilmNext();
+              os.restart();
+            }}
+          >
+            <span className="row-ic" style={{ background: "#d8436b" }}>
+              <G n="rose" />
+            </span>
+            <span className="row-main">Watch the opening again</span>
           </button>
           <button className="row" onClick={() => os.setStage("lock")}>
             <span className="row-ic" style={{ background: "#3a3a3c" }}>
@@ -259,7 +424,7 @@ export default function Settings({ params, nonce }: AppProps) {
             </div>
           )}
         </div>
-        <p className="st-foot">DewanshiOS 22.117 · made by {us.him} · for {us.her} only</p>
+        <p className="st-foot">DewanshiOS 22.117 · made by {us.from} · for {us.her} only</p>
       </div>
       {toast}
     </div>

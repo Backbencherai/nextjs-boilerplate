@@ -4,25 +4,20 @@ import { useEffect, useState } from "react";
 import { useOS } from "./store";
 import { G } from "./icons";
 import { useMusic, audible, toggle } from "./music";
-import { BOTH, captions, thumb, music as M, us } from "../content";
+import { captions, facePos, thumb, music as M, us } from "../content";
 import { LANGUAGES } from "../data/languages";
 import { load, save } from "../lib/store";
-import { reduced, seeded } from "../lib/gsap";
+import { reduced } from "../lib/gsap";
 import { sfx } from "../lib/sfx";
 
 type WP = { className?: string; i?: number };
 const v = (i?: number) => ({ "--i": i ?? 0 }) as React.CSSProperties;
 
-/* twelve photos for the Memories widget, in the same shuffled order every time */
-const PICKS = (() => {
-  const r = seeded(117);
-  const a = [...BOTH];
-  for (let k = a.length - 1; k > 0; k--) {
-    const j = Math.floor(r() * (k + 1));
-    [a[k], a[j]] = [a[j], a[k]];
-  }
-  return a.slice(0, 12);
-})();
+/* the photos that take turns in the Memories widget, with a few words for under each */
+const PICKS: [string, string][] = [
+  ["014", "home ♡"], ["038", "our night out"], ["042", "prettiest pair"], ["053", "festival kisses"], ["049", "just us"], ["040", "garba: we ate"],
+  ["059", "peace, love, us"], ["039", "same smile"], ["054", "hold me like that"], ["044", "late drives"], ["064", "us, as always"], ["015", "my favourite place"],
+];
 
 export function PhotoWidget({ className = "", i }: WP) {
   const os = useOS();
@@ -32,8 +27,8 @@ export function PhotoWidget({ className = "", i }: WP) {
     const t = window.setInterval(() => !document.hidden && setS((o) => ({ prev: o.k, k: (o.k + 1) % PICKS.length })), 6000);
     return () => clearInterval(t);
   }, []);
-  const id = PICKS[s.k];
-  const shown = s.prev >= 0 ? [PICKS[s.prev], id] : [id];
+  const [id, note] = PICKS[s.k];
+  const shown = s.prev >= 0 ? [PICKS[s.prev][0], id] : [id];
   return (
     <button
       className={`wg wg-photo ${className}`}
@@ -44,13 +39,15 @@ export function PhotoWidget({ className = "", i }: WP) {
         os.open("photos", { tab: "foryou" }, e.currentTarget);
       }}
     >
-      {shown.map((p) => (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img key={p} className={`wg-ph ${p === id ? "cur" : "prev"}`} src={thumb(p)} alt="" />
-      ))}
-      <span className="wg-cap">
-        <small>Memories</small>
-        <b>{captions[id]}</b>
+      <span className="wg-frame">
+        {shown.map((p) => (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img key={p} className={`wg-ph ${p === id ? "cur" : "prev"}`} src={thumb(p)} alt="" style={{ objectPosition: facePos(p, 1.18) }} />
+        ))}
+      </span>
+      {/* the note is written under the photo, like on a polaroid, never across their faces */}
+      <span className="wg-cap hand" key={id}>
+        {note}
       </span>
     </button>
   );
@@ -71,7 +68,7 @@ export function MusicWidget({ className = "", i, wide = false }: WP & { wide?: b
         }}
       />
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className="wg-art" src={thumb(M.art)} alt="" />
+      <img className="wg-art" src={thumb(M.art)} alt="" style={{ objectPosition: facePos(M.art) }} />
       <span className="wg-mtxt">
         <small>
           <span className="eq" aria-hidden>

@@ -5,20 +5,19 @@ import type { AppProps } from "../os/registry";
 import { useOS } from "../os/store";
 import { AppIcon, G } from "../os/icons";
 import { forever, us } from "../content";
-import { load, save } from "../lib/store";
+import { load } from "../lib/store";
 import { sfx } from "../lib/sfx";
-import { rain } from "../lib/burst";
-import { buzz } from "../lib/haptic";
-import { pushChat } from "./chatlog";
+import { Certificate, signed } from "../lib/certificate";
+import { playFinale, useFinale } from "../os/finale";
 
-type Phase = "idle" | "checking" | "ask" | "installing" | "done";
+type Phase = "idle" | "checking" | "ask" | "done";
 
-/* Software Update: Forever 1.0. There is a Later button. It does not want to be pressed. */
+/* Software Update: Forever 1.0. There is a Later button. It does not want to be pressed.
+   Installing it plays the ending (os/Forever), and the certificate lives here afterwards. */
 export default function Update(_: AppProps) {
   const os = useOS();
   const st = os.s.update;
   const [phase, setPhase] = useState<Phase>(st === "installed" ? "done" : st === "available" ? "ask" : "idle");
-  const [step, setStep] = useState(0);
   const [dodges, setDodges] = useState(0);
   const [off, setOff] = useState<{ x: number; y: number } | null>(null);
   const body = useRef<HTMLDivElement>(null);
@@ -26,6 +25,19 @@ export default function Update(_: AppProps) {
   const lastDodge = useRef(0);
   const timers = useRef<number[]>([]);
   const date = load<number>("dos-update-date", 0);
+
+  // the paper she signed, painted again each time the ending closes
+  const sheet = useRef<HTMLCanvasElement>(null);
+  const playing = useFinale() !== "off";
+  const paper = playing ? null : signed();
+  const key = paper?.at ?? 0;
+  useEffect(() => {
+    const s = signed();
+    if (!key || !s || !sheet.current) return;
+    const c = new Certificate(sheet.current);
+    Object.assign(c, { ink: s.ink, typed: !!s.typed, seal: 1 });
+    void c.load(s.at);
+  }, [key, phase]);
 
   useEffect(() => {
     if (st === "available" && phase === "idle") setPhase("ask");
@@ -46,25 +58,8 @@ export default function Update(_: AppProps) {
   };
 
   const install = () => {
-    setPhase("installing");
-    setStep(0);
     sfx.tap();
-    forever.steps.forEach((_, k) => timers.current.push(window.setTimeout(() => setStep(k + 1), 1200 * (k + 1))));
-    timers.current.push(
-      window.setTimeout(
-        () => {
-          save("dos-update-date", Date.now());
-          os.setUpdate("installed");
-          setPhase("done");
-          sfx.success();
-          buzz([20, 60, 20, 60, 40]);
-          rain(70);
-          pushChat({ from: "him", text: "wait. you installed Forever 1.0?? 🥹 there's no uninstall option. I checked." }, true);
-          timers.current.push(window.setTimeout(() => os.ping({ app: "messages", title: us.him, body: "you installed Forever 1.0?? 🥹", go: { id: "messages" } }), 2200));
-        },
-        1200 * forever.steps.length + 700
-      )
-    );
+    playFinale("install");
   };
 
   // the Later button runs away
@@ -123,7 +118,7 @@ export default function Update(_: AppProps) {
             <p>Checking for updates…</p>
           </div>
         )}
-        {(phase === "ask" || phase === "installing") && (
+        {phase === "ask" && (
           <>
             <div className="up-card">
               <div className="up-top">
@@ -146,55 +141,50 @@ export default function Update(_: AppProps) {
                 ))}
               </ul>
             </div>
-            {phase === "ask" ? (
-              <div className="up-btns">
-                <button className="btn block up-yes" onClick={install}>
-                  Install now
-                </button>
-                <button
-                  ref={later}
-                  className={`btn soft up-later${off ? " moved" : ""}`}
-                  style={off ? { transform: `translate(${off.x}px, ${off.y}px)` } : undefined}
-                  onPointerEnter={(e) => e.pointerType === "mouse" && dodge()}
-                  onClick={dodge}
-                >
-                  {forever.later[dodges % forever.later.length]}
-                </button>
-                {dodges >= 3 && <p className="up-hint hand">psst. there&apos;s only one right answer ♥</p>}
-              </div>
-            ) : (
-              <div className="up-prog" role="status">
-                <div className="up-bar">
-                  <i style={{ transform: `scaleX(${step / forever.steps.length})` }} />
-                </div>
-                <ul>
-                  {forever.steps.map((s, k) => (
-                    <li key={s} className={k < step ? "done" : k === step ? "now" : ""}>
-                      <span className="up-dot" aria-hidden>
-                        {k < step ? <G n="check" /> : null}
-                      </span>
-                      {s}
-                    </li>
-                  ))}
-                </ul>
-                <p className="up-warn">Do not turn off your heart.</p>
-              </div>
-            )}
+            <div className="up-btns">
+              <button className="btn block up-yes" onClick={install}>
+                Install now
+              </button>
+              <button
+                ref={later}
+                className={`btn soft up-later${off ? " moved" : ""}`}
+                style={off ? { transform: `translate(${off.x}px, ${off.y}px)` } : undefined}
+                onPointerEnter={(e) => e.pointerType === "mouse" && dodge()}
+                onClick={dodge}
+              >
+                {forever.later[dodges % forever.later.length]}
+              </button>
+              {dodges >= 3 && <p className="up-hint hand">psst. there&apos;s only one right answer ♥</p>}
+            </div>
           </>
         )}
         {phase === "done" && (
           <div className="up-center up-done">
-            <div className="up-heart" aria-hidden>
-              <svg viewBox="0 0 24 24">
-                <path d="M12 20.5s-8-4.9-8-10.6A4.6 4.6 0 0 1 12 7.3a4.6 4.6 0 0 1 8 2.6c0 5.7-8 10.6-8 10.6z" />
-              </svg>
-            </div>
-            <h2>{forever.name} is installed</h2>
+            {paper ? (
+              <button className="up-paper" onClick={() => (sfx.tap(), playFinale("sign"))} aria-label="Look at our certificate">
+                <canvas ref={sheet} />
+              </button>
+            ) : (
+              <div className="up-heart" aria-hidden>
+                <svg viewBox="0 0 24 24">
+                  <path d="M12 20.5s-8-4.9-8-10.6A4.6 4.6 0 0 1 12 7.3a4.6 4.6 0 0 1 8 2.6c0 5.7-8 10.6-8 10.6z" />
+                </svg>
+              </div>
+            )}
+            <h2>{forever.title}</h2>
             <p>{forever.done}</p>
-            {date > 0 && <small>installed {new Date(date).toLocaleDateString([], { day: "numeric", month: "long", year: "numeric" })}</small>}
-            <button className="btn tint" onClick={(e) => os.open("messages", { draft: "I installed Forever 1.0 ♥ " }, e.currentTarget)}>
-              <G n="send" /> Tell {us.him}
-            </button>
+            {date > 0 && <small>since {new Date(date).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}</small>}
+            <div className="up-acts">
+              <button className="btn" onClick={() => (sfx.tap(), playFinale("sign"))}>
+                {paper ? "Our certificate" : "Sign for it"}
+              </button>
+              <button className="btn soft" onClick={() => (sfx.tap(), playFinale("again"))}>
+                <G n="replay" /> Watch it again
+              </button>
+              <button className="btn soft" onClick={(e) => os.open("messages", { draft: "I installed Forever 1.0 ♥ " }, e.currentTarget)}>
+                <G n="send" /> Tell {us.from}
+              </button>
+            </div>
           </div>
         )}
       </div>

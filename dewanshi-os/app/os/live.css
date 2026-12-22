@@ -1,0 +1,610 @@
+/* ─────────────────────────────────────────────────────────────
+   The island at the top, and calls
+   ───────────────────────────────────────────────────────────── */
+
+/* Everything that happens by itself happens in here. It never reaches past the status bar,
+   so it can't land on a photo or a button. Only the little player, which she opens, is bigger. */
+.isl {
+  position: absolute;
+  z-index: 40;
+  top: calc(env(safe-area-inset-top) + 5px);
+  left: 50%;
+  width: 92px;
+  height: 26px;
+  transform: translateX(-50%);
+  border-radius: 21px;
+  background: #000;
+  color: #fff;
+  overflow: hidden;
+  box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.16);
+  transition: width 0.5s var(--spring), height 0.45s var(--ease), top 0.45s var(--ease), border-radius 0.45s var(--ease);
+}
+.isl > * {
+  animation: islIn 0.34s ease 0.1s both;
+}
+@keyframes islIn {
+  from {
+    opacity: 0;
+    filter: blur(5px);
+    transform: scale(0.94);
+  }
+}
+.isl-music {
+  width: 118px;
+}
+.isl-call {
+  width: 142px;
+}
+.isl-job {
+  width: 146px;
+}
+.isl-ping {
+  top: calc(env(safe-area-inset-top) + 3px);
+  width: min(100vw - 14px, 470px);
+  height: 37px;
+}
+.isl.big {
+  width: min(100vw - 20px, 380px);
+  height: 152px;
+  border-radius: 34px;
+  box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.16), 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+.isl-hit {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 12px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-align: left;
+}
+/* a small pill still has a finger-sized target */
+.isl:not(.big):not(.isl-ping)::before {
+  content: "";
+  position: absolute;
+  inset: -9px;
+}
+.isl-hit:disabled {
+  cursor: default;
+}
+.isl-mono {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+.isl .eq {
+  color: var(--accent-2);
+}
+.isl-song {
+  display: none;
+}
+.isl em {
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  color: #7ee2a0;
+  margin-left: 2px;
+}
+.isl-dot {
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #30c463;
+  animation: islDot 1.6s ease-in-out infinite;
+}
+.isl-dot .g {
+  width: 10px;
+  height: 10px;
+}
+@keyframes islDot {
+  50% {
+    opacity: 0.6;
+  }
+}
+.isl-job em {
+  color: var(--accent-2);
+  margin-left: 6px;
+}
+.isl-pr {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  padding: 2.5px;
+  background: #000;
+}
+.isl-pr i {
+  display: block;
+  width: 15px;
+  height: 15px;
+  margin: -2.5px;
+  border-radius: 50%;
+  background: conic-gradient(var(--accent-2) calc(var(--p) * 360deg), rgba(255, 255, 255, 0.22) 0);
+  -webkit-mask: radial-gradient(circle, transparent 4.6px, #000 5px);
+  mask: radial-gradient(circle, transparent 4.6px, #000 5px);
+}
+
+/* a message */
+.isl-msg {
+  height: 100%;
+  touch-action: none;
+}
+.isl-msg .isl-hit {
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 0 16px 0 8px;
+}
+.isl-ic {
+  width: 25px !important;
+  flex: none;
+  border-radius: 7px !important;
+  box-shadow: none !important;
+}
+.isl-txt {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  line-height: 1.22;
+}
+.isl-txt b,
+.isl-txt span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.isl-txt b {
+  font-size: 11px;
+  font-weight: 700;
+  color: #ffb3c1;
+}
+.isl-txt span {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* the little player */
+.isl-play {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 54px 1fr auto;
+  grid-template-rows: 54px 4px 1fr;
+  align-items: center;
+  column-gap: 13px;
+  row-gap: 11px;
+  padding: 16px 20px 8px 16px;
+}
+.isl-play img {
+  width: 54px;
+  height: 54px;
+  border-radius: 14px;
+  object-fit: cover;
+}
+.isl-title {
+  min-width: 0;
+  display: grid;
+  line-height: 1.3;
+}
+.isl-title b {
+  font-size: 15.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.isl-title small {
+  font-size: 12.5px;
+  opacity: 0.62;
+}
+.isl-play .eq {
+  height: 16px;
+}
+.isl-play .eq i {
+  width: 3.5px;
+}
+.isl-bar {
+  grid-column: 1 / -1;
+  height: 4px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.2);
+  overflow: hidden;
+}
+.isl-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: #fff;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform 0.4s linear;
+}
+.isl-ctl {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 26px;
+}
+.isl-ctl button {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.isl-ctl button:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+.isl-ctl .g {
+  width: 22px;
+  height: 22px;
+}
+.isl-ctl .main .g {
+  width: 30px;
+  height: 30px;
+}
+
+/* in the menu bar of a computer */
+.desktop .isl {
+  top: 4px;
+  height: 22px;
+}
+.desktop .isl-music {
+  width: 208px;
+}
+.desktop .isl-song {
+  display: inline;
+  font-weight: 500;
+  opacity: 0.85;
+}
+.desktop .isl-ping {
+  top: 2px;
+  width: min(560px, 100vw - 620px);
+  height: 26px;
+  animation: islGlow 1.5s ease-out 2;
+}
+.desktop .isl.big {
+  height: 152px;
+  width: 340px;
+}
+.desktop .isl-ic {
+  width: 18px !important;
+  border-radius: 5px !important;
+}
+.desktop .isl-txt {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.desktop .isl-txt b {
+  flex: none;
+  font-size: 12.5px;
+}
+.desktop .isl-txt span {
+  font-size: 12.5px;
+}
+@keyframes islGlow {
+  30% {
+    box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.2), 0 0 0 5px rgba(255, 107, 139, 0.4);
+  }
+}
+@media (max-width: 960px) {
+  .desktop .isl-ping {
+    width: 300px;
+  }
+}
+
+/* ── a call ───────────────────────────────────────────── */
+.call {
+  position: absolute;
+  inset: 0;
+  z-index: 34;
+  color: #fff;
+  background: #12060d;
+  animation: callIn 0.42s var(--ease) both;
+}
+@keyframes callIn {
+  from {
+    opacity: 0;
+    transform: scale(1.05);
+  }
+}
+.call-end {
+  animation: callOut 0.45s ease 0.8s both;
+}
+@keyframes callOut {
+  to {
+    opacity: 0;
+  }
+}
+.call-card {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  /* the room the name needs above, and the talking needs below */
+  --name: calc(var(--sb) + 78px);
+  --talk: 390px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: #12060d;
+}
+/* the two of them sit between the name and the words: in this photo their heads take up
+   15% to 66% of the height, so the size and the place follow from the room there is */
+.call-bg {
+  --h: min(177.7cqw, (100cqh - var(--talk) - var(--name)) * 1.96);
+  --w: calc(var(--h) * 0.5627);
+  --fade: min(60px, (100cqw - var(--w)) * 1.4);
+  position: absolute;
+  left: calc(50% - var(--w) / 2);
+  top: calc(var(--name) - var(--h) * 0.15);
+  width: var(--w);
+  height: var(--h);
+  max-width: none;
+  object-fit: cover;
+  --side: linear-gradient(90deg, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
+  --top: linear-gradient(180deg, transparent, #000 13%);
+  -webkit-mask-image: var(--side), var(--top);
+  mask-image: var(--side), var(--top);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+.call-shade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, #12060d 0, rgba(18, 6, 13, 0.62) calc(var(--name) * 0.62), rgba(18, 6, 13, 0) calc(var(--name) * 1.5)),
+    linear-gradient(0deg, #12060d calc(var(--talk) - 46px), rgba(18, 6, 13, 0) calc(var(--talk) + 74px));
+}
+.call-top {
+  position: relative;
+  padding: calc(var(--sb) + 12px) 20px 0;
+  text-align: center;
+  text-shadow: 0 1px 12px rgba(18, 6, 13, 0.7);
+}
+.call-status {
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.9;
+}
+.call-name {
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+.call-in .call-name {
+  animation: beat 1.4s ease-in-out infinite;
+}
+.call-talk {
+  position: relative;
+  margin-top: auto;
+  padding: 0 22px;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+}
+.call-wave {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+}
+.call-wave i {
+  width: 3.5px;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--accent-2);
+  transform: scaleY(0.12);
+  opacity: 0.6;
+  transition: opacity 0.3s;
+}
+.call-wave.on i {
+  opacity: 1;
+  animation: wave 0.9s ease-in-out calc(var(--k) * -137ms) infinite;
+}
+@keyframes wave {
+  0%,
+  100% {
+    transform: scaleY(0.16);
+  }
+  35% {
+    transform: scaleY(0.95);
+  }
+  70% {
+    transform: scaleY(0.45);
+  }
+}
+.call-lines {
+  width: 100%;
+  max-width: 440px;
+  /* a fixed height: a long line pushes the older ones out, not the photo */
+  height: 104px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 4px;
+  text-align: center;
+}
+.call-lines p {
+  font-size: 14.5px;
+  line-height: 1.35;
+  opacity: 0.55;
+}
+.call-lines p.me {
+  color: #ffb3c1;
+  opacity: 0.85;
+}
+.call-lines p.now {
+  font: 500 21px/1.3 var(--f-serif), Georgia, serif;
+  opacity: 1;
+  min-height: 1.3em;
+}
+.call-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  max-width: 420px;
+}
+.call-chips button {
+  min-height: 40px;
+  padding: 0 15px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.13);
+  font-size: 14px;
+  font-weight: 600;
+  transition: background 0.2s, opacity 0.3s, transform 0.18s var(--spring);
+}
+.call-chips button:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+.call-chips button:active {
+  transform: scale(0.95);
+}
+.call-chips button:disabled {
+  opacity: 0.32;
+}
+.call-acts {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  gap: clamp(26px, 9vw, 44px);
+  padding: 20px 16px calc(var(--hb) + 14px);
+  margin-top: auto;
+}
+.call-on .call-acts {
+  margin-top: 0;
+}
+.call-in .call-acts {
+  justify-content: space-around;
+  max-width: 420px;
+  width: 100%;
+  margin-inline: auto;
+}
+.ca {
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  min-width: 68px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.ca span {
+  width: 66px;
+  height: 66px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.16);
+  transition: transform 0.2s var(--spring), background 0.2s;
+}
+.call-card:focus {
+  outline: none;
+}
+.ca:focus-visible {
+  outline: none;
+}
+.ca:focus-visible span {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+.ca:active span {
+  transform: scale(0.92);
+}
+.ca .g {
+  width: 28px;
+  height: 28px;
+}
+.ca.no span {
+  background: #ff3b30;
+}
+.ca.yes span {
+  background: #30c463;
+  animation: callYes 1.3s ease-in-out infinite;
+}
+@keyframes callYes {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(48, 196, 99, 0.55);
+  }
+  60% {
+    box-shadow: 0 0 0 17px rgba(48, 196, 99, 0);
+  }
+}
+.ca.lit span {
+  background: #fff;
+  color: #12060d;
+}
+.ca:disabled {
+  opacity: 0.4;
+}
+.call-min {
+  position: absolute;
+  top: calc(var(--sb) + 8px);
+  left: 12px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(18, 6, 13, 0.42);
+}
+.call-min .g {
+  width: 22px;
+  height: 22px;
+}
+@media (max-height: 700px) {
+  .call-card {
+    --talk: 312px;
+  }
+  /* one row she can slide, so there is room for the photo */
+  .call-chips {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    align-self: stretch;
+    max-width: none;
+    margin: 0 -22px;
+    padding: 0 22px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .call-chips button {
+    flex: none;
+  }
+  .call-lines {
+    height: 74px;
+  }
+  .call-lines p.now {
+    font-size: 19px;
+  }
+  .ca span {
+    width: 58px;
+    height: 58px;
+  }
+  .call-acts {
+    padding-top: 14px;
+  }
+}
+/* on a computer it is a phone-shaped card in the middle */
+.desktop .call {
+  background: rgba(10, 4, 8, 0.5);
+  display: grid;
+  place-items: center;
+}
+.desktop .call-card {
+  position: relative;
+  inset: auto;
+  width: 372px;
+  height: min(660px, 100vh - 90px);
+  border-radius: 38px;
+  box-shadow: 0 40px 110px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.12);
+  --sb: 14px;
+  --hb: 12px;
+}

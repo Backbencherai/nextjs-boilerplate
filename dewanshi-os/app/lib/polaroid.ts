@@ -14,8 +14,8 @@ export const LOOKS: Record<FilterName, Look> = {
 };
 export const FILTERS = Object.keys(LOOKS) as FilterName[];
 
-/** the middle of a video frame (or photo), as a canvas, mirrored like a selfie when asked */
-export function grab(src: HTMLVideoElement | HTMLImageElement, aspect: number, outW: number, mirror: boolean) {
+/** the middle of a video frame (or the faces in a photo), as a canvas, mirrored like a selfie when asked */
+export function grab(src: HTMLVideoElement | HTMLImageElement, aspect: number, outW: number, mirror: boolean, at: readonly [number, number] = [0.5, 0.5]) {
   const sw = src instanceof HTMLVideoElement ? src.videoWidth : src.naturalWidth;
   const sh = src instanceof HTMLVideoElement ? src.videoHeight : src.naturalHeight;
   let cw = sw;
@@ -32,7 +32,8 @@ export function grab(src: HTMLVideoElement | HTMLImageElement, aspect: number, o
     g.translate(c.width, 0);
     g.scale(-1, 1);
   }
-  g.drawImage(src, (sw - cw) / 2, (sh - ch) / 2, cw, ch, 0, 0, c.width, c.height);
+  const from = (f: number, all: number, part: number) => Math.min(all - part, Math.max(0, f * all - part / 2));
+  g.drawImage(src, from(at[0], sw, cw), from(at[1], sh, ch), cw, ch, 0, 0, c.width, c.height);
   return c;
 }
 
@@ -139,8 +140,8 @@ function fitText(g: CanvasRenderingContext2D, text: string, font: (px: number) =
 
 const dateText = (t: number) => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }).toLowerCase();
 
-/** classic polaroid: 3.5 × 4.2 in at 300 dpi */
-export function polaroid(photo: HTMLCanvasElement, caption: string, hand: string, when: number) {
+/** classic polaroid: 3.5 × 4.2 in at 300 dpi. Without a date it is signed A♥D instead. */
+export function polaroid(photo: HTMLCanvasElement, caption: string, hand: string, when: number | null) {
   const W = 1050;
   const H = 1260;
   const c = document.createElement("canvas");
@@ -159,7 +160,7 @@ export function polaroid(photo: HTMLCanvasElement, caption: string, hand: string
   g.font = `400 28px ${hand}`;
   g.fillStyle = "#8f837a";
   g.textAlign = "right";
-  g.fillText(`${dateText(when)}  ♡`, W - 64, H - 46);
+  g.fillText(when ? `${dateText(when)}  ♡` : "A ♡ D", W - 64, H - 46);
   return c;
 }
 

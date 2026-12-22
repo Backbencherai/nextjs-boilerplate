@@ -8,10 +8,8 @@ import { useOS, origins, closers, type AppId, type Win } from "./store";
 import { APPS, GRID, PHONE_DOCK, useBadges } from "./registry";
 import { AppIcon } from "./icons";
 import { useNow, hhmm } from "./time";
-import { useMusic, audible } from "./music";
 import { PhotoWidget, MusicWidget, CounterWidget } from "./Widgets";
-import { full, us } from "../content";
-import { wallPos } from "./wall";
+import Wallpaper from "./wall";
 
 /* A phone: home screen with widgets, a dock, and apps that open full screen from their icon */
 export default function Phone() {
@@ -22,15 +20,29 @@ export default function Phone() {
   const home = stage === "home";
   const tone: "light" | "dark" = !home || !top ? "light" : APPS[top.id].tone === "light" || prefs.theme === "dark" ? "light" : "dark";
 
-  // the phone's own back button (or a swipe back) closes the app on top
+  /* The phone's own back button (or a swipe back) goes one step back, like on any phone:
+     first whatever is open inside the app, then the app itself. */
   const osRef = useRef(os);
   useEffect(() => {
     osRef.current = os;
   });
+  const ours = useRef(-1e4);
   useEffect(() => {
-    const onPop = () => {
+    // while an app is open there is always one step to go back from
+    const keep = () => {
       const t = osRef.current.top();
-      if (t) osRef.current.close(t.id);
+      if (t && !(window.history.state as { dos?: string } | null)?.dos) window.history.pushState({ dos: t.id }, "");
+    };
+    const onPop = () => {
+      // our own step back, after an app was closed. An app that was opened in the meantime stays open
+      if (performance.now() - ours.current < 800) {
+        ours.current = -1e4;
+        return keep();
+      }
+      if (!osRef.current.top()) return;
+      const esc = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+      document.body.dispatchEvent(esc);
+      if (esc.defaultPrevented) keep();
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
@@ -41,23 +53,24 @@ export default function Phone() {
     const st = window.history.state as { dos?: string } | null;
     if (topId && !was.current) window.history.pushState({ dos: topId }, "");
     else if (topId && was.current !== topId) window.history.replaceState({ dos: topId }, "");
-    else if (!topId && was.current && st?.dos) window.history.back();
+    else if (!topId && was.current && st?.dos) {
+      ours.current = performance.now();
+      window.history.back();
+    }
     was.current = topId;
   }, [topId]);
 
   const covered = !!top || !home;
   return (
     <div className="phone">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className="wall" src={full(prefs.wallpaper)} alt="" style={{ objectPosition: wallPos(prefs.wallpaper, false) }} />
-      <div className="wall-shade" />
+      <Wallpaper desktop={false} />
       <StatusBar tone={tone} />
       <main className="ph-home" aria-label="Home screen" inert={covered}>
         <div className="ph-grid">
-          <PhotoWidget className="tile w2 h2" i={15} />
-          <MusicWidget className="tile w2 h2" i={14} />
+          <PhotoWidget className="tile w2 h2" i={19} />
+          <MusicWidget className="tile w2 h2" i={18} />
           {GRID.map((id, k) => (
-            <Launcher key={id} id={id} i={13 - k} badge={badges[id]} />
+            <Launcher key={id} id={id} i={17 - k} badge={badges[id]} />
           ))}
           <CounterWidget className="tile w4" i={5} />
         </div>
@@ -77,20 +90,11 @@ export default function Phone() {
 }
 
 function StatusBar({ tone }: { tone: "light" | "dark" }) {
-  const os = useOS();
   const now = useNow();
-  const on = audible(useMusic());
   return (
     <div className={`sb sb-${tone}`}>
       <span className="sb-time">{now ? hhmm(now) : ""}</span>
-      <button className={`sb-pill ${on ? "on" : ""}`} aria-label={on ? "Our song is playing. Open Music" : "DewanshiOS"} onClick={() => on && os.open("music")}>
-        <span className="eq" aria-hidden>
-          <i />
-          <i />
-          <i />
-        </span>
-        <b>{us.monogram}</b>
-      </button>
+      <span aria-hidden />
       <span className="sb-right" aria-hidden>
         <svg className="sb-sig" viewBox="0 0 18 12">
           <rect x="0" y="8" width="3" height="4" rx="1" />
@@ -146,7 +150,6 @@ function Sheet({ win }: { win: Win }) {
     osRef.current = os;
   });
   const isTop = os.top()?.id === win.id;
-  const [hint, setHint] = useState(false);
 
   const shut = () => {
     const node = el.current;
@@ -196,12 +199,13 @@ function Sheet({ win }: { win: Win }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // the first time, say how to get home
+  // the first time, the island says how to get home
   useEffect(() => {
     if (load<boolean>("dos-hint-home", false)) return;
-    save("dos-hint-home", true);
-    setHint(true);
-    const t = window.setTimeout(() => setHint(false), 4200);
+    const t = window.setTimeout(() => {
+      save("dos-hint-home", true);
+      osRef.current.ping({ app: "settings", title: "Tip", body: "swipe up from the bottom to go home" });
+    }, 1400);
     return () => clearTimeout(t);
   }, []);
 
@@ -257,7 +261,6 @@ function Sheet({ win }: { win: Win }) {
           spring();
         }}
       >
-        {hint && <span className="sh-hint">swipe up or tap here to go home</span>}
         <button className="sh-bar" aria-label={`Close ${def.name}`} onClick={(e) => e.detail === 0 && os.close(win.id)}>
           <i />
         </button>

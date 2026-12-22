@@ -26,3 +26,6 @@ export function seeded(seed: number) {
 }
 
 export { gsap, ScrollTrigger, SplitText, Draggable, InertiaPlugin, DrawSVGPlugin, Flip, MotionPathPlugin, Physics2DPlugin };
+
+// lets the tests slow time down; not part of the built site
+if (process.env.NODE_ENV !== "production" && typeof window !== "undefined") (window as unknown as { __gsap?: typeof gsap }).__gsap = gsap;

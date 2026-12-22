@@ -1,0 +1,425 @@
+/* ── 22,000 ───────────────────────────────────────────── */
+.wd-app {
+  background: #0b0408;
+  color: #fff;
+}
+.wd-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  touch-action: none;
+  cursor: grab;
+}
+.wd-stage:active {
+  cursor: grabbing;
+}
+.wd-stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.wd-still {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* in the wide picture the flower stands on the right: bring it to the middle of the window,
+   between the title and the line under it, and let the glow carry on past its edges */
+.desktop .flat .wd-stage {
+  isolation: isolate;
+  background: radial-gradient(62% 62% at calc(50% + 118px) 44%, #57152b 0%, #45111f 45%, #200812 100%);
+}
+.desktop .wd-still {
+  position: absolute;
+  top: 13%;
+  left: calc(50% + 118px); /* the languages take 236px on the left */
+  width: auto;
+  height: 72%;
+  max-width: none;
+  transform: translateX(-71.7%);
+  mix-blend-mode: lighten;
+}
+.wd-head {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 18px 0 20px;
+  pointer-events: none;
+}
+.wd-head button {
+  pointer-events: auto;
+}
+.wd-head h1 {
+  font: 600 38px/1.05 var(--f-serif), Georgia, serif;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.wd-head p {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: rgba(255, 220, 226, 0.78);
+}
+.wd-round {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.12);
+  transition: background 0.2s, transform 0.18s var(--spring);
+}
+.wd-round:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+.wd-round:active {
+  transform: scale(0.93);
+}
+.wd-round:disabled {
+  display: none;
+}
+.wd-round .g {
+  width: 21px;
+  height: 21px;
+}
+.wd-panel {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  bottom: var(--pb);
+  height: 158px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+}
+.sheet .wd-app {
+  --pb: calc(var(--hb) + 10px);
+}
+/* the scene fades out before the words and buttons, so the stem never runs behind them */
+.wd-stage::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(var(--pb) + 158px + 46px);
+  background: linear-gradient(180deg, rgba(32, 8, 18, 0), #200812 46px);
+  pointer-events: none;
+}
+/* next to a word the letters are huge, so the title gets its own quiet strip */
+.wd-stage::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: calc(var(--top, 0px) + 116px);
+  background: linear-gradient(180deg, #200812 calc(100% - 44px), rgba(32, 8, 18, 0));
+  opacity: 0;
+  transition: opacity 0.7s ease;
+  pointer-events: none;
+}
+.near .wd-stage::before,
+.wd-stage.up-close::before {
+  opacity: 1;
+}
+/* messages come up over the stem, not over the buttons */
+.wd-app .toast {
+  bottom: calc(var(--pb) + 172px);
+}
+.wd-line {
+  text-wrap: balance;
+  font: italic 500 17px/1.3 var(--f-serif), Georgia, serif;
+  color: #ffe1e6;
+  text-align: center;
+  animation: wdIn 0.6s var(--ease) both;
+}
+@keyframes wdIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.wd-shapes {
+  display: flex;
+  width: 100%;
+  max-width: 430px;
+  padding: 3px;
+  border-radius: 25px;
+  background: rgba(255, 255, 255, 0.11);
+}
+.wd-shapes button {
+  flex: 1;
+  min-height: 44px;
+  border-radius: 22px;
+  font-size: 14px;
+  font-weight: 650;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.76);
+  transition: background 0.25s, color 0.25s;
+}
+.wd-shapes .g {
+  width: 24px;
+  height: 24px;
+  margin: auto;
+  stroke-width: 2.3;
+}
+.wd-shapes button[aria-pressed="true"] {
+  background: #fff;
+  color: #2a0a16;
+}
+.wd-more {
+  display: flex;
+  gap: 8px;
+}
+.wd-more button,
+.wd-acts button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 15px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.1);
+  font-size: 14px;
+  font-weight: 650;
+  white-space: nowrap;
+  transition: background 0.2s, transform 0.18s var(--spring);
+}
+.wd-more button:hover,
+.wd-acts button:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+.wd-more button:active,
+.wd-acts button:active {
+  transform: scale(0.96);
+}
+.wd-more .g,
+.wd-acts .g {
+  width: 17px;
+  height: 17px;
+}
+.wd-card {
+  width: 100%;
+  max-width: 460px;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  text-align: center;
+  animation: wdIn 0.5s var(--ease) both;
+}
+.wd-meta {
+  font-size: 13px;
+  font-weight: 500;
+  color: rgba(255, 220, 226, 0.76);
+}
+.wd-meta b {
+  color: #fff;
+}
+.wd-say {
+  font: 500 clamp(23px, 6.6vw, 30px) / 1.3 var(--f-serif), var(--f-ui), Georgia, serif;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.wd-acts {
+  display: flex;
+  justify-content: center;
+  gap: 7px;
+  margin-top: 10px;
+}
+.wd-acts button {
+  padding: 0 14px;
+}
+.wd-acts .on {
+  background: var(--accent);
+}
+.wd-acts button:disabled,
+.wd-acts button[aria-disabled="true"] {
+  opacity: 0.45;
+}
+.wd-acts .x {
+  width: 44px;
+  padding: 0;
+}
+
+/* the languages */
+.wd-list {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+}
+.wd-search {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 42px;
+  margin: 0 14px 8px;
+  padding: 0 13px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.1);
+}
+.wd-search .g {
+  width: 17px;
+  height: 17px;
+  opacity: 0.6;
+  flex: none;
+}
+.wd-search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  background: none;
+  border: 0;
+  outline: 0;
+  color: #fff;
+  font: 500 16px var(--f-ui), sans-serif;
+}
+.wd-search:focus-within {
+  box-shadow: 0 0 0 2px var(--accent-2);
+}
+.wd-search input::placeholder {
+  color: rgba(255, 255, 255, 0.5);
+}
+.wd-list ul {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  padding: 0 8px 14px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
+}
+.wd-list li button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0 8px;
+  min-height: 48px;
+  padding: 5px 11px;
+  border-radius: 11px;
+  text-align: left;
+}
+.wd-list li button:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+.wd-list li button.on {
+  background: var(--accent);
+}
+.wd-list b {
+  font-size: 13.5px;
+  font-weight: 700;
+}
+.wd-list span {
+  grid-row: 2;
+  font-size: 13px;
+  color: rgba(255, 225, 230, 0.74);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wd-list .on span {
+  color: #fff;
+}
+.wd-list em {
+  grid-row: 1 / 3;
+  grid-column: 2;
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.55;
+}
+.wd-none {
+  padding: 20px 12px;
+  font-size: 14px;
+  opacity: 0.7;
+}
+.wd-sheet {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  top: 22%;
+  display: flex;
+  flex-direction: column;
+  padding: 14px 0 var(--hb);
+  border-radius: 26px 26px 0 0;
+  background: #1d0e16;
+  box-shadow: 0 -20px 60px rgba(0, 0, 0, 0.5);
+  animation: wdUp 0.42s var(--ease) both;
+}
+@keyframes wdUp {
+  from {
+    transform: translateY(100%);
+  }
+}
+.wd-sheet header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 14px 10px 20px;
+}
+.wd-sheet h2 {
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+}
+.wd-sheet .wd-list {
+  flex: 1;
+}
+
+/* on a computer the languages stay open at the side */
+.desktop .wd-app {
+  --pb: 20px;
+}
+.wd-side {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 236px;
+  padding-top: 48px;
+  background: rgba(30, 13, 22, 0.82);
+  border-right: 1px solid rgba(255, 255, 255, 0.07);
+}
+.desktop .wd-head {
+  margin-left: 236px;
+  padding: 14px 16px 0 24px;
+}
+.desktop .wd-panel {
+  left: 236px;
+}
+.win:has(.wd-app) .win-title {
+  display: none;
+}
+.wd-list li button:focus-visible {
+  outline-offset: -2px;
+}
+/* a phone lying on its side, or a very small one */
+@media (max-height: 620px) {
+  .wd-head h1 {
+    font-size: 30px;
+  }
+  .wd-panel {
+    height: 140px;
+    gap: 6px;
+  }
+}

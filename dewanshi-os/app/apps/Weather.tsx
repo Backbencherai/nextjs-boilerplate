@@ -143,7 +143,7 @@ export default function Weather(_: AppProps) {
 
         <section className="wx-card">
           <p className="wx-card-say">
-            Heart drizzle around 4 PM, then clear skies with {us.him} all evening. Hugs expected to continue indefinitely.
+            Heart drizzle around 4 PM, then clear skies with {us.from} all evening. Hugs expected to continue indefinitely.
           </p>
           <div className="wx-hours" role="list">
             {hours.map((x, k) => (
@@ -194,7 +194,7 @@ export default function Weather(_: AppProps) {
             </section>
           ))}
         </div>
-        <p className="wx-foot">Forecast by {us.him}. Accuracy: 100%.</p>
+        <p className="wx-foot">Forecast by {us.from}. Accuracy: 100%.</p>
       </div>
     </div>
   );

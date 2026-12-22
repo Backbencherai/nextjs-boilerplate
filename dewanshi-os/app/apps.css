@@ -67,6 +67,7 @@
 
 /* buttons */
 .btn {
+  text-decoration: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -151,8 +152,10 @@
   gap: 2px;
 }
 .seg button {
+  position: relative;
   flex: 1;
-  min-height: 34px;
+  text-align: center;
+  min-height: 36px;
   padding: 0 12px;
   border-radius: 9px;
   font-size: 13.5px;
@@ -267,6 +270,19 @@ button.row:active,
   background: var(--fill-2);
   transition: background 0.25s;
 }
+/* small controls, thumb-sized targets */
+.switch::before,
+.seg button::after,
+.btn.sm::after,
+.msg-quick button::after {
+  content: "";
+  position: absolute;
+  inset: -7px -2px;
+}
+.btn.sm,
+.msg-quick button {
+  position: relative;
+}
 .switch::after {
   content: "";
   position: absolute;
@@ -378,6 +394,10 @@ button.row:active,
   padding: 4px 16px 10px;
   border-bottom: 1px solid var(--line);
   background: var(--chrome);
+}
+/* the faces stay clear of the island, also while it is telling something */
+.phone .msg-head {
+  padding-top: 12px;
 }
 .msg-av {
   width: 52px;
@@ -581,9 +601,9 @@ button.row:active,
 }
 .msg-quick button {
   flex: none;
-  min-height: 34px;
-  padding: 0 13px;
-  border-radius: 17px;
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 19px;
   font-size: 13.5px;
   font-weight: 600;
   color: var(--accent);
@@ -620,8 +640,8 @@ button.row:active,
   color: var(--ink-3);
 }
 .msg-send {
-  width: 36px;
-  height: 36px;
+  width: 42px;
+  height: 42px;
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -744,7 +764,7 @@ button.row:active,
 .pt-mem-txt {
   position: absolute;
   left: 16px;
-  right: 16px;
+  right: 60px;
   bottom: 14px;
   z-index: 1;
   display: grid;
@@ -754,14 +774,15 @@ button.row:active,
   font: italic 500 26px/1.05 var(--f-serif), Georgia, serif;
 }
 .pt-mem-txt small {
-  font-size: 12.5px;
+  font-size: 12px;
   opacity: 0.85;
   margin-top: 4px;
 }
+/* beside the title, away from their faces */
 .pt-mem-play {
   position: absolute;
-  top: 12px;
-  right: 12px;
+  bottom: 14px;
+  right: 14px;
   z-index: 1;
   width: 38px;
   height: 38px;
@@ -1237,6 +1258,13 @@ button.row:active,
   box-shadow: 0 26px 60px rgba(0, 0, 0, 0.5);
   transform: scale(0.84);
   transition: transform 0.7s var(--spring), box-shadow 0.7s;
+}
+/* in a window the cover gives way, so the play button is always there */
+.desktop .mu-app {
+  container-type: size;
+}
+.desktop .mu-art {
+  width: min(100%, 320px, 100cqh - 286px);
 }
 .mu-art.on {
   transform: scale(1);
@@ -1944,10 +1972,11 @@ button.row:active,
   clip-path: polygon(0 0, 50% 56%, 100% 0, 100% 100%, 0 100%);
   display: grid;
   place-items: end center;
-  padding-bottom: 9%;
+  padding-bottom: 5%;
 }
 .ml-front span {
   font-size: 20px;
+  line-height: 1.2;
   color: #8a5a3a;
 }
 .ml-flap {
@@ -2457,73 +2486,37 @@ button.row:active,
   color: var(--ink-2);
   animation: cellIn 0.4s var(--ease) both;
 }
-.up-prog {
-  margin-top: 18px;
-  padding: 18px;
-  border-radius: 20px;
-  background: var(--card);
-  box-shadow: var(--shadow-1);
-}
-.up-bar {
-  height: 8px;
-  border-radius: 4px;
-  background: var(--fill-2);
-  overflow: hidden;
-  margin-bottom: 14px;
-}
-.up-bar i {
+.up-paper {
   display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: linear-gradient(90deg, #ff8aa2, #e8325a);
-  transform-origin: 0 50%;
-  transition: transform 1.1s var(--ease);
+  width: min(236px, 62%);
+  border-radius: 6px;
+  overflow: hidden;
+  box-shadow: 0 14px 34px rgba(60, 20, 34, 0.24), 0 0 0 1px rgba(60, 20, 34, 0.06);
+  transform: rotate(-1.4deg);
+  margin-bottom: 14px;
+  transition: transform 0.3s var(--spring);
 }
-.up-prog ul {
-  list-style: none;
-  display: grid;
-  gap: 9px;
+.desktop .up-paper {
+  width: 172px;
 }
-.up-prog li {
+.desktop .up-done {
+  padding-top: 18px;
+}
+.up-paper:hover {
+  transform: rotate(0deg) scale(1.02);
+}
+.up-paper canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  background: #fdf3ec;
+}
+.up-acts {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 14.5px;
-  color: var(--ink-3);
-  transition: color 0.3s;
-}
-.up-prog li.now,
-.up-prog li.done {
-  color: var(--ink);
-}
-.up-dot {
-  width: 22px;
-  height: 22px;
-  flex: none;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  box-shadow: inset 0 0 0 2px var(--fill-2);
-  color: #fff;
-}
-.up-prog li.now .up-dot {
-  box-shadow: inset 0 0 0 2px var(--accent);
-  animation: beat 0.8s ease-in-out infinite;
-}
-.up-prog li.done .up-dot {
-  background: var(--ok);
-  box-shadow: none;
-}
-.up-dot .g {
-  width: 14px;
-  height: 14px;
-  stroke-width: 3;
-}
-.up-warn {
-  margin-top: 14px;
-  font-size: 12.5px;
-  color: var(--ink-3);
-  text-align: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 6px;
 }
 .up-heart {
   width: 110px;
@@ -2554,6 +2547,12 @@ button.row:active,
 }
 .theme-dark .st-app {
   background: var(--bg);
+}
+/* the title lines up with the lists under it */
+.desktop .st-app .app-head {
+  width: 100%;
+  max-width: calc(600px + 2 * var(--pad));
+  margin-inline: auto;
 }
 .st-body > * {
   max-width: 600px;
@@ -2673,6 +2672,74 @@ button.row:active,
 .st-about-top h2 {
   font-size: 24px;
   font-weight: 800;
+}
+.st-rose {
+  width: 112px;
+  height: 112px;
+  border-radius: 26px;
+  box-shadow: var(--shadow-2);
+}
+.st-install {
+  display: flex;
+  margin: 0 auto;
+}
+.st-how {
+  list-style: none;
+}
+.st-how b {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--fill);
+  font-size: 14px;
+}
+.st-paper {
+  display: block;
+  position: relative;
+  padding: 18px 18px 30px;
+  border-radius: 18px;
+  background: #fff6e9;
+  color: #4a2433;
+  box-shadow: var(--shadow-1);
+}
+.st-paper textarea {
+  width: 100%;
+  border: 0;
+  background: none;
+  resize: none;
+  outline: none;
+  font-size: 23px;
+  line-height: 1.45;
+  color: inherit;
+}
+.st-paper textarea::placeholder {
+  color: #b08d92;
+}
+.st-paper:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.st-paper small {
+  position: absolute;
+  right: 16px;
+  bottom: 10px;
+  font-size: 12.5px;
+  color: #8f6a70;
+}
+.st-send {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+.st-send .btn {
+  flex: 1 1 130px;
+}
+.st-send [aria-disabled="true"] {
+  opacity: 0.45;
 }
 .st-about-top p {
   color: var(--ink-2);
@@ -3822,6 +3889,19 @@ button.row:active,
   text-align: center;
   background: radial-gradient(90% 80% at 50% 30%, #3a1f2c, #19161b);
 }
+/* on a low screen the picture area is small, so the words come first */
+.cm-off {
+  container-type: size;
+}
+@container (max-height: 268px) {
+  .cm-off .cm-off-ic {
+    display: none;
+  }
+  .cm-off p {
+    font-size: 13px;
+    margin-bottom: 0;
+  }
+}
 .cm-off b {
   font-size: 18px;
   font-weight: 800;
@@ -4454,6 +4534,22 @@ button.row:active,
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
+.hl-legend b {
+  white-space: nowrap;
+}
+@media (max-width: 389px) {
+  .hl-rings-card {
+    grid-template-columns: 104px 1fr;
+    gap: 14px;
+  }
+  .hl-rings svg {
+    width: 104px;
+    height: 104px;
+  }
+  .hl-legend b {
+    font-size: 14px;
+  }
+}
 .hl-legend small {
   grid-column: 1 / -1;
   font-size: 12px;
@@ -4510,6 +4606,7 @@ button.row:active,
 }
 .hl-moods button {
   flex: 1;
+  text-align: center;
   height: 48px;
   max-width: 64px;
   border-radius: 14px;
@@ -4823,8 +4920,9 @@ button.row:active,
   scrollbar-width: none;
   padding-top: 10px;
   margin: 0 -14px;
-  padding-left: 8px;
-  padding-right: 8px;
+  padding-left: 14px;
+  padding-right: 18px;
+  scroll-padding-left: 14px;
   scroll-snap-type: x proximity;
   /* hours that are half scrolled in fade at the edges instead of showing a stray letter */
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 22px), transparent);

@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import type { AppProps } from "../os/registry";
 import { useOS } from "../os/store";
 import { G } from "../os/icons";
-import { BOTH, full, thumb } from "../content";
+import { BOTH, focus, full, thumb } from "../content";
+import { handFont } from "../lib/printsheet";
 import { FILTERS, LOOKS, develop, grab, polaroid, strip, toBlob, type FilterName } from "../lib/polaroid";
 import { deleteShot, listShots, newId, saveShot, CHANGED, type Kind, type Shot } from "../lib/boothdb";
 import { loadImage } from "../lib/asset";
@@ -15,18 +16,6 @@ import { pick, useEsc, useLocal, useToast } from "./ui";
 
 const CAPTIONS = ["us, today ♡", "my favourite view", "smile for me", "cutest person alive", "you + me", "proof that you’re cute", "save this one forever", "the prettiest girl"];
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
-async function handFont() {
-  const probe = document.createElement("span");
-  probe.className = "hand";
-  document.body.appendChild(probe);
-  const ff = getComputedStyle(probe).fontFamily;
-  probe.remove();
-  try {
-    await document.fonts.load(`700 66px ${ff}`);
-  } catch {}
-  return ff;
-}
 
 type Result = { shot: Shot; url: string; frames: HTMLCanvasElement[] };
 
@@ -125,8 +114,8 @@ export default function Camera({ visible }: AppProps) {
   }, [result]);
 
   const print = async (frames: HTMLCanvasElement[], kind: Kind) => {
-    const hand = await handFont();
     const caption = pick(CAPTIONS);
+    const hand = await handFont(caption);
     const now = Date.now();
     const c = kind === "strip" ? strip(frames, caption, hand, now) : polaroid(frames[0], caption, hand, now);
     const blob = await toBlob(c);
@@ -179,7 +168,7 @@ export default function Camera({ visible }: AppProps) {
     try {
       const imgs = await Promise.all(ids.map((id) => loadImage(full(id))));
       const kind: Kind = ids.length >= 4 ? "strip" : "polaroid";
-      const frames = imgs.map((im) => develop(grab(im, kind === "strip" ? 4 / 3 : 1, kind === "strip" ? 520 : 930, false), look));
+      const frames = imgs.map((im, k) => develop(grab(im, kind === "strip" ? 4 / 3 : 1, kind === "strip" ? 520 : 930, false, focus(ids[k])), look));
       sfx.shutter();
       setFlash((f) => f + 1);
       await print(frames, kind);
@@ -192,7 +181,7 @@ export default function Camera({ visible }: AppProps) {
 
   const recaption = async (caption: string) => {
     if (!result || caption === result.shot.caption) return;
-    const hand = await handFont();
+    const hand = await handFont(caption);
     const c = result.shot.kind === "strip" ? strip(result.frames, caption, hand, result.shot.created) : polaroid(result.frames[0], caption, hand, result.shot.created);
     const blob = await toBlob(c);
     const shot = { ...result.shot, caption, blob };
@@ -359,13 +348,13 @@ export default function Camera({ visible }: AppProps) {
         </div>
       )}
 
-      {result && <Print key={result.shot.id} r={result} onClose={() => setResult(null)} onCaption={recaption} onShare={share} onDelete={remove} onPhotos={(el) => os.open("photos", { tab: "albums", album: "booth" }, el)} />}
+      {result && <Print key={result.shot.id} r={result} onClose={() => setResult(null)} onCaption={recaption} onShare={share} onDelete={remove} onOrder={(el) => os.open("prints", { add: `shot:${result.shot.id}` }, el)} />}
       {toast}
     </div>
   );
 }
 
-function Print({ r, onClose, onCaption, onShare, onDelete, onPhotos }: { r: Result; onClose: () => void; onCaption: (c: string) => void; onShare: () => void; onDelete: () => void; onPhotos: (el: Element) => void }) {
+function Print({ r, onClose, onCaption, onShare, onDelete, onOrder }: { r: Result; onClose: () => void; onCaption: (c: string) => void; onShare: () => void; onDelete: () => void; onOrder: (el: Element) => void }) {
   const [cap, setCap] = useState(r.shot.caption);
   const sent = useRef(r.shot.caption);
   const commit = () => {
@@ -413,9 +402,9 @@ function Print({ r, onClose, onCaption, onShare, onDelete, onPhotos }: { r: Resu
             <span>Share</span>
           </button>
         )}
-        <button className="cm-act" onClick={(e) => onPhotos(e.currentTarget)}>
-          <G n="image" />
-          <span>Photos</span>
+        <button className="cm-act" onClick={(e) => onOrder(e.currentTarget)}>
+          <G n="print" />
+          <span>Order prints</span>
         </button>
       </div>
       <button className="btn block cm-done" onClick={onClose} autoFocus>

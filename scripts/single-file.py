@@ -5,10 +5,10 @@ usage: python3 single.py OUT_DIR DEST_HTML [music.mp3]
 
 - CSS and fonts inline in <head>; the page paints as soon as the HTML arrives
 - all JS inline at the end of <body> (so the intro shows while it loads)
-- photos re-encoded to WebP and appended last as one data map; images are
-  filled in as soon as it arrives (no requests for /photos/*)
+- photos re-encoded to WebP and appended last as one data map, together with
+  /art/* and /icons/*; images are filled in as soon as it arrives (no requests)
 - Next's runtime preloads of already-inlined files are neutralised (no 404s)
-- optional mp3 embedded as /music.mp3
+- optional mp3 embedded as /music.mp3; without one, a music.mp3 next to the page is used
 """
 import base64, io, json, os, re, sys
 from PIL import Image
@@ -108,17 +108,25 @@ for root, _, files in os.walk(pdir):
             continue
         full = os.path.join(root, fn)
         key = "/" + os.path.relpath(full, OUT).replace(os.sep, "/")
+        if "/depth/" in key:  # tiny already, and every grey in them counts
+            assets[key] = data_uri(read(full), "image/jpeg")
+            continue
         im = Image.open(full).convert("RGB")
         side, q = size_for(key)
         im.thumbnail((side, side), Image.LANCZOS)
         buf = io.BytesIO()
         im.save(buf, "WEBP", quality=q, method=6)
         assets[key] = data_uri(buf.getvalue(), "image/webp")
+# pictures that belong to the design stay exactly as they are
+for folder, mime in (("art", "image/webp"), ("icons", "image/png")):
+    d = os.path.join(OUT, folder)
+    for fn in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+        assets[f"/{folder}/{fn}"] = data_uri(read(os.path.join(d, fn)), mime)
 if MUSIC:
     assets["/music.mp3"] = data_uri(read(MUSIC), "audio/mpeg")
 
-# keep the browser's preload scanner from requesting /photos/* before the map arrives
-html = html.replace(' src="/photos/', ' data-psrc="/photos/')
+# keep the browser's preload scanner from requesting pictures before the map arrives
+html = re.sub(r' src="(/(?:photos|art|icons)/)', r' data-psrc="\1', html)
 
 # ── the shim: first thing in <head> ─────────────────────────────
 SHIM = r"""<script>(function(){
@@ -126,7 +134,7 @@ var INL=new Set(%(inl)s),HAS_MUSIC=%(music)s,P=null,pend=[],READY;
 /* code that loads photos itself (WebGL textures) waits for this, then asks for the embedded copy */
 window.__assetsReady=new Promise(function(r){READY=r;});
 window.__asset=function(u){return P&&P[u]||u;};
-var RE=/url\((["']?)(\/photos\/[^"')]+)\1\)/;
+var RE=/url\((["']?)(\/(?:photos|art|icons)\/[^"')]+)\1\)/;
 /* 1. Next re-requests files that are already inline in this page: answer them locally */
 function neuter(n){if(!n||n.nodeType!==1)return;var t=n.tagName;if(t!=='LINK'&&t!=='SCRIPT')return;
 var a=t==='LINK'?'href':'src',v=n.getAttribute(a);if(!v)return;var i=v.indexOf('/_next/static/');if(i<0)return;
@@ -135,18 +143,18 @@ if(t==='LINK'&&n.getAttribute('rel')==='preload'){setTimeout(function(){n.dispat
 n.setAttribute(a,/\.css$/.test(p)?'data:text/css,':/\.js$/.test(p)?'data:text/javascript,':'data:,');}
 ['appendChild','insertBefore'].forEach(function(m){var o=Node.prototype[m];Node.prototype[m]=function(n){if(neuter(n)===1)return n;return o.apply(this,arguments);};});
 var of=window.fetch;window.fetch=function(u){var s=typeof u==='string'?u:(u&&u.url)||String(u);
-if(/\/music\.mp3(\?|$)/.test(s))return Promise.resolve(new Response(null,{status:HAS_MUSIC?200:404,headers:{'content-type':HAS_MUSIC?'audio/mpeg':'text/plain'}}));
+if(HAS_MUSIC&&/\/music\.mp3(\?|$)/.test(s))return Promise.resolve(new Response(null,{status:200,headers:{'content-type':'audio/mpeg'}}));
 return of.apply(this,arguments);};
 /* 2. photos (and the song) arrive as one map at the very end; fill them in when it lands */
-function asset(v){return v&&(v.indexOf('/photos/')===0||v==='/music.mp3');}
+function asset(v){return v&&(/^\/(photos|art|icons)\//.test(v)||(HAS_MUSIC&&v==='/music.mp3'));}
 function fix(el){if(!el||el.nodeType!==1)return;
 var s=el.getAttribute('src')||el.getAttribute('data-psrc');
-if(asset(s)){if(P){if(P[s])el.setAttribute('src',P[s]);el.removeAttribute('data-psrc');}
+if(asset(s)){if(P){var d=P[s]||s;if(el.getAttribute('src')!==d)el.setAttribute('src',d);el.removeAttribute('data-psrc');}
 else{if(el.hasAttribute('src'))el.removeAttribute('src');if(el.getAttribute('data-psrc')!==s)el.setAttribute('data-psrc',s);pend.push(el);}}
-var k=el.getAttribute('data-pbg');var st=el.getAttribute('style');var m=st&&st.indexOf('/photos/')>-1&&RE.exec(st);if(m)k=m[2];
+var k=el.getAttribute('data-pbg');var st=el.getAttribute('style');var m=st&&RE.exec(st);if(m)k=m[2];
 if(k){if(P){el.style.backgroundImage=P[k]?'url("'+P[k]+'")':'';el.removeAttribute('data-pbg');}
 else if(m){el.setAttribute('data-pbg',k);el.style.backgroundImage='none';pend.push(el);}}}
-function all(r){fix(r);if(r.querySelectorAll){var l=r.querySelectorAll('[src^="/photos/"],[src="/music.mp3"],[data-psrc],[data-pbg],[style*="/photos/"]');for(var i=0;i<l.length;i++)fix(l[i]);}}
+function all(r){fix(r);if(r.querySelectorAll){var l=r.querySelectorAll('[src^="/photos/"],[src^="/art/"],[src^="/icons/"],[src="/music.mp3"],[data-psrc],[data-pbg],[style*="/photos/"]');for(var i=0;i<l.length;i++)fix(l[i]);}}
 new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var m=ms[i];if(m.type==='attributes')fix(m.target);else for(var j=0;j<m.addedNodes.length;j++)all(m.addedNodes[j]);}})
 .observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['src','style']});
 window.__assets=function(map){P=map;var l=pend;pend=[];for(var i=0;i<l.length;i++)fix(l[i]);all(document.documentElement);READY();};

@@ -35,7 +35,7 @@ export default function Mail({ params, nonce }: AppProps) {
           <button className={`ml-item ${sel === k ? "on" : ""} ${read.includes(k) ? "" : "new"}`} onClick={() => (sfx.tap(), setSel(k))} aria-current={sel === k}>
             <span className="ml-dot" aria-label={read.includes(k) ? undefined : "unopened"} />
             <span className="ml-row">
-              <b>{us.him}</b>
+              <b>{us.from}</b>
               <small>Today</small>
             </span>
             <span className="ml-subj">Open when {l.when}</span>
@@ -140,7 +140,7 @@ function Letter({ k, opened, onOpen }: { k: number; opened: boolean; onOpen: () 
       <header className="ml-head">
         <span className="ml-av">A</span>
         <div>
-          <b>{us.him}</b>
+          <b>{us.from}</b>
           <small>to {us.her} · Today</small>
         </div>
       </header>
@@ -154,7 +154,7 @@ function Letter({ k, opened, onOpen }: { k: number; opened: boolean; onOpen: () 
           {p}
         </p>
       ))}
-      <p className="ml-sig hand">— {us.him} ♥</p>
+      <p className="ml-sig hand">— {us.from} ♥</p>
       <div className="ml-actions">
         <button className="btn tint" onClick={(e) => os.open("messages", { draft: `just opened your letter for when ${l.when} 🥹 ` }, e.currentTarget)}>
           <G n="send" /> Reply

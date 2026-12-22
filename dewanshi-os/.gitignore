@@ -3,7 +3,8 @@
 /out/
 next-env.d.ts
 *.tsbuildinfo
-# personal photos and song: never committed (this repository is public)
+# personal photos, song and voice: never committed (this repository is public)
 /public/photos/
 /public/music.mp3
+/public/call.mp3
 /dewanshi-os.html

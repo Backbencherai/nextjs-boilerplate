@@ -60,7 +60,7 @@ export default function Notes({ params, nonce }: AppProps) {
       <div className="app nt-app wide">
         <aside className="nt-side">
           <h1 className="nt-side-title">Notes</h1>
-          <p className="nt-side-sub">from {us.him}, for you</p>
+          <p className="nt-side-sub">from {us.from}, for you</p>
           {list}
         </aside>
         <main className="nt-main">{sel && <Note id={sel} key={sel} />}</main>
@@ -87,7 +87,7 @@ export default function Notes({ params, nonce }: AppProps) {
             <div className="head-txt">
               <h1 className="app-title">Notes</h1>
               <p className="app-sub">
-                {NOTES.length} notes from {us.him}
+                {NOTES.length} notes from {us.from}
               </p>
             </div>
           </header>
@@ -111,7 +111,7 @@ function Stamp({ title }: { title: string }) {
     <div className="nt-meta">
       <h2>{title}</h2>
       <small>
-        written by {us.him} · for {us.her} only
+        written by {us.from} · for {us.her} only
       </small>
     </div>
   );
@@ -137,11 +137,11 @@ function Letter() {
       <p className="nt-sign hand" style={{ "--k": lines.length } as React.CSSProperties}>
         {letter.signoff}
         <br />
-        <span>{us.him}</span>
+        <span>{us.from}</span>
       </p>
       <div className="nt-actions" style={{ "--k": lines.length + 1 } as React.CSSProperties}>
         <button className="btn tint" onClick={(e) => os.open("messages", { draft: "I read your letter 🥹 " }, e.currentTarget)}>
-          <G n="send" /> Reply to {us.him}
+          <G n="send" /> Reply to {us.from}
         </button>
       </div>
     </article>

@@ -11,30 +11,7 @@ import { burst } from "../lib/burst";
 import { buzz } from "../lib/haptic";
 import { SAID, SAID_EVENT, stamp } from "./chatlog";
 import { useToast } from "./ui";
-
-/* voices a phone or computer may have, by language */
-export const CODES: Record<string, string> = {
-  English: "en", Spanish: "es", French: "fr", German: "de", Italian: "it", Portuguese: "pt", Dutch: "nl", Swedish: "sv", Norwegian: "nb", Danish: "da",
-  Finnish: "fi", Icelandic: "is", Russian: "ru", Ukrainian: "uk", Polish: "pl", Czech: "cs", Slovak: "sk", Slovenian: "sl", Croatian: "hr", Serbian: "sr",
-  Bosnian: "bs", Macedonian: "mk", Bulgarian: "bg", Romanian: "ro", Hungarian: "hu", Greek: "el", Albanian: "sq", Lithuanian: "lt", Latvian: "lv", Estonian: "et",
-  Irish: "ga", Welsh: "cy", Basque: "eu", Catalan: "ca", Galician: "gl", Turkish: "tr", Azerbaijani: "az", Uzbek: "uz", Kazakh: "kk", Georgian: "ka",
-  Armenian: "hy", Arabic: "ar", Hebrew: "he", Persian: "fa", Urdu: "ur", Hindi: "hi", Bengali: "bn", Punjabi: "pa", Gujarati: "gu", Marathi: "mr",
-  Tamil: "ta", Telugu: "te", Kannada: "kn", Malayalam: "ml", Odia: "or", Nepali: "ne", Sinhala: "si", Mandarin: "zh-CN", Cantonese: "zh-HK", Japanese: "ja",
-  Korean: "ko", Vietnamese: "vi", Thai: "th", Lao: "lo", Khmer: "km", Burmese: "my", Indonesian: "id", Malay: "ms", Filipino: "fil", Javanese: "jv",
-  Sundanese: "su", Swahili: "sw", Zulu: "zu", Afrikaans: "af", Amharic: "am", Somali: "so", Mongolian: "mn",
-};
-
-function useVoices() {
-  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
-  useEffect(() => {
-    if (!("speechSynthesis" in window)) return;
-    const get = () => setVoices(window.speechSynthesis.getVoices());
-    get();
-    window.speechSynthesis.addEventListener("voiceschanged", get);
-    return () => window.speechSynthesis.removeEventListener("voiceschanged", get);
-  }, []);
-  return voices;
-}
+import { canSpeak, CODES, useSpeak } from "../lib/speak";
 
 type Tab = "all" | "say" | "passport";
 
@@ -44,8 +21,7 @@ export default function Translate({ params, nonce }: AppProps) {
   const [q, setQ] = useState("");
   const [said, setSaid] = useState<string[]>(() => load<string[]>(SAID, []));
   const [toast, show] = useToast();
-  const voices = useVoices();
-  const [speaking, setSpeaking] = useState(false);
+  const { speak, speaking } = useSpeak();
   const top = useRef<HTMLDivElement>(null);
   const l = LANGUAGES[cur];
 
@@ -62,24 +38,8 @@ export default function Translate({ params, nonce }: AppProps) {
     if (params?.tab === "all" || params?.tab === "say" || params?.tab === "passport") setTab(params.tab);
   }, [nonce, params?.lang, params?.tab]);
 
-  const voice = useMemo(() => {
-    const code = CODES[l.lang];
-    if (!code) return null;
-    const c = code.toLowerCase();
-    return voices.find((v) => v.lang.toLowerCase().replace("_", "-") === c) ?? voices.find((v) => v.lang.toLowerCase().startsWith(c.split("-")[0])) ?? null;
-  }, [voices, l.lang]);
-
   const listen = () => {
-    if (!voice) return show(`No ${l.lang} voice on this device`);
-    const u = new SpeechSynthesisUtterance(l.text);
-    u.voice = voice;
-    u.lang = voice.lang;
-    u.rate = 0.9;
-    u.onend = () => setSpeaking(false);
-    u.onerror = () => setSpeaking(false);
-    window.speechSynthesis.cancel();
-    window.speechSynthesis.speak(u);
-    setSpeaking(true);
+    if (!speak(l)) show(`No ${l.lang} voice on this device`);
   };
 
   const choose = (i: number) => {
@@ -120,7 +80,7 @@ export default function Translate({ params, nonce }: AppProps) {
               {l.text}
             </p>
             <div className="tr-acts">
-              <button className={`tr-act ${speaking ? "on" : ""}`} onClick={listen} aria-label={`Listen in ${l.lang}`} disabled={!("speechSynthesis" in globalThis)}>
+              <button className={`tr-act ${speaking ? "on" : ""}`} onClick={listen} aria-label={`Listen in ${l.lang}`} disabled={!canSpeak()}>
                 <G n="speaker" />
                 <span>Listen</span>
               </button>
@@ -213,7 +173,7 @@ function SayIt({ said, onStamp }: { said: string[]; onStamp: (lang: string) => v
     <div className="tr-sayit">
       <p className="tr-help">Type “I love you” in any language you know. Every new one gets a stamp in your passport.</p>
       <form onSubmit={check} className="tr-form">
-        <input ref={field} value={v} onChange={(e) => setV(e.target.value)} placeholder="Te quiero, Ich liebe dich, मैं तुमसे प्यार करती हूँ…" aria-label="Say I love you in any language" autoComplete="off" enterKeyHint="done" />
+        <input ref={field} value={v} onChange={(e) => setV(e.target.value)} placeholder="Te quiero, Ich liebe dich…" aria-label="Say I love you in any language" autoComplete="off" enterKeyHint="done" />
         <button className="btn" disabled={!v.trim()}>
           Check
         </button>

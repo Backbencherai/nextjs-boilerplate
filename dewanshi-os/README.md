@@ -1,75 +1,82 @@
-# DewanshiOS
+# DewanshiOS 2
 
-A whole operating system made for one person. It boots, she unlocks it with her
-heart, and every app on it is about the two of us.
+A whole operating system made for one person. It grows out of a flower written in
+22,000 "I love you"s, she unlocks it with her heart, and every app on it is about the two of us.
 
-Next.js (static export) · React · GSAP (Draggable, DrawSVG, Physics2D)
+Next.js (static export) · React · GSAP · the flower and the film are raw WebGL2, no 3D library
 
 ## How it works
 
-* **Boot.** A heart draws itself, the A♥D monogram fills in and the system loads
-  (tap or press a key to skip; it boots faster the next time).
-* **Lock screen.** The time, a greeting and two notifications from Adarsh. **Hold the heart**
-  until the ring fills, then let go: the song starts and the phone opens. Enter or Space
-  work too, and "unlock without sound" opens it quietly. Tapping a notification unlocks
-  straight into it.
-* **On a phone** it is a phone: home screen with widgets (photo memories, the song, the
-  live 22,000 counter, the weather), app icons and a dock. Apps zoom open out of their icon;
-  tap or swipe up on the bar at the bottom to go home (the browser's back button works too).
-* **On a computer** it is a desktop: a menu bar (the ♥ menu has About, Settings, Software
-  Update, Lock Screen, Restart), files on the desktop, widgets, and windows you can drag by
-  their title, minimise into the dock, or double-click to fill the screen. The dock magnifies
-  under the mouse.
-* **Notifications** from Adarsh drop in while she looks around, like "I love you" in a
-  new language. Do Not Disturb (Settings) keeps them quiet.
+* **The opening.** She taps a seed. 22,000 real "I love you"s in 117 languages fly in and build a
+  rose, with a live counter of the words and the languages. It blooms, the camera dives in until
+  the words can be read, and the words turn into a photo of us. Then they build the phone. Skip is
+  always there, and the next visits start much faster. Settings can play it again.
+* **Lock screen.** The rose, the time (the words write it), a greeting and two notifications.
+  **Hold the heart** until the ring fills, then let go: the song starts and the phone opens.
+  Enter or Space work too, and "unlock without sound" opens it quietly.
+* **On a phone** it is a phone: home screen with widgets (photo memories, the song, the live
+  counter), app icons and a dock. Apps zoom open out of their icon; tap or swipe up on the bar at
+  the bottom to go home. The phone's back button works everywhere.
+* **On a computer** it is a desktop: a menu bar, files, widgets, a magnifying dock, and windows
+  you can drag, minimise and zoom.
+* **The island.** Whatever happens by itself (a message, a call, the song, prints coming out) stays
+  in the black pill at the top. Nothing ever drops on top of what she is looking at.
+* **Adarsh calls.** Once a day, while she is looking around. She can answer, talk back, make the
+  call small, or decline and hear about it.
 
 ## The apps
 
 | App | What it does |
 |---|---|
-| Messages | Adarsh texts her, one message at a time. She can answer in any language: he recognises which one and replies. Quick replies, double-tap a bubble to heart it, links that open the other apps |
-| Photos | Library, For You (memories that play as a film with the song, a featured photo, favourites) and Albums, including **Photo booth** with every print from Camera. The viewer swipes, favourites, downloads and sets a photo as the wallpaper |
-| Camera | A photo booth: a **polaroid** or a **strip of 4**, five looks (natural, film, rosy, b&w, vintage), a 3-second timer, front or back camera. The print comes out and develops; write a caption on it by hand, save, share or delete. It goes to Photos › Photo booth. No camera? "Use a photo of us" prints one from our photos |
+| Our Story | A film in ten scenes that plays as she scrolls (or press play): photos with real depth, a night drive, garba lights, the credits, and an empty frame for the next photo |
+| 22,000 | Every single one of the words, live in 3D. Turn it, pinch into it, tap a word. The words become a flower, the world (each one where people say it), a heart, our names, a photo of us or ∞. Find any language and fly to it; save it as a picture |
+| Print Shop | Order real polaroids of our photos or of the booth's: size, how many, glossy or matte, a note. The printer prints them one by one, **My orders** follows every step, "Print on paper" makes a sheet at true size with cutting lines, and an order can be sent to Adarsh |
+| Phone | Call Adarsh, three voicemails, and the call history |
+| Messages | Adarsh texts her, one message at a time. She can answer in any language and it knows which one it is. Quick replies, double-tap a bubble to heart it, links that open the other apps |
+| Photos | Library, For You (memories that play as a film with the song, favourites) and Albums, including **Photo booth** with every print from Camera |
+| Camera | A photo booth: a **polaroid** or a **strip of 4**, five looks, a timer, front or back camera. The print comes out and develops; write a caption, then save, order prints or delete. No camera? It can print one from our photos |
 | Music | Jiya Dhadak Dhadak: play, pause, restart, like, share, and a visualiser that moves with it |
-| Translate | 117 ways to say "I love you": listen to it (with the phone's own voices), "surprise me", **Say it back** (she writes it in any language and it says which one) and a **Passport** of stamps for every language she has said it in |
-| Notes | The letter (it writes itself the first time), reasons I love you, our bucket list (tick them off), little notes, and the 22,000 |
+| Translate | 117 ways to say it: listen (with the phone's own voices), **Say it back** and a **Passport** of stamps |
+| Notes | The letter, reasons I love you, our bucket list, little notes, and the 22,000 |
 | Mail | Six "open when…" letters, each sealed until she breaks the seal |
-| Wallet | Love coupons as passes: hold to redeem, and it remembers each time. One mystery pass to scratch |
-| Games | **Memory** (find the six pairs of us), **Guess the language** (ten rounds; right answers add passport stamps) and **Catch my hearts** (thirty seconds; gold hearts are worth three, broken ones cost two) |
-| Health | A heart rate that races while the song plays or when she taps the heart (phones that can, buzz). Rings for love, apps explored and water; a water tracker, a mood check-in, and a one-minute breathing exercise |
-| Weather | 100% chance of hugs: hourly and 10-day forecasts, and a sky that follows the time of day |
-| Flowers | A bouquet of nine flowers. Each one hides a card; "water them" makes them perk up |
-| Settings | Light or dark, the wallpaper (any photo of us), sounds, our song, Do Not Disturb, Love (it can't be turned off), About, Lock Screen, Restart, and Erase to start over |
-| Software Update | **Forever 1.0**, the question. The "Later" button runs away |
-| Trash | On a computer only: the things we threw away. Empty Trash |
+| Wallet | Love coupons as passes: hold to redeem. One mystery pass to scratch |
+| Games | **Memory**, **Guess the language** and **Catch my hearts** |
+| Health | A heart rate that races while the song plays, rings, water, a mood check-in, a breathing exercise |
+| Weather | 100% chance of hugs, and a sky that follows the time of day |
+| Flowers | A bouquet of nine flowers. Each one hides a card |
+| Settings | Light or dark, the wallpaper, sounds, our song, Do Not Disturb, **Send a love note** (a link that arrives on the other phone as a message), **put it on the home screen** as a real app, the opening again, and Erase |
+| Software Update | **Forever 1.0**, the question. The "Later" button runs away. Saying yes plays the ending: the words build a heart, then ∞, then our photos, and there is a certificate to sign and save |
+| Trash | On a computer only: the things we threw away |
 
-**Esc** closes the app on top (the first Esc only leaves a text field) and closes photos,
-cards and other things opened inside an app first.
+**Esc** closes the thing on top first. With "reduce motion" on, or on a phone that can't draw the
+3D flower, everything still works with still pictures.
 
 ## Kept on her device
 
-Everything she does (replies, favourites, prints, coupons used, best scores, mood, water,
-stamps, which letters are open) is kept in the browser on her device (`localStorage`, and
-IndexedDB for the camera's prints). Nothing is uploaded anywhere. Settings › Erase clears it
-all and starts again.
+Everything she does (replies, favourites, prints, orders, coupons, scores, the signature) is kept in
+the browser on her device (`localStorage`, and IndexedDB for the camera's prints and the orders).
+Nothing is uploaded anywhere. Love notes and orders travel inside the link itself, after the `#`,
+which is never sent to a server. Settings › Erase clears it all and starts again.
 
 The camera only works when the site is opened over `https://` (Vercel and Netlify are) or on
 `localhost`.
 
 ## Make it yours
 
-* Everything personal is in **`app/content.ts`**: names, captions, albums, memories,
-  the chat script, reasons, the letter, little notes, the bucket list, the song, coupons,
-  the mystery pass, the open-when letters, the bouquet cards, the memory-game photos,
-  Forever 1.0 and the notification texts.
+* Everything personal is in **`app/content.ts`**: names, captions, albums, memories, the film, the
+  calls and voicemails, the chat, reasons, the letter, the bucket list, the song, coupons,
+  the open-when letters, the bouquet cards, Forever 1.0 and the notification texts.
 * The 117 languages are in `app/data/languages.ts`; typed-out spellings that "Say it back"
   and Messages understand are in `app/data/aliases.ts`.
-* Wallpaper crops (where the faces are) are in `app/os/wall.ts`.
 * Photos live in `public/photos/full/NNN.jpg` and `public/photos/thumbs/NNN.jpg` (`photos.py`
   makes both from a folder; it is in `adashi/scripts/` in the repository). Only the ids listed
-  in `BOTH` are used. They are git-ignored on purpose.
-* Song (optional): put an mp3 at `public/music.mp3`. Without it the song streams from
-  YouTube, and if that can't play either, a little music box plays instead.
+  in `BOTH` are used. The film also uses `us.jpg` and the depth maps in `public/photos/depth/`.
+  They are git-ignored on purpose.
+* **The song** (optional): put an mp3 at `public/music.mp3`, or `music.mp3` next to the finished
+  `index.html`. Without it the song streams from YouTube, and if that can't play either, a little
+  music box plays instead.
+* **A real voice on the call** (optional): put a recording at `public/call.mp3`, or `call.mp3` next
+  to the finished `index.html`. Without it the call is written out word by word.
 
 ## Run and build
 
@@ -82,3 +89,9 @@ npm run build:single   # everything in ONE file: dewanshi-os.html (needs Python 
 
 `build:single` uses `scripts/single-file.py` from the repository root. Deploy `out/`, or the
 single file renamed `index.html` in a folder, to Vercel or Netlify Drop.
+
+## Where things are
+
+* `app/lib/flower/`: the flower. Words, shapes, shaders and the engine that draws all 22,000.
+* `app/os/`: the opening, lock screen, phone, desktop, island, calls and the ending.
+* `app/apps/`: one file per app; `apps/story/` is the film.

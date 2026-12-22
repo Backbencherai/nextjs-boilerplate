@@ -5,7 +5,7 @@ import type { AppProps } from "../os/registry";
 import { useOS } from "../os/store";
 import { G } from "../os/icons";
 import { play, useMusic, audible } from "../os/music";
-import { BOTH, albums, captions, full, memories, thumb, memoryPairs } from "../content";
+import { BOTH, albums, best, captions, full, memories, thumb, memoryPairs } from "../content";
 import { listShots, CHANGED, type Shot } from "../lib/boothdb";
 import { assetNow } from "../lib/asset";
 import { sfx } from "../lib/sfx";
@@ -84,7 +84,7 @@ export default function Photos({ params, nonce, visible }: AppProps) {
   };
 
   const title = cur ? cur.name : tab === "library" ? "Library" : tab === "foryou" ? "For You" : "Albums";
-  const today = useMemo(() => ITEMS[new Date().getDate() % ITEMS.length], []);
+  const today = useMemo(() => byId(best[Math.floor(Date.now() / 864e5) % best.length]), []);
 
   return (
     <div className="app pt-app">
@@ -182,6 +182,7 @@ export default function Photos({ params, nonce, visible }: AppProps) {
             os.setPrefs({ wallpaper: id });
             show("Set as your wallpaper ♥");
           }}
+          onPrint={(add, from) => os.open("prints", { add }, from)}
           visible={visible}
         />
       )}
@@ -212,6 +213,7 @@ function Viewer({
   onFav,
   onClose,
   onWallpaper,
+  onPrint,
   visible,
 }: {
   items: Item[];
@@ -220,6 +222,7 @@ function Viewer({
   onFav: (id: string, at?: Element | null) => void;
   onClose: () => void;
   onWallpaper: (id: string) => void;
+  onPrint: (what: string, from: Element) => void;
   visible: boolean;
 }) {
   const [i, setI] = useState(start);
@@ -300,16 +303,18 @@ function Viewer({
           <>
             <button className={`pv-act ${fav ? "on" : ""}`} onClick={(e) => onFav(it.photo!, e.currentTarget)} aria-pressed={fav}>
               <G n={fav ? "heartFill" : "heart"} />
-              <span>{fav ? "Favourite" : "Favourite"}</span>
+              <span>Favourite</span>
             </button>
             <button className="pv-act" onClick={() => onWallpaper(it.photo!)}>
               <G n="image" />
               <span>Wallpaper</span>
             </button>
           </>
-        ) : (
-          <span className="pv-act muted">from the photo booth</span>
-        )}
+        ) : null}
+        <button className="pv-act" onClick={(e) => onPrint(it.photo ? `photo:${it.photo}` : `shot:${it.key}`, e.currentTarget)}>
+          <G n="print" />
+          <span>Print</span>
+        </button>
       </div>
       <div className="pv-strip" ref={strip}>
         {items.map((x, k) => (
