@@ -1,0 +1,337 @@
+/* ── the paper two people sign (the ending, and every site made here) ── */
+.pp {
+  --pp-soft: color-mix(in srgb, var(--pp, var(--accent)) 11%, #fbf6f6);
+  --pp-line: color-mix(in srgb, var(--pp, var(--accent)) 20%, #fff);
+  --pp-ink: color-mix(in srgb, var(--pp, var(--accent)) 32%, #4d4148);
+  position: absolute;
+  inset: 0;
+  container: pp / size;
+}
+.pp-in {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  /* the card never outgrows the screen, and leaves the close button alone */
+  grid-template: minmax(0, 1fr) fit-content(calc(100% - 68px)) / minmax(0, 1fr);
+  gap: 14px;
+  padding: calc(16px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));
+}
+.pp-sheet {
+  container-type: size;
+  display: grid;
+  place-items: center;
+}
+.pp-sheet canvas {
+  /* beside the close button there is always room for it */
+  width: min(100cqw - 96px, 75cqh);
+  aspect-ratio: 3 / 4;
+  border-radius: 5px;
+  background: #fdf3ec;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+  opacity: 0;
+}
+.pp-sheet.in canvas {
+  opacity: 1;
+  animation: ppIn 0.9s var(--ease) both;
+}
+@keyframes ppIn {
+  from {
+    opacity: 0;
+    transform: translateY(46px) rotate(-2.5deg);
+  }
+}
+.pp-card {
+  display: grid;
+  gap: 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  width: 100%;
+  padding: 18px 16px 16px;
+  border-radius: 26px;
+  background: color-mix(in srgb, var(--pp, var(--accent)) 3%, #fffdfb);
+  color: #2b1620;
+  animation: ppUp 0.6s var(--ease) both 0.15s;
+}
+@keyframes ppUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+.pp-card h2 {
+  font: 600 25px/1.15 var(--f-serif), Georgia, serif;
+  letter-spacing: -0.01em;
+  text-align: center;
+  text-wrap: balance;
+}
+.pp-card p {
+  margin-top: -4px;
+  font-size: 14.5px;
+  line-height: 1.4;
+  color: var(--pp-ink);
+  text-align: center;
+  text-wrap: balance;
+}
+.pp-who {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 4px;
+  padding: 4px;
+  border-radius: 15px;
+  background: var(--pp-soft);
+}
+.pp-who button {
+  min-height: 40px;
+  padding: 0 8px;
+  border-radius: 11px;
+  font-size: 14.5px;
+  font-weight: 700;
+  text-align: center;
+  color: var(--pp-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background 0.2s, color 0.2s;
+}
+.pp-who button.on {
+  background: #fff;
+  color: #2b1620;
+  box-shadow: 0 2px 8px rgba(80, 20, 40, 0.13);
+}
+.pp-pad {
+  position: relative;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1.5px var(--pp-line);
+}
+.pp-pad::after {
+  content: "";
+  position: absolute;
+  left: 7%;
+  right: 7%;
+  top: var(--on);
+  border-top: 2px dashed color-mix(in srgb, var(--pp, var(--accent)) 38%, #fff);
+  pointer-events: none;
+}
+.pp-pad canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+}
+.pp-pad span {
+  position: absolute;
+  inset: 0 0 18%;
+  display: grid;
+  place-items: center;
+  font: 400 21px/1.2 var(--f-hand), cursive;
+  color: color-mix(in srgb, var(--pp, var(--accent)) 52%, #8d8088);
+  pointer-events: none;
+}
+.pp-acts {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.pp-card .btn {
+  min-height: 48px;
+  padding-inline: 12px;
+  background: var(--pp, var(--accent));
+  color: #fff;
+  justify-content: center;
+}
+.pp-card .btn.soft {
+  color: #2b1620;
+  background: var(--pp-soft);
+}
+.pp-also {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 26px;
+  margin: -4px 0 -6px;
+}
+.pp-text {
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 650;
+  text-align: center;
+  color: color-mix(in srgb, var(--pp, var(--accent)) 62%, #2b1620);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--pp, var(--accent)) 40%, transparent);
+  text-underline-offset: 4px;
+}
+.pp-code {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+.pp-code svg {
+  width: min(100%, 236px);
+  border-radius: 14px;
+  box-shadow: 0 0 0 1.5px var(--pp-line);
+}
+.pp-code figcaption {
+  font-size: 13px;
+  color: var(--pp-ink);
+}
+/* make one for someone else: the last thing on the page */
+.pp-make {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 58px;
+  padding: 8px 14px 8px 10px;
+  border-radius: 18px;
+  text-align: left;
+  color: #2b1620;
+  background: linear-gradient(100deg, #ffe3ea, #ffeedd);
+  transition: transform 0.18s var(--spring);
+}
+.pp-make:active {
+  transform: scale(0.98);
+}
+.pp-make .ic {
+  width: 40px;
+  height: 40px;
+}
+.pp-make b {
+  display: block;
+  font-size: 15px;
+  line-height: 1.25;
+}
+.pp-make small {
+  display: block;
+  font-size: 12.5px;
+  line-height: 1.3;
+  color: #7a4a58;
+}
+.pp-make > .g {
+  width: 18px;
+  height: 18px;
+  color: #8f3350;
+}
+
+/* tall phones and tablets: the paper gets the whole width, under the close button */
+@container pp (min-height: 760px) and (max-aspect-ratio: 11/10) {
+  .pp-in {
+    padding-top: calc(62px + env(safe-area-inset-top));
+  }
+  .pp-sheet canvas {
+    width: min(100cqw - 6px, 75cqh);
+  }
+  .pp-card {
+    max-width: 520px;
+    justify-self: center;
+  }
+}
+/* a tablet: everything a size up */
+@container pp (min-height: 900px) and (min-width: 640px) and (max-aspect-ratio: 11/10) {
+  .pp-in {
+    gap: 26px;
+    padding-bottom: calc(34px + env(safe-area-inset-bottom));
+  }
+  .pp-card {
+    max-width: 560px;
+    padding: 24px;
+  }
+  .pp-card h2 {
+    font-size: 30px;
+  }
+  .pp-card p {
+    font-size: 16.5px;
+  }
+}
+/* wide screens: the paper on one side, the pen on the other */
+@container pp (min-aspect-ratio: 11/10) {
+  .pp-in {
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(300px, clamp(400px, 24cqw, 470px));
+    align-items: center;
+    gap: clamp(20px, 5cqw, 76px);
+    max-width: clamp(1080px, 74cqw, 1440px);
+    margin-inline: auto;
+    /* the close button keeps the corner to itself */
+    padding: clamp(12px, 4cqh, 44px) clamp(24px, calc(612px - 50cqw), 72px);
+  }
+  .pp-sheet {
+    height: 100%;
+  }
+  .pp-sheet canvas {
+    width: min(100cqw, 75cqh);
+  }
+  .pp-card {
+    max-height: 100%;
+    padding: 24px;
+  }
+}
+/* a phone on its side */
+@container pp (min-aspect-ratio: 11/10) and (max-height: 480px) {
+  .pp-in {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 456px);
+    gap: 20px;
+    padding-left: max(20px, env(safe-area-inset-left));
+    padding-right: max(68px, calc(env(safe-area-inset-right) + 60px));
+  }
+  .pp-card {
+    gap: 8px;
+    padding: 12px;
+  }
+  .pp-card h2 {
+    font-size: 20px;
+  }
+  .pp-card p {
+    font-size: 13.5px;
+    line-height: 1.35;
+  }
+  .pp-pad {
+    aspect-ratio: 3.4 !important;
+  }
+  /* the code on the left, as big as it can be */
+  .pp-card:has(.pp-code) {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: 1fr auto 1fr;
+    column-gap: 18px;
+  }
+  .pp-code {
+    grid-area: 1 / 1 / 4 / 2;
+  }
+  .pp-code svg {
+    width: min(262px, calc(100cqh - 78px));
+  }
+  .pp-card:has(.pp-code) > :not(.pp-code) {
+    grid-column: 2;
+  }
+  .pp-card:has(.pp-code) h2 {
+    align-self: end;
+  }
+  .pp-card:has(.pp-code) .btn {
+    align-self: start;
+  }
+}
+/* short phones: words make room for the paper */
+@container pp (max-height: 700px) and (max-aspect-ratio: 11/10) {
+  .pp-card {
+    gap: 10px;
+    padding: 14px 14px 12px;
+  }
+  .pp-also {
+    margin: -8px 0 -10px;
+  }
+  .pp-make small {
+    font-size: 12px;
+    letter-spacing: -0.012em;
+  }
+  .pp-card h2 {
+    font-size: 21px;
+  }
+  .pp-card p {
+    font-size: 13.5px;
+  }
+}

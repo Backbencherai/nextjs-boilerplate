@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { gsap, reduced } from "../lib/gsap";
-import { load, save } from "../lib/store";
 import { buzz } from "../lib/haptic";
 import { createScore, type Score } from "../lib/score";
 import { getFlower, TOTAL, type Flower } from "../lib/flower";
@@ -11,6 +10,7 @@ import { cropFor, full, us, opening as T } from "../content";
 import { useOS } from "./store";
 import { G } from "./icons";
 import { play } from "./music";
+import Seed from "./Seed";
 import { PALETTE, between, filmPose, photoPage, restPose, tally } from "./stage";
 
 /* ──────────────────────────────────────────────────────────────
@@ -20,12 +20,15 @@ import { PALETTE, between, filmPose, photoPage, restPose, tally } from "./stage"
    into the two of them, and then the phone builds itself.
    ────────────────────────────────────────────────────────────── */
 
-type Stage = "wait" | "seed" | "film" | "quick";
+type Stage = "wait" | "seed" | "fall" | "film" | "quick";
 
-let again = false;
-/** Restart and "watch it again" show the whole film, not the short one */
-export const playFilmNext = () => {
-  again = true;
+/** everyone sees the whole film, every time the site opens. Only the tests go straight to the phone. */
+const straight = () => {
+  try {
+    return sessionStorage.getItem("dos-open") === "short";
+  } catch {
+    return false;
+  }
 };
 
 const fmt = (n: number) => n.toLocaleString("en-US");
@@ -38,6 +41,8 @@ export default function Opening({ ready }: { ready: "no" | "yes" | "still" }) {
   const [stage, setStage] = useState<Stage>("wait");
   const [muted, setMuted] = useState(false);
   const [silent, setSilent] = useState(false);
+  /** no film: a picture of the seed, and then the phone */
+  const [still, setStill] = useState(false);
   const score = useRef<Score>(null);
   const mutedRef = useRef(false);
   const film = useRef<gsap.core.Timeline | null>(null);
@@ -57,8 +62,8 @@ export default function Opening({ ready }: { ready: "no" | "yes" | "still" }) {
   // decide which opening this is once the flower is ready
   useEffect(() => {
     if (ready === "no" || stage !== "wait") return;
-    const boots = load<number>("dos-boots2", 0);
     if (ready === "still" || reduced()) {
+      setStill(true);
       const f = getFlower();
       if (f) {
         const p = restPose(osRef.current.mode, f.w, f.h);
@@ -67,18 +72,16 @@ export default function Opening({ ready }: { ready: "no" | "yes" | "still" }) {
         f.time = 4;
         f.draw();
       }
-      save("dos-boots2", boots + 1);
       const t = window.setTimeout(finish, 1700);
       return () => clearTimeout(t);
     }
-    setStage(boots > 0 && !again ? "quick" : "seed");
-    again = false;
+    setStage(straight() ? "quick" : "seed");
   }, [ready, stage]);
 
   // she doesn't have to tap: after a while it starts by itself, quietly
   useEffect(() => {
     if (stage !== "seed") return;
-    const t = window.setTimeout(() => begin(false), 9000);
+    const t = window.setTimeout(() => begin(false), 12000);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stage]);
@@ -88,31 +91,30 @@ export default function Opening({ ready }: { ready: "no" | "yes" | "still" }) {
     if (sound) {
       score.current = createScore();
       score.current?.resume();
+      score.current?.spark(3);
+      // the moment it lands
+      window.setTimeout(() => score.current?.beat(1.25), 740);
     } else setSilent(true);
     buzz(12);
-    setStage("film");
+    setStage("fall");
   };
+  // nobody can see the flower behind this page, so it rests until the seed is in the ground
+  useEffect(() => {
+    if (stage !== "seed") return;
+    const t = window.setTimeout(() => getFlower()?.stop(), 200);
+    return () => clearTimeout(t);
+  }, [stage]);
 
-  // coming back: the flower gathers itself in a couple of seconds
   useEffect(() => {
     if (stage !== "quick") return;
     const f = getFlower();
-    if (!f) return finish();
-    const p = restPose(osRef.current.mode, f.w, f.h);
-    Object.assign(f.cam, p.cam, { yaw: -0.5, dist: (p.cam.dist ?? 10) * 1.12 });
-    Object.assign(f.s, PALETTE, p.s, { build: 0.1, open: 0.12, grow: 0.7, warm: 0.4, sun: 0.4, air: 0 });
-    f.set(0, "flower");
-    save("dos-boots2", load<number>("dos-boots2", 0) + 1);
-    // the lock screen comes up while the last petals are still opening
-    let handed = false;
-    const tl = gsap.timeline();
-    tl.to(f.s, { build: 1.1, duration: 2.3, ease: "power1.inOut" }, 0)
-      .to(f.s, { open: 1, grow: 1, duration: 2.6, ease: "power2.inOut" }, 0.5)
-      .to(f.s, { warm: 1, sun: 1, air: PALETTE.air, duration: 2.4 }, 0.4)
-      .to(f.cam, { yaw: p.cam.yaw, dist: p.cam.dist, duration: 3.3, ease: "power2.out" }, 0)
-      .call(() => ((handed = true), finish()), undefined, 2.2);
-    return () => void (handed || tl.kill());
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (f) {
+      const p = restPose(osRef.current.mode, f.w, f.h);
+      f.set(0, "flower");
+      Object.assign(f.cam, p.cam);
+      Object.assign(f.s, PALETTE, p.s, { build: 1.1 });
+    }
+    finish();
   }, [stage]);
 
   useEffect(() => {
@@ -120,7 +122,7 @@ export default function Opening({ ready }: { ready: "no" | "yes" | "still" }) {
     const f = getFlower();
     const el = root.current;
     if (!f || !el) return finish();
-    save("dos-boots2", load<number>("dos-boots2", 0) + 1);
+    f.start();
     const tl = shoot(f, el, {
       score: score.current,
       num: num.current!,
@@ -180,17 +182,7 @@ export default function Opening({ ready }: { ready: "no" | "yes" | "still" }) {
 
   return (
     <div className={`opening st-${stage}`} ref={root} role="status" aria-label={T.aria}>
-      {(stage === "wait" || stage === "seed") && (
-        <button className="op-seed" disabled={stage !== "seed"} onClick={() => begin(true)} aria-label={`${T.forHer}. ${T.tap}`}>
-          <span className="op-for hand">{T.forHer}</span>
-          <span className="op-dot" aria-hidden>
-            <i />
-            <i />
-            <b />
-          </span>
-          <span className="op-tap">{stage === "seed" ? T.tap : T.wait}</span>
-        </button>
-      )}
+      {(stage === "wait" || stage === "seed" || stage === "fall") && <Seed ready={stage !== "wait"} still={still} go={stage === "fall"} onPlant={() => begin(true)} onDown={() => setStage("film")} />}
 
       <div className="op-film" hidden={stage !== "film"}>
         <div className="op-bar">

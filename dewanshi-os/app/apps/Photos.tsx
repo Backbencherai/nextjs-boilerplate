@@ -5,7 +5,7 @@ import type { AppProps } from "../os/registry";
 import { useOS } from "../os/store";
 import { G } from "../os/icons";
 import { play, useMusic, audible } from "../os/music";
-import { BOTH, albums, best, captions, full, memories, thumb, memoryPairs } from "../content";
+import { BOTH, albums, best, captions, facePos, full, memories, ratio, thumb, memoryPairs } from "../content";
 import { listShots, CHANGED, type Shot } from "../lib/boothdb";
 import { assetNow } from "../lib/asset";
 import { sfx } from "../lib/sfx";
@@ -113,7 +113,7 @@ export default function Photos({ params, nonce, visible }: AppProps) {
         </div>
       )}
 
-      <div className="app-body pt-body">
+      <div className="app-body pt-body" key={cur ? `album-${cur.id}` : tab}>
         {cur ? (
           <Grid items={cur.items} onOpen={(i) => open(cur.items, i)} empty={cur.id === "favs" ? "Tap ♥ on a photo to keep it here." : "Nothing here yet."} />
         ) : tab === "library" ? (
@@ -343,7 +343,6 @@ function Film({ m, onClose }: { m: Memory; onClose: () => void }) {
     const t = window.setTimeout(() => (k + 1 < m.slides.length ? setK(k + 1) : setEnd(true)), dur);
     return () => clearTimeout(t);
   }, [k, hold, end, dur, m.slides.length]);
-  const s = m.slides[k];
   const again = () => {
     setEnd(false);
     setK(0);
@@ -366,8 +365,17 @@ function Film({ m, onClose }: { m: Memory; onClose: () => void }) {
       </div>
       {m.slides.map((sl, j) =>
         Math.abs(j - k) <= 1 ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img key={sl.id + j} className={`film-img ${j === k ? "on" : ""} ${j % 2 ? "kb-b" : "kb-a"}`} src={full(sl.id)} alt="" style={{ animationPlayState: hold ? "paused" : "running" }} />
+          <figure key={sl.id + j} className={`film-slide ${j === k ? "on" : ""}`} aria-hidden={j !== k} style={{ "--ar": ratio(sl.id), "--ar-tall": Math.min(1.25, ratio(sl.id)) } as React.CSSProperties}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="film-glow" src={thumb(sl.id)} alt="" />
+            <div className="film-in">
+              <span className="film-pic">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img className={j % 2 ? "kb-b" : "kb-a"} src={full(sl.id)} alt={captions[sl.id]} style={{ objectPosition: facePos(sl.id, 1.25), animationPlayState: hold ? "paused" : "running" }} />
+              </span>
+              <figcaption className="film-note hand">{sl.note}</figcaption>
+            </div>
+          </figure>
         ) : null
       )}
       <div
@@ -387,11 +395,6 @@ function Film({ m, onClose }: { m: Memory; onClose: () => void }) {
         }}
         onPointerLeave={() => setHold(false)}
       />
-      {s.note && !end && (
-        <p className="film-note hand" key={"n" + k}>
-          {s.note}
-        </p>
-      )}
       {!audible(music) && !end && (
         <button className="film-song" onClick={() => play()}>
           <G n="play" /> play our song

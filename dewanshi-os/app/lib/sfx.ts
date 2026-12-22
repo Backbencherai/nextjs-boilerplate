@@ -84,6 +84,13 @@ export const sfx = {
     if (!c) return;
     tone(c, c.currentTime, high ? 1320 : 880, high ? 1320 : 880, 0.12, 0.12, "triangle");
   },
+  /** a pen on paper: a few quick scratches */
+  pen() {
+    const c = allowed() && audio();
+    if (!c) return;
+    const t = c.currentTime;
+    for (let i = 0; i < 9; i++) burst(c, t + i * 0.17 + Math.random() * 0.05, 0.1 + Math.random() * 0.08, "bandpass", 3200 + Math.random() * 1400, 2400 + Math.random() * 1600, 0.05 + Math.random() * 0.035, 0.9);
+  },
   /** a page turning: a soft filtered swish */
   page() {
     const c = allowed() && audio();

@@ -8,9 +8,8 @@ import { APPS, DESK_DOCK, useBadges } from "./registry";
 import { AppIcon, G } from "./icons";
 import { useNow, hhmm, ampm, shortDate } from "./time";
 import { useMusic, audible, toggle } from "./music";
-import { PhotoWidget, MusicWidget, CounterWidget, WeatherWidget } from "./Widgets";
+import { PhotoWidget, MusicWidget, CounterWidget, WeatherWidget, DateWidget } from "./Widgets";
 import Wallpaper from "./wall";
-import { playFilmNext } from "./Opening";
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
@@ -31,6 +30,7 @@ export default function Desktop() {
           <WeatherWidget className="dw" i={1} />
           <MusicWidget className="dw span2" wide i={2} />
           <CounterWidget className="dw span2" i={3} />
+          <DateWidget className="dw span2 dw-tall" i={4} />
         </aside>
         <div className="dk-wins" ref={area}>
           {wins
@@ -117,17 +117,8 @@ function MenuBar() {
             <button role="menuitem" onClick={pick(() => os.setStage("lock"))}>
               Lock Screen
             </button>
-            <button
-              role="menuitem"
-              onClick={pick(() => {
-                playFilmNext();
-                os.restart();
-              })}
-            >
-              Watch the Opening Again
-            </button>
             <button role="menuitem" onClick={pick(() => os.restart())}>
-              Restart…
+              Restart and Watch It Grow
             </button>
           </div>
         )}
@@ -284,8 +275,10 @@ function Window({ win, area }: { win: Win; area: React.RefObject<HTMLDivElement 
     const w = fitted(def.w, A.width);
     const h = Math.min(def.h, A.height - 20);
     const n = Math.max(0, osRef.current.s.wins.length - 1) % 6;
+    // each new one a little further down, but none of them on the files or the widgets if there is room beside them
     const { lo, hi } = free(A.width);
-    const x = clamp((lo + hi - w) / 2 + n * 28, w <= hi - lo ? lo : 16, A.width - w - 16);
+    const fits = w <= hi - lo;
+    const x = clamp((lo + hi - w) / 2 + n * 28, fits ? lo : 16, (fits ? hi : A.width - 16) - w);
     const y = clamp((A.height - h) / 2 - 8 + n * 24, 10, Math.max(10, A.height - h - 10));
     geo.current = { x, y, w, h };
     gsap.set(node, { x, y, width: w, height: h, scale: 1, opacity: 1 });

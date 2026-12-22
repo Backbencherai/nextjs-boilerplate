@@ -8,7 +8,8 @@ import { useOS, origins, closers, type AppId, type Win } from "./store";
 import { APPS, GRID, PHONE_DOCK, useBadges } from "./registry";
 import { AppIcon } from "./icons";
 import { useNow, hhmm } from "./time";
-import { PhotoWidget, MusicWidget, CounterWidget } from "./Widgets";
+import { PhotoWidget, MusicWidget, CounterWidget, WeatherWidget, DateWidget, RoseWidget } from "./Widgets";
+import { useQuery, useTablet } from "./size";
 import Wallpaper from "./wall";
 
 /* A phone: home screen with widgets, a dock, and apps that open full screen from their icon */
@@ -18,6 +19,9 @@ export default function Phone() {
   const top = os.top();
   const badges = useBadges(os.s.update);
   const home = stage === "home";
+  const tablet = useTablet();
+  // a long phone has room for the rose itself under the icons
+  const tall = useQuery("(min-height: 790px) and (orientation: portrait)");
   const tone: "light" | "dark" = !home || !top ? "light" : APPS[top.id].tone === "light" || prefs.theme === "dark" ? "light" : "dark";
 
   /* The phone's own back button (or a swipe back) goes one step back, like on any phone:
@@ -34,6 +38,8 @@ export default function Phone() {
       if (t && !(window.history.state as { dos?: string } | null)?.dos) window.history.pushState({ dos: t.id }, "");
     };
     const onPop = () => {
+      // a link opened in this tab changes the address too. That is not a step back
+      if (location.hash && !window.history.state) return void window.setTimeout(keep, 80);
       // our own step back, after an app was closed. An app that was opened in the meantime stays open
       if (performance.now() - ours.current < 800) {
         ours.current = -1e4;
@@ -62,18 +68,33 @@ export default function Phone() {
 
   const covered = !!top || !home;
   return (
-    <div className="phone">
+    <div className={`phone ${tablet ? "tablet" : ""}`}>
       <Wallpaper desktop={false} />
       <StatusBar tone={tone} />
       <main className="ph-home" aria-label="Home screen" inert={covered}>
-        <div className="ph-grid">
-          <PhotoWidget className="tile w2 h2" i={19} />
-          <MusicWidget className="tile w2 h2" i={18} />
-          {GRID.map((id, k) => (
-            <Launcher key={id} id={id} i={17 - k} badge={badges[id]} />
-          ))}
-          <CounterWidget className="tile w4" i={5} />
-        </div>
+        {tablet ? (
+          <div className="tb-grid">
+            <PhotoWidget className="tile tb-photo" i={19} />
+            <MusicWidget className="tile tb-music" wide i={18} />
+            <WeatherWidget className="tile tb-weather" i={17} />
+            <DateWidget className="tile tb-date" i={16} />
+            <div className="tb-icons">
+              {GRID.map((id, k) => (
+                <Launcher key={id} id={id} i={15 - k} badge={badges[id]} />
+              ))}
+            </div>
+            <RoseWidget className="tile tb-rose" i={5} />
+          </div>
+        ) : (
+          <div className="ph-grid">
+            <PhotoWidget className="tile w2 h2" i={19} />
+            <MusicWidget className="tile w2 h2" i={18} />
+            {GRID.map((id, k) => (
+              <Launcher key={id} id={id} i={17 - k} badge={badges[id]} />
+            ))}
+            {tall ? <RoseWidget className="tile w4" i={5} /> : <CounterWidget className="tile w4" i={5} />}
+          </div>
+        )}
       </main>
       <nav className="ph-dock" aria-label="Dock" inert={covered}>
         {PHONE_DOCK.map((id, k) => (

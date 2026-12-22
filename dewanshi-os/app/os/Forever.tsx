@@ -10,14 +10,14 @@ import { createScore, type Score } from "../lib/score";
 import { borrow, getFlower, type Flower } from "../lib/flower";
 import { heart, infinity } from "../lib/flower/shapes";
 import { COLS, LINES, heartCells } from "../lib/heartgrid";
-import { Certificate, ON, PAD, SIGN, drawInk, handName, signed, type Ink, type Signed } from "../lib/certificate";
-import { canSendPictures, download, sendPicture } from "../lib/savepic";
+import { bothOn, holder, keepHolder, keepSigns, ours, ourSigns, signLink } from "../lib/paper";
 import { captions, facePos, forever as T, thumb, us } from "../content";
 import { pushChat } from "../apps/chatlog";
 import { useEsc } from "../apps/ui";
-import { G } from "./icons";
+import Paper from "../paper/Paper";
+import { AppIcon, G } from "./icons";
 import { useOS } from "./store";
-import { endFinale, useFinale, type Finale } from "./finale";
+import { cameWith, endFinale, useFinale, useTurn, type Finale } from "./finale";
 import { audible, pause, play, useMusic } from "./music";
 import { PALETTE, homeShape } from "./stage";
 
@@ -32,7 +32,8 @@ type Part = "film" | "photos" | "sign";
 
 export default function Forever() {
   const how = useFinale();
-  return how === "off" ? null : <Ending key={how} how={how} />;
+  const turn = useTurn();
+  return how === "off" ? null : <Ending key={`${how}${turn}`} how={how} />;
 }
 
 function Ending({ how }: { how: Exclude<Finale, "off"> }) {
@@ -46,7 +47,8 @@ function Ending({ how }: { how: Exclude<Finale, "off"> }) {
   const [step, setStep] = useState(0);
   const [pop, setPop] = useState(false);
   const [say, setSay] = useState<string | null>(null);
-  const [paper, setPaper] = useState<Signed | null>(signed);
+  const [signs, setSigns] = useState(ourSigns);
+  const [came] = useState(cameWith);
   const score = useRef<Score>(null);
   const film = useRef<gsap.core.Timeline | gsap.core.Tween | null>(null);
   const back = useRef<(() => void) | null>(null);
@@ -186,7 +188,7 @@ function Ending({ how }: { how: Exclude<Finale, "off"> }) {
     land();
   };
 
-  const close = () => {
+  const close = (then?: () => void) => {
     if (once.current.out) return;
     once.current.out = true;
     installed();
@@ -199,13 +201,14 @@ function Ending({ how }: { how: Exclude<Finale, "off"> }) {
       rain(60);
     }
     if (once.current.signed) pushChat({ from: "him", text: T.sign.chat }, true);
-    gsap.to(root.current, { opacity: 0, duration: reduced() ? 0.01 : 0.45, ease: "power1.inOut", onComplete: endFinale });
+    gsap.to(root.current, { opacity: 0, duration: reduced() ? 0.01 : 0.45, ease: "power1.inOut", onComplete: () => (endFinale(), then?.()) });
   };
 
   useEsc(true, () => (part === "film" ? skip() : close()));
 
   return (
     <div className={`ever is-${part}`} ref={root} role="dialog" aria-modal="true" aria-label={T.name} tabIndex={-1}>
+      {/* the other one's phone, opened by a link: nothing else has been shown yet */}
       <div className="ev-stage" ref={host} aria-hidden />
 
       {part === "film" && (
@@ -249,7 +252,7 @@ function Ending({ how }: { how: Exclude<Finale, "off"> }) {
               {say ? captions[say] : T.done}
             </p>
             <button className="btn ev-go" onClick={() => (sfx.tap(), setPart("sign"))}>
-              {paper ? "Our certificate" : T.sign.ask}
+              {bothOn(signs) ? "Our certificate" : T.sign.ask}
               <G n="next" />
             </button>
           </div>
@@ -258,15 +261,37 @@ function Ending({ how }: { how: Exclude<Finale, "off"> }) {
 
       {part === "sign" && (
         <Paper
-          was={paper}
+          deed={ours}
+          start={signs}
+          fresh={came.fresh}
+          owe={came.owe}
+          me={holder()}
+          link={signLink}
+          note={(from, both) => (both ? "it’s official. both our names are on it ♥" : `${from} signed our Certificate of Forever. your turn ♥`)}
           thud={() => score.current?.beat(1.2)}
-          onSigned={(s) => {
-            once.current.signed = true;
-            save(SIGN, s);
-            setPaper(s);
+          mouse={os.mode === "desktop"}
+          ask={T.sign.ask}
+          where={T.sign.where}
+          onSign={(s, by) => {
+            if (by === "b") once.current.signed = true;
+            // the first one to sign here holds this phone
+            if (!bothOn(s) || !holder()) keepHolder(by);
+            keepSigns(s);
+            setSigns(s);
           }}
-          close={close}
-        />
+        >
+          <button className="pp-make" onClick={() => close(() => (osRef.current.s.stage === "home" ? osRef.current.open("maker") : void (location.hash = "make")))}>
+            <AppIcon id="maker" />
+            <span>
+              <b>Make one for your partner</b>
+              <small>your names, a free template, one link</small>
+            </span>
+            <G n="next" />
+          </button>
+          <button className="btn soft block" onClick={() => close()}>
+            {os.s.stage !== "home" ? "See the whole thing" : `Back to your ${os.mode === "phone" ? "phone" : "desktop"}`}
+          </button>
+        </Paper>
       )}
 
       <div className="ev-bar">
@@ -276,213 +301,11 @@ function Ending({ how }: { how: Exclude<Finale, "off"> }) {
             <G n="next" />
           </button>
         ) : (
-          <button className="op-ic" onClick={close} aria-label="Back to your phone">
+          <button className="op-ic" onClick={() => close()} aria-label="Close">
             <G n="close" />
           </button>
         )}
       </div>
-    </div>
-  );
-}
-
-/* ── the paper ── */
-
-function Paper({ was, thud, onSigned, close }: { was: Signed | null; thud: () => void; onSigned: (s: Signed) => void; close: () => void }) {
-  const os = useOS();
-  const sheet = useRef<HTMLCanvasElement>(null);
-  const pad = useRef<HTMLCanvasElement>(null);
-  const cert = useRef<Certificate | null>(null);
-  const ink = useRef<Ink>(was?.ink ?? []);
-  const typed = useRef(!!was?.typed);
-  const [ready, setReady] = useState(false);
-  const [has, setHas] = useState<"nothing" | "some" | "enough">("nothing");
-  const [done, setDone] = useState(!!was);
-  const [note, setNote] = useState("");
-  const raf = useRef(0);
-  const at = useRef({ on: false, x: 0, y: 0, t: 0, w: 0 });
-
-  useEffect(() => {
-    const c = new Certificate(sheet.current!);
-    cert.current = c;
-    c.ink = ink.current;
-    c.typed = typed.current;
-    c.seal = was ? 1 : 0;
-    let dead = false;
-    void c.load(was?.at ?? (load<number>("dos-update-date", 0) || Date.now())).then(() => !dead && setReady(true));
-    return () => {
-      dead = true;
-      cancelAnimationFrame(raf.current);
-      gsap.killTweensOf(c);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  /* the pad and the paper show the same line at the same moment */
-  const draw = () => {
-    cancelAnimationFrame(raf.current);
-    raf.current = requestAnimationFrame(() => {
-      const p = pad.current;
-      const g = p?.getContext("2d");
-      if (p && g) {
-        const k = Math.min(3, window.devicePixelRatio || 1);
-        const [w, h] = [Math.round(p.clientWidth * k), Math.round(p.clientHeight * k)];
-        if (p.width !== w || p.height !== h) [p.width, p.height] = [w, h];
-        g.clearRect(0, 0, w, h);
-        if (typed.current) handName(g, us.her, 0, 0, w, getComputedStyle(document.documentElement).getPropertyValue("--f-hand") || "cursive");
-        else drawInk(g, ink.current, 0, 0, w);
-      }
-      const c = cert.current;
-      if (!c) return;
-      c.ink = ink.current;
-      c.typed = typed.current;
-      c.draw();
-    });
-  };
-  useEffect(() => {
-    const p = pad.current;
-    if (!p) return;
-    const ro = new ResizeObserver(draw);
-    ro.observe(p);
-    return () => ro.disconnect();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [done]);
-
-  const spot = (e: { clientX: number; clientY: number }) => {
-    const r = pad.current!.getBoundingClientRect();
-    return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1 / PAD, Math.max(0, (e.clientY - r.top) / r.width))] as const;
-  };
-  const down = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (e.button > 0 || at.current.on) return;
-    e.currentTarget.setPointerCapture?.(e.pointerId);
-    if (typed.current) {
-      typed.current = false;
-      ink.current = [];
-    }
-    const [x, y] = spot(e);
-    at.current = { on: true, x, y, t: e.timeStamp, w: 0.0105 };
-    ink.current = [...ink.current, [x, y, 0.0105]];
-    if (has === "nothing") setHas("some");
-    draw();
-  };
-  const move = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    const a = at.current;
-    if (!a.on) return;
-    const s = ink.current[ink.current.length - 1];
-    const all = e.nativeEvent.getCoalescedEvents?.() ?? [];
-    for (const q of all.length ? all : [e.nativeEvent]) {
-      const [x, y] = spot(q);
-      const d = Math.hypot(x - a.x, y - a.y);
-      if (d < 0.006 || s.length > 3000) continue;
-      // a quick hand draws a thin line, a slow one a thick line, like a real pen
-      const v = d / Math.max(4, q.timeStamp - a.t);
-      a.w += (Math.min(0.0135, Math.max(0.0048, 0.0145 - v * 4.2)) - a.w) * 0.35;
-      s.push(+x.toFixed(4), +y.toFixed(4), +a.w.toFixed(5));
-      [a.x, a.y, a.t] = [x, y, q.timeStamp];
-    }
-    draw();
-  };
-  const up = () => {
-    if (!at.current.on) return;
-    at.current.on = false;
-    let len = 0;
-    for (const s of ink.current) for (let i = 3; i < s.length; i += 3) len += Math.hypot(s[i] - s[i - 3], s[i + 1] - s[i - 2]);
-    setHas(len > 0.3 ? "enough" : "some");
-  };
-  const clear = () => {
-    sfx.tap();
-    ink.current = [];
-    typed.current = false;
-    setHas("nothing");
-    draw();
-  };
-  const type = () => {
-    sfx.tap();
-    ink.current = [];
-    typed.current = true;
-    setHas("enough");
-    draw();
-  };
-
-  const finish = () => {
-    const c = cert.current;
-    if (!c || done) return;
-    onSigned({ ink: ink.current, typed: typed.current || undefined, at: Date.now() });
-    setDone(true);
-    const hit = () => {
-      buzz([34, 50, 16]);
-      thud();
-      const r = sheet.current?.getBoundingClientRect();
-      if (r) burst(r.left + r.width / 2, r.top + r.height * 0.84, { n: 26, speed: [160, 420], size: [10, 20] });
-      if (!reduced() && sheet.current) gsap.fromTo(sheet.current, { y: 0 }, { keyframes: { y: [0, 5, -3, 0] }, duration: 0.3, ease: "none" });
-    };
-    if (reduced()) {
-      c.seal = 1;
-      c.draw();
-      return hit();
-    }
-    // her name dries for a moment, then the seal comes down
-    gsap.fromTo(c, { seal: 0.01 }, { seal: 1, duration: 0.36, delay: 0.55, ease: "power3.in", immediateRender: false, onUpdate: () => c.draw(), onComplete: hit });
-  };
-
-  const name = "certificate-of-forever.jpg";
-  const keep = async () => {
-    const b = await cert.current?.blob();
-    if (!b) return setNote("Couldn’t save it, sorry");
-    download(b, name);
-    setNote("Saved ♥");
-  };
-  const send = async () => {
-    const b = await cert.current?.blob();
-    if (b && (await sendPicture(b, name)) === "saved") setNote("Saved ♥");
-  };
-
-  return (
-    <div className={`ev-sign ${done ? "done" : ""}`}>
-      <div className={`ev-paper ${ready ? "in" : ""}`}>
-        <canvas ref={sheet} role="img" aria-label={`${T.paper.top} ${T.paper.title}: ${us.her} and ${us.from}, signed by ${done ? "both" : us.from}`} />
-      </div>
-      {done ? (
-        <div className="ev-card" key="done">
-          <h2>{T.sign.done}</h2>
-          <p role="status">{note || T.sign.where}</p>
-          <div className="ev-acts">
-            <button className="btn" onClick={() => void keep()}>
-              <G n="download" /> Save it
-            </button>
-            {canSendPictures() && (
-              <button className="btn soft" onClick={() => void send()}>
-                <G n="send" /> Send it
-              </button>
-            )}
-          </div>
-          <button className="btn soft block" onClick={close}>
-            Back to your {os.mode === "phone" ? "phone" : "desktop"}
-          </button>
-        </div>
-      ) : (
-        <div className="ev-card" key="sign">
-          <h2>{T.sign.ask}</h2>
-          <p>{T.sign.why}</p>
-          <div className="ev-pad" style={{ "--on": `${ON * 100}%`, aspectRatio: PAD } as React.CSSProperties}>
-            <canvas ref={pad} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} role="img" aria-label={`A place for ${us.her} to sign`} />
-            {has === "nothing" && <span aria-hidden>{os.mode === "desktop" ? T.sign.hintDesk : T.sign.hint}</span>}
-          </div>
-          <div className="ev-acts">
-            {has === "nothing" ? (
-              <button className="btn soft" onClick={type}>
-                Type it for me
-              </button>
-            ) : (
-              <button className="btn soft" onClick={clear}>
-                Start over
-              </button>
-            )}
-            <button className="btn" disabled={has !== "enough" || !ready} onClick={finish}>
-              Make it official
-            </button>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

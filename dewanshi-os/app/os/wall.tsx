@@ -2,11 +2,12 @@
 
 import { BOTH, captions, cropFor, full, ratio, thumb } from "../content";
 import { useOS } from "./store";
+import HomeRose from "./HomeRose";
 
-/** the wallpaper called "flower" is her flower, out of focus behind everything */
+/** the wallpaper called "flower" is her flower: out of focus behind the icons of a phone, sharp where there is room for it */
 export const isFlower = (id: string) => id === "flower";
 export const isPhoto = (id: string) => BOTH.includes(id);
-export const wallThumb = (id: string) => (isFlower(id) ? "/art/home-tall.webp" : thumb(id));
+export const wallThumb = (id: string) => (isFlower(id) ? "/art/flower-tall.webp" : thumb(id));
 
 /* A photo she picked is never a background: it hangs as a print in the space that is free,
    so no clock, icon or widget ever lands on their faces. Around it is the same photo, out of focus. */
@@ -27,16 +28,18 @@ export function Print({ id, className }: { id: string; className: string }) {
 }
 
 export default function Wallpaper({ desktop }: { desktop: boolean }) {
-  const id = useOS().s.prefs.wallpaper;
+  const { prefs, wins, stage } = useOS().s;
+  const id = prefs.wallpaper;
   return (
     <>
       {isFlower(id) ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img className="wall" src={desktop ? "/art/home-wide.webp" : "/art/home-tall.webp"} alt="" />
+        <img className={`wall ${desktop ? "sharp" : ""}`} src={desktop ? "/art/desk.webp" : "/art/home-tall.webp"} alt="" />
       ) : (
         // eslint-disable-next-line @next/next/no-img-element
         <img className="wall soft" src={thumb(id)} alt="" />
       )}
+      {desktop && isFlower(id) && stage === "home" && <HomeRose busy={wins.some((w) => !w.min)} />}
       <div className="wall-shade" />
       {desktop && isPhoto(id) && <Print id={id} className="on-desk" />}
     </>

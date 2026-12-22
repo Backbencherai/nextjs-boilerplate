@@ -25,7 +25,8 @@ export type AppId =
   | "story"
   | "words"
   | "prints"
-  | "phone";
+  | "phone"
+  | "maker";
 export type Params = Record<string, string | number | boolean | undefined>;
 export type Win = { id: AppId; z: number; min: boolean; params?: Params; nonce: number };
 export type Ping = { id: number; app: AppId; title: string; body: string; go?: { id: AppId; params?: Params } };

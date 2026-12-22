@@ -3,11 +3,16 @@ import { Fraunces, Kalam, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import "./apps.css";
 import "./os/live.css";
+import "./os/home.css";
 import "./os/forever.css";
+import "./paper/paper.css";
+import "./make/made.css";
+import "./make/maker.css";
 import "./apps/phone.css";
 import "./apps/words.css";
 import "./apps/prints.css";
 import "./apps/story.css";
+import "./apps/wide.css";
 
 const ui = Plus_Jakarta_Sans({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"], variable: "--f-ui" });
 const serif = Fraunces({ subsets: ["latin"], style: ["normal", "italic"], axes: ["SOFT", "opsz"], variable: "--f-serif" });
@@ -15,7 +20,10 @@ const hand = Kalam({ subsets: ["latin", "devanagari"], weight: ["400", "700"], v
 
 export const metadata: Metadata = {
   title: "DewanshiOS",
-  description: "A whole operating system made for Dewanshi: our photos, our song, 117 languages and 22,000 I love yous, one app at a time.",
+  // what a chat shows above the link: the same words for our site and for one somebody made here
+  description: "Tap to open it.",
+  openGraph: { title: "Someone made this for you ♥", description: "Tap to open it.", type: "website" },
+  twitter: { card: "summary", title: "Someone made this for you ♥", description: "Tap to open it." },
 };
 
 export const viewport: Viewport = {

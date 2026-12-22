@@ -61,7 +61,8 @@ export default function Translate({ params, nonce }: AppProps) {
           <p className="app-sub">“I love you”, in {LANGUAGES.length} languages</p>
         </div>
       </header>
-      <div className="app-body">
+      <div className="app-body tr-body">
+        <div className="tr-left">
         <div className="tr-card" ref={top}>
           <div className="tr-from">
             <small>English</small>
@@ -96,6 +97,8 @@ export default function Translate({ params, nonce }: AppProps) {
           </div>
         </div>
 
+        </div>
+        <div className="tr-right">
         <div className="seg tr-tabs" role="tablist" aria-label="Translate">
           <button role="tab" aria-selected={tab === "all"} onClick={() => setTab("all")}>
             All {LANGUAGES.length}
@@ -134,6 +137,7 @@ export default function Translate({ params, nonce }: AppProps) {
         )}
         {tab === "say" && <SayIt said={said} onStamp={(lang) => (show(`Stamped: ${lang} ♥`), setCur(LANGUAGES.findIndex((x) => x.lang === lang)))} />}
         {tab === "passport" && <Passport said={said} onPick={(i) => choose(i)} />}
+        </div>
       </div>
       {toast}
     </div>

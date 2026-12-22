@@ -14,34 +14,43 @@ const T15 = Math.tan((30 * Math.PI) / 360);
 // how big the open flower is, in its own units, and where its middle is
 const HEAD = { w: 3.05, h: 2.45, y: -0.05 };
 
-/** on a phone: how big the bloom is and how far down its middle, in the free space
-    between the greeting and the messages */
-function spot(w: number, h: number) {
-  const top = 246;
-  const bottom = h - (h > 780 ? 352 : 280);
-  const band = Math.max(150, bottom - top);
-  return { p: Math.min((Math.min(w, 620) * 0.94) / HEAD.w, (band * 1.02) / HEAD.h), mid: top + band / 2 };
+/** on a phone or a tablet held sideways the bloom stands beside the clock, not under it (Lock.tsx asks the same) */
+const beside = (w: number, h: number) => w / h >= 1.2;
+
+/** where the open flower rests on the lock screen: how big it is, how far down its middle and how far across.
+    Upright it fills the free space between the clock and the messages, and the stem ends before the heart
+    she holds; sideways and on a computer it fills the right side. Nothing ever sits on top of it. */
+function rest(mode: Mode, w: number, h: number) {
+  if (mode === "phone" && !beside(w, h)) {
+    const top = 246;
+    const bottom = h - (h > 780 ? 352 : 280);
+    const band = Math.max(150, bottom - top);
+    return { p: Math.min((Math.min(w, 620) * 0.94) / HEAD.w, (band * 1.02) / HEAD.h), mid: top + band / 2, x: w / 2, yaw: 0.12, pitch: 0.16, foot: 392 / h - 1 };
+  }
+  if (mode === "phone" && h < 540) return { p: Math.min((h * 0.74) / HEAD.h, (w * 0.4) / HEAD.w), mid: h * 0.52, x: w * 0.735, yaw: 0.14, pitch: 0.17, foot: -3 };
+  return { p: Math.min((h * 0.66) / HEAD.h, (w * 0.46) / HEAD.w), mid: h * 0.43, x: w * 0.715, yaw: 0.16, pitch: 0.17, foot: -3 };
 }
 
-/** the wallpaper: the bloom rests in the free space between the clock and the messages on a phone,
-    where the stem ends before the heart she holds, and fills the right side of a computer:
-    nothing ever sits on top of it */
 export function restPose(mode: Mode, w: number, h: number): Pose {
-  if (mode === "phone") {
-    const { p, mid } = spot(w, h);
-    return { cam: { yaw: 0.12, pitch: 0.16, dist: h / p / (2 * T15), x: 0, y: (mid - h / 2) / p + HEAD.y, z: 0, fov: 30 }, s: { shiftX: 0, shiftY: 0, foot: 392 / h - 1 } };
-  }
-  const p = Math.min((h * 0.66) / HEAD.h, (w * 0.46) / HEAD.w);
-  const mid = h * 0.43;
-  return { cam: { yaw: 0.16, pitch: 0.17, dist: h / p / (2 * T15), x: 0, y: (mid - h / 2) / p + HEAD.y, z: 0, fov: 30 }, s: { shiftX: 0.43, shiftY: 0, foot: -3 } };
+  const { p, mid, x, yaw, pitch, foot } = rest(mode, w, h);
+  return { cam: { yaw, pitch, dist: h / p / (2 * T15), x: 0, y: (mid - h / 2) / p + HEAD.y, z: 0, fov: 30 }, s: { shiftX: (2 * x) / w - 1, shiftY: 0, foot } };
+}
+
+/** on the desktop of a computer it stands between the files and the widgets */
+export function deskPose(w: number, h: number): Pose {
+  const lo = 124;
+  const hi = w >= 1100 && h >= 620 ? w - 380 : w - 16;
+  const p = Math.min((h * 0.6) / HEAD.h, ((hi - lo) * 0.9) / HEAD.w);
+  const mid = 30 + (h - 122) * 0.43;
+  return { cam: { yaw: 0.16, pitch: 0.17, dist: h / p / (2 * T15), x: 0, y: (mid - h / 2) / p + HEAD.y, z: 0, fov: 30 }, s: { shiftX: (lo + hi) / w - 1, shiftY: 0, foot: -3 } };
 }
 
 /** the still picture was taken on a 412 × 892 phone: this puts its flower where the live one would rest */
 export function stillBox(w: number, h: number) {
   const [W, H] = [412, 892];
-  const [own, here] = [spot(W, H), spot(w, h)];
+  const [own, here] = [rest("phone", W, H), rest("phone", w, h)];
   const k = here.p / own.p;
-  return { width: W * k, height: H * k, left: (w - W * k) / 2, top: here.mid - own.mid * k };
+  return { width: W * k, height: H * k, left: here.x - (W * k) / 2, top: here.mid - own.mid * k };
 }
 
 /** how the film sees it: a little further back, always in the middle */
@@ -76,9 +85,9 @@ export function photoPage(f: Flower, id: string, ratio: number, w: number, h: nu
   return { name, w: pw, h: ph, y: seeH * 0.055, dist, bottom: 0.5 - (seeH * 0.055 - ph / 2) / seeH };
 }
 
-/** both names with a heart between them, for the 22,000 app */
-export function namesShape(f: Flower, a: string, b: string, serif: string) {
-  f.shape("names", () =>
+/** both names with a heart between them, for the 22,000 app (and, under its own name, for made sites) */
+export function namesShape(f: Flower, a: string, b: string, serif: string, name = "names") {
+  f.shape(name, () =>
     lettering(
       (g, w, h) => {
         g.fillStyle = "#fff";

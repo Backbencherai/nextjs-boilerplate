@@ -3,11 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import type { AppProps } from "../os/registry";
 import { useOS } from "../os/store";
+import { useWide } from "../os/size";
 import { G } from "../os/icons";
 import { bucket, letter, littleNotes, reasons, thumb, us } from "../content";
 import { load, save } from "../lib/store";
 import { sfx } from "../lib/sfx";
 import { burst } from "../lib/burst";
+import { Sheet } from "./Sheet";
 import { useLocal } from "./ui";
 
 type NoteId = "letter" | "reasons" | "bucket" | "little" | "count";
@@ -21,10 +23,10 @@ const NOTES: { id: NoteId; title: string; preview: string; pinned?: boolean }[] 
 const isNote = (v: unknown): v is NoteId => NOTES.some((n) => n.id === v);
 
 export default function Notes({ params, nonce }: AppProps) {
-  const os = useOS();
-  const wide = os.mode === "desktop";
+  const wide = useWide();
   const [sel, setSel] = useState<NoteId | null>(wide ? "letter" : null);
-  const [done] = useLocal<number[]>("dos-bucket", []);
+  const [done, setDone] = useLocal<number[]>("dos-bucket", []);
+  const note = sel && <Note id={sel} key={sel} done={done} setDone={setDone} />;
 
   useEffect(() => {
     if (isNote(params?.note)) setSel(params.note);
@@ -55,20 +57,76 @@ export default function Notes({ params, nonce }: AppProps) {
     </ul>
   );
 
+  const cards = (
+    <ul className="nt-cards" role="list">
+      {NOTES.map((n, k) => (
+        <li key={n.id} style={{ "--k": k } as React.CSSProperties}>
+          <button
+            className={`nt-card c-${n.id}`}
+            aria-label={n.title}
+            onClick={() => {
+              sfx.tap();
+              setSel(n.id);
+            }}
+          >
+            {n.id === "count" ? (
+              <strong>{n.title}</strong>
+            ) : (
+              <b>
+                {n.pinned && <G n="pin" />}
+                {n.title}
+              </b>
+            )}
+            {n.id === "letter" && (
+              <>
+                <span className="hand">{letter.greeting}</span>
+                <span className="hand">{letter.body[0]}</span>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={thumb(letter.photo)} alt="" />
+              </>
+            )}
+            {n.id === "reasons" && (
+              <>
+                <span className="hand">{reasons.slice(0, 3).map((r) => r.text).join(". ")}</span>
+                <small>{reasons.length} so far</small>
+              </>
+            )}
+            {n.id === "bucket" && (
+              <>
+                <span className="nt-ticks">
+                  {bucket.slice(0, 3).map((b, j) => (
+                    <i key={b} className={done.includes(j) ? "on" : ""}>
+                      {b}
+                    </i>
+                  ))}
+                </span>
+                <small>
+                  {done.length} of {bucket.length} done
+                </small>
+              </>
+            )}
+            {(n.id === "little" || n.id === "count") && <span className="hand">{n.preview}</span>}
+            {n.id === "little" && <small>{littleNotes.length} notes</small>}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+
   if (wide)
     return (
-      <div className="app nt-app wide">
+      <div className={`app nt-app wide n-${sel}`}>
         <aside className="nt-side">
           <h1 className="nt-side-title">Notes</h1>
           <p className="nt-side-sub">from {us.from}, for you</p>
           {list}
         </aside>
-        <main className="nt-main">{sel && <Note id={sel} key={sel} />}</main>
+        <main className="nt-main">{note}</main>
       </div>
     );
 
   return (
-    <div className="app nt-app">
+    <div className={`app nt-app ${sel ? `reading n-${sel}` : ""}`}>
       {sel ? (
         <>
           <header className="app-head small">
@@ -77,8 +135,8 @@ export default function Notes({ params, nonce }: AppProps) {
               <span>Notes</span>
             </button>
           </header>
-          <div className="app-body nt-main">
-            <Note id={sel} key={sel} />
+          <div className="app-body nt-main" key="note">
+            {note}
           </div>
         </>
       ) : (
@@ -91,17 +149,21 @@ export default function Notes({ params, nonce }: AppProps) {
               </p>
             </div>
           </header>
-          <div className="app-body">{list}</div>
+          <div className="app-body" key="cards">
+            {cards}
+          </div>
         </>
       )}
     </div>
   );
 }
 
-function Note({ id }: { id: NoteId }) {
+type Ticks = { done: number[]; setDone: (d: number[]) => void };
+
+function Note({ id, ...ticks }: { id: NoteId } & Ticks) {
   if (id === "letter") return <Letter />;
   if (id === "reasons") return <Reasons />;
-  if (id === "bucket") return <Bucket />;
+  if (id === "bucket") return <Bucket {...ticks} />;
   if (id === "little") return <Little />;
   return <Count />;
 }
@@ -122,24 +184,10 @@ function Letter() {
   const os = useOS();
   const [seen] = useState(() => load<boolean>("dos-letter-read", false));
   useEffect(() => save("dos-letter-read", true), []);
-  const lines = [letter.greeting, ...letter.body];
   return (
-    <article className={`nt-letter ${seen ? "seen" : "fresh"}`}>
-      <div className="nt-pola" aria-hidden>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={thumb(letter.photo)} alt="" />
-      </div>
-      {lines.map((l, k) => (
-        <p key={k} className={k === 0 ? "nt-hi hand" : "nt-p"} style={{ "--k": k } as React.CSSProperties}>
-          {l}
-        </p>
-      ))}
-      <p className="nt-sign hand" style={{ "--k": lines.length } as React.CSSProperties}>
-        {letter.signoff}
-        <br />
-        <span>{us.from}</span>
-      </p>
-      <div className="nt-actions" style={{ "--k": lines.length + 1 } as React.CSSProperties}>
+    <article className="nt-letter">
+      <Sheet hi={letter.greeting} lines={letter.body} sign={letter.signoff} from={us.from} photo={letter.photo} fresh={!seen} />
+      <div className="ltr-acts">
         <button className="btn tint" onClick={(e) => os.open("messages", { draft: "I read your letter 🥹 " }, e.currentTarget)}>
           <G n="send" /> Reply to {us.from}
         </button>
@@ -170,8 +218,7 @@ function Reasons() {
   );
 }
 
-function Bucket() {
-  const [done, setDone] = useLocal<number[]>("dos-bucket", []);
+function Bucket({ done, setDone }: Ticks) {
   const flip = (k: number, el: HTMLElement) => {
     const on = !done.includes(k);
     setDone(on ? [...done, k] : done.filter((x) => x !== k));
@@ -184,7 +231,7 @@ function Bucket() {
   return (
     <article className="nt-bucket">
       <Stamp title="Our bucket list" />
-      <ul role="list">
+      <ul role="list" className="nt-pad">
         {bucket.map((b, k) => {
           const on = done.includes(k);
           return (
@@ -193,7 +240,9 @@ function Bucket() {
                 <span className="nt-box" aria-hidden>
                   <G n="check" />
                 </span>
-                <span>{b}</span>
+                <span>
+                  <i>{b}</i>
+                </span>
               </button>
             </li>
           );
@@ -232,10 +281,11 @@ function Count() {
   return (
     <article className="nt-count">
       <Stamp title="22,000" />
-      <p className="nt-big">{(us.total + extra).toLocaleString("en-US")}</p>
-      <p className="nt-p">
-        That&apos;s how many times I&apos;ve written &ldquo;I love you&rdquo;, in {us.languages} languages. It still wasn&apos;t enough, so I made you a whole phone.
-      </p>
+      <div className="nt-tally">
+        <p className="nt-big">{(us.total + extra).toLocaleString("en-US")}</p>
+        <p className="hand">I love yous, in {us.languages} languages</p>
+      </div>
+      <p className="nt-p">That&apos;s how many times I&apos;ve written it to you. It still wasn&apos;t enough, so I made you a whole phone.</p>
       <p className="nt-p">The number keeps going up while this phone is on. So does the feeling.</p>
       <button className="btn tint" onClick={(e) => os.open("translate", undefined, e.currentTarget)}>
         Hear it in {us.languages} languages

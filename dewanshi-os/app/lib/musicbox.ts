@@ -13,8 +13,6 @@ export type MusicBox = {
   readonly running: boolean;
 };
 
-const BPM = 72;
-const EIGHTH = 60 / BPM / 2;
 const LEVEL = 0.42;
 
 // chord roots (midi) per bar: E♭ – Cm – A♭ – B♭, twice
@@ -38,9 +36,10 @@ const MELODY: [number, number, number][] = [
 ];
 const ARP = [0, 2, 1, 2, 0, 2, 1, 2]; // which chord tone on each eighth: root, fifth, tenth…
 
-const hz = (m: number) => 440 * Math.pow(2, (m - 69) / 12);
-
-export function createMusicBox(): MusicBox | null {
+/** `shift` moves the whole tune up or down (in half tones), `bpm` is how fast it goes */
+export function createMusicBox({ shift = 0, bpm = 72 }: { shift?: number; bpm?: number } = {}): MusicBox | null {
+  const EIGHTH = 60 / bpm / 2;
+  const hz = (m: number) => 440 * Math.pow(2, (m + shift - 69) / 12);
   if (typeof window === "undefined") return null;
   const Ctor: AC | undefined = window.AudioContext || (window as unknown as { webkitAudioContext?: AC }).webkitAudioContext;
   if (!Ctor) return null;

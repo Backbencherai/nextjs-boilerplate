@@ -7,7 +7,8 @@ import { AppIcon, G } from "../os/icons";
 import { forever, us } from "../content";
 import { load } from "../lib/store";
 import { sfx } from "../lib/sfx";
-import { Certificate, signed } from "../lib/certificate";
+import { Certificate } from "../lib/certificate";
+import { bothOn, dayOf, newPaper, ourSigns } from "../lib/paper";
 import { playFinale, useFinale } from "../os/finale";
 
 type Phase = "idle" | "checking" | "ask" | "done";
@@ -25,18 +26,26 @@ export default function Update(_: AppProps) {
   const lastDodge = useRef(0);
   const timers = useRef<number[]>([]);
   const date = load<number>("dos-update-date", 0);
+  const [sure, setSure] = useState(false);
+  useEffect(() => {
+    if (!sure) return;
+    const t = window.setTimeout(() => setSure(false), 3500);
+    return () => clearTimeout(t);
+  }, [sure]);
 
-  // the paper she signed, painted again each time the ending closes
+  // the paper they signed, painted again each time the ending closes
   const sheet = useRef<HTMLCanvasElement>(null);
   const playing = useFinale() !== "off";
-  const paper = playing ? null : signed();
-  const key = paper?.at ?? 0;
+  const signs = playing ? {} : ourSigns();
+  const both = bothOn(signs);
+  const paper = !!signs.a || !!signs.b;
+  const key = dayOf(signs, 0);
   useEffect(() => {
-    const s = signed();
-    if (!key || !s || !sheet.current) return;
+    if (!key || !sheet.current) return;
     const c = new Certificate(sheet.current);
-    Object.assign(c, { ink: s.ink, typed: !!s.typed, seal: 1 });
-    void c.load(s.at);
+    c.signs = ourSigns();
+    c.seal = bothOn(c.signs) ? 1 : 0;
+    void c.load();
   }, [key, phase]);
 
   useEffect(() => {
@@ -119,27 +128,31 @@ export default function Update(_: AppProps) {
           </div>
         )}
         {phase === "ask" && (
-          <>
+          <div className="up-offer">
             <div className="up-card">
-              <div className="up-top">
-                <AppIcon id="update" className="up-ic" />
-                <div>
-                  <b>{forever.name}</b>
-                  <small>
-                    {forever.by} · {forever.size}
-                  </small>
+              <div className="up-lead">
+                <div className="up-top">
+                  <AppIcon id="update" className="up-ic" />
+                  <div>
+                    <b>{forever.name}</b>
+                    <small>
+                      {forever.by} · {forever.size}
+                    </small>
+                  </div>
                 </div>
+                <p className="up-ask">{forever.ask}</p>
               </div>
-              <p className="up-ask">{forever.ask}</p>
-              <h3>What&apos;s new</h3>
-              <ul className="up-news">
-                {forever.news.map((n) => (
-                  <li key={n}>
-                    <G n="check" />
-                    {n}
-                  </li>
-                ))}
-              </ul>
+              <div className="up-list">
+                <h3>What&apos;s new</h3>
+                <ul className="up-news">
+                  {forever.news.map((n) => (
+                    <li key={n}>
+                      <G n="check" />
+                      {n}
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </div>
             <div className="up-btns">
               <button className="btn block up-yes" onClick={install}>
@@ -156,7 +169,7 @@ export default function Update(_: AppProps) {
               </button>
               {dodges >= 3 && <p className="up-hint hand">psst. there&apos;s only one right answer ♥</p>}
             </div>
-          </>
+          </div>
         )}
         {phase === "done" && (
           <div className="up-center up-done">
@@ -171,19 +184,36 @@ export default function Update(_: AppProps) {
                 </svg>
               </div>
             )}
-            <h2>{forever.title}</h2>
-            <p>{forever.done}</p>
-            {date > 0 && <small>since {new Date(date).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}</small>}
-            <div className="up-acts">
-              <button className="btn" onClick={() => (sfx.tap(), playFinale("sign"))}>
-                {paper ? "Our certificate" : "Sign for it"}
-              </button>
-              <button className="btn soft" onClick={() => (sfx.tap(), playFinale("again"))}>
-                <G n="replay" /> Watch it again
-              </button>
-              <button className="btn soft" onClick={(e) => os.open("messages", { draft: "I installed Forever 1.0 ♥ " }, e.currentTarget)}>
-                <G n="send" /> Tell {us.from}
-              </button>
+            <div className="up-says">
+              <h2>{forever.title}</h2>
+              <p>{forever.done}</p>
+              {paper && !both && <p className="up-wait">Waiting for {signs.a ? us.her : us.from} to sign.</p>}
+              {date > 0 && <small>since {new Date(date).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}</small>}
+              <div className="up-acts">
+                <button className="btn" onClick={() => (sfx.tap(), playFinale("sign"))}>
+                  {both ? "Our certificate" : paper ? "Finish signing" : "Sign for it"}
+                </button>
+                <button className="btn soft" onClick={() => (sfx.tap(), playFinale("again"))}>
+                  <G n="replay" /> Watch it again
+                </button>
+                <button className="btn soft" onClick={(e) => os.open("messages", { draft: "I installed Forever 1.0 ♥ " }, e.currentTarget)}>
+                  <G n="send" /> Tell {us.from}
+                </button>
+              </div>
+              {paper && (
+                <button
+                  className={`up-new ${sure ? "sure" : ""}`}
+                  onClick={() => {
+                    sfx.tap();
+                    if (!sure) return setSure(true);
+                    setSure(false);
+                    newPaper();
+                    playFinale("sign");
+                  }}
+                >
+                  {sure ? `Sure? ${both ? "Both names go" : "The name on it goes"}` : "Start a new paper"}
+                </button>
+              )}
             </div>
           </div>
         )}

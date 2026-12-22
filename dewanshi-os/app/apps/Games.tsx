@@ -86,10 +86,20 @@ function Picker({ onPick }: { onPick: (g: Game) => void }) {
           <button className="gm-pick t-catch" onClick={() => onPick("catch")} style={{ "--k": 2 } as React.CSSProperties}>
             <span className="gm-art" aria-hidden="true">
               <svg viewBox="0 0 120 90">
-                <path className="gm-fall f1" d="M30 18c-4-6-14-3-12 4 1 5 12 11 12 11s11-6 12-11c2-7-8-10-12-4z" fill="#fff" />
-                <path className="gm-fall f2" d="M80 6c-3-5-11-2-10 3 1 4 10 9 10 9s9-5 10-9c1-5-7-8-10-3z" fill="#ffd166" />
-                <path className="gm-fall f3" d="M60 38c-3-5-11-2-10 3 1 4 10 9 10 9s9-5 10-9c1-5-7-8-10-3z" fill="#fff" opacity=".8" />
-                <rect x="38" y="68" width="44" height="16" rx="8" fill="#fff" />
+                {[
+                  [24, 16, 0, 1, "#fff"],
+                  [92, 8, 1.1, 0.8, "#ffe08a"],
+                  [60, 26, 2.2, 0.95, "#fff"],
+                  [42, 40, 3.1, 0.62, "#ffe08a"],
+                  [80, 38, 4, 0.7, "#fff"],
+                ].map(([x, y, d, s, c]) => (
+                  <g key={x} transform={`translate(${x} ${y}) scale(${s})`}>
+                    <path className="gm-fall" style={{ animationDelay: `${-Number(d)}s` }} d="M0 -7c-4-6.4-14-3.4-12 4C-10.8 2 0 9 0 9s10.8-7 12-12c2-7.4-8-10.4-12-4z" fill={String(c)} />
+                  </g>
+                ))}
+                <path d="M34 66h52l-6 18.5a5 5 0 0 1-4.8 3.5H44.8a5 5 0 0 1-4.8-3.5z" fill="#fff" />
+                <rect x="30" y="61" width="60" height="9" rx="4.5" fill="#fff" />
+                <path d="M60 83s-7-4.2-7-9.1a3.9 3.9 0 0 1 7-2.3 3.9 3.9 0 0 1 7 2.3c0 4.9-7 9.1-7 9.1z" fill="#f0643c" />
               </svg>
             </span>
             <span className="gm-pick-txt">

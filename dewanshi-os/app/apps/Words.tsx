@@ -389,6 +389,11 @@ class Engine {
     const head = q(".wd-head");
     const pan = q(".wd-panel");
     const side = this.desk ? q(".wd-side") : null;
+    // a phone on its side: the buttons stand beside the scene, so it gets the whole height
+    if (pan && head && !side && pan.l > this.root.offsetWidth * 0.4) {
+      const l = (q(".wd-head > div")?.r ?? 0) + 4;
+      return { x: l, y: head.t + 2, w: Math.max(120, pan.l - l), h: Math.max(120, this.root.offsetHeight - head.t - 20) };
+    }
     const x = side ? side.r : 0;
     const y = head ? head.b : 60;
     // the scene fades out just above the buttons, so everything has to end before that

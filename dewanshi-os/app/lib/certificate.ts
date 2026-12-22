@@ -1,29 +1,21 @@
-import { cropFor, forever, thumb, us } from "../content";
+import { cropFor, thumb } from "../content";
 import { loadFont } from "./fonts";
 import { loadImage } from "./asset";
 import { COLS, LINES, heartCells } from "./heartgrid";
-import { load } from "./store";
+import { PAD, type Ink, type Sig, type Signs, type Who } from "./ink";
+import { dayOf, ours, type Deed } from "./paper";
+import { heartIn, wordHeart, wordPhoto } from "./wordart";
 
 /* ──────────────────────────────────────────────────────────────
-   The Certificate of Forever. Painted once on a canvas, then her
-   signature goes on top while she writes it, then the seal.
+   The Certificate of Forever. Everything that never changes is painted
+   once; the two signatures go on top while they are being written, and
+   when both are there, the seal.
    ────────────────────────────────────────────────────────────── */
 
 export const CW = 1200;
 export const CH = 1600;
-/** the pad she signs on is this much wider than it is tall, and so is the space on the paper */
-export const PAD = 2.4;
-/** each stroke is x, y, thickness over and over, all as parts of the pad's width */
-export type Ink = number[][];
-export type Signed = { ink: Ink; typed?: boolean; at: number };
-export const SIGN = "dos-sign";
-export const signed = () => load<Signed | null>(SIGN, null);
-
-const ROSE = "#d92b54";
-const INKED = "#2a2250";
-const SOFT = "#8a5f69";
-const DARK = "#2b1620";
-const P = forever.paper;
+/** each of them has a pen of their own */
+export const PEN: Record<Who, string> = { a: "#26306b", b: "#4a1742" };
 /** where the two names go */
 const LEFT = { x: 128, y: 1262, w: 360 };
 const RIGHT = { x: 712, y: 1262, w: 360 };
@@ -51,7 +43,7 @@ function heartPath(g: G, x: number, y: number, k: number) {
 }
 
 /** the fine wavy lines that real certificates have, so nobody can copy them */
-function lace(g: G) {
+function lace(g: G, main: string) {
   const mid = 76;
   const r = 44;
   const w = CW - mid * 2;
@@ -75,8 +67,10 @@ function lace(g: G) {
     const [c, q] = [Math.cos(turn), Math.sin(turn)];
     return [CW / 2 + x * c - y * q, CH / 2 + x * q + y * c, nx * c - ny * q, nx * q + ny * c];
   };
+  g.save();
   g.lineWidth = 1.1;
-  g.strokeStyle = "rgba(217, 43, 84, .4)";
+  g.strokeStyle = main;
+  g.globalAlpha = 0.4;
   const waves = Math.round(all / 58);
   const n = Math.round(all / 4);
   for (let k = 0; k < 8; k++) {
@@ -92,19 +86,21 @@ function lace(g: G) {
     g.stroke();
   }
   g.lineWidth = 2;
-  g.strokeStyle = "rgba(217, 43, 84, .55)";
+  g.globalAlpha = 0.55;
   for (const d of [-26, 26]) {
     g.beginPath();
     g.roundRect(mid + d, mid + d, w - d * 2, h - d * 2, r - d * 0.8);
     g.stroke();
   }
+  g.restore();
 }
 
-function rosette(g: G, x: number, y: number, r: number) {
+function rosette(g: G, x: number, y: number, r: number, main: string) {
   g.save();
   g.translate(x, y);
   g.lineWidth = 1;
-  g.strokeStyle = "rgba(217, 43, 84, .075)";
+  g.strokeStyle = main;
+  g.globalAlpha = 0.075;
   for (let k = 0; k < 14; k++) {
     g.beginPath();
     for (let i = 0; i <= 720; i++) {
@@ -130,7 +126,9 @@ function spaced(g: G, text: string, x: number, y: number, gap: number) {
   g.textAlign = was;
 }
 
-export function drawInk(g: G, ink: Ink, x: number, y: number, w: number, color = INKED) {
+/** `upto` is how much of it is written: 1 is all */
+export function drawInk(g: G, ink: Ink, x: number, y: number, w: number, color: string, upto = 1) {
+  let left = upto >= 1 ? Infinity : Math.round(ink.reduce((a, s) => a + s.length / 3, 0) * upto);
   g.save();
   g.translate(x, y);
   g.scale(w, w);
@@ -138,7 +136,10 @@ export function drawInk(g: G, ink: Ink, x: number, y: number, w: number, color =
   g.lineJoin = "round";
   g.strokeStyle = g.fillStyle = color;
   for (const s of ink) {
-    const n = s.length / 3;
+    if (left <= 0) break;
+    const all = s.length / 3;
+    const n = Math.min(all, left);
+    left -= all;
     if (n < 2) {
       g.beginPath();
       g.arc(s[0], s[1], s[2] * 0.7, 0, 7);
@@ -161,9 +162,14 @@ export function drawInk(g: G, ink: Ink, x: number, y: number, w: number, color =
   g.restore();
 }
 
-/** a name written by hand: Adarsh’s, and hers when she would rather type */
-export function handName(g: G, name: string, x: number, y: number, w: number, hand: string, color = INKED) {
+/** a name written by hand, for someone who would rather type */
+export function handName(g: G, name: string, x: number, y: number, w: number, hand: string, color: string, upto = 1) {
   g.save();
+  if (upto < 1) {
+    g.beginPath();
+    g.rect(x, y - w * 0.1, w * upto, w * 0.7);
+    g.clip();
+  }
   g.translate(x + w / 2, y + (w / PAD) * (ON - 0.14));
   g.rotate(-0.09);
   g.fillStyle = g.strokeStyle = color;
@@ -186,7 +192,7 @@ export function handName(g: G, name: string, x: number, y: number, w: number, ha
 }
 
 /** `k` is how far the stamp has come down: 0 is in the air, 1 is on the paper */
-function stamp(g: G, x: number, y: number, r: number, k: number, serif: string) {
+function stamp(g: G, x: number, y: number, r: number, k: number, serif: string, names: [string, string]) {
   g.save();
   g.translate(x, y);
   g.globalAlpha = Math.min(1, k * 2.2);
@@ -242,7 +248,7 @@ function stamp(g: G, x: number, y: number, r: number, k: number, serif: string) 
   g.textAlign = "center";
   g.textBaseline = "alphabetic";
   g.font = `600 ${r * 0.46}px ${serif}`;
-  const [a, d] = [us.from[0], us.her[0]];
+  const [a, d] = names.map((n) => Array.from(n.trim())[0]?.toUpperCase() ?? "♥");
   g.fillText(a, -r * 0.36, r * 0.12);
   g.fillText(d, r * 0.36, r * 0.12);
   heartPath(g, 0, -r * 0.01, r * 0.135);
@@ -260,19 +266,20 @@ function stamp(g: G, x: number, y: number, r: number, k: number, serif: string) 
   g.restore();
 }
 
-/** everything that is on the paper before she signs */
-async function paper(f: Fonts, at: number) {
+/** everything that is on the paper before anyone signs */
+async function paper(f: Fonts, at: number, P: Deed) {
+  const T = P.tone;
   const c = document.createElement("canvas");
   c.width = CW;
   c.height = CH;
   const g = c.getContext("2d")!;
   const tone = g.createLinearGradient(0, 0, CW * 0.4, CH);
-  tone.addColorStop(0, "#fffdf8");
-  tone.addColorStop(1, "#fdf0ea");
+  tone.addColorStop(0, T.paper[0]);
+  tone.addColorStop(1, T.paper[1]);
   g.fillStyle = tone;
   g.fillRect(0, 0, CW, CH);
-  rosette(g, CW / 2, 838, 520);
-  lace(g);
+  rosette(g, CW / 2, 838, 520, T.main);
+  lace(g, T.main);
   // a heart in every corner
   for (const x of [76, CW - 76])
     for (const y of [76, CH - 76]) {
@@ -281,25 +288,28 @@ async function paper(f: Fonts, at: number) {
       g.arc(x, y, 40, 0, 7);
       g.fill();
       g.lineWidth = 2;
-      g.strokeStyle = "rgba(217, 43, 84, .55)";
+      g.globalAlpha = 0.55;
+      g.strokeStyle = T.main;
       g.stroke();
-      g.fillStyle = ROSE;
+      g.globalAlpha = 1;
+      g.fillStyle = T.main;
       heartPath(g, x, y - 1, 14);
       g.fill();
     }
 
   g.textAlign = "center";
   g.textBaseline = "alphabetic";
-  g.fillStyle = SOFT;
+  g.fillStyle = T.soft;
   g.font = `700 25px ${f.ui}`;
   spaced(g, P.top.toUpperCase(), CW / 2, 186, 11);
   const red = g.createLinearGradient(0, 200, 0, 350);
-  red.addColorStop(0, "#ee4a70");
-  red.addColorStop(1, "#b81f45");
+  red.addColorStop(0, T.light);
+  red.addColorStop(1, T.deep);
   g.fillStyle = red;
   g.font = `italic 500 186px ${f.serif}`;
   g.fillText(P.title, CW / 2, 338);
-  g.strokeStyle = "rgba(217, 43, 84, .5)";
+  g.strokeStyle = T.main;
+  g.globalAlpha = 0.5;
   g.lineWidth = 2;
   for (const s of [-1, 1]) {
     g.beginPath();
@@ -307,102 +317,122 @@ async function paper(f: Fonts, at: number) {
     g.lineTo(CW / 2 + s * 190, 394);
     g.stroke();
   }
-  g.fillStyle = ROSE;
+  g.globalAlpha = 1;
+  g.fillStyle = T.main;
   heartPath(g, CW / 2, 393, 11);
   g.fill();
 
   const small = `italic 400 31px ${f.serif}`;
-  g.fillStyle = "#6d4953";
+  g.fillStyle = T.mid;
   g.font = small;
   g.fillText(P.says, CW / 2, 452);
-  g.fillStyle = DARK;
+  g.fillStyle = T.dark;
   g.font = `600 82px ${f.serif}`;
-  const both = `${us.her} & ${us.from}`;
+  const both = `${P.b} & ${P.a}`;
   const wide = g.measureText(both).width;
   if (wide > 940) g.font = `600 ${(82 * 940) / wide}px ${f.serif}`;
   g.fillText(both, CW / 2, 540);
-  g.fillStyle = "#6d4953";
+  g.fillStyle = T.mid;
   g.font = small;
   g.fillText(P.text[0], CW / 2, 596);
 
-  // all thirty photos
   const u = 72;
   const gap = 3;
   const [x0, y0] = [CW / 2 - (COLS * u) / 2, 632];
-  const pics = await Promise.all(heartCells.map((k) => loadImage(thumb(k.id)).catch(() => null)));
-  heartCells.forEach((k, i) => {
-    const im = pics[i];
-    const [x, y, s] = [x0 + k.x * u + gap, y0 + k.y * u + gap, u - gap * 2];
-    g.save();
-    g.beginPath();
-    g.roundRect(x, y, s, s, 11);
-    g.clip();
-    g.fillStyle = "#f3c9d2";
-    g.fillRect(x, y, s, s);
-    if (im) {
-      const [cx, cy, cw, ch] = cropFor(k.id, 1);
-      g.drawImage(im, cx * im.naturalWidth, cy * im.naturalHeight, cw * im.naturalWidth, ch * im.naturalHeight, x, y, s, s);
-    }
-    g.restore();
-  });
+  if (P.art === "photos") {
+    // all thirty photos
+    const pics = await Promise.all(heartCells.map((k) => loadImage(thumb(k.id)).catch(() => null)));
+    heartCells.forEach((k, i) => {
+      const im = pics[i];
+      const [x, y, s] = [x0 + k.x * u + gap, y0 + k.y * u + gap, u - gap * 2];
+      g.save();
+      g.beginPath();
+      g.roundRect(x, y, s, s, 11);
+      g.clip();
+      g.fillStyle = "#f3c9d2";
+      g.fillRect(x, y, s, s);
+      if (im) {
+        const [cx, cy, cw, ch] = cropFor(k.id, 1);
+        g.drawImage(im, cx * im.naturalWidth, cy * im.naturalHeight, cw * im.naturalWidth, ch * im.naturalHeight, x, y, s, s);
+      }
+      g.restore();
+    });
+  } else {
+    const b = { x: CW / 2 - 262, y: 622, w: 524, h: 452 };
+    if (P.art === "words") wordHeart(g, b, f.ui, [T.light, T.main, T.deep, T.main, T.light], 27);
+    else wordPhoto(g, P.art, b, f.ui, { row: 8.5, clip: heartIn(b), under: 0.62 });
+  }
   const low = y0 + LINES * u;
 
-  g.fillStyle = "#6d4953";
+  g.fillStyle = T.mid;
   g.font = small;
   g.fillText(P.text[1], CW / 2, low + 52);
   g.fillText(P.text[2], CW / 2, low + 93);
-  g.fillStyle = SOFT;
+  g.fillStyle = T.soft;
   g.font = `600 22px ${f.ui}`;
   const day = new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
   g.fillText(`${day}  ·  ${P.no}`, CW / 2, low + 143);
 
   // the two lines they sign on
   for (const [box, name, what] of [
-    [LEFT, us.from, "who wrote it 22,000 times"],
-    [RIGHT, us.her, "who said yes"],
+    [LEFT, P.a, P.am],
+    [RIGHT, P.b, P.bm],
   ] as const) {
-    g.strokeStyle = "rgba(43, 22, 32, .5)";
+    g.strokeStyle = T.dark;
+    g.globalAlpha = 0.5;
     g.lineWidth = 2;
     g.beginPath();
     g.moveTo(box.x, LINE);
     g.lineTo(box.x + box.w, LINE);
     g.stroke();
-    g.fillStyle = DARK;
+    g.globalAlpha = 1;
+    g.fillStyle = T.dark;
     g.font = `700 25px ${f.ui}`;
+    if (g.measureText(name).width > box.w) g.font = `700 ${(25 * box.w) / g.measureText(name).width}px ${f.ui}`;
     g.fillText(name, box.x + box.w / 2, LINE + 38);
-    g.fillStyle = SOFT;
+    g.fillStyle = T.soft;
     g.font = `500 20px ${f.ui}`;
     g.fillText(what, box.x + box.w / 2, LINE + 66);
   }
-  handName(g, us.from, LEFT.x, LEFT.y, LEFT.w, f.hand);
   return c;
 }
 
 /** the certificate on a canvas of the page: `load`, change what is on it, `draw` */
 export class Certificate {
-  ink: Ink = [];
-  typed = false;
+  signs: Signs = {};
+  /** how much of each signature is written: 1 is all of it */
+  upto: Record<Who, number> = { a: 1, b: 1 };
   /** 0: no seal yet, up to 1: it has landed */
   seal = 0;
   private base: HTMLCanvasElement | null = null;
   private f: Fonts | null = null;
 
-  constructor(readonly canvas: HTMLCanvasElement) {
+  constructor(
+    readonly canvas: HTMLCanvasElement,
+    readonly deed: Deed = ours
+  ) {
     canvas.width = CW;
     canvas.height = CH;
   }
-  async load(at: number) {
+  /** paints the paper with the day of the last signature on it */
+  async load() {
     this.f = await fonts();
-    this.base = await paper(this.f, at);
+    this.base = await paper(this.f, dayOf(this.signs), this.deed);
     this.draw();
+  }
+  private put(g: G, w: Who, s: Sig, hand: string) {
+    const b = w === "a" ? LEFT : RIGHT;
+    if (s.typed) handName(g, this.deed[w], b.x, b.y, b.w, hand, PEN[w], this.upto[w]);
+    else drawInk(g, s.ink, b.x, b.y, b.w, PEN[w], this.upto[w]);
   }
   draw() {
     const g = this.canvas.getContext("2d");
     if (!g || !this.base || !this.f) return;
     g.drawImage(this.base, 0, 0);
-    if (this.typed) handName(g, us.her, RIGHT.x, RIGHT.y, RIGHT.w, this.f.hand);
-    else drawInk(g, this.ink, RIGHT.x, RIGHT.y, RIGHT.w);
-    if (this.seal > 0) stamp(g, CW / 2, 1346, 88, this.seal, this.f.serif);
+    const { a, b } = this.signs;
+    if (a) this.put(g, "a", a, this.f.hand);
+    if (b) this.put(g, "b", b, this.f.hand);
+    if (this.seal > 0) stamp(g, CW / 2, 1346, 88, this.seal, this.f.serif, [this.deed.a, this.deed.b]);
   }
   blob() {
     return new Promise<Blob | null>((r) => this.canvas.toBlob(r, "image/jpeg", 0.92));

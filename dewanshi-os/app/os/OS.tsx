@@ -13,6 +13,7 @@ import Forever from "./Forever";
 import { MusicHost } from "./music";
 import { isPhoto } from "./wall";
 import { callHer, callNow, useCall } from "./calls";
+import { openPaper, useFinale } from "./finale";
 import { queue, READY, resume, totalOf } from "./prints";
 import { takeIncoming, useIncoming } from "./incoming";
 import { load, save } from "../lib/store";
@@ -48,7 +49,15 @@ function Shell() {
     return () => clearTimeout(t);
   }, [stage, photo]);
 
-  useEffect(() => setMounted(true), []);
+  // someone sent the paper: it comes before everything else, and the opening waits until it is closed
+  const paper = useFinale() !== "off" && stage !== "home";
+  useEffect(() => {
+    openPaper();
+    setMounted(true);
+    const on = () => void openPaper();
+    window.addEventListener("hashchange", on);
+    return () => window.removeEventListener("hashchange", on);
+  }, []);
   useEffect(() => {
     if (stage === "lock") {
       setFromHome(prev.current === "home");
@@ -64,12 +73,12 @@ function Shell() {
   return (
     <div className={`os ${mounted ? os.mode : ""} stage-${stage} theme-${os.s.prefs.theme}`}>
       {mounted && stage !== "boot" && (os.mode === "phone" ? <Phone /> : <Desktop />)}
-      {mounted && (stage !== "home" || lockShown) && !(photo && (rest || stage === "home")) && <FlowerStage onReady={setFlower} fade={fromHome} />}
+      {mounted && !paper && (stage !== "home" || lockShown) && !(photo && (rest || stage === "home")) && <FlowerStage onReady={setFlower} fade={fromHome} />}
       {mounted && lockShown && <Lock flower={flower} fromHome={fromHome} onGone={() => setLockShown(false)} />}
-      {stage === "boot" && <Opening ready={flower} />}
+      {stage === "boot" && !paper && <Opening ready={flower} />}
       {mounted && stage !== "boot" && <Island />}
       {mounted && stage === "home" && <Call />}
-      {mounted && stage === "home" && <Forever />}
+      {mounted && (stage === "home" || paper) && <Forever />}
       <MusicHost />
       {mounted && <Scheduler />}
     </div>

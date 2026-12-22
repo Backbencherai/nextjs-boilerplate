@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { AppProps } from "../os/registry";
 import { G } from "../os/icons";
 import { useMusic, audible, toggle, restart, position, seek } from "../os/music";
-import { full, music as M } from "../content";
+import { full, music as M, thumb } from "../content";
 import { shareText } from "../lib/share";
 import { reduced } from "../lib/gsap";
 import { burst } from "../lib/burst";
@@ -41,11 +41,20 @@ export default function Music({ visible }: AppProps) {
 
   return (
     <div className="app mu-app" data-tone="light">
+      <div className={`mu-amb ${on ? "on" : ""}`} aria-hidden>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={thumb(M.art)} alt="" />
+      </div>
       <div className="mu-scroll">
         <p className="mu-from">
           Playing from <b>Us</b>
         </p>
         <div className={`mu-art ${on ? "on" : ""}`}>
+          <span className="mu-disc" aria-hidden>
+            <i>
+              <G n="heartFill" />
+            </i>
+          </span>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={full(M.art)} alt="" />
         </div>

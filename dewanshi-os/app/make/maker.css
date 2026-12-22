@@ -1,0 +1,872 @@
+/* ── one address, three things behind it ── */
+.rt,
+.rt-wait,
+.rt-make,
+.rt-lost {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+.rt-wait {
+  background: #0b0408;
+}
+.rt-lost {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 14px;
+  padding: 24px;
+  color: #fff3f5;
+  text-align: center;
+  background: radial-gradient(120% 74% at 50% 47%, #43102a 0%, #2a0a1b 30%, #15060f 62%, #0b0408 100%);
+}
+.rt-lost h1 {
+  max-width: 13em;
+  font: 500 clamp(28px, 7vw, 44px) / 1.12 var(--f-serif), Georgia, serif;
+  text-wrap: balance;
+}
+.rt-lost p {
+  max-width: 30em;
+  color: #ffc9d5;
+}
+.rt-make .app {
+  --pb: calc(20px + env(safe-area-inset-bottom));
+  padding-top: env(safe-area-inset-top);
+}
+
+/* ── the maker ── */
+.mk {
+  container: mk / size;
+  --main: var(--accent);
+  --deep: #8f1438;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.mk input,
+.mk textarea {
+  user-select: text;
+  -webkit-user-select: text;
+}
+.mk-hi h1,
+.mk-body > h2,
+.mk-send h2,
+.mk-mine h2,
+.mk-crop h2 {
+  font-family: var(--f-serif), Georgia, serif;
+  font-variation-settings: "SOFT" 100, "opsz" 72;
+  font-weight: 550;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+/* what it says stands above the buttons, never on them */
+.mk .toast {
+  bottom: calc(var(--pb) + 72px);
+}
+.mk-pick .toast {
+  bottom: calc(var(--pb) + 6px);
+}
+
+/* the templates */
+.mk-all {
+  padding-top: 10px;
+}
+.rt-make .mk-all {
+  padding-top: 26px;
+}
+.mk-hi {
+  max-width: 560px;
+  margin: 0 auto 22px;
+  text-align: center;
+}
+.mk-hi h1 {
+  font-size: clamp(31px, 7.6cqw, 46px);
+}
+.mk-hi p {
+  margin: 10px auto 0;
+  max-width: 30em;
+  font-size: 15.5px;
+  color: var(--ink-2);
+  text-wrap: balance;
+}
+.mk-now {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 14px;
+  max-width: 560px;
+  margin: 0 auto 20px;
+  padding: 4px 16px;
+  border-radius: 16px;
+  background: var(--fill);
+  font-size: 14.5px;
+}
+.mk-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px 14px;
+  max-width: 1160px;
+  margin: 0 auto;
+  list-style: none;
+}
+.mk-card {
+  position: relative;
+}
+/* the whole card can be tapped */
+.mk-card > button {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  border-radius: 10px;
+}
+.mk-card > button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 22px;
+}
+.mk-poster {
+  position: relative;
+  display: block;
+  aspect-ratio: 9 / 14.5;
+  margin-bottom: 11px;
+  overflow: hidden;
+  border-radius: 22px;
+  background: #1f0813;
+  box-shadow: var(--shadow-1), 0 0 0 1px var(--line);
+  pointer-events: none;
+  transition: transform 0.45s var(--ease), box-shadow 0.45s var(--ease);
+}
+.mk-card:active .mk-poster {
+  transform: scale(0.97);
+}
+@media (hover: hover) {
+  .mk-card:hover .mk-poster {
+    transform: translateY(-6px) scale(1.015);
+    box-shadow: var(--shadow-2);
+  }
+}
+.mk-card > button b {
+  display: block;
+  padding: 0 4px;
+  font-size: 16px;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+}
+.mk-card > button small {
+  display: block;
+  padding: 2px 4px 0;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+.mk-how {
+  display: grid;
+  gap: 12px;
+  max-width: 1160px;
+  margin: 34px auto 8px;
+  padding: 0;
+  list-style: none;
+  counter-reset: how;
+}
+.mk-how li {
+  counter-increment: how;
+  position: relative;
+  padding: 2px 0 2px 46px;
+}
+.mk-how li::before {
+  content: counter(how);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font: 600 17px/1 var(--f-serif), Georgia, serif;
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.theme-dark .mk-how li::before {
+  color: #ff9db0;
+  background: rgba(255, 107, 139, 0.16);
+}
+.mk-how b,
+.mk-how span {
+  display: block;
+}
+.mk-how b {
+  font-size: 15px;
+}
+.mk-how span {
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+.mk-mine {
+  max-width: 1160px;
+  margin: 34px auto 0;
+}
+.mk-mine h2 {
+  margin-bottom: 12px;
+  font-size: 23px;
+}
+.mk-mine ul {
+  display: grid;
+  gap: 10px;
+  list-style: none;
+}
+.mk-mine li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px 8px 8px;
+  border-radius: 18px;
+  background: var(--card);
+  box-shadow: var(--shadow-1);
+}
+.mk-kept {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 44px;
+}
+.mk-kept span {
+  min-width: 0;
+}
+.mk-kept b {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+}
+.mk-kept small {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.mk-mine .btn.sm {
+  min-height: 40px;
+}
+.mk-mine .btn.sure {
+  color: #fff;
+  background: #c62646;
+}
+.mk-sign {
+  flex: none;
+  width: 42px;
+  height: 42px;
+}
+
+/* the form */
+.mk-form {
+  position: absolute;
+  inset: var(--top, 0px) 0 0;
+  display: flex;
+  flex-direction: column;
+}
+.mk-head {
+  flex: none;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 6px;
+}
+.mk-head nav {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 5px;
+}
+.mk-head nav button {
+  min-height: 44px;
+  display: grid;
+  align-content: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 650;
+  text-align: center;
+  color: var(--ink-2);
+}
+.mk-head nav button::after {
+  content: "";
+  height: 4px;
+  border-radius: 4px;
+  background: var(--fill-2);
+  transition: background 0.3s;
+}
+.mk-head nav button.on {
+  color: var(--ink);
+}
+.mk-head nav button.on::after,
+.mk-head nav button.did::after {
+  background: var(--main);
+}
+.mk-body {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  padding: 16px var(--pad) 26px;
+  scrollbar-width: thin;
+}
+.mk-body > h2,
+.mk-send h2 {
+  margin-bottom: 18px;
+  font-size: 29px;
+}
+.mk-foot {
+  flex: none;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+  padding: 10px var(--pad) var(--pb);
+}
+.mk-foot .btn {
+  min-height: 52px;
+  border-radius: 17px;
+  font-size: 16px;
+}
+.mk .btn:not(.soft, .wa) {
+  background: var(--main);
+}
+.mk .btn[aria-disabled="true"] {
+  opacity: 0.5;
+}
+.mk-field {
+  display: block;
+  margin-bottom: 20px;
+}
+.mk-field > span,
+.mk-field > label,
+.mk-names span {
+  display: block;
+  margin: 0 2px 7px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.mk-field i {
+  font-style: normal;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.mk input:not([type="range"], [type="file"]),
+.mk textarea {
+  display: block;
+  width: 100%;
+  min-height: 50px;
+  padding: 11px 15px;
+  border: 0;
+  border-radius: 15px;
+  background: var(--card);
+  box-shadow: inset 0 0 0 1.5px var(--line);
+  line-height: 1.5;
+  outline: none;
+  appearance: none;
+  -webkit-appearance: none;
+  transition: box-shadow 0.2s;
+}
+.mk textarea {
+  resize: vertical;
+  min-height: 168px;
+}
+.mk textarea.one {
+  min-height: 50px;
+  resize: none;
+  overflow: hidden;
+}
+.mk input:not([type="range"]):focus,
+.mk textarea:focus {
+  box-shadow: inset 0 0 0 2px var(--main);
+}
+.mk ::placeholder {
+  color: var(--ink-2);
+  opacity: 0.75;
+}
+/* two names with a heart between them, the way it will be */
+.mk-names {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  margin-bottom: 22px;
+}
+.mk-names label {
+  width: 100%;
+}
+.mk-names svg {
+  width: 26px;
+  margin-top: 10px;
+  color: var(--main);
+}
+.mk .mk-names input {
+  min-height: 62px;
+  font: 500 25px/1.3 var(--f-serif), Georgia, serif;
+}
+.mk-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 22px;
+}
+.mk-field .mk-chips {
+  margin: 10px 0 0;
+}
+.mk-chips button {
+  min-height: 40px;
+  padding: 6px 14px;
+  border-radius: 14px;
+  background: var(--fill);
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  transition: background 0.2s, color 0.2s;
+}
+.mk-chips button.add::before {
+  content: "+ ";
+  color: var(--main);
+  font-weight: 800;
+}
+.theme-dark .mk-chips button.add::before {
+  color: var(--light, #ff9db0);
+}
+.mk-chips button[aria-pressed="true"] {
+  background: var(--main);
+  color: #fff;
+}
+.mk-lost {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px 12px;
+  margin: -8px 0 18px;
+  padding: 6px 14px;
+  border-radius: 14px;
+  background: var(--fill);
+  font-size: 14px;
+}
+.mk .link {
+  min-height: 44px;
+  color: color-mix(in srgb, var(--main) 86%, var(--ink));
+}
+.mk .link:disabled {
+  visibility: hidden;
+}
+.mk-with {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 50px;
+  gap: 8px;
+}
+.mk-with {
+  align-items: start;
+}
+.mk-with .ibtn {
+  width: 50px;
+  height: 50px;
+  border-radius: 15px;
+}
+.mk-under {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px;
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+.mk-whys {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+}
+.mk-whys li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  gap: 4px;
+  align-items: center;
+}
+.mk-whys .ibtn .g {
+  width: 18px;
+  color: var(--ink-2);
+}
+.mk-looks,
+.mk-colors {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.mk-looks button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 58px;
+  padding: 8px;
+  border-radius: 17px;
+  background: var(--card);
+  box-shadow: inset 0 0 0 1.5px var(--line);
+  font-size: 14.5px;
+  font-weight: 650;
+  line-height: 1.2;
+}
+.mk-looks button[aria-checked="true"] {
+  box-shadow: inset 0 0 0 2.5px var(--main);
+}
+.mk-colors {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+}
+.mk-colors button {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 6px 0;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.mk-colors i {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--b) 0 34%, var(--a) 34% 68%, var(--c) 68%);
+  box-shadow: 0 0 0 3px var(--bg), 0 0 0 4px var(--line);
+}
+.mk-colors button[aria-checked="true"] i {
+  box-shadow: 0 0 0 3px var(--bg), 0 0 0 5.5px var(--a);
+}
+.mk-pic {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 14px;
+  border-radius: 17px;
+  background: var(--card);
+  box-shadow: inset 0 0 0 1.5px var(--line);
+}
+.mk-pic img {
+  flex: none;
+  width: 76px;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  border-radius: 10px;
+}
+.mk-pic p {
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+.mk-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 11px;
+}
+.mk-btns .btn.sm {
+  min-height: 42px;
+}
+.mk-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 62px;
+  padding: 10px 14px;
+  border-radius: 17px;
+  background: var(--card);
+  box-shadow: inset 0 0 0 1.5px var(--line);
+}
+.mk-line b,
+.mk-line small {
+  display: block;
+}
+.mk-line small {
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+.mk-line .switch[aria-checked="true"] {
+  background: var(--main);
+}
+
+/* the link */
+.mk-send > p {
+  margin: -8px 0 18px;
+  font-size: 15px;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+.mk-send h2 {
+  overflow-wrap: anywhere;
+}
+.mk-link {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 56px;
+  padding: 0 16px;
+  border-radius: 17px;
+  background: var(--card);
+  box-shadow: inset 0 0 0 1.5px var(--line);
+}
+.mk-link span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 15px;
+  user-select: all;
+  -webkit-user-select: all;
+}
+.mk-link .g {
+  width: 20px;
+  height: 20px;
+  color: var(--main);
+}
+.mk-ways {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+.mk-ways .btn {
+  min-height: 52px;
+  padding: 0 8px;
+  border-radius: 17px;
+  white-space: nowrap;
+}
+.mk-ways .wide {
+  grid-column: 1 / -1;
+}
+.mk .btn.wa {
+  background: #137a4a;
+}
+.mk-code {
+  margin-top: 16px;
+  padding: 18px;
+  border-radius: 20px;
+  background: #fff;
+  color: #2b1620;
+}
+.mk-code .pp-code figcaption {
+  color: #6b5560;
+}
+.mk-notes {
+  display: grid;
+  gap: 8px;
+  margin: 20px 2px 0;
+  padding-left: 18px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+.mk .mk-more {
+  margin-top: 8px;
+}
+
+/* the little phone beside the words */
+.mk-stage {
+  display: none;
+}
+.mk-eye {
+  visibility: visible;
+}
+@container mk (min-width: 740px) {
+  .mk-form {
+    right: auto;
+    width: clamp(350px, 44cqw, 470px);
+  }
+  .mk-eye,
+  .mk-see {
+    display: none;
+  }
+  .mk-head {
+    grid-template-columns: 44px minmax(0, 1fr);
+    padding: 10px 24px 6px 12px;
+  }
+  .mk:not(.mk-pick) > .toast {
+    left: calc(clamp(350px, 44cqw, 470px) / 2);
+    bottom: 88px;
+  }
+  .mk-body,
+  .mk-foot {
+    padding-inline: 24px;
+  }
+  .mk-foot {
+    grid-template-columns: minmax(0, 1fr);
+    padding-bottom: 20px;
+  }
+  .mk-stage {
+    position: absolute;
+    inset: 0 0 0 clamp(350px, 44cqw, 470px);
+    container: stage / size;
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 16px;
+    background: radial-gradient(90% 70% at 50% 40%, color-mix(in srgb, var(--main) 15%, var(--bg)), color-mix(in srgb, var(--main) 5%, var(--bg)) 100%);
+  }
+  .mk-phone {
+    --w: min(100cqw - 56px, (100cqh - 118px) * 0.487, 400px);
+    position: relative;
+    width: var(--w);
+    aspect-ratio: 0.487;
+    padding: calc(var(--w) * 0.026);
+    border-radius: calc(var(--w) * 0.145);
+    background: #17101a;
+    box-shadow: 0 26px 60px color-mix(in srgb, var(--deep) 36%, transparent), inset 0 0 0 1.5px rgba(255, 255, 255, 0.16);
+  }
+  .mk-phone > .md {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    height: 100%;
+    border-radius: calc(var(--w) * 0.12);
+  }
+  .mk-under-phone {
+    display: flex;
+    gap: 8px;
+  }
+  .mk-under-phone .btn.sm {
+    min-height: 40px;
+    background: color-mix(in srgb, var(--card) 80%, transparent);
+  }
+  .mk-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 28px 22px;
+  }
+  .mk-poster {
+    aspect-ratio: 1 / 1.16;
+  }
+  .mk-how {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 22px;
+  }
+  .mk-all {
+    padding: 24px 30px 34px;
+  }
+  .mk-mine ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container mk (min-width: 1100px) {
+  .mk-form {
+    width: 500px;
+  }
+  .mk-stage {
+    left: 500px;
+  }
+}
+
+/* the whole thing, the way they will see it */
+.mk-full {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: #0b0408;
+  animation: stageIn 0.35s ease both;
+}
+.mk-x {
+  position: absolute;
+  z-index: 6;
+  top: calc(12px + env(safe-area-inset-top));
+  left: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 16px 0 12px;
+  border-radius: 22px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #fff;
+  background: rgba(20, 8, 16, 0.78);
+}
+.mk-x .g {
+  width: 18px;
+  height: 18px;
+}
+
+/* the photo */
+.mk-crop {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  padding: 16px;
+  background: var(--bg);
+  animation: stageIn 0.25s ease both;
+}
+.mk-crop-in {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  width: min(100%, 420px);
+  text-align: center;
+}
+.mk-crop h2 {
+  font-size: 26px;
+}
+.mk-frame {
+  position: relative;
+  width: min(100%, 60cqh * 0.8, 360px);
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--fill-2);
+  box-shadow: var(--shadow-2);
+  touch-action: none;
+  cursor: grab;
+}
+.mk-frame:active {
+  cursor: grabbing;
+}
+.mk-frame img {
+  position: absolute;
+  max-width: none;
+}
+.mk-zoom {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 650;
+}
+.mk-zoom input {
+  flex: 1;
+  height: 44px;
+  accent-color: var(--main);
+}
+.mk .mk-crop .mk-foot {
+  grid-template-columns: auto minmax(0, 1fr);
+  width: 100%;
+  padding: 0;
+}
+/* a phone on its side: the photo on the left, the rest beside it */
+@container mk (max-height: 500px) and (min-aspect-ratio: 13/10) {
+  .mk-crop-in {
+    grid-template: auto auto auto / auto minmax(0, 1fr);
+    align-content: center;
+    column-gap: 28px;
+    width: min(100%, 620px);
+    text-align: left;
+  }
+  .mk-frame {
+    grid-area: 1 / 1 / 4 / 2;
+    width: calc((100cqh - 40px) * 0.8);
+  }
+  .mk-crop h2 {
+    align-self: end;
+    justify-self: start;
+  }
+  .mk .mk-crop .mk-foot {
+    align-self: start;
+  }
+}

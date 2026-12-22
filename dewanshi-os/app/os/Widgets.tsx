@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useOS } from "./store";
 import { G } from "./icons";
 import { useMusic, audible, toggle } from "./music";
+import { useNow } from "./time";
 import { captions, facePos, thumb, music as M, us } from "../content";
 import { LANGUAGES } from "../data/languages";
 import { load, save } from "../lib/store";
@@ -88,8 +89,8 @@ export function MusicWidget({ className = "", i, wide = false }: WP & { wide?: b
   );
 }
 
-export function CounterWidget({ className = "", i }: WP) {
-  const os = useOS();
+/** how many so far, and the language it is said in right now */
+function useCount() {
   const [k, setK] = useState(0);
   const [extra, setExtra] = useState(0);
   useEffect(() => {
@@ -108,7 +109,12 @@ export function CounterWidget({ className = "", i }: WP) {
       clearInterval(b);
     };
   }, []);
-  const l = LANGUAGES[k];
+  return { n: us.total + extra, l: LANGUAGES[k], k };
+}
+
+export function CounterWidget({ className = "", i }: WP) {
+  const os = useOS();
+  const { n, l, k } = useCount();
   return (
     <button
       className={`wg wg-count ${className}`}
@@ -121,12 +127,73 @@ export function CounterWidget({ className = "", i }: WP) {
     >
       <span className="wg-c-n">
         <small>I love you</small>
-        <b>{(us.total + extra).toLocaleString("en-US")}</b>
+        <b>{n.toLocaleString("en-US")}</b>
         <span>times and counting</span>
       </span>
       <span className="wg-c-say" key={k}>
         <b>{l.text}</b>
         <em>{l.lang}</em>
+      </span>
+    </button>
+  );
+}
+
+/* the big one on a tablet: her rose of words, and how many there are */
+export function RoseWidget({ className = "", i }: WP) {
+  const os = useOS();
+  const { n, l, k } = useCount();
+  return (
+    <button
+      className={`wg wg-rose ${className}`}
+      style={v(i)}
+      aria-label={`${n.toLocaleString("en-US")} I love yous, written as a rose. Open 22,000`}
+      onClick={(e) => {
+        sfx.tap();
+        os.open("words", undefined, e.currentTarget);
+      }}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/art/flower-wide.webp" alt="" />
+      <span className="wg-r-txt">
+        <small>I love you</small>
+        <b>{n.toLocaleString("en-US")}</b>
+        <span>times, in {LANGUAGES.length} languages</span>
+      </span>
+      <span className="wg-r-say" key={k}>
+        <b>{l.text}</b>
+        <em>{l.lang}</em>
+      </span>
+    </button>
+  );
+}
+
+/* a calendar with only good plans in it */
+export function DateWidget({ className = "", i }: WP) {
+  const os = useOS();
+  const now = useNow();
+  return (
+    <button
+      className={`wg wg-date ${className}`}
+      style={v(i)}
+      aria-label="Today: love Dewanshi, all day. Open Notes"
+      onClick={(e) => {
+        sfx.tap();
+        os.open("notes", { note: "bucket" }, e.currentTarget);
+      }}
+    >
+      <span className="wg-d-day">
+        <small>{now ? now.toLocaleDateString("en-US", { weekday: "long" }) : "\u00a0"}</small>
+        <b>{now ? now.getDate() : "\u00a0"}</b>
+      </span>
+      <span className="wg-d-list">
+        <span>
+          <b>Love {us.her}</b>
+          <em>all day</em>
+        </span>
+        <span>
+          <b>Goodnight call</b>
+          <em>tonight, till one of us sleeps</em>
+        </span>
       </span>
     </button>
   );
@@ -154,7 +221,7 @@ export function WeatherWidget({ className = "", i }: WP) {
       </svg>
       <span className="wg-w-say">
         <b>Hugs all day</b>
-        <small>H: forever · L: never</small>
+        <small>{"H:\u00a0forever · L:\u00a0never"}</small>
       </span>
     </button>
   );

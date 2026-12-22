@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { AppProps } from "../os/registry";
 import { useOS } from "../os/store";
+import { useWide } from "../os/size";
 import { AppIcon, G } from "../os/icons";
 import { wallThumb } from "../os/wall";
 import { useMusic, audible, toggle } from "../os/music";
@@ -12,7 +13,6 @@ import { gsap, reduced } from "../lib/gsap";
 import { load } from "../lib/store";
 import { loveLink } from "../lib/lovelink";
 import { canAsk, install, installed, isApple, onInstall } from "../lib/install";
-import { playFilmNext } from "../os/Opening";
 import { sfx } from "../lib/sfx";
 import { useToast } from "./ui";
 
@@ -149,6 +149,7 @@ function HomePage({ show }: { show: (t: string) => void }) {
 
 export default function Settings({ params, nonce }: AppProps) {
   const os = useOS();
+  const wide = useWide();
   const p = os.s.prefs;
   const on = audible(useMusic());
   const [page, setPage] = useState<Page>("root");
@@ -191,48 +192,7 @@ export default function Settings({ params, nonce }: AppProps) {
     </div>
   );
 
-  if (page === "wallpaper")
-    return (
-      <div className="app st-app">
-        <Back to={() => setPage("root")} />
-        <div className="app-body st-body">
-          <h2 className="sec-title">Wallpaper</h2>
-          <div className="st-walls">
-            {[...wallpapers.map((w) => w.id), ...BOTH.filter((id) => !wallpapers.some((w) => w.id === id))].map((id) => (
-              <button
-                key={id}
-                className={`st-wall ${p.wallpaper === id ? "on" : ""}`}
-                aria-pressed={p.wallpaper === id}
-                aria-label={wallpapers.find((w) => w.id === id)?.label ?? `Photo ${id}`}
-                onClick={() => {
-                  os.setPrefs({ wallpaper: id });
-                  sfx.tap();
-                }}
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={wallThumb(id)} alt="" loading="lazy" />
-                {p.wallpaper === id && (
-                  <span className="st-tick">
-                    <G n="check" />
-                  </span>
-                )}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-    );
-
-  if (page === "note" || page === "home")
-    return (
-      <div className="app st-app">
-        <Back to={() => setPage("root")} />
-        <div className="app-body st-body">{page === "note" ? <NotePage show={show} /> : <HomePage show={show} />}</div>
-        {toast}
-      </div>
-    );
-
-  if (page === "about") {
+  const about = () => {
     const date = load<number>("dos-update-date", 0);
     const rows: [string, string][] = [
       ["Name", "DewanshiOS"],
@@ -246,30 +206,69 @@ export default function Settings({ params, nonce }: AppProps) {
       ["Warranty", "Lifetime"],
     ];
     return (
+      <>
+        <div className="st-about-top">
+          <AppIcon id="update" className="st-about-ic" />
+          <h2>DewanshiOS</h2>
+          <p>a whole phone, made for one person</p>
+        </div>
+        <div className="list plain">
+          {rows.map(([k, v]) => (
+            <div key={k} className="row">
+              <span className="row-main">{k}</span>
+              <span className="row-end">{v}</span>
+            </div>
+          ))}
+        </div>
+        <p className="st-foot">Everything here stays on this device. Nothing is uploaded anywhere.</p>
+      </>
+    );
+  };
+  const walls = () => (
+    <>
+      <h2 className="sec-title">Wallpaper</h2>
+      <div className="st-walls">
+        {[...wallpapers.map((w) => w.id), ...BOTH.filter((id) => !wallpapers.some((w) => w.id === id))].map((id) => (
+          <button
+            key={id}
+            className={`st-wall ${p.wallpaper === id ? "on" : ""}`}
+            aria-pressed={p.wallpaper === id}
+            aria-label={wallpapers.find((w) => w.id === id)?.label ?? `Photo ${id}`}
+            onClick={() => {
+              os.setPrefs({ wallpaper: id });
+              sfx.tap();
+            }}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={wallThumb(id)} alt="" loading="lazy" />
+            {p.wallpaper === id && (
+              <span className="st-tick">
+                <G n="check" />
+              </span>
+            )}
+          </button>
+        ))}
+      </div>
+    </>
+  );
+  const inside = (which: Page) => (which === "note" ? <NotePage show={show} /> : which === "home" ? <HomePage show={show} /> : which === "about" ? about() : walls());
+
+  if (page !== "root" && !wide)
+    return (
       <div className="app st-app">
         <Back to={() => setPage("root")} />
-        <div className="app-body st-body">
-          <div className="st-about-top">
-            <AppIcon id="update" className="st-about-ic" />
-            <h2>DewanshiOS</h2>
-            <p>a whole phone, made for one person</p>
-          </div>
-          <div className="list plain">
-            {rows.map(([k, v]) => (
-              <div key={k} className="row">
-                <span className="row-main">{k}</span>
-                <span className="row-end">{v}</span>
-              </div>
-            ))}
-          </div>
-          <p className="st-foot">Everything here stays on this device. Nothing is uploaded anywhere.</p>
-        </div>
+        <div className="app-body st-body">{inside(page)}</div>
+        {toast}
       </div>
     );
-  }
+
+  // on a tablet or a computer the list stays, and the page opens beside it
+  const side = page === "root" ? "wallpaper" : page;
+  const at = (which: Page) => (wide && side === which ? "on" : "");
 
   return (
-    <div className="app st-app">
+    <div className={`app st-app ${wide ? "wide" : ""}`}>
+      <div className="st-list">
       <header className="app-head">
         <div className="head-txt">
           <h1 className="app-title">Settings</h1>
@@ -319,7 +318,7 @@ export default function Settings({ params, nonce }: AppProps) {
               </button>
             </div>
           </div>
-          <button className="row" onClick={() => setPage("wallpaper")}>
+          <button className={`row ${at("wallpaper")}`} aria-current={at("wallpaper") ? "page" : undefined} onClick={() => setPage("wallpaper")}>
             <span className="row-ic" style={{ background: "#2fa4ff" }}>
               <G n="image" />
             </span>
@@ -344,7 +343,7 @@ export default function Settings({ params, nonce }: AppProps) {
         <p className="list-label">Love</p>
         <div className="list" ref={loveRow}>
           {sw("Love", true, love, "always on", <G n="heartFill" />, "var(--accent)")}
-          <button className="row" onClick={() => setPage("note")}>
+          <button className={`row ${at("note")}`} aria-current={at("note") ? "page" : undefined} onClick={() => setPage("note")}>
             <span className="row-ic" style={{ background: "#25a55f" }}>
               <G n="link" />
             </span>
@@ -356,11 +355,23 @@ export default function Settings({ params, nonce }: AppProps) {
               <G n="next" />
             </span>
           </button>
+          <button className="row" onClick={(e) => os.open("maker", undefined, e.currentTarget)}>
+            <span className="row-ic" style={{ background: "linear-gradient(140deg, #ff5d84, #ff9f5a)" }}>
+              <G n="plusheart" />
+            </span>
+            <span className="row-main">
+              Make one for your partner
+              <small>your names, a free template, one link</small>
+            </span>
+            <span className="row-end">
+              <G n="next" />
+            </span>
+          </button>
         </div>
 
         <p className="list-label">System</p>
         <div className="list">
-          <button className="row" onClick={() => setPage("about")}>
+          <button className={`row ${at("about")}`} aria-current={at("about") ? "page" : undefined} onClick={() => setPage("about")}>
             <span className="row-ic" style={{ background: "#8e8e93" }}>
               <G n="info" />
             </span>
@@ -369,7 +380,7 @@ export default function Settings({ params, nonce }: AppProps) {
               <G n="next" />
             </span>
           </button>
-          <button className="row" onClick={() => setPage("home")}>
+          <button className={`row ${at("home")}`} aria-current={at("home") ? "page" : undefined} onClick={() => setPage("home")}>
             <span className="row-ic" style={{ background: "#0a84ff" }}>
               <G n="home" />
             </span>
@@ -377,18 +388,6 @@ export default function Settings({ params, nonce }: AppProps) {
             <span className="row-end">
               <G n="next" />
             </span>
-          </button>
-          <button
-            className="row"
-            onClick={() => {
-              playFilmNext();
-              os.restart();
-            }}
-          >
-            <span className="row-ic" style={{ background: "#d8436b" }}>
-              <G n="rose" />
-            </span>
-            <span className="row-main">Watch the opening again</span>
           </button>
           <button className="row" onClick={() => os.setStage("lock")}>
             <span className="row-ic" style={{ background: "#3a3a3c" }}>
@@ -400,7 +399,10 @@ export default function Settings({ params, nonce }: AppProps) {
             <span className="row-ic" style={{ background: "#ff9f0a" }}>
               <G n="power" />
             </span>
-            <span className="row-main">Restart</span>
+            <span className="row-main">
+              Restart
+              <small>and watch the flower grow again</small>
+            </span>
           </button>
           {!erase ? (
             <button className="row" onClick={() => setErase(true)}>
@@ -426,6 +428,12 @@ export default function Settings({ params, nonce }: AppProps) {
         </div>
         <p className="st-foot">DewanshiOS 22.117 · made by {us.from} · for {us.her} only</p>
       </div>
+      </div>
+      {wide && (
+        <main className="st-page" key={side}>
+          <div className="st-body">{inside(side)}</div>
+        </main>
+      )}
       {toast}
     </div>
   );

@@ -134,6 +134,7 @@ function Pass({
         </span>
         <span className="wl-brand">
           <G n="heartFill" /> DewanshiOS Love
+          {!open && uses.length > 0 && <i>used {uses.length}×</i>}
         </span>
         <span className="wl-uses">{uses.length ? `used ${uses.length}×` : open ? "tap to close" : "unused"}</span>
       </button>

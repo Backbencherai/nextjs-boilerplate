@@ -20,7 +20,9 @@ export const thumb = (id: string) => `/photos/thumbs/${id}.jpg`;
 export const opening = {
   aria: "DewanshiOS is starting",
   forHer: "for Dewanshi",
-  tap: "tap the seed",
+  forWhom: "for",
+  only: "it only grows for you",
+  tap: "Tap the seed",
   wait: "planting it…",
   first: "I love you",
   second: "once never felt like enough.",
@@ -34,8 +36,9 @@ export const opening = {
 
 /** every photo of the two of them */
 export const BOTH = [
-  "014", "015", "016", "038", "039", "040", "041", "042", "043", "044", "046", "047", "048", "049", "050",
-  "051", "052", "053", "054", "055", "056", "057", "058", "059", "060", "061", "062", "063", "064", "069",
+  "038", "014", "042", "053", "049", "059", "044", "040", "050", "062",
+  "015", "039", "041", "054", "046", "058", "051", "043", "064", "016",
+  "047", "060", "052", "061", "055", "063", "069", "056", "048", "057",
 ];
 
 /** each photo's shape (width ÷ height) and the point between their two faces, so no crop ever cuts one off */
@@ -310,6 +313,18 @@ export const openWhen = [
 /** Flowers: a bouquet that never wilts. every flower hides a card */
 export const bouquet = {
   tag: "for Dewanshi ♡",
+  /** the nine flowers and what each one says in the old language of flowers */
+  flowers: [
+    ["Red rose", "I love you"],
+    ["Peony", "a long, happy life together"],
+    ["Daisy", "loyal love"],
+    ["Peach ranunculus", "you dazzle me"],
+    ["Blush rose", "how gentle you are"],
+    ["Pink rose", "thank you for being you"],
+    ["Cream ranunculus", "you still dazzle me"],
+    ["Tulip", "perfect love"],
+    ["Little daisy", "every petal says yes"],
+  ],
   cards: [
     "my heart goes dhadak dhadak for you",
     "you’re my favourite notification",
@@ -347,13 +362,9 @@ export const forever = {
   road: "no expiry date. no end.",
   title: "Forever 1.0 is installed.",
   done: "There is no uninstall option ♥",
-  /** and then she signs for it */
+  /** and then they both sign for it, each on their own phone */
   sign: {
     ask: "One last thing",
-    why: "Forever needs two signatures. Mine is already on it.",
-    hint: "sign here with your finger",
-    hintDesk: "sign here with your mouse",
-    done: "It’s official.",
     where: "It lives in Software Update, whenever you want to look at it.",
     chat: "and you SIGNED it 🥹 I’m framing this. no take-backs.",
   },
@@ -365,8 +376,10 @@ export const forever = {
     top: "Certificate of",
     title: "Forever",
     says: "This is to certify that",
-    text: ["installed Forever 1.0 in each other’s hearts.", "It runs every day, in 117 languages,", "and it cannot be uninstalled."],
+    text: ["installed Forever 1.0 in each other’s hearts.", "It runs every day, in 117 languages,", "and it cannot be uninstalled."] as [string, string, string],
     no: "No. 22,000",
+    /** under Adarsh's name, and under Dewanshi's */
+    under: ["who wrote it 22,000 times", "who said yes"],
   },
 };
 

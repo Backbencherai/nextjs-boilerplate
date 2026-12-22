@@ -1,24 +1,34 @@
-# DewanshiOS 2
+# DewanshiOS 3
 
 A whole operating system made for one person. It grows out of a flower written in
 22,000 "I love you"s, she unlocks it with her heart, and every app on it is about the two of us.
+At the end there is a paper for both of us to sign, each on our own phone, and anyone who likes
+it can make a smaller one for their own partner.
 
 Next.js (static export) · React · GSAP · the flower and the film are raw WebGL2, no 3D library
 
 ## How it works
 
-* **The opening.** She taps a seed. 22,000 real "I love you"s in 117 languages fly in and build a
-  rose, with a live counter of the words and the languages. It blooms, the camera dives in until
-  the words can be read, and the words turn into a photo of us. Then they build the phone. Skip is
-  always there, and the next visits start much faster. Settings can play it again.
+* **The first page.** A light in the dark, and a ribbon of "I love you" that winds itself around it
+  until it is a seed, hanging over a field written in the same words. It turns a little towards
+  whoever looks at it. Tap it and it falls into the ground (after a while it does so by itself).
+* **The opening.** 22,000 real "I love you"s in 117 languages fly in and build a rose, with a live
+  counter of the words and the languages. It blooms, the camera dives in until the words can be
+  read, and the words turn into a photo of us. Then they build the phone. It plays in full **every
+  time the site is opened**; Skip is always there.
 * **Lock screen.** The rose, the time (the words write it), a greeting and two notifications.
   **Hold the heart** until the ring fills, then let go: the song starts and the phone opens.
-  Enter or Space work too, and "unlock without sound" opens it quietly.
+  Enter or Space work too, and "unlock without sound" opens it quietly. Where the screen is wide,
+  everything stands beside the rose instead of over it.
 * **On a phone** it is a phone: home screen with widgets (photo memories, the song, the live
   counter), app icons and a dock. Apps zoom open out of their icon; tap or swipe up on the bar at
-  the bottom to go home. The phone's back button works everywhere.
-* **On a computer** it is a desktop: a menu bar, files, widgets, a magnifying dock, and windows
-  you can drag, minimise and zoom.
+  the bottom to go home. The phone's back button works everywhere, and every app has its own
+  layout for a phone held sideways.
+* **On a tablet** it is a tablet, whichever way it is held: a home screen of its own with big
+  widgets, and apps that use the room (the list beside the letter, the bouquet beside its cards,
+  the rose beside the languages).
+* **On a computer** it is a desktop: a menu bar, files, widgets, a magnifying dock, the rose
+  standing in the middle, and windows you can drag, minimise and zoom.
 * **The island.** Whatever happens by itself (a message, a call, the song, prints coming out) stays
   in the black pill at the top. Nothing ever drops on top of what she is looking at.
 * **Adarsh calls.** Once a day, while she is looking around. She can answer, talk back, make the
@@ -37,26 +47,62 @@ Next.js (static export) · React · GSAP · the flower and the film are raw WebG
 | Camera | A photo booth: a **polaroid** or a **strip of 4**, five looks, a timer, front or back camera. The print comes out and develops; write a caption, then save, order prints or delete. No camera? It can print one from our photos |
 | Music | Jiya Dhadak Dhadak: play, pause, restart, like, share, and a visualiser that moves with it |
 | Translate | 117 ways to say it: listen (with the phone's own voices), **Say it back** and a **Passport** of stamps |
-| Notes | The letter, reasons I love you, our bucket list, little notes, and the 22,000 |
-| Mail | Six "open when…" letters, each sealed until she breaks the seal |
+| Notes | The letter, on a ruled sheet that is written word by word the first time she opens it. Reasons I love you, our bucket list on a pad to tick off, little sticky notes, and the 22,000 |
+| Mail | Six "open when…" envelopes with a wax seal. She breaks it, the paper slides out, and the letter is written while she watches |
 | Wallet | Love coupons as passes: hold to redeem. One mystery pass to scratch |
 | Games | **Memory**, **Guess the language** and **Catch my hearts** |
 | Health | A heart rate that races while the song plays, rings, water, a mood check-in, a breathing exercise |
 | Weather | 100% chance of hugs, and a sky that follows the time of day |
-| Flowers | A bouquet of nine flowers. Each one hides a card |
-| Settings | Light or dark, the wallpaper, sounds, our song, Do Not Disturb, **Send a love note** (a link that arrives on the other phone as a message), **put it on the home screen** as a real app, the opening again, and Erase |
-| Software Update | **Forever 1.0**, the question. The "Later" button runs away. Saying yes plays the ending: the words build a heart, then ∞, then our photos, and there is a certificate to sign and save |
+| Flowers | A bouquet of nine flowers, modelled and rendered for this site in Blender. Each one can be picked and hides a card |
+| Settings | Light or dark, the wallpaper, sounds, our song, Do Not Disturb, **Send a love note** (a link that arrives on the other phone as a message), **Make one for your partner**, **put it on the home screen** as a real app, the opening again, and Erase |
+| Software Update | **Forever 1.0**, the question. The "Later" button runs away. Saying yes plays the ending: the words build a heart, then ∞, then our photos, and there is a certificate for both of us |
 | Trash | On a computer only: the things we threw away |
 
 **Esc** closes the thing on top first. With "reduce motion" on, or on a phone that can't draw the
 3D flower, everything still works with still pictures.
 
+## The paper two people sign
+
+The Certificate of Forever has two lines on it. Whoever signs first (with a finger, a mouse, or
+typed) sends it with a link or shows a code for the other phone's camera. There it opens by itself,
+before anything else, writes the first signature again stroke by stroke, and waits for the second.
+Then the seal comes down, and it goes back the same way, so both phones have both names.
+
+There is no server: the signatures are inside the link, after the `#`. A drawn signature is thinned
+out to a few hundred bytes. If somebody only tried it before, the real one takes its place, "Sign
+again" writes a messy one anew, and Software Update can start a new paper.
+
+## Make one for your partner
+
+At the end of the certificate, in Settings, or at `your-address/#make`. Six free templates (hearts,
+a love letter, the night sky, the question, a cinema, a mixtape), five colours, both names, a first
+line, a letter, reasons, a counter of days, a photo written in words, a question whose No runs away,
+and a paper to sign from two phones. What it makes is a link: **the whole site is inside it**, after
+the `#`, so there is no account and nothing is stored anywhere. It shows nothing of ours: only what
+was typed into it.
+
+The made sites live on the same address as this one. Whoever gets such a link could also open the
+address without the `#…`, and would see this site.
+
+## Links
+
+| After the address | What opens |
+|---|---|
+| nothing | the opening, then DewanshiOS |
+| `#make` | only the place where people make their own |
+| `#for=…` | a site somebody made there |
+| `#sign=…` | the certificate, with the signatures that came along |
+
+Each carries two letters at its end that only fit when nothing got lost on the way. A link that was
+cut in half says so.
+
 ## Kept on her device
 
-Everything she does (replies, favourites, prints, orders, coupons, scores, the signature) is kept in
+Everything she does (replies, favourites, prints, orders, coupons, scores, the signatures) is kept in
 the browser on her device (`localStorage`, and IndexedDB for the camera's prints and the orders).
-Nothing is uploaded anywhere. Love notes and orders travel inside the link itself, after the `#`,
-which is never sent to a server. Settings › Erase clears it all and starts again.
+Nothing is uploaded anywhere. Love notes, orders, signatures and made sites travel inside the link
+itself, after the `#`, which is never sent to a server. Settings › Erase clears it all and starts
+again.
 
 The camera only works when the site is opened over `https://` (Vercel and Netlify are) or on
 `localhost`.
@@ -65,7 +111,9 @@ The camera only works when the site is opened over `https://` (Vercel and Netlif
 
 * Everything personal is in **`app/content.ts`**: names, captions, albums, memories, the film, the
   calls and voicemails, the chat, reasons, the letter, the bucket list, the song, coupons,
-  the open-when letters, the bouquet cards, Forever 1.0 and the notification texts.
+  the open-when letters, the bouquet cards, Forever 1.0 with its paper, and the notification texts.
+* What the maker suggests (first lines, letters, reasons, questions) is in `app/make/words.ts`, its
+  colours are in `app/make/looks.ts`.
 * The 117 languages are in `app/data/languages.ts`; typed-out spellings that "Say it back"
   and Messages understand are in `app/data/aliases.ts`.
 * Photos live in `public/photos/full/NNN.jpg` and `public/photos/thumbs/NNN.jpg` (`photos.py`
@@ -92,6 +140,12 @@ single file renamed `index.html` in a folder, to Vercel or Netlify Drop.
 
 ## Where things are
 
-* `app/lib/flower/`: the flower. Words, shapes, shaders and the engine that draws all 22,000.
+* `app/Root.tsx`: decides what an address opens.
+* `app/lib/seed.ts`: the first page. `app/lib/flower/`: the flower. Words, shapes, shaders and the
+  engine that draws all 22,000.
 * `app/os/`: the opening, lock screen, phone, desktop, island, calls and the ending.
-* `app/apps/`: one file per app; `apps/story/` is the film.
+* `app/apps/`: one file per app; `apps/story/` is the film, `apps/wide.css` the layouts for tablets,
+  windows and phones held sideways.
+* `app/paper/`: the certificate and the pen. `lib/ink.ts` packs a signature into a link, `lib/paper.ts`
+  knows who signed where, `lib/qr.ts` draws the codes, `lib/certificate.ts` paints the paper.
+* `app/make/`: the maker, its templates and the sites it makes.

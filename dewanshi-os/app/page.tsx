@@ -1,5 +1,5 @@
-import OS from "./os/OS";
+import Root from "./Root";
 
 export default function Page() {
-  return <OS />;
+  return <Root />;
 }

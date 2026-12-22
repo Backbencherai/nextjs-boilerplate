@@ -1,0 +1,384 @@
+/* ─────────────────────────────────────────────────────────────
+   Home where there is room for more: a tablet either way up, and the desktop of a computer
+   ───────────────────────────────────────────────────────────── */
+
+/* ── the rose on the desktop ── */
+.wall.sharp {
+  object-position: 41% 50%;
+}
+.home-rose {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.25s ease, visibility 0s 0.25s;
+}
+.home-rose.on {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.9s ease;
+}
+/* nothing is blurred on top of something that moves */
+.home-rose.on ~ .dk-menubar {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: rgba(24, 10, 18, 0.62);
+}
+.home-rose.on ~ .dk-dock::before {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: rgba(96, 58, 74, 0.72);
+}
+@media (max-height: 699px) {
+  .dk-widgets .dw-tall {
+    display: none;
+  }
+}
+
+/* ── a long phone: the rose fills what is left above the dock ── */
+@media (min-height: 790px) and (orientation: portrait) {
+  .phone:not(.tablet) .ph-grid {
+    height: 100%;
+    grid-template-rows: repeat(5, auto) minmax(120px, 190px);
+    align-content: start;
+  }
+  .ph-grid .wg-rose {
+    padding: 13px 16px 12px;
+  }
+  .ph-grid .wg-r-txt small {
+    font-size: 10px;
+  }
+  .ph-grid .wg-r-txt b {
+    font-size: clamp(27px, 23cqh, 38px);
+  }
+  .ph-grid .wg-r-txt span {
+    font-size: 12px;
+    max-width: 9.5em;
+    line-height: 1.25;
+  }
+  .ph-grid .wg-rose img {
+    top: -11%;
+    right: -9%;
+    height: 140%;
+  }
+  .ph-grid .wg-r-say b {
+    font-size: clamp(16px, 13cqh, 21px);
+  }
+  .ph-grid .wg-r-say em {
+    font-size: 11.5px;
+  }
+}
+
+/* ── a tablet ── */
+.tablet {
+  --icon: clamp(62px, 9.2vmin, 82px);
+}
+.tablet .ph-home {
+  bottom: calc(var(--icon) + 46px + env(safe-area-inset-bottom));
+}
+.tb-grid {
+  --gap: clamp(14px, 2.3vmin, 24px);
+  display: grid;
+  gap: var(--gap);
+  height: 100%;
+  min-height: 700px;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: clamp(12px, 2.4vmin, 26px) clamp(28px, 6vw, 72px) 8px;
+  /* upright */
+  grid-template:
+    "photo photo music music" minmax(0, 1fr)
+    "photo photo weather date" minmax(0, 1.2fr)
+    "icons icons icons icons" auto
+    "rose rose rose rose" minmax(0, 1.9fr) / minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+}
+@media (orientation: landscape) {
+  .tb-grid {
+    min-height: 480px;
+    grid-template:
+      "photo icons icons" auto
+      "photo rose rose" minmax(0, 1.4fr)
+      "music weather date" minmax(0, 1fr) / minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+.tb-photo {
+  grid-area: photo;
+}
+.tb-music {
+  grid-area: music;
+}
+.tb-weather {
+  grid-area: weather;
+}
+.tb-date {
+  grid-area: date;
+}
+.tb-rose {
+  grid-area: rose;
+}
+.tb-icons {
+  grid-area: icons;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(12px, 2vmin, 22px) 4px;
+  padding: clamp(4px, 1vmin, 12px) 0;
+}
+.tablet .launch-label {
+  font-size: 13px;
+  line-height: 17px;
+}
+.tb-grid .wg {
+  border-radius: 26px;
+  min-width: 0;
+  min-height: 0;
+}
+.tb-grid .wg-photo {
+  padding: 10px 10px 0;
+}
+.tb-grid .wg-frame {
+  border-radius: 18px;
+}
+.tb-grid .wg-cap {
+  height: 42px;
+  font-size: 19px;
+  line-height: 44px;
+}
+.tb-grid .wg-music.wide {
+  min-height: 0;
+  padding: clamp(14px, 2.2vmin, 22px);
+}
+.tb-grid .wg-music.wide .wg-art {
+  width: auto;
+  height: min(100%, 15vmin, 132px);
+  aspect-ratio: 1;
+}
+.tb-grid .wg-music.wide .wg-mtxt b {
+  font-size: clamp(16px, 2.1vmin, 20px);
+}
+.tb-grid .wg-play {
+  width: 48px;
+  height: 48px;
+}
+.tb-grid .wg-weather {
+  padding: clamp(14px, 2vmin, 20px);
+}
+.tb-grid .wg-w-ic {
+  position: absolute;
+  right: clamp(12px, 1.8vmin, 18px);
+  bottom: clamp(12px, 1.8vmin, 18px);
+  width: 40px;
+  height: 40px;
+}
+.tb-grid .wg-w-loc {
+  white-space: nowrap;
+  font-size: clamp(11.5px, 1.6vmin, 14px);
+}
+.tb-grid .wg-w-say {
+  margin-top: auto;
+  padding-right: 44px;
+}
+.tablet .ph-dock {
+  height: calc(var(--icon) + 28px);
+  width: auto;
+  gap: clamp(14px, 2.4vmin, 26px);
+  padding: 0 clamp(16px, 2.4vmin, 24px);
+}
+.tablet .ph-dock::before {
+  border-radius: 36px;
+}
+
+/* ── the calendar ── */
+.wg-date {
+  display: flex;
+  gap: 8px 16px;
+  padding: 14px 16px;
+  background: #fff;
+  color: #2a1a22;
+}
+.theme-dark .wg-date {
+  background: #2a1d25;
+  color: #ffe9ee;
+}
+.wg-d-day {
+  display: grid;
+  align-content: start;
+  line-height: 1;
+}
+.wg-d-day small {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.theme-dark .wg-d-day small {
+  color: #ff9db0;
+}
+.wg-d-day b {
+  margin-top: 5px;
+  font-size: 40px;
+  font-weight: 300;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.wg-d-list {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  align-content: center;
+  gap: 8px;
+}
+.wg-d-list > span {
+  display: grid;
+  padding: 1px 0 1px 10px;
+  border-left: 3px solid var(--accent-2);
+  line-height: 1.25;
+}
+.wg-d-list > span + span {
+  border-color: #8f7bff;
+}
+.wg-d-list b {
+  font-size: 13.5px;
+}
+.wg-d-list em {
+  font-style: normal;
+  font-size: 12px;
+  opacity: 0.72;
+}
+/* square, as on a tablet held upright */
+@media (orientation: portrait) {
+  .tb-grid .wg-date {
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .tb-grid .wg-d-list {
+    flex: none;
+  }
+}
+
+/* ── her rose, in a widget ── */
+.wg-rose {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(16px, 2.6vmin, 28px);
+  background: radial-gradient(90% 150% at 74% 42%, #4a1129 0%, #2b0a19 46%, #12040b 100%);
+  container: rose / size;
+}
+.wg-rose img {
+  position: absolute;
+  z-index: -1;
+  top: -17%;
+  right: -2%;
+  width: auto;
+  max-width: none;
+  height: 152%;
+  -webkit-mask-image: linear-gradient(90deg, transparent 22%, #000 52%);
+  mask-image: linear-gradient(90deg, transparent 22%, #000 52%);
+  transition: transform 1.2s var(--ease);
+}
+@media (hover: hover) {
+  .wg-rose:hover img {
+    transform: scale(1.04);
+  }
+}
+.wg-r-txt,
+.wg-r-say {
+  display: grid;
+  line-height: 1.15;
+  max-width: 46%;
+}
+.wg-r-txt small {
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #ff9db0;
+}
+.wg-r-txt b {
+  font: 600 clamp(36px, 22cqh, 68px) / 1.08 var(--f-serif), Georgia, serif;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.wg-r-txt span {
+  font-size: 14px;
+  color: rgba(255, 236, 241, 0.82);
+}
+.wg-r-say {
+  animation: sayIn 0.5s var(--ease) both;
+}
+.wg-r-say b {
+  font: italic 500 clamp(19px, 10cqh, 28px) / 1.2 var(--f-serif), Georgia, serif;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wg-r-say em {
+  font-style: normal;
+  font-size: 13px;
+  font-weight: 650;
+  color: rgba(255, 236, 241, 0.72);
+}
+
+/* ── a phone on its side: everything on one screen ── */
+@media (max-height: 500px) and (orientation: landscape) {
+  .phone:not(.tablet) .ph-home {
+    bottom: 78px;
+  }
+  .phone:not(.tablet) .ph-grid {
+    --icon: clamp(42px, 13.4vh, 54px);
+    --lab: 18px;
+    --gx: 18px;
+    --gy: 8px;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    grid-auto-flow: row dense;
+    max-width: 800px;
+    padding: 6px 20px 4px;
+  }
+  .phone:not(.tablet) .ph-grid .w2,
+  .phone:not(.tablet) .ph-grid .w4 {
+    margin-inline: 4px;
+  }
+  .phone:not(.tablet) .ph-grid .wg {
+    border-radius: 18px;
+  }
+  .phone:not(.tablet) .ph-grid .wg-count {
+    display: flex;
+    min-height: 0;
+    align-self: start;
+    height: calc(var(--icon) + 14px);
+    padding-block: 6px;
+  }
+  .phone:not(.tablet) .launch {
+    gap: 3px;
+  }
+  .phone:not(.tablet) .launch-label {
+    font-size: 11px;
+    line-height: 15px;
+  }
+  .phone:not(.tablet) .wg-cap {
+    height: 25px;
+    font-size: 13px;
+    line-height: 26px;
+  }
+  .phone:not(.tablet) .wg-art {
+    width: 40px;
+    height: 40px;
+  }
+  .phone:not(.tablet) .wg-music {
+    padding: 10px 12px;
+  }
+  .phone:not(.tablet) .wg-play {
+    top: 10px;
+    right: 10px;
+  }
+  .phone:not(.tablet) .ph-dock {
+    --icon: 48px;
+    bottom: 6px;
+    width: 420px;
+    height: 66px;
+  }
+  .phone:not(.tablet) .ph-dock::before {
+    border-radius: 24px;
+  }
+}

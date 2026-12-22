@@ -118,19 +118,20 @@ export default function Weather(_: AppProps) {
     <div className={`app wx-app sky-${sky}`}>
       <div className="wx-sky" aria-hidden="true">
         {sky === "night" && <i className="wx-stars" />}
+        <i className="wx-orb" />
         <i className="wx-cloud c1" />
         <i className="wx-cloud c2" />
         <i className="wx-cloud c3" />
-        <div className="wx-rain">
-          {Array.from({ length: 16 }, (_, k) => (
-            <i key={k} style={{ "--x": `${(k * 37) % 100}%`, "--d": `${(k % 8) * 0.55}s`, "--t": `${3.4 + (k % 5) * 0.5}s`, "--s": `${0.7 + (k % 3) * 0.25}` } as React.CSSProperties}>
-              ♥
-            </i>
-          ))}
-        </div>
       </div>
       <div className="app-body wx-body">
         <header className="wx-hero">
+          <div className="wx-rain" aria-hidden="true">
+            {Array.from({ length: 12 }, (_, k) => (
+              <i key={k} style={{ "--x": `${(k % 2 ? 80 : 3) + ((k * 7) % 16)}%`, "--d": `${-(k % 7) * 0.8}s`, "--t": `${4.4 + (k % 5) * 0.6}s`, "--s": `${0.8 + (k % 3) * 0.3}` } as React.CSSProperties}>
+                ♥
+              </i>
+            ))}
+          </div>
           <p className="wx-loc">
             <G n="pin" /> Wherever you are
           </p>
@@ -141,7 +142,7 @@ export default function Weather(_: AppProps) {
           <p className="wx-hl">H: forever · L: never</p>
         </header>
 
-        <section className="wx-card">
+        <section className="wx-card wx-now">
           <p className="wx-card-say">
             Heart drizzle around 4 PM, then clear skies with {us.from} all evening. Hugs expected to continue indefinitely.
           </p>
@@ -157,7 +158,7 @@ export default function Weather(_: AppProps) {
           </div>
         </section>
 
-        <section className="wx-card">
+        <section className="wx-card wx-ten">
           <p className="wx-card-t">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <rect x="4" y="5" width="16" height="15" rx="2.5" />

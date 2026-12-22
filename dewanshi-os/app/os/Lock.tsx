@@ -5,6 +5,7 @@ import { gsap, reduced } from "../lib/gsap";
 import { sfx } from "../lib/sfx";
 import { buzz } from "../lib/haptic";
 import { getFlower } from "../lib/flower";
+import { useQuery } from "./size";
 import { useOS, type AppId } from "./store";
 import { useNow, hhmm, longDate, greeting } from "./time";
 import { AppIcon, G } from "./icons";
@@ -39,6 +40,9 @@ export default function Lock({ flower, fromHome, onGone }: { flower: "no" | "yes
   const restY = useRef(0);
   const mail = useIncoming();
   const desktop = os.mode === "desktop";
+  // held sideways the flower stands beside the clock: the same question as beside() in stage.ts
+  const beside = useQuery("(min-aspect-ratio: 6/5)") || desktop;
+  const side = useQuery("(max-height: 539px)") && beside && !desktop;
   const wall = os.s.prefs.wallpaper;
   const photo = isPhoto(wall);
   // the living flower is only there when it is the wallpaper and the phone can draw it
@@ -321,7 +325,7 @@ export default function Lock({ flower, fromHome, onGone }: { flower: "no" | "yes
     phase === "ready" || phase === "open" ? "Love ID recognised. Let go ♥" : hint ? "Keep holding the heart ♥" : desktop ? "Hold the heart to log in" : "Hold the heart to unlock";
 
   return (
-    <div className={`lock ${desktop ? "lk-desk" : "lk-phone"} ${photo ? "lk-photo" : ""}`} ref={root} onPointerDown={glassDown} onPointerMove={glassMove} onPointerUp={glassUp} onPointerCancel={() => (turn.current.on = false)}>
+    <div className={`lock ${beside ? "lk-desk" : "lk-phone"} ${side ? "lk-side" : ""} ${photo ? "lk-photo" : ""}`} ref={root} onPointerDown={glassDown} onPointerMove={glassMove} onPointerUp={glassUp} onPointerCancel={() => (turn.current.on = false)}>
       {photo && (
         <>
           {/* eslint-disable-next-line @next/next/no-img-element */}

@@ -4,9 +4,10 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { AppProps } from "../os/registry";
 import { bumpBadges } from "../os/badges";
 import { useOS, type AppId } from "../os/store";
+import { useWide } from "../os/size";
 import { AppIcon, G } from "../os/icons";
 import { callHim } from "../os/calls";
-import { chat, thumb, BOTH } from "../content";
+import { call as T, captions, chat, facePos, full, thumb, BOTH } from "../content";
 import { detect } from "../lib/detect";
 import { load, save } from "../lib/store";
 import { sfx } from "../lib/sfx";
@@ -47,6 +48,7 @@ function answer(text: string): Omit<Msg, "id" | "t">[] {
 
 export default function Messages({ visible, params, nonce }: AppProps) {
   const os = useOS();
+  const wide = useWide();
   const [log, setLog] = useState<Msg[]>(() => readChat());
   const [step, setStep] = useState(() => load<number>("dos-chat-step", 0));
   const [scriptTyping, setScriptTyping] = useState(false);
@@ -147,7 +149,9 @@ export default function Messages({ visible, params, nonce }: AppProps) {
   const lastIsHer = log.length > 0 && log[log.length - 1].from === "her";
 
   return (
-    <div className="app msg-app">
+    <div className={`app msg-app ${wide ? "wide" : ""}`}>
+      {wide && <Side typing={typing > 0} log={log} />}
+      <div className="msg-chat">
       <header className="msg-head">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className="msg-av" src={thumb(chat.avatar)} alt="" />
@@ -235,6 +239,62 @@ export default function Messages({ visible, params, nonce }: AppProps) {
           <G n="send" />
         </button>
       </form>
+      </div>
     </div>
+  );
+}
+
+/* where there is room: the person on the other end, and the photos of both of them */
+const SHARED = ["014", "042", "053", "040", "049", "039", "062", "041", "064"];
+function Side({ typing, log }: { typing: boolean; log: Msg[] }) {
+  const os = useOS();
+  const hearts = log.filter((m) => m.heart && m.text);
+  return (
+    <aside className="msg-side" aria-label={`About ${chat.name}`}>
+      <div className="msg-card">
+        <span className="msg-face">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={full(T.photo)} alt="" style={{ objectPosition: facePos(T.photo) }} />
+        </span>
+        <h2>{chat.name} ♥</h2>
+        <p>{typing ? "typing…" : "online, always for you"}</p>
+        <div className="msg-acts">
+          <button onClick={callHim}>
+            <G n="phone" />
+            Call
+          </button>
+          <button onClick={(e) => os.open("photos", { tab: "library" }, e.currentTarget)}>
+            <G n="image" />
+            Photos
+          </button>
+          <button onClick={(e) => os.open("settings", { page: "note" }, e.currentTarget)}>
+            <G n="link" />
+            Love note
+          </button>
+        </div>
+      </div>
+      <h3>Photos</h3>
+      <div className="msg-shared">
+        {SHARED.map((id) => (
+          <button key={id} onClick={(e) => os.open("photos", { photo: id }, e.currentTarget)} aria-label={captions[id]}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={thumb(id)} alt="" style={{ objectPosition: facePos(id) }} />
+          </button>
+        ))}
+      </div>
+      <h3>Hearted</h3>
+      {hearts.length ? (
+        <ul className="msg-loved">
+          {hearts.slice(-4).map((m) => (
+            <li key={m.id}>
+              <G n="heartFill" />
+              <span>{m.text}</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="msg-none">Double-tap a message and it’s kept here.</p>
+      )}
+    </aside>
   );
 }

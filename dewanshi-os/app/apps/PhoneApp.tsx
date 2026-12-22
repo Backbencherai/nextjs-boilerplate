@@ -35,7 +35,7 @@ export default function PhoneApp({ visible }: AppProps) {
   return (
     <div className="app pn-app">
       <Head title="Phone" />
-      <div className="app-body">
+      <div className="app-body pn-body">
         <section className="pn-fav card">
           <span className="pn-face">
             <i aria-hidden />
@@ -57,6 +57,7 @@ export default function PhoneApp({ visible }: AppProps) {
           </div>
         </section>
 
+        <div className="pn-lists">
         <h2 className="sec-title">Voicemail</h2>
         <div className="list pn-vms">
           {voicemails.map((v, k) => (
@@ -104,6 +105,7 @@ export default function PhoneApp({ visible }: AppProps) {
             </span>
             <span className="row-end">last night</span>
           </div>
+        </div>
         </div>
       </div>
     </div>

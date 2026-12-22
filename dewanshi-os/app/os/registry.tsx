@@ -24,6 +24,7 @@ import Story from "../apps/Story";
 import Words from "../apps/Words";
 import Prints from "../apps/Prints";
 import PhoneApp from "../apps/PhoneApp";
+import Maker from "../make/Maker";
 
 export type AppProps = { id: AppId; params?: Params; visible: boolean; nonce: number };
 
@@ -40,25 +41,26 @@ type Def = {
 };
 
 export const APPS: Record<AppId, Def> = {
-  messages: { name: "Messages", C: Messages, w: 440, h: 680 },
+  messages: { name: "Messages", C: Messages, w: 860, h: 660 },
   photos: { name: "Photos", C: Photos, w: 940, h: 660 },
   camera: { name: "Camera", C: Camera, w: 820, h: 640, tone: "light" },
-  music: { name: "Music", C: Music, w: 420, h: 700, tone: "light" },
-  translate: { name: "Translate", C: Translate, w: 480, h: 700 },
-  notes: { name: "Notes", C: Notes, w: 860, h: 620 },
+  music: { name: "Music", C: Music, w: 880, h: 560, tone: "light" },
+  translate: { name: "Translate", C: Translate, w: 900, h: 640 },
+  notes: { name: "Notes", C: Notes, w: 880, h: 712 },
   mail: { name: "Mail", C: Mail, w: 880, h: 620 },
-  wallet: { name: "Wallet", C: Wallet, w: 440, h: 700, tone: "light" },
-  games: { name: "Games", C: Games, w: 560, h: 700 },
-  health: { name: "Health", C: Health, w: 460, h: 700 },
-  weather: { name: "Weather", C: Weather, w: 440, h: 700, tone: "light" },
-  flowers: { name: "Flowers", C: Flowers, w: 600, h: 700 },
-  settings: { name: "Settings", C: Settings, w: 680, h: 620 },
-  update: { name: "Software Update", C: Update, w: 480, h: 640 },
+  wallet: { name: "Wallet", C: Wallet, w: 900, h: 690, tone: "light" },
+  games: { name: "Games", C: Games, w: 900, h: 560 },
+  health: { name: "Health", C: Health, w: 900, h: 690 },
+  weather: { name: "Weather", C: Weather, w: 920, h: 700, tone: "light" },
+  flowers: { name: "Flowers", C: Flowers, w: 880, h: 680 },
+  settings: { name: "Settings", C: Settings, w: 860, h: 640 },
+  update: { name: "Software Update", C: Update, w: 800, h: 560 },
   trash: { name: "Trash", C: Trash, w: 420, h: 380 },
   story: { name: "Our Story", C: Story, w: 1200, h: 780, tone: "light", full: true },
   words: { name: "22,000", C: Words, w: 860, h: 720, tone: "light" },
-  prints: { name: "Print Shop", C: Prints, w: 720, h: 700 },
-  phone: { name: "Phone", C: PhoneApp, w: 420, h: 700 },
+  prints: { name: "Print Shop", C: Prints, w: 860, h: 680 },
+  phone: { name: "Phone", C: PhoneApp, w: 820, h: 600 },
+  maker: { name: "Make one", C: Maker, w: 1000, h: 700 },
 };
 
 /** the home screen on a phone, the dock on a phone, and the dock on a computer */

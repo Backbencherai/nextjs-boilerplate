@@ -80,6 +80,42 @@ export function useEsc(on: boolean, close: () => void) {
   }, [on]);
 }
 
+/** For a page that stands alone: while something is open, the back button of a phone does what Esc does
+    instead of leaving. There is always one step kept to go back from */
+export function useBack(on: boolean) {
+  const live = useRef(on);
+  live.current = on;
+  const kept = useRef(false);
+  const ours = useRef(-1e4);
+  const keep = useRef(() => {
+    if (kept.current || !live.current) return;
+    kept.current = true;
+    window.history.pushState({ dos: "step" }, "");
+  });
+  useEffect(() => {
+    if (on) return keep.current();
+    if (!kept.current) return;
+    // closed on the page itself: the step goes too
+    kept.current = false;
+    ours.current = performance.now();
+    window.history.back();
+  }, [on]);
+  useEffect(() => {
+    const pop = () => {
+      const mine = performance.now() - ours.current < 800;
+      ours.current = -1e4;
+      if (!mine) {
+        if (!kept.current) return;
+        document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+      }
+      kept.current = false;
+      window.setTimeout(() => keep.current(), 60);
+    };
+    window.addEventListener("popstate", pop);
+    return () => window.removeEventListener("popstate", pop);
+  }, []);
+}
+
 export const pick = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)];
 export const when = (t: number) => {
   const d = new Date(t);
