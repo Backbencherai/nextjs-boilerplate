@@ -298,7 +298,7 @@ export default function Opening({ ready }: { ready: "no" | "yes" | "still" }) {
       lan: lan.current!,
       nowL: nowL.current!,
       nowT: nowT.current!,
-      mode: osRef.current.mode,
+      mode: () => osRef.current.mode,
       ground: g,
       song: () => score.current && !mutedRef.current && play(),
       done: finish,
@@ -492,7 +492,8 @@ type Ctx = {
   lan: HTMLElement;
   nowL: HTMLElement;
   nowT: HTMLElement;
-  mode: "phone" | "desktop";
+  /** asked again whenever it matters: she may turn the phone while it plays */
+  mode: () => "phone" | "desktop";
   ground: Ground | null;
   song: () => void;
   done: () => void;
@@ -504,7 +505,10 @@ function shoot(f: Flower, el: HTMLElement, c: Ctx) {
   const s = f.s;
   const cam = f.cam;
   const wide = f.w / f.h > 1;
-  const rest = restPose(c.mode, f.w, f.h);
+  // where the flower ends up, looked up the moment it goes there
+  const rest = () => restPose(c.mode(), f.w, f.h);
+  const rc = (k: keyof Flower["cam"]) => () => rest().cam[k] ?? 0;
+  const rs = (k: "shiftX" | "shiftY" | "foot") => () => rest().s[k] ?? 0;
   const count = tally(f);
 
   // the words fly around the counter and the name of the language, never through them
@@ -525,7 +529,7 @@ function shoot(f: Flower, el: HTMLElement, c: Ctx) {
   c.num.textContent = c.lan.textContent = "0";
   c.nowL.textContent = "";
   // and the flower stands between the two
-  const pose = standing(f, el, c.mode);
+  const pose = standing(f, el, c.mode());
 
   f.hot = -1;
   f.set(0, "flower");
@@ -533,16 +537,23 @@ function shoot(f: Flower, el: HTMLElement, c: Ctx) {
   Object.assign(cam, firstShot(pose));
 
   // their photo, ready long before it is needed: the tall one on a phone, the wide one on a computer
-  const pic = wide ? { id: "038", ratio: 1.4 } : { id: "014", ratio: 0.74 };
-  const pg = photoPage(f, pic.id, pic.ratio, f.w, f.h);
-  const got = f.setPhoto(full(pic.id), `/photos/depth/${pic.id}.jpg`, [pg.w, pg.h], cropFor(pic.id, pic.ratio)).then(
-    () => true,
-    () => false
-  );
-  // the line under the photo sits right under it, whatever the screen
-  gsap.set(q(".op-l3"), { top: `calc(${(pg.bottom * 100).toFixed(2)}% + 26px)`, bottom: "auto" });
   let photo = false;
-  void got.then((ok) => (photo = ok));
+  let shape = 0;
+  let pg: ReturnType<typeof photoPage>;
+  const mount = () => {
+    if (Math.abs(f.w / f.h - shape) < 0.08) return;
+    shape = f.w / f.h;
+    photo = false;
+    const pic = shape > 1 ? { id: "038", ratio: 1.4 } : { id: "014", ratio: 0.74 };
+    const mine = (pg = photoPage(f, pic.id, pic.ratio, f.w, f.h));
+    f.setPhoto(full(pic.id), `/photos/depth/${pic.id}.jpg`, [mine.w, mine.h], cropFor(pic.id, pic.ratio)).then(
+      () => void (photo ||= pg === mine),
+      () => {}
+    );
+    // the line under the photo sits right under it, whatever the screen
+    gsap.set(q(".op-l3"), { top: `calc(${(mine.bottom * 100).toFixed(2)}% + 26px)`, bottom: "auto" });
+  };
+  mount();
 
   let langs = 0;
   let shown = -1;
@@ -631,7 +642,8 @@ function shoot(f: Flower, el: HTMLElement, c: Ctx) {
   let hero = -1;
   tl.call(
     () => {
-      const fill = wide ? 0.34 : 0.62;
+      mount();
+      const fill = f.w > f.h ? 0.34 : 0.62;
       hero = f.find(LANGUAGES.findIndex((l) => l.lang === T.hero), fill);
       if (hero < 0) hero = f.find(0, fill);
       f.aim(hero, fill);
@@ -663,7 +675,7 @@ function shoot(f: Flower, el: HTMLElement, c: Ctx) {
     .to(s, { morph: 1, duration: 3.0, ease: "sine.inOut" }, P + 0.02)
     .to(s, { focus: 0, duration: 1.9, ease: "power2.inOut" }, P)
     .set(cam, { yaw: 0.25, pitch: 0.05 }, P)
-    .to(cam, { yaw: 0, pitch: 0, dist: pg.dist, x: 0, y: 0, duration: 2.4, ease: "power2.out" }, P)
+    .to(cam, { yaw: 0, pitch: 0, dist: () => pg.dist, x: 0, y: 0, duration: 2.4, ease: "power2.out" }, P)
     .to(s, { air: 0, sun: 0.7, duration: 1.4 }, P)
     .to(s, { page: 0.35, duration: 1.0, ease: "power1.in" }, P + 1.7)
     .call(() => c.score?.bloom(), undefined, P + 2.5)
@@ -692,9 +704,9 @@ function shoot(f: Flower, el: HTMLElement, c: Ctx) {
       E + 0.1
     )
     .fromTo(s, { morph: 0 }, { morph: 1, duration: 2.6, ease: "sine.inOut", immediateRender: false }, E + 0.12)
-    .to(cam, { ...rest.cam, duration: 2.6, ease: "power2.inOut" }, E + 0.1)
-    .to(s, { shiftX: rest.s.shiftX, shiftY: rest.s.shiftY, air: PALETTE.air, sun: 1, lookX: 0, lookY: 0, duration: 2.4 }, E + 0.1)
-    .set(s, { foot: rest.s.foot }, E + 0.12)
+    .to(cam, { yaw: rc("yaw"), pitch: rc("pitch"), dist: rc("dist"), x: rc("x"), y: rc("y"), z: rc("z"), fov: rc("fov"), duration: 2.6, ease: "power2.inOut" }, E + 0.1)
+    .to(s, { shiftX: rs("shiftX"), shiftY: rs("shiftY"), air: PALETTE.air, sun: 1, lookX: 0, lookY: 0, duration: 2.4 }, E + 0.1)
+    .set(s, { foot: rs("foot") }, E + 0.12)
     .to(q(".op-bar"), { opacity: 0, duration: 0.4 }, E + 1.2)
     .call(
       () => {

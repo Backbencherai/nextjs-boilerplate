@@ -105,18 +105,28 @@ function initMusic(host: HTMLElement) {
   if (inited) return;
   inited = true;
   const pickYouTube = () => set({ source: M.youtube.length ? "youtube" : "none" });
-  fetch(M.file, { method: "HEAD" })
-    .then((r) => {
-      const type = r.headers.get("content-type") || "";
-      if (r.ok && !type.includes("text/html")) {
-        audio = new Audio(M.file);
-        audio.loop = true;
-        audio.preload = "auto";
-        audio.addEventListener("play", () => set({ playing: true }));
-        audio.addEventListener("pause", () => set({ playing: false }));
-        set({ source: "file" });
-      } else pickYouTube();
-    })
+  const play = (src: string) => {
+    audio = new Audio(src);
+    audio.loop = true;
+    audio.preload = "auto";
+    audio.addEventListener("play", () => set({ playing: true }));
+    audio.addEventListener("pause", () => set({ playing: false }));
+    set({ source: "file" });
+  };
+  const look =
+    location.protocol === "file:"
+      ? // opened straight from the phone's storage: nobody to ask, so try the song next to the page
+        new Promise<void>((yes, no) => {
+          const a = new Audio(M.file.slice(1));
+          a.addEventListener("loadedmetadata", () => yes(play(a.src)), { once: true });
+          a.addEventListener("error", no, { once: true });
+        })
+      : fetch(M.file, { method: "HEAD" }).then((r) => {
+          const type = r.headers.get("content-type") || "";
+          if (r.ok && !type.includes("text/html")) play(M.file);
+          else pickYouTube();
+        });
+  look
     .catch(pickYouTube)
     .then(() => {
       if (st.source !== "youtube") return;

@@ -69,11 +69,11 @@ const MIDDLE: Record<God, Seat> = {
   shiva: seat(2.35, 3.25, -1.4, 2.5),
   saraswati: seat(-2.6, 0.95, -0.4, 2.4),
   lakshmi: seat(2.6, 0.95, -0.4, 2.4),
-  radhakrishna: seat(-2.4, -1.26, 0.6, 2.36),
-  ramsita: seat(2.4, -1.26, 0.6, 2.36),
+  radhakrishna: seat(-2.4, -1.19, 0.6, 2.32),
+  ramsita: seat(2.4, -1.19, 0.6, 2.32),
   hanuman: seat(0, -2.75, 1.4, 2.5),
-  ganesha: seat(-2.05, -3.24, 1.7, 1.94),
-  kartikeya: seat(2.05, -3.24, 1.7, 1.94),
+  ganesha: seat(-2.05, -3.07, 1.7, 1.82),
+  kartikeya: seat(2.05, -3.07, 1.7, 1.82),
 };
 
 /** things it falls past: when, for how long, how far to the side, how big, how it leans, how round its edge is */

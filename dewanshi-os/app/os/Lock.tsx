@@ -93,6 +93,8 @@ export default function Lock({ flower, fromHome, onGone }: { flower: "no" | "yes
       }
     };
     if (fromHome || reduced()) settle(true);
+    // she turned the phone just as the film came to its end
+    else if (Math.abs(f.cam.dist - (restPose(os.mode, f.w, f.h).cam.dist ?? 0)) > 2.5) settle(false);
     let w = f.w;
     const onSize = () => {
       if (Math.abs(f.w - w) < 2 && f.h > 0) return;

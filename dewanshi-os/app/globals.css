@@ -480,7 +480,7 @@ html[data-way="os"] #dawn,
   opacity: 0;
   /* always one line, so it stays under their feet */
   white-space: nowrap;
-  font-size: clamp(16px, 5.35vw, 32px);
+  font-size: clamp(16px, 5.35vw, 30px);
   line-height: 1.25;
   color: #fff3e2;
   text-shadow: 0 1px 14px rgba(8, 2, 10, 0.95), 0 0 3px rgba(8, 2, 10, 0.9);
@@ -1320,9 +1320,77 @@ html[data-way="os"] #dawn,
   --ta: #ffd5c7;
   --tb: #e3c5be;
 }
+.ic-camera {
+  --ta: #ccadff;
+  --tb: #beabe0;
+}
+.ic-music {
+  --ta: #ff68aa;
+  --tb: #e52043;
+}
+.ic-translate {
+  --ta: #59aeff;
+  --tb: #afcbe5;
+}
+.ic-notes {
+  --ta: #ffda74;
+  --tb: #e5ce93;
+}
+.ic-mail {
+  --ta: #2a93ff;
+  --tb: #4b9ee5;
+}
+.ic-wallet {
+  --ta: #26242d;
+  --tb: #4f3c44;
+}
+.ic-games {
+  --ta: #5721b7;
+  --tb: #2d198e;
+}
+.ic-health {
+  --ta: #ffffff;
+  --tb: #e5cccd;
+}
+.ic-weather {
+  --ta: #5cbdff;
+  --tb: #a1cbe5;
+}
+.ic-flowers {
+  --ta: #ffebf6;
+  --tb: #e594b1;
+}
+.ic-settings {
+  --ta: #75a6f7;
+  --tb: #97b0dd;
+}
+.ic-update {
+  --ta: #521860;
+  --tb: #280637;
+}
+.ic-story {
+  --ta: #7a0a18;
+  --tb: #a02530;
+}
 .ic-words {
   --ta: #2f0716;
   --tb: #310918;
+}
+.ic-prints {
+  --ta: #94ffde;
+  --tb: #9ddbc3;
+}
+.ic-maker {
+  --ta: #ffa7a3;
+  --tb: #e5aaa5;
+}
+.ic-phone {
+  --ta: #52ec7d;
+  --tb: #88df98;
+}
+.ic-trash {
+  --ta: #a0bbff;
+  --tb: #9eafe5;
 }
 .ic,
 .sh-splash,
