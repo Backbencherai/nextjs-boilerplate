@@ -671,6 +671,15 @@ html[data-way="os"] #dawn,
   text-underline-offset: 4px;
   pointer-events: auto;
 }
+/* a phone held sideways has no room under the button: the link stands beside it, so nothing covers the doors */
+@media (max-height: 540px) and (min-aspect-ratio: 13/10) {
+  .hv-less {
+    position: absolute;
+    left: calc(50% + 96px);
+    top: 5px;
+    margin: 0;
+  }
+}
 /* over the garden the words stand in the dark above it */
 .op-plot .op-for {
   top: 14%;

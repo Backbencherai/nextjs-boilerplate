@@ -6,3 +6,5 @@ export function dawn(is: "on" | "live" | "go" | "off") {
 }
 /** the gate on the first page: the drawing stands in the same place */
 export const gateOnPage = () => document.querySelector("#dawn .dw-gate");
+/** her name and the line under it */
+export const wordsOnPage = () => document.querySelectorAll("#dawn p");

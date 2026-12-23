@@ -13,7 +13,7 @@ import { cropFor, full, us, opening as T } from "../content";
 import { useOS } from "./store";
 import { G } from "./icons";
 import { play } from "./music";
-import { dawn, gateOnPage } from "./dawn";
+import { dawn, gateOnPage, wordsOnPage } from "./dawn";
 import Seed from "./Seed";
 import { descend, plant, skipTo } from "./heavens";
 import { PALETTE, between, filmPose, photoPage, restPose, tally } from "./stage";
@@ -140,7 +140,7 @@ export default function Opening({ ready }: { ready: "no" | "yes" | "still" }) {
       // she may turn her phone in front of the gate
       if (h.s.gate > 0 && size !== `${f.w} ${f.h}`) {
         size = `${f.w} ${f.h}`;
-        h.gate.stand(gateOnPage(), f.canvas);
+        h.gate.stand(gateOnPage(), f.canvas, wordsOnPage());
       }
     };
     void (async () => {
@@ -171,7 +171,7 @@ export default function Opening({ ready }: { ready: "no" | "yes" | "still" }) {
       if (dead) return;
       if (process.env.NODE_ENV !== "production") console.info("one picture takes", ms, "ms, drawn at", f.pixels);
       // the drawing takes the gate over from the page, and the night around it wakes up
-      h.gate.stand(gateOnPage(), f.canvas);
+      h.gate.stand(gateOnPage(), f.canvas, wordsOnPage());
       Object.assign(h.s, { gate: 1, rise: 0, heaven: 1 });
       f.draw();
       dawn("live");

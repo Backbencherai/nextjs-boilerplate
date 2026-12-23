@@ -229,7 +229,8 @@ layout(location=1) in vec4 aR;
 uniform mat4 uVP;
 uniform vec4 uBox;     /* the middle of the air around us, time */
 uniform vec4 uSize;    /* how wide, high and deep it is, how large a petal */
-uniform vec2 uMode;    /* how visible, how fast they fall */
+uniform vec4 uMode;    /* how visible, how fast they fall; the shape of the screen; how much they leave uFree alone */
+uniform vec4 uFree;    /* what is written there: its middle and half its size, on the screen */
 out vec2 vP;
 out vec4 vK;           /* its light, how visible, which flower, a number of its own */
 void main(){
@@ -245,8 +246,12 @@ void main(){
   vec3 n = vec3(0., 0., 1.)*c + cross(x, vec3(0., 0., 1.))*s + x*x.z*(1. - c);
   vec4 q = uVP*vec4(P + r*uSize.w*(.7 + .6*aR.z), 1.);
   vec3 e = abs(P - uBox.xyz)/uSize.xyz*2.;
+  /* no petal behind a word */
+  vec4 f = uVP*vec4(P, 1.);
+  vec2 g = abs(f.xy/f.w - uFree.xy) - uFree.zw - uSize.w*7.46/f.w*vec2(1./uMode.z, 1.);
+  float clear = 1. - uMode.w*(1. - smoothstep(0., .05, max(g.x*uMode.z, g.y)));
   vP = aC;
-  vK = vec4(.60 + .55*abs(dot(n, normalize(vec3(.25, .75, .6)))) + .25*pow(1. - abs(n.z), 2.), uMode.x*smoothstep(1., .8, e.y)*smoothstep(1., .85, e.z)*smoothstep(1.4, 4., q.w), fract(aR.w*7.3 + aR.y), aR.x);
+  vK = vec4(.60 + .55*abs(dot(n, normalize(vec3(.25, .75, .6)))) + .25*pow(1. - abs(n.z), 2.), uMode.x*clear*smoothstep(1., .8, e.y)*smoothstep(1., .85, e.z)*smoothstep(1.4, 4., q.w), fract(aR.w*7.3 + aR.y), aR.x);
   gl_Position = q;
 }`;
 export const PETAL_FS = HEAD + /* glsl */ `

@@ -126,7 +126,8 @@ export class Air {
     gl.bindVertexArray(v);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, Math.min(420, n));
   }
-  petals(vp: Float32Array, at: [number, number, number], box: [number, number, number], n: number, seen: number, size: number, fast: number) {
+  /** `free`: something is written there, so they stay away from it */
+  petals(vp: Float32Array, at: [number, number, number], box: [number, number, number], n: number, seen: number, size: number, fast: number, free?: { at: [number, number, number, number]; k: number }) {
     if (seen < 0.004) return;
     const { gl } = this.h.f.kit;
     const v = this.grains();
@@ -134,7 +135,8 @@ export class Air {
     gl.uniformMatrix4fv(u.uVP, false, vp);
     gl.uniform4f(u.uBox, at[0], at[1], at[2], this.h.time);
     gl.uniform4f(u.uSize, box[0], box[1], box[2], size);
-    gl.uniform2f(u.uMode, seen, fast);
+    gl.uniform4f(u.uMode, seen, fast, this.h.f.aspect, free?.k ?? 0);
+    gl.uniform4f(u.uFree, ...(free?.at ?? [0, 0, 0, 0]));
     gl.bindVertexArray(v);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, Math.min(420, n));
   }
@@ -170,12 +172,22 @@ const BEFORE: Bank[] = [
 export class Gate {
   /** where it is on the screen: the middle of the picture, across and down, and how tall it is (0…1) */
   at = { x: 0.5, y: 0.47, h: 0.6 };
+  /** what is written above it: the middle and half the size, on the screen (−1…1) */
+  text: [number, number, number, number] = [0, 0, 0, 0];
   constructor(private h: Heaven) {}
 
   /** what the page drew: the same place, to the pixel */
-  stand(el: Element | null, screen: Element) {
+  stand(el: Element | null, screen: Element, lines: Iterable<Element> = []) {
     const [a, b] = [el?.getBoundingClientRect(), screen.getBoundingClientRect()];
     if (!a?.height || !b.height) return;
+    const all = document.createRange();
+    let [l, t, r, u] = [1e9, 1e9, -1e9, -1e9];
+    for (const p of lines) {
+      all.selectNodeContents(p);
+      const q = all.getBoundingClientRect();
+      if (q.width) [l, t, r, u] = [Math.min(l, q.left), Math.min(t, q.top), Math.max(r, q.right), Math.max(u, q.bottom)];
+    }
+    this.text = r > l ? [((l + r - 2 * b.left) / b.width) - 1, 1 - (t + u - 2 * b.top) / b.height, (r - l) / b.width, (u - t) / b.height] : [0, 0, 0, 0];
     this.at = { x: (a.left + a.width / 2 - b.left) / b.width, y: (a.top + a.height / 2 - b.top) / b.height, h: a.height / b.height };
   }
 
@@ -302,7 +314,7 @@ export class Gate {
     const gap: [number, number, number, number] = [X(mid), Y(b) + 0.15, hh * 1.7, 0.01 + wide * dl * 0.9];
     air.dust(vp, [0, 0, 0], [1, 1, 1], 150, s.gate * s.world * 0.9, 0.055, 1 + 1.5 * s.open, gap);
     BEFORE.forEach((q, i) => bank(q, i + 7));
-    air.petals(vp, [0, gy, 5 - go * 5], [Math.max(6, 11 * f.aspect), 13, 11], f.aspect > 1 ? 44 : 26, s.gate * s.world, 0.085, 0.55);
+    air.petals(vp, [0, gy, 5 - go * 5], [Math.max(6, 11 * f.aspect), 13, 11], f.aspect > 1 ? 44 : 26, s.gate * s.world, 0.085, 0.55, { at: this.text, k: this.text[2] > 0 ? 1 - ease(clamp(s.open * 1.5)) : 0 });
   }
   private vp = new Float32Array(16);
 }
