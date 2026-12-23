@@ -162,6 +162,6 @@ single file renamed `index.html` in a folder, to Vercel or Netlify Drop.
 
 ## Pictures in the opening
 
-The gods, the seed and the garden soil (`public/art/heaven/`) and the app icons (`public/art/icons/`)
+The gods, the galaxy, Saturn, the Moon, the seed and the garden soil (`public/art/heaven/`) and the app icons (`public/art/icons/`)
 were painted with an open image model (Z-Image-Turbo, Apache-2.0). The icon of the 22,000 app is the
 real rose, made only of words. The Earth is made of NASA pictures that come with `three-globe` (MIT).

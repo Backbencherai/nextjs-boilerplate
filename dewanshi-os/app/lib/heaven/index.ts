@@ -76,11 +76,11 @@ const MIDDLE: Record<God, Seat> = {
   kartikeya: seat(2.05, -3.07, 1.7, 1.82),
 };
 
-/** things it falls past: when, for how long, how far to the side, how big, how it leans, how round its edge is */
+/** things it falls past: when, for how long, how far to the side, how big, how it leans, how round its edge is, how solid it is */
 const PASSES = [
-  { name: "galaxy", at: 0.95, span: 1.25, x: 0.4, size: 0.98, turn: 0.35, edge: 0, light: 1.15 },
-  { name: "saturn", at: 2.1, span: 0.95, x: -0.5, size: 0.74, turn: -0.12, edge: 0, light: 1 },
-  { name: "moon", at: 3.2, span: 0.8, x: 0.58, size: 0.5, turn: 0, edge: 0.93, light: 1 },
+  { name: "galaxy", at: 1.3, span: 1.25, x: 0.4, size: 0.98, turn: 0.35, edge: 0, solid: 0.04, light: 1.15 },
+  { name: "saturn", at: 2.4, span: 0.95, x: -0.5, size: 0.74, turn: -0.12, edge: 0, solid: 0.25, light: 1.4 },
+  { name: "moon", at: 3.2, span: 0.8, x: 0.58, size: 0.5, turn: 0, edge: 0.93, solid: 0.04, light: 1.4 },
 ] as const;
 
 /** what part of the world the close picture shows */
@@ -337,7 +337,7 @@ export class Heaven implements Scene {
     const t = gl.createTexture()!;
     gl.bindTexture(gl.TEXTURE_2D, t);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
-    // the Earth keeps its clouds in the alpha, the gods are cut out with it
+    // the gods are cut out with the alpha
     const cut = (GODS as readonly string[]).includes(name) || name === "face" || name === "eye" || name === "seed";
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, cut ? 1 : 0);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
@@ -491,7 +491,7 @@ export class Heaven implements Scene {
       u = this.use("pass");
       const size = q.size * (1 + 0.28 * k) * small;
       bind(0, this.t(q.name), u.uImg);
-      gl.uniform4f(u.uTone, q.light * (1 - 0.3 * s.speed) * (1 - s.dark), q.edge, 0.04, q.turn + this.time * 0.012);
+      gl.uniform4f(u.uTone, q.light * (1 - 0.3 * s.speed) * (1 - s.dark), q.edge, q.solid, q.turn + this.time * 0.012);
       this.flat(u, q.x * (f.aspect > 1 ? 0.8 : 1) * (1 + 0.25 * k), k * (1 + size / f.h) * 1.02, size / f.w, size / f.h);
     }
 

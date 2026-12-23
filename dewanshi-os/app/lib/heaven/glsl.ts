@@ -226,7 +226,13 @@ void main(){
     float la = asin(clamp(w.y, -1., 1.)), lo = uTurnE.x + atan(w.x, w.z);
     vec2 u = vec2(lo/6.2831853 + .5, .5 - la/3.14159265);
     vec2 gx = dFdx(vec2(w.x, u.y)), gy = dFdy(vec2(w.x, u.y));
-    vec4 day = textureGrad(uDay, u, gx*vec2(.25, 1.), gy*vec2(.25, 1.));      /* clouds are in the alpha */
+    /* two thirds are the world by day, the strip below it its clouds, and those throw a shadow */
+    const vec2 A = vec2(1., 2./3.), B = vec2(1., 1./3.), Q = vec2(.25, 1.);
+    float v = clamp(u.y, .003, .997);
+    vec3 day = textureGrad(uDay, vec2(u.x, v)*A, gx*Q*A, gy*Q*A).rgb;
+    float cloud = textureGrad(uDay, vec2(u.x, v)*B + vec2(0., A.y), gx*Q*B, gy*Q*B).g;
+    float shade = textureGrad(uDay, vec2(u.x - .0022, v - .0036)*B + vec2(0., A.y), gx*Q*B, gy*Q*B).g;
+    day *= 1. - .5*shade*(1. - cloud);
     vec3 night = textureGrad(uNight, u, gx*vec2(.25, 1.), gy*vec2(.25, 1.)).rgb;
     vec2 b = vec2((lo - uBox.x)/(uBox.y - uBox.x), (uBox.w - la)/(uBox.w - uBox.z));
     vec2 be = min(b, 1. - b);
@@ -237,10 +243,10 @@ void main(){
     /* by moonlight, with everybody's lamps on: brightest at home */
     float moon = dot(night, vec3(.25, .5, .25)), lamp = max(night.r*1.25 - night.b, 0.);
     if (k > 0.) { vec3 far = textureLod(uHere, b, 2.4).rgb; lamp += .8*k*max(far.r*1.25 - far.b, 0.); }
-    vec3 sea = day.rgb*vec3(.15, .19, .33) + moon*vec3(.15, .20, .38) + vec3(.004, .009, .024);
+    vec3 sea = day*vec3(.15, .19, .33) + moon*vec3(.15, .20, .38) + vec3(.004, .009, .024);
     vec3 lamps = vec3(1., .66, .31)*(lamp*2.4 + lamp*lamp*4.5)*(1. + .8*max(k, 0.));
-    vec3 nc = sea + lamps*(1. - day.a*.5) + day.a*vec3(.060, .068, .110);
-    vec3 dc = mix(day.rgb*1.15, vec3(1.), day.a*.85)*(.05 + 1.05*max(d, 0.));
+    vec3 nc = sea + lamps*(1. - cloud*.5) + cloud*vec3(.060, .068, .110);
+    vec3 dc = mix(day*1.15, vec3(1.), cloud*.88)*(.05 + 1.05*max(d, 0.));
     c = mix(nc, dc, dk);
     c += vec3(1., .42, .22)*exp(-pow((d - .02)*9., 2.))*.20*(1. - .5*n.z);
     float rim = pow(1. - n.z, 3.2);
