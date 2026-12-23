@@ -30,6 +30,14 @@ type Slot = { kind: 0 | 1 | 2; tint: Tint; name: string; x: number; y: number; z
 type Placed = { p: V3; r: V3; u: V3; n: V3 };
 type Look = { eye: V3; at: V3; up: V3 };
 export type Photo = { img: HTMLImageElement; dep: HTMLImageElement | null };
+/** Something else on the same canvas, with the same words: the heavens before the flower, the ground it grows out of.
+    `alone`: it fills the picture by itself, and the flower and its evening are not drawn. */
+export interface Scene {
+  readonly alone: boolean;
+  draw(f: Flower): void;
+  /** the graphics card forgot everything */
+  lost(): void;
+}
 
 export class Flower {
   readonly canvas: HTMLCanvasElement;
@@ -75,6 +83,8 @@ export class Flower {
   h = 1;
   /** called before each frame */
   onFrame: ((dt: number, t: number) => void) | null = null;
+  /** drawn with the flower, in this order */
+  scenes: Scene[] = [];
 
   private gl!: WebGL2RenderingContext;
   private atlas!: Atlas;
@@ -148,10 +158,27 @@ export class Flower {
       this.pickFb = null;
       this.tex = {};
       this.held.clear();
+      for (const c of this.scenes) c.lost();
       this.setup();
       this.ok = true;
       if (this.photo) this.uploadPhoto();
     });
+  }
+
+  /** what another scene needs to draw here */
+  get kit() {
+    return {
+      gl: this.gl,
+      prog: (vs: string, fs: string) => this.prog(vs, fs),
+      buf: (d: Float32Array | Uint16Array, target?: number) => this.buf(d, target),
+      image: (img: HTMLImageElement, old?: WebGLTexture) => this.imageTex(img, old),
+      bind: (unit: number, t: WebGLTexture | undefined, loc: WebGLUniformLocation | null | undefined) => this.bind(unit, t, loc),
+      atlas: this.tex.atlas,
+      rects: this.tex.rects,
+      quad: this.vQuad,
+      tri: this.vTri,
+      basis: this.basis,
+    };
   }
 
   /* ── building ── */
@@ -988,21 +1015,24 @@ export class Flower {
     gl.depthMask(true);
     gl.clear(gl.DEPTH_BUFFER_BIT);
 
-    // the evening behind it, brightest where the flower is
-    gl.disable(gl.DEPTH_TEST);
-    gl.disable(gl.BLEND);
-    gl.useProgram(this.sky.p);
-    const vp = this.basis.vp;
-    const hw = vp[15] || 1;
-    const near = clamp(1 - s.focus * 0.7, 0.2, 1);
-    gl.uniform4f(this.sky.u.uSun, vp[12] / hw, vp[13] / hw, s.sun * near, 1.5);
-    gl.uniform1f(this.sky.u.uAspect, this.aspect);
-    gl.uniform1f(this.sky.u.uTime, this.time);
-    gl.uniform1f(this.sky.u.uWarm, s.warm);
-    gl.bindVertexArray(this.vTri);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if (!this.scenes.some((c) => c.alone)) {
+      // the evening behind it, brightest where the flower is
+      gl.disable(gl.DEPTH_TEST);
+      gl.disable(gl.BLEND);
+      gl.useProgram(this.sky.p);
+      const vp = this.basis.vp;
+      const hw = vp[15] || 1;
+      const near = clamp(1 - s.focus * 0.7, 0.2, 1);
+      gl.uniform4f(this.sky.u.uSun, vp[12] / hw, vp[13] / hw, s.sun * near, 1.5);
+      gl.uniform1f(this.sky.u.uAspect, this.aspect);
+      gl.uniform1f(this.sky.u.uTime, this.time);
+      gl.uniform1f(this.sky.u.uWarm, s.warm);
+      gl.bindVertexArray(this.vTri);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
 
-    this.drawPlant(vp, false);
+      this.drawPlant(vp, false);
+    }
+    for (const c of this.scenes) c.draw(this);
 
     gl.disable(gl.DEPTH_TEST);
     gl.disable(gl.BLEND);

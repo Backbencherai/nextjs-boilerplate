@@ -1,119 +1,55 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { gsap, reduced } from "../lib/gsap";
-import { loadFont } from "../lib/fonts";
-import { Seed as Scene } from "../lib/seed";
-import { opening as T, us } from "../content";
+import { gsap } from "../lib/gsap";
+import { opening as T } from "../content";
 
-/* The page before everything: a seed that only waits to be touched. When it is, it falls into the ground. */
+/* The tear has landed: it hangs over the dark ground, with a heart in it, and waits to be touched.
+   Then it falls, and exactly there the flower starts to grow. */
 
-export default function Seed({ ready, still, go, onPlant, onDown }: { ready: boolean; still: boolean; go: boolean; onPlant: () => void; onDown: () => void }) {
+export default function Seed({ go, onPlant, onDown }: { go: boolean; onPlant: () => void; onDown: () => void }) {
   const root = useRef<HTMLButtonElement>(null);
-  const cv = useRef<HTMLCanvasElement>(null);
-  const spot = useRef<HTMLSpanElement>(null);
-  const scene = useRef<Scene | null>(null);
   const down = useRef(onDown);
   down.current = onDown;
+  useEffect(() => root.current?.focus({ preventScroll: true }), []);
 
-  useEffect(() => {
-    const el = root.current!;
-    const calm = reduced();
-    let dead = false;
-    let ro: ResizeObserver | null = null;
-    const ui = getComputedStyle(document.documentElement).getPropertyValue("--f-ui").trim();
-    const font = `${ui ? ui + ", " : ""}system-ui, "Noto Sans", sans-serif`;
-    void loadFont(`700 44px ${font}`).then(() => {
-      if (dead) return;
-      const s = new Scene(cv.current!, font);
-      scene.current = s;
-      if (process.env.NODE_ENV !== "production") (window as unknown as { __seed?: Scene }).__seed = s;
-      const place = () => {
-        if (!spot.current) return;
-        const b = el.getBoundingClientRect();
-        const r = spot.current.getBoundingClientRect();
-        const size = Math.min(r.width / 2.3, r.height / 2.85);
-        const keep = [...el.querySelectorAll<HTMLElement>("[data-keep]")].map((x) => x.getBoundingClientRect()).map((q) => ({ x: q.left - b.left, y: q.top - b.top, w: q.width, h: q.height }));
-        const y = r.top - b.top + size * 1.12;
-        s.place(r.left - b.left + r.width / 2, y, size, y + size * 1.42, keep);
-      };
-      if (calm) Object.assign(s, { born: 1, light: 1 });
-      place();
-      ro = new ResizeObserver(place);
-      ro.observe(el);
-      if (calm) return;
-      s.start();
-      gsap.to(s, { light: 1, duration: 1.1, ease: "power2.out" });
-    });
-    // it turns a little towards whoever looks at it
-    const move = (e: PointerEvent) => scene.current?.look((e.clientX / window.innerWidth) * 2 - 1, (e.clientY / window.innerHeight) * 2 - 1);
-    const tilt = (e: DeviceOrientationEvent) => e.gamma !== null && e.beta !== null && scene.current?.look(e.gamma / 28, (e.beta - 42) / 34);
-    if (!calm) {
-      window.addEventListener("pointermove", move, { passive: true });
-      window.addEventListener("deviceorientation", tilt);
-    }
-    return () => {
-      dead = true;
-      ro?.disconnect();
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("deviceorientation", tilt);
-      if (scene.current) {
-        gsap.killTweensOf(scene.current);
-        scene.current.stop();
-      }
-      scene.current = null;
-    };
-  }, []);
-
-  // the words come out of the dark and wind themselves up, once nothing heavy is going on any more
-  useEffect(() => {
-    if ((!ready && !still) || reduced()) return;
-    let t = 0;
-    const run = () => {
-      if (!scene.current) return void (t = window.setTimeout(run, 60));
-      gsap.to(scene.current, { born: 1, duration: still ? 1.2 : 2.6, ease: "sine.inOut" });
-    };
-    run();
-    return () => clearTimeout(t);
-  }, [ready, still]);
-
-  // planted
   useEffect(() => {
     if (!go) return;
-    const s = scene.current;
-    if (!s) return down.current();
-    gsap.killTweensOf(s);
     const el = root.current!;
-    const tl = gsap.timeline({ onComplete: () => down.current() });
-    tl.to(s, { born: 1, light: 1.15, pull: 9, duration: 0.42, ease: "power2.out" }, 0)
-      .to(el.querySelectorAll("[data-keep]"), { opacity: 0, y: -8, duration: 0.35, ease: "power1.in" }, 0)
-      .to(s, { fall: 1, duration: 0.5, ease: "power1.in" }, 0.34)
-      .call(() => void navigator.vibrate?.([26, 40, 10]), undefined, 0.74)
-      .fromTo(s, { ring: 0, ringA: 1 }, { ring: 1, duration: 1.1, ease: "power1.in", immediateRender: false }, 0.72)
-      .to(s, { ringA: 0, duration: 0.6, ease: "power1.in" }, 1.15)
-      .to(s, { light: 0, duration: 0.8, ease: "power1.inOut" }, 0.95)
-      .to(el, { "--night": 1, duration: 0.8, ease: "power1.inOut" }, 0.95);
+    const q = gsap.utils.selector(el);
+    const drop = q(".sd-drop")[0].getBoundingClientRect();
+    // it shrinks a little as it falls, and its lowest point ends exactly on the ground
+    const far = q(".sd-ground")[0].getBoundingClientRect().top - (drop.top + drop.height / 2) - drop.height * 0.36 * 0.62;
+    const tl = gsap
+      .timeline()
+      .to(q(".op-for, .op-tap"), { opacity: 0, duration: 0.3 }, 0)
+      .to(q(".sd-drop"), { y: -16, scale: 1.05, duration: 0.24, ease: "power2.out" }, 0)
+      .to(q(".sd-drop"), { y: far, scale: 0.62, duration: 0.5, ease: "power2.in" }, 0.24)
+      .to(q(".sd-drop"), { opacity: 0, y: far + drop.height * 0.2, scaleX: 0.8, scaleY: 0.12, duration: 0.16, ease: "power1.out" }, 0.74)
+      .fromTo(q(".sd-ground b"), { scale: 0.05, opacity: 1 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", stagger: 0.14 }, 0.72)
+      .fromTo(q(".sd-ground i"), { opacity: 0.4 }, { opacity: 1, duration: 0.2 }, 0.72)
+      .to(q(".sd-night"), { opacity: 1, duration: 0.6, ease: "power1.in" }, 0.9)
+      .to(q(".sd-ground i"), { opacity: 0, duration: 0.5 }, 1.2)
+      .call(() => down.current(), undefined, 1.75);
     return () => void tl.kill();
   }, [go]);
 
   return (
-    <button className={`op-seed ${ready ? "ready" : ""} ${still ? "still" : ""}`} ref={root} disabled={!ready || go} onClick={onPlant} aria-label={`${T.forHer}. ${T.tap}`}>
-      <canvas ref={cv} aria-hidden />
-      <span className="op-for" data-keep>
-        <small className="hand">{T.forWhom}</small>
-        <b>
-          {Array.from(us.her).map((c, i) => (
-            <i key={i} style={{ "--i": i } as React.CSSProperties}>
-              {c}
-            </i>
-          ))}
-        </b>
+    <button className="op-seed" ref={root} onClick={onPlant} disabled={go}>
+      <span className="op-for hand">{T.forHer}</span>
+      <span className="sd-drop">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/art/heaven/seed.webp" alt="" />
       </span>
-      <span className="op-spot" ref={spot} aria-hidden />
-      <span className="op-tap" data-keep>
-        <small className="hand">{still ? T.wait : T.only}</small>
-        {!still && <b>{T.tap}</b>}
+      <span className="op-tap">
+        <b>{T.tap}</b>
       </span>
+      <span className="sd-ground" aria-hidden>
+        <i />
+        <b />
+        <b />
+      </span>
+      <span className="sd-night" aria-hidden />
     </button>
   );
 }

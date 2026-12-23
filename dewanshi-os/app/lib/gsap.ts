@@ -13,7 +13,14 @@ if (typeof window !== "undefined") {
   gsap.config({ nullTargetWarn: false });
 }
 
-export const reduced = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** the phone or computer asks for less movement */
+export const calm = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+let playing = false;
+/** while the opening film plays, everybody gets to see it; with "less movement" it only starts when she taps */
+export const curtain = (up: boolean) => {
+  playing = up;
+};
+export const reduced = () => !playing && calm();
 export const touch = () => typeof window !== "undefined" && window.matchMedia("(hover: none), (pointer: coarse)").matches;
 
 /** the same "random" numbers on the server and in the browser */

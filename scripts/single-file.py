@@ -119,9 +119,11 @@ for root, _, files in os.walk(pdir):
         assets[key] = data_uri(buf.getvalue(), "image/webp")
 # pictures that belong to the design stay exactly as they are
 for folder, mime in (("art", "image/webp"), ("icons", "image/png")):
-    d = os.path.join(OUT, folder)
-    for fn in sorted(os.listdir(d)) if os.path.isdir(d) else []:
-        assets[f"/{folder}/{fn}"] = data_uri(read(os.path.join(d, fn)), mime)
+    top = os.path.join(OUT, folder)
+    for d, _, files in os.walk(top):
+        for fn in sorted(files):
+            path = os.path.join(d, fn)
+            assets["/" + os.path.relpath(path, OUT).replace(os.sep, "/")] = data_uri(read(path), mime)
 if MUSIC:
     assets["/music.mp3"] = data_uri(read(MUSIC), "audio/mpeg")
 

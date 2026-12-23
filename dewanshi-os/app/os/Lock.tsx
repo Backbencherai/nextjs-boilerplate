@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { gsap, reduced } from "../lib/gsap";
+import { curtain, gsap, reduced } from "../lib/gsap";
 import { sfx } from "../lib/sfx";
 import { buzz } from "../lib/haptic";
 import { getFlower } from "../lib/flower";
@@ -159,6 +159,22 @@ export default function Lock({ flower, fromHome, onGone }: { flower: "no" | "yes
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [!!now, flower]);
 
+  // straight after the opening the phone opens by itself, unless she is already touching it
+  const touched = useRef(false);
+  const self = useRef<() => void>(() => {});
+  useEffect(() => {
+    if (fromHome || !clock) return;
+    const stop = () => (touched.current = true);
+    window.addEventListener("pointerdown", stop, true);
+    window.addEventListener("keydown", stop, true);
+    const t = window.setTimeout(() => !touched.current && !document.hidden && self.current(), 5200);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener("pointerdown", stop, true);
+      window.removeEventListener("keydown", stop, true);
+    };
+  }, [clock, fromHome]);
+
   // work out where everything on the home screen goes before she needs it
   const plan = () => {
     const f = live();
@@ -228,6 +244,7 @@ export default function Lock({ flower, fromHome, onGone }: { flower: "no" | "yes
         onComplete: () => {
           shell.classList.remove("words-in");
           f.s.morph = 0;
+          curtain(false);
           onGone();
         },
       });
@@ -242,9 +259,19 @@ export default function Lock({ flower, fromHome, onGone }: { flower: "no" | "yes
     }
     os.unlock(quiet);
     if (then) window.setTimeout(() => os.open(then), desktop ? 380 : 420);
+    curtain(false);
     const both = glass ? [el, glass] : el;
     if (reduced()) gsap.to(both, { opacity: 0, duration: 0.25, onComplete: onGone });
     else gsap.to(both, { opacity: 0, scale: 1.05, duration: 0.5, ease: "power2.inOut", onComplete: onGone });
+  };
+
+  self.current = () => {
+    try {
+      if (sessionStorage.getItem("dos-open") === "short") return;
+    } catch {}
+    if (phaseRef.current !== "idle") return;
+    // the heart fills by itself; without a tap the song may not start, so it stays quiet
+    tw.current = gsap.to(prog.current, { p: 1, duration: 1.1, ease: "sine.inOut", onUpdate: draw, onComplete: () => unlock(!m.playing) });
   };
 
   const nudge = () => {

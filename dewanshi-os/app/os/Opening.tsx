@@ -1,26 +1,30 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { gsap, reduced } from "../lib/gsap";
+import { calm, curtain, gsap } from "../lib/gsap";
 import { buzz } from "../lib/haptic";
 import { createScore, type Score } from "../lib/score";
 import { getFlower, TOTAL, type Flower } from "../lib/flower";
+import { Heaven } from "../lib/heaven";
+import { loadImage } from "../lib/asset";
 import { LANGUAGES } from "../data/languages";
 import { cropFor, full, us, opening as T } from "../content";
 import { useOS } from "./store";
 import { G } from "./icons";
 import { play } from "./music";
 import Seed from "./Seed";
+import { descend, gather } from "./heavens";
 import { PALETTE, between, filmPose, photoPage, restPose, tally } from "./stage";
 
 /* ──────────────────────────────────────────────────────────────
-   The opening. She taps a seed; "I love you" gets written 22,000
+   The opening. The gods are written with "I love you"; their tears
+   become one and fall to the Earth: the seed. She taps it; "I love you" gets written 22,000
    times in 117 languages; the words grow into a flower, the flower
    opens, the camera falls in until you can read it, the words turn
    into the two of them, and then the phone builds itself.
    ────────────────────────────────────────────────────────────── */
 
-type Stage = "wait" | "seed" | "fall" | "film" | "quick";
+type Stage = "wait" | "heaven" | "seed" | "fall" | "film" | "quick";
 
 /** everyone sees the whole film, every time the site opens. Only the tests go straight to the phone. */
 const straight = () => {
@@ -41,11 +45,18 @@ export default function Opening({ ready }: { ready: "no" | "yes" | "still" }) {
   const [stage, setStage] = useState<Stage>("wait");
   const [muted, setMuted] = useState(false);
   const [silent, setSilent] = useState(false);
-  /** no film: a picture of the seed, and then the phone */
-  const [still, setStill] = useState(false);
+  // whoever opens the site gets to see all of it
+  useState(() => curtain(true));
+  const heaven = useRef<Heaven | null>(null);
+  const act = useRef<gsap.core.Timeline | null>(null);
+  const [going, setGoing] = useState(false);
+  const [loud, setLoud] = useState(false);
+  const seated = useRef(false);
+  const asked = useRef(false);
   const score = useRef<Score>(null);
   const mutedRef = useRef(false);
   const film = useRef<gsap.core.Timeline | null>(null);
+  const [tries, setTries] = useState(0);
   const done = useRef(false);
   const num = useRef<HTMLSpanElement>(null);
   const lan = useRef<HTMLSpanElement>(null);
@@ -62,26 +73,96 @@ export default function Opening({ ready }: { ready: "no" | "yes" | "still" }) {
   // decide which opening this is once the flower is ready
   useEffect(() => {
     if (ready === "no" || stage !== "wait") return;
-    if (ready === "still" || reduced()) {
-      setStill(true);
-      const f = getFlower();
-      if (f) {
-        const p = restPose(osRef.current.mode, f.w, f.h);
-        Object.assign(f.cam, p.cam);
-        Object.assign(f.s, PALETTE, p.s, { build: 1.2 });
-        f.time = 4;
-        f.draw();
-      }
-      const t = window.setTimeout(finish, 1700);
-      return () => clearTimeout(t);
-    }
-    setStage(straight() ? "quick" : "seed");
+    setStage(straight() ? "quick" : ready === "still" ? "seed" : "heaven");
   }, [ready, stage]);
+
+  /** from the gods to the seed */
+  const landed = () => {
+    setStage((x) => (x === "heaven" ? "seed" : x));
+  };
+  const fall = () => {
+    const h = heaven.current;
+    const f = getFlower();
+    if (!h || !f || !seated.current || act.current) return;
+    setGoing(true);
+    act.current = descend(h, f, { score: () => score.current as Score, say: (i) => root.current?.querySelectorAll<HTMLElement>(".hv-line")[i] ?? null, done: landed });
+    if (process.env.NODE_ENV !== "production") (window as unknown as { __act?: unknown }).__act = act.current;
+  };
+  useEffect(() => {
+    if (stage !== "heaven") return;
+    const f = getFlower();
+    if (!f) return landed();
+    const h = new Heaven(f);
+    heaven.current = h;
+    if (process.env.NODE_ENV !== "production") (window as unknown as { __heaven?: unknown }).__heaven = h;
+    f.scenes.push(h);
+    f.start();
+    let up: gsap.core.Timeline | null = null;
+    let t = 0;
+    let dead = false;
+    const step = (_: number, ms: number) => h.step(Math.min(ms, 60) / 1000, 0, 0);
+    gsap.ticker.add(step);
+    // the photo that is in their eyes
+    void loadImage(full("014"))
+      .then((img) => h.more({ img, crop: [0, 0.115, 1, 0.563] }))
+      .catch(() => h.more(null));
+    // too slow a connection: the seed is always there
+    const late = window.setTimeout(() => !seated.current && !up && landed(), 15000);
+    void h
+      .load()
+      .catch(() => false)
+      .then((ok) => {
+        if (dead) return;
+        if (!ok) return landed();
+        up = gather(h, () => {
+          seated.current = true;
+          if (asked.current) fall();
+          else if (!calm()) t = window.setTimeout(fall, 2600);
+        });
+      });
+    const hid = () => {
+      const x = act.current ?? up;
+      if (document.hidden) x?.pause();
+      else x?.play();
+    };
+    document.addEventListener("visibilitychange", hid);
+    return () => {
+      dead = true;
+      clearTimeout(t);
+      clearTimeout(late);
+      document.removeEventListener("visibilitychange", hid);
+      up?.kill();
+      gsap.ticker.remove(step);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage]);
+  // the sky goes when the flower comes
+  const leaveSky = () => {
+    act.current?.kill();
+    act.current = null;
+    heaven.current?.end();
+    heaven.current = null;
+  };
+  useEffect(() => leaveSky, []);
+  const bless = () => {
+    if (!score.current) {
+      score.current = createScore();
+      score.current?.resume();
+      score.current?.temple(1);
+      score.current?.drone(16);
+      window.setTimeout(() => score.current?.conch(3.2, 0.8), 900);
+      setSilent(false);
+      setLoud(true);
+    }
+    buzz(12);
+    asked.current = true;
+    fall();
+  };
 
   // she doesn't have to tap: after a while it starts by itself, quietly
   useEffect(() => {
-    if (stage !== "seed") return;
-    const t = window.setTimeout(() => begin(false), 12000);
+    if (stage !== "seed" || calm()) return;
+    const t = window.setTimeout(() => begin(!!score.current), 9000);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stage]);
@@ -89,7 +170,8 @@ export default function Opening({ ready }: { ready: "no" | "yes" | "still" }) {
   const begin = (sound: boolean) => {
     if (stage !== "seed") return;
     if (sound) {
-      score.current = createScore();
+      score.current ??= createScore();
+      score.current?.calm();
       score.current?.resume();
       score.current?.spark(3);
       // the moment it lands
@@ -98,13 +180,6 @@ export default function Opening({ ready }: { ready: "no" | "yes" | "still" }) {
     buzz(12);
     setStage("fall");
   };
-  // nobody can see the flower behind this page, so it rests until the seed is in the ground
-  useEffect(() => {
-    if (stage !== "seed") return;
-    const t = window.setTimeout(() => getFlower()?.stop(), 200);
-    return () => clearTimeout(t);
-  }, [stage]);
-
   useEffect(() => {
     if (stage !== "quick") return;
     const f = getFlower();
@@ -119,9 +194,17 @@ export default function Opening({ ready }: { ready: "no" | "yes" | "still" }) {
 
   useEffect(() => {
     if (stage !== "film") return;
-    const f = getFlower();
+    leaveSky();
     const el = root.current;
-    if (!f || !el) return finish();
+    const f = getFlower();
+    if (!f || !el) {
+      // the phone took the drawing away for a moment: give it time to come back
+      if (tries < 12) {
+        const t = window.setTimeout(() => setTries((n) => n + 1), 250);
+        return () => clearTimeout(t);
+      }
+      return finish();
+    }
     f.start();
     const tl = shoot(f, el, {
       score: score.current,
@@ -144,10 +227,15 @@ export default function Opening({ ready }: { ready: "no" | "yes" | "still" }) {
       f.leave();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stage]);
+  }, [stage, tries]);
 
   // leaving early puts the flower straight where the lock screen wants it
   const skip = () => {
+    // from the gods to the seed, from the film to the phone
+    if (stage === "heaven") {
+      score.current?.calm();
+      return landed();
+    }
     const f = getFlower();
     film.current?.kill();
     score.current?.calm();
@@ -182,7 +270,31 @@ export default function Opening({ ready }: { ready: "no" | "yes" | "still" }) {
 
   return (
     <div className={`opening st-${stage}`} ref={root} role="status" aria-label={T.aria}>
-      {(stage === "wait" || stage === "seed" || stage === "fall") && <Seed ready={stage !== "wait"} still={still} go={stage === "fall"} onPlant={() => begin(true)} onDown={() => setStage("film")} />}
+      {stage === "heaven" && (
+        <div className="op-heaven">
+          <button className="hv-all" onClick={bless} aria-label={T.bless} />
+          <div className="op-bar">
+            <button className="op-ic" onClick={() => (score.current ? mute() : bless())} aria-label={muted || !loud ? "Turn the sound on" : "Mute"}>
+              <G n={muted || !loud ? "mute" : "speaker"} />
+            </button>
+            <button className="op-ic op-skip" onClick={skip}>
+              <span>Skip</span>
+              <G n="next" />
+            </button>
+          </div>
+          {!going && !loud && (
+            <p className="hv-tap" aria-hidden>
+              {T.bless}
+            </p>
+          )}
+          {T.heaven.map((x) => (
+            <p key={x} className="hv-line hand">
+              {x}
+            </p>
+          ))}
+        </div>
+      )}
+      {(stage === "seed" || stage === "fall") && <Seed go={stage === "fall"} onPlant={() => begin(true)} onDown={() => setStage("film")} />}
 
       <div className="op-film" hidden={stage !== "film"}>
         <div className="op-bar">

@@ -9,9 +9,11 @@ Next.js (static export) · React · GSAP · the flower and the film are raw WebG
 
 ## How it works
 
-* **The first page.** A light in the dark, and a ribbon of "I love you" that winds itself around it
-  until it is a seed, hanging over a field written in the same words. It turns a little towards
-  whoever looks at it. Tap it and it falls into the ground (after a while it does so by itself).
+* **The gods.** The site opens in the heavens: Vishnu, Shiva, Durga, Lakshmi, Ganesha and Hanuman,
+  written with the same 22,000 words. The camera goes into Vishnu's eyes and the two of them are in
+  them. Everybody cries, every tear carries their photo, and the tears become one drop.
+* **The seed.** That drop falls through the universe down to the Earth and becomes the seed. Tap it
+  and it falls into the ground (after a while it does so by itself).
 * **The opening.** 22,000 real "I love you"s in 117 languages fly in and build a rose, with a live
   counter of the words and the languages. It blooms, the camera dives in until the words can be
   read, and the words turn into a photo of us. Then they build the phone. It plays in full **every
@@ -141,7 +143,7 @@ single file renamed `index.html` in a folder, to Vercel or Netlify Drop.
 ## Where things are
 
 * `app/Root.tsx`: decides what an address opens.
-* `app/lib/seed.ts`: the first page. `app/lib/flower/`: the flower. Words, shapes, shaders and the
+* `app/lib/heaven/`: the gods, the tears, space and the Earth. `app/lib/flower/`: the flower. Words, shapes, shaders and the
   engine that draws all 22,000.
 * `app/os/`: the opening, lock screen, phone, desktop, island, calls and the ending.
 * `app/apps/`: one file per app; `apps/story/` is the film, `apps/wide.css` the layouts for tablets,
@@ -149,3 +151,8 @@ single file renamed `index.html` in a folder, to Vercel or Netlify Drop.
 * `app/paper/`: the certificate and the pen. `lib/ink.ts` packs a signature into a link, `lib/paper.ts`
   knows who signed where, `lib/qr.ts` draws the codes, `lib/certificate.ts` paints the paper.
 * `app/make/`: the maker, its templates and the sites it makes.
+
+## Pictures in the opening
+
+The gods and the seed (`public/art/heaven/`) were painted with an open image model (Z-Image-Turbo,
+Apache-2.0). The Earth is made of NASA pictures that come with `three-globe` (MIT).

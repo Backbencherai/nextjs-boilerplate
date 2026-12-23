@@ -280,87 +280,124 @@ select {
   color: #fff3f5;
   cursor: default;
 }
-.op-seed {
-  --night: 0;
+/* the gods: everything is drawn behind this, only a few quiet lines are on top */
+.op-heaven {
   position: absolute;
   inset: 0;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  justify-items: center;
-  padding: calc(9.5vh + env(safe-area-inset-top)) 20px calc(7.5vh + env(safe-area-inset-bottom));
-  overflow: hidden;
-  background: radial-gradient(120% 74% at 50% 47%, #43102a 0%, #2a0a1b 30%, #15060f 62%, #0b0408 100%);
-  text-align: center;
 }
-.op-seed::after {
+/* the lines get their own quiet strip */
+.op-heaven::before {
   content: "";
   position: absolute;
-  inset: 0;
-  background: #0b0408;
-  opacity: var(--night);
+  inset: auto 0 0;
+  height: 17vh;
+  background: linear-gradient(0deg, rgba(8, 2, 8, 0.94) 0%, rgba(8, 2, 8, 0.8) 42%, transparent 100%);
   pointer-events: none;
 }
-.op-seed:focus-visible {
-  outline-offset: -8px;
-}
-.op-seed canvas {
+.hv-all {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
 }
-.op-for,
-.op-tap {
-  position: relative;
-  display: grid;
-  justify-items: center;
+.hv-line,
+.hv-tap {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: calc(1.6vh + env(safe-area-inset-bottom));
+  margin: 0;
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  color: #fff3e2;
+  text-shadow: 0 1px 14px rgba(8, 2, 10, 0.95), 0 0 3px rgba(8, 2, 10, 0.9);
 }
-.op-for small {
-  font-size: clamp(22px, 6vw, 32px);
-  line-height: 1;
-  color: #ffc4d0;
-  animation: opIn 1s ease both 0.1s;
-}
-.op-for b {
-  margin-top: 2px;
-  font: italic 400 clamp(58px, 18.4vw, 118px) / 1.12 var(--f-serif), Georgia, serif;
-  font-variation-settings: "SOFT" 100, "opsz" 144;
-  letter-spacing: -0.03em;
-  white-space: nowrap;
-}
-.op-for i {
-  display: inline-block;
-  padding: 0 0.07em 0.12em 0.02em;
-  margin: 0 -0.07em -0.12em -0.02em;
-  color: transparent;
-  background: linear-gradient(180deg, #fffaf5 22%, #ffd3d8 62%, #ff9db1 96%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  animation: opLetter 0.95s var(--ease) both calc(0.18s + var(--i) * 0.07s);
-}
-.op-spot {
-  width: min(100%, 620px);
-  min-height: 0;
-}
-.op-tap small {
-  font-size: clamp(20px, 5.2vw, 26px);
+.hv-line {
+  font-size: clamp(21px, 5.6vw, 32px);
   line-height: 1.25;
-  color: #ffd9e0;
+}
+.hv-tap {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  animation: opIn 1s ease 2.4s both;
+}
+/* the tear has landed: the first page again, but alive */
+.op-seed {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  overflow: hidden;
+  text-align: center;
+}
+.op-seed:focus-visible {
+  outline-offset: -8px;
+}
+.op-for,
+.op-tap,
+.sd-drop {
+  position: absolute;
+  left: 0;
+  right: 0;
+}
+.op-for {
+  top: 19%;
+  font-size: clamp(34px, 9.4vw, 56px);
+  line-height: 1.15;
+  color: #ffe9e4;
+  text-shadow: 0 0 34px rgba(255, 110, 140, 0.45);
+  animation: opIn 1s ease both 0.5s;
+}
+.sd-drop {
+  top: 49%;
+  height: min(44vh, 84vw, 460px);
+  margin-top: calc(min(44vh, 84vw, 460px) / -2);
+  animation: opIn 0.8s ease both;
+}
+.sd-drop img {
+  height: 100%;
+  width: auto;
+  margin: 0 auto;
+  display: block;
+  animation: sdBeat 1.72s ease-in-out infinite;
+}
+@keyframes sdBeat {
+  0%,
+  60%,
+  100% {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+  14% {
+    transform: scale(1.045);
+    filter: brightness(1.32);
+  }
+  28% {
+    transform: scale(1.005);
+    filter: brightness(1.05);
+  }
+  40% {
+    transform: scale(1.03);
+    filter: brightness(1.22);
+  }
+}
+.op-tap {
+  bottom: calc(9vh + env(safe-area-inset-bottom));
 }
 .op-tap b {
   position: relative;
   display: inline-grid;
   place-items: center;
-  min-height: 52px;
-  margin-top: 14px;
-  padding: 0 28px;
-  border-radius: 26px;
-  font-size: 16px;
+  min-height: 54px;
+  padding: 0 30px;
+  border-radius: 27px;
+  font-size: 17px;
   font-weight: 700;
-  letter-spacing: 0.01em;
   color: #fff6f2;
   background: rgba(58, 13, 32, 0.78);
   box-shadow: inset 0 0 0 1px rgba(255, 190, 200, 0.42), 0 0 34px rgba(255, 90, 130, 0.22);
+  animation: opIn 0.9s ease both 0.9s;
 }
 .op-tap b::after {
   content: "";
@@ -370,51 +407,45 @@ select {
   box-shadow: 0 0 0 1px rgba(255, 170, 185, 0.7);
   animation: opRing 1.72s ease-out infinite;
 }
-@media (min-width: 700px) and (min-height: 700px) {
-  .op-tap b {
-    min-height: 60px;
-    margin-top: 18px;
-    padding: 0 36px;
-    border-radius: 30px;
-    font-size: 18px;
-  }
-  .op-tap small {
-    font-size: 28px;
-  }
+.sd-ground {
+  position: absolute;
+  left: 50%;
+  top: 72%;
+  width: 0;
+  height: 0;
 }
-/* a phone on its side: the words on the left, the seed on the right */
-@media (max-height: 540px) and (min-aspect-ratio: 13/10) {
-  .op-seed {
-    grid-template: 1fr auto / minmax(0, 1fr) minmax(0, 1fr);
-    column-gap: 12px;
-    padding: 24px max(24px, env(safe-area-inset-right)) 30px max(24px, env(safe-area-inset-left));
-  }
-  .op-for {
-    align-content: end;
-  }
-  .op-for b {
-    font-size: clamp(44px, 9.6vw, 88px);
-  }
-  .op-tap {
-    margin-top: 10px;
-  }
-  .op-spot {
-    grid-area: 1 / 2 / 3 / 3;
-  }
-}
-.op-tap small,
-.op-tap b {
+.sd-ground i,
+.sd-ground b {
+  position: absolute;
+  --w: min(120vw, 760px);
+  left: calc(var(--w) / -2);
+  top: calc(var(--w) / -10);
+  width: var(--w);
+  height: calc(var(--w) / 5);
+  border-radius: 50%;
   opacity: 0;
 }
-.op-seed.ready .op-tap small,
-.op-seed.still .op-tap small {
-  animation: opIn 0.9s ease both 1.5s;
+.sd-ground i {
+  background: radial-gradient(closest-side, rgba(255, 150, 170, 0.75), rgba(255, 70, 110, 0.22) 45%, transparent);
 }
-.op-seed.still .op-tap small {
-  animation-delay: 0.1s;
+.sd-ground b {
+  border: 2px solid rgba(255, 190, 200, 0.9);
 }
-.op-seed.ready .op-tap b {
-  animation: opIn 0.9s ease both 1.9s;
+.sd-night {
+  position: absolute;
+  inset: 0;
+  background: #0b0408;
+  opacity: 0;
+  pointer-events: none;
+}
+@media (max-height: 540px) and (min-aspect-ratio: 13/10) {
+  .op-for {
+    top: 5%;
+    font-size: 30px;
+  }
+  .op-tap {
+    bottom: 5vh;
+  }
 }
 @keyframes opIn {
   from {
