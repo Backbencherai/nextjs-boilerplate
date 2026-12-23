@@ -16,10 +16,12 @@ export const us = {
 export const full = (id: string) => `/photos/full/${id}.jpg`;
 export const thumb = (id: string) => `/photos/thumbs/${id}.jpg`;
 
-/** the opening: a seed, a storm of words, a flower, and us */
+/** the opening: a gate, the gods, a seed, a storm of words, a flower, and us */
 export const opening = {
   aria: "DewanshiOS is starting",
   forHer: "for Dewanshi",
+  /** under her name, on the first page */
+  inside: "22,000 “I love you”s are waiting inside",
   forWhom: "for",
   only: "it only grows for you",
   tap: "Tap the seed",
@@ -34,8 +36,8 @@ export const opening = {
   hero: "Gujarati",
   /** before the seed: the gods, their tears, the fall */
   heaven: ["Even the gods heard it, 22,000 times.", "They looked down, and saw us.", "They were so happy that they cried.", "All their tears became one,", "and it fell all the way down to you."],
-  /** the first page: one light, before anything has happened */
-  begin: "Tap to begin",
+  /** the first page: the golden gate, still closed */
+  begin: "Tap to open",
   /** over the seed, when it hangs above the garden */
   mine: "This one is for you.",
 };

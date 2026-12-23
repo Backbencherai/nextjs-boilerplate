@@ -13,7 +13,7 @@ if (typeof window !== "undefined") {
   gsap.config({ nullTargetWarn: false });
 }
 
-/** Less movement: what the phone asks for, until somebody chooses here. "Tap to begin" on the first page means all of it,
+/** Less movement: what the phone asks for, until somebody chooses here. "Tap to open" on the first page means all of it,
     the small button under it means less, and there is a switch in Settings. layout.tsx sets the mark before anything is drawn. */
 export const calm = () => typeof document !== "undefined" && document.documentElement.hasAttribute("data-calm");
 export function setCalm(on: boolean) {
@@ -29,6 +29,14 @@ export const curtain = (up: boolean) => {
 };
 export const reduced = () => !playing && calm();
 export const touch = () => typeof window !== "undefined" && window.matchMedia("(hover: none), (pointer: coarse)").matches;
+
+/** may this page feel how the phone is held? (not where it has to be asked for first, nor inside somebody else's frame) */
+export function canTilt() {
+  const D = window.DeviceOrientationEvent as (typeof DeviceOrientationEvent & { requestPermission?: unknown }) | undefined;
+  if (!D || D.requestPermission) return false;
+  const p = (document as Document & { featurePolicy?: { allowsFeature(name: string): boolean } }).featurePolicy;
+  return !p || (p.allowsFeature("accelerometer") && p.allowsFeature("gyroscope"));
+}
 
 /** the same "random" numbers on the server and in the browser */
 export function seeded(seed: number) {

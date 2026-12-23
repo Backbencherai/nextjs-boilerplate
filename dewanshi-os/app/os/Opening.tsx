@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { calm, curtain, gsap, setCalm } from "../lib/gsap";
+import { calm, canTilt, curtain, gsap, setCalm } from "../lib/gsap";
 import { buzz } from "../lib/haptic";
 import { createScore, type Score } from "../lib/score";
 import { getFlower, TOTAL, type Flower } from "../lib/flower";
@@ -13,14 +13,14 @@ import { cropFor, full, us, opening as T } from "../content";
 import { useOS } from "./store";
 import { G } from "./icons";
 import { play } from "./music";
-import { dawn } from "./dawn";
+import { dawn, gateOnPage } from "./dawn";
 import Seed from "./Seed";
 import { descend, plant, skipTo } from "./heavens";
 import { PALETTE, between, filmPose, photoPage, restPose, tally } from "./stage";
 
 /* ──────────────────────────────────────────────────────────────
-   The opening, in one take. A light bursts into 22,000 "I love
-   you"s, they become the gods; their tears become one and fall
+   The opening, in one take. A golden gate opens, and 22,000 "I
+   love you"s become the gods; their tears become one and fall
    through the universe into a garden: the seed. She touches it, the
    same words grow out of the ground, the flower opens, the camera
    falls in until you can read it, the words turn into the two of
@@ -65,6 +65,8 @@ export default function Opening({ ready }: { ready: "no" | "yes" | "still" }) {
   const sharp = useRef(1);
   const [tries, setTries] = useState(0);
   const done = useRef(false);
+  /** her finger, or the way she holds her phone: the gate and the heavens turn a little with it */
+  const hold = useRef({ x: 0, y: 0 });
   const num = useRef<HTMLSpanElement>(null);
   const lan = useRef<HTMLSpanElement>(null);
   const nowL = useRef<HTMLElement>(null);
@@ -98,15 +100,23 @@ export default function Opening({ ready }: { ready: "no" | "yes" | "still" }) {
     if (stage === "seed" && !heaven.current) dawn("off");
   }, [stage]);
 
+  /** she tapped while it was still being made ready: it opens as soon as it can */
+  const early = useRef(false);
+  const woken = useRef(false);
   /** sound needs a tap: the first one, wherever it is */
-  const wake = () => {
+  const unlock = () => {
     if (score.current) return;
     score.current = createScore();
     score.current?.resume();
-    score.current?.temple(1);
-    score.current?.drone(22);
-    window.setTimeout(() => score.current?.conch(3.2, 0.8), 1100);
     setLoud(true);
+  };
+  const wake = () => {
+    if (woken.current) return;
+    woken.current = true;
+    unlock();
+    score.current?.temple(1);
+    score.current?.drone(30);
+    window.setTimeout(() => score.current?.conch(3.2, 0.8), 3300);
   };
 
   /** it hangs above the garden now */
@@ -124,7 +134,15 @@ export default function Opening({ ready }: { ready: "no" | "yes" | "still" }) {
     ground.current = g;
     if (process.env.NODE_ENV !== "production") (window as unknown as { __heaven?: unknown }).__heaven = h;
     let dead = false;
-    const step = (_: number, ms: number) => h.step(Math.min(ms, 60) / 1000, 0, 0);
+    let size = "";
+    const step = (_: number, ms: number) => {
+      h.step(Math.min(ms, 60) / 1000, hold.current.x, hold.current.y);
+      // she may turn her phone in front of the gate
+      if (h.s.gate > 0 && size !== `${f.w} ${f.h}`) {
+        size = `${f.w} ${f.h}`;
+        h.gate.stand(gateOnPage(), f.canvas);
+      }
+    };
     void (async () => {
       // the flower stands where the film will find it, so the garden knows where it has to be
       await document.fonts?.ready.catch(() => {});
@@ -152,6 +170,12 @@ export default function Opening({ ready }: { ready: "no" | "yes" | "still" }) {
       const ms = await h.prime();
       if (dead) return;
       if (process.env.NODE_ENV !== "production") console.info("one picture takes", ms, "ms, drawn at", f.pixels);
+      // the drawing takes the gate over from the page, and the night around it wakes up
+      h.gate.stand(gateOnPage(), f.canvas);
+      Object.assign(h.s, { gate: 1, rise: 0, heaven: 1 });
+      f.draw();
+      dawn("live");
+      gsap.to(h.s, { world: 1, live: 1, duration: 2.6, ease: "sine.inOut" });
       setSet(true);
     })();
     return () => {
@@ -167,20 +191,30 @@ export default function Opening({ ready }: { ready: "no" | "yes" | "still" }) {
     if (!h || !f || act.current || !set) return;
     setGoing(true);
     dawn("go");
-    window.setTimeout(() => dawn("off"), 1300);
+    // its place on the page is needed until we are through
+    window.setTimeout(() => dawn("off"), 4600);
     act.current = descend(h, f, { score: () => score.current, say: (i) => root.current?.querySelectorAll<HTMLElement>(".hv-line")[i] ?? null, done: landed });
     if (process.env.NODE_ENV !== "production") (window as unknown as { __act?: unknown }).__act = act.current;
   };
   // she doesn't have to tap: after a moment it starts by itself, quietly
   useEffect(() => {
-    if (!set || going || calm()) return;
-    const t = window.setTimeout(start, 3800);
+    if (!set || going) return;
+    if (early.current) return tapped();
+    if (calm()) return;
+    const t = window.setTimeout(start, 7500);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [set, going]);
   const tapped = (less = false) => {
-    if (!set && !going) return;
-    // "Tap to begin" is the whole film, and the whole site
+    if (!set && !going) {
+      // a bell answers right away
+      if (!early.current) unlock();
+      score.current?.temple(0.6);
+      buzz(8);
+      early.current = true;
+      return;
+    }
+    // "Tap to open" is the whole film, and the whole site
     if (!going && calm() && !less) setCalm(false);
     wake();
     buzz(12);
@@ -194,6 +228,27 @@ export default function Opening({ ready }: { ready: "no" | "yes" | "still" }) {
     document.addEventListener("visibilitychange", hid);
     return () => document.removeEventListener("visibilitychange", hid);
   }, []);
+
+  useEffect(() => {
+    if (stage !== "heaven") return;
+    const by = (e: PointerEvent) => (hold.current = { x: (e.clientX / innerWidth) * 2 - 1, y: (e.clientY / innerHeight) * 2 - 1 });
+    // compared to how she held it at first
+    let first: [number, number] | null = null;
+    const tilt = (e: DeviceOrientationEvent) => {
+      if (e.gamma === null || e.beta === null) return;
+      first ??= [e.gamma, e.beta];
+      const to = (v: number) => Math.max(-1, Math.min(1, v / 24));
+      hold.current = { x: to(e.gamma - first[0]), y: to(e.beta - first[1]) };
+    };
+    if (!calm()) {
+      window.addEventListener("pointermove", by);
+      if (canTilt()) window.addEventListener("deviceorientation", tilt);
+    }
+    return () => {
+      window.removeEventListener("pointermove", by);
+      window.removeEventListener("deviceorientation", tilt);
+    };
+  }, [stage]);
 
   // the sky goes when the flower comes; the garden stays a little longer
   const leaveSky = () => {

@@ -502,7 +502,7 @@ precision highp float;
 in vec2 vU;
 uniform sampler2D uT, uB;
 uniform vec4 uFx; /* glow, vignette, split, flash */
-uniform float uTime, uAspect;
+uniform float uTime, uAspect, uFilm;
 out vec4 o;
 void main(){
   vec2 d = vU - .5;
@@ -511,6 +511,11 @@ void main(){
   c += texture(uB, vU).rgb*uFx.x;
   c += vec3(1., .90, .92)*uFx.w;
   c = c*(1.10 + c*.16)/(1. + c*.30);  /* soft shoulder, so highlights never clip flat */
+  if (uFilm > 0.) {
+    /* a softer one for a bright sky: gold stays gold, and only the sun is white */
+    float l = max(c.r, max(c.g, c.b)), k = l > .58 ? .58 + .42*(1. - exp((.58 - l)/.42)) : l;
+    c = mix(c, mix(c*(k/max(l, 1e-3)), k*vec3(1., .955, .885), smoothstep(.78, 1.9, l)*.72), uFilm);
+  }
   c *= 1. - uFx.y*smoothstep(.25, .95, length(d*vec2(mix(1., uAspect, .5), 1.))*1.15);
   float n = fract(sin(dot(gl_FragCoord.xy + fract(uTime*.7)*97., vec2(12.9898, 78.233)))*43758.5453);
   o = vec4(c + (n - .5)*.018, 1.);

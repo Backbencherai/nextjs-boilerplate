@@ -183,6 +183,31 @@ export function createScore() {
         o.stop(t + len + 0.05);
       }
     },
+    /** two heavy golden doors: the hinges, the stone under them, and the light behind */
+    gate(sec = 3) {
+      const t = c.currentTime;
+      const s = c.createBufferSource();
+      s.buffer = hiss();
+      s.loop = true;
+      const f = c.createBiquadFilter();
+      f.type = "lowpass";
+      f.Q.value = 1.4;
+      f.frequency.setValueAtTime(70, t);
+      f.frequency.exponentialRampToValueAtTime(190, t + sec * 0.5);
+      f.frequency.exponentialRampToValueAtTime(60, t + sec);
+      const g = c.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.42, t + 0.35);
+      g.gain.setValueAtTime(0.42, t + sec * 0.6);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + sec);
+      s.connect(f).connect(g).connect(out);
+      s.start(t);
+      s.stop(t + sec + 0.1);
+      thump(0.05, 0.7);
+      thump(sec * 0.92, 0.55);
+      // the light: a chord that opens with them
+      [63, 67, 70, 75, 79, 82, 87].forEach((m, i) => bell(m, 0.05, 0.5 + i * sec * 0.105, 3.6));
+    },
     /** the conch: one long breath */
     conch(sec = 3.4, vel = 1) {
       const t = c.currentTime;

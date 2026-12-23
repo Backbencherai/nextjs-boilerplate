@@ -26,12 +26,22 @@ export const CARD_FS = HEAD + /* glsl */ `
 in vec2 vU;
 uniform sampler2D uImg;
 uniform vec4 uTone;   /* brightness, opacity, soft edge, how much light falls on it from the middle */
+uniform vec4 uRim;    /* the light behind it: its colour, and how strongly it catches the edges */
+uniform vec4 uHaze;   /* the air between us: its colour, how much of it */
+uniform float uWipe;  /* how far it is written, from the seat to the crown; the words arrive in the same order */
 out vec4 o;
 void main(){
   vec4 t = texture(uImg, vU);
   float f = 1.;
   if (uTone.z > 0.) { vec2 e = min(vU, 1. - vU); f = smoothstep(0., uTone.z, e.x)*smoothstep(0., uTone.z, e.y); }
-  o = vec4(t.rgb*uTone.x + t.rgb*vec3(1., .72, .55)*uTone.w, t.a)*uTone.y*f;
+  vec3 c = t.rgb*uTone.x + t.rgb*vec3(1., .72, .55)*uTone.w;
+  if (uRim.w > 0.) {
+    float in_ = textureLod(uImg, vU, 4.6).a*.6 + textureLod(uImg, vU + vec2(0., .012), 3.4).a*.4;
+    c += uRim.rgb*pow(clamp(1. - in_, 0., 1.), 1.6)*t.a*uRim.w*1.5;
+  }
+  c = mix(c, uHaze.rgb*t.a, uHaze.w);
+  f *= smoothstep(0., .32, uWipe - (1. - vU.y)*.72);
+  o = vec4(c, t.a)*uTone.y*f;
 }`;
 
 /* ── the same picture, seen only through 22,000 words ── */
@@ -44,57 +54,56 @@ uniform sampler2D uRects, uDepth;
 uniform vec4 uAt, uDep;
 uniform vec2 uDeep;
 uniform vec4 uWhen;    /* when this god starts and how long it takes, how long one word flies, how far along everything is */
-uniform vec4 uMove;    /* time, how far the words float in front, how visible they are, kind: 0 card, 1 halo, 2 star */
-uniform vec3 uHub;     /* what they all turn around */
-uniform float uTurn, uNear, uBurst;   /* uBurst: 0, they are all still one light in the middle */
+uniform vec4 uMove;    /* time, how far the words float in front, how visible they are,
+                          kind: 0 card, 1 halo, 2 on their way (every one of them has been placed, see flock.ts) */
+uniform float uNear;
 out vec2 vT;
 out vec2 vQ;
-out vec3 vF;           /* the colour it has while it is still a star */
-out vec2 vK;           /* how visible, how much of a star */
+out vec3 vF;           /* the colour it has while it is still only light */
+out vec3 vK;           /* how visible, how much of a light, how much it flashes when it finds its place */
 void main(){
   int pi = int(aA.w + .5);
   vec4 rc = texelFetch(uRects, ivec2(pi, 0), 0);
-  float asp = texelFetch(uRects, ivec2(pi, 1), 0).x*aB.x;
+  float asp = texelFetch(uRects, ivec2(pi, 1), 0).x*(uMove.w > 1.5 ? 1. : aB.x);
   vT = vec2(aC.x < 0. ? rc.x : rc.z, aC.y > 0. ? rc.y : rc.w);
-  float q = clamp((uWhen.w - uWhen.x - aB.y*uWhen.y)/uWhen.z, 0., 1.);
-  float e = q*q*q*(q*(q*6. - 15.) + 10.);
-
-  /* a star: somewhere far out, slowly twinkling */
-  float a0 = aB.z*6.2832 + aB.w*37.;
-  float r0 = 2.2 + 9.5*pow(fract(aB.w*7.31 + aB.z*3.7), .8);
-  float bu = pow(uBurst, mix(.55, 4.2, fract(aB.z*5.3 + aB.w*3.1)));
-  vec3 S = uHub + vec3(cos(a0)*r0*1.15, sin(a0)*r0*.95, -7. + 13.*fract(aB.z*13.7 + aB.w))*bu;
-  float tw = .55 + .45*sin(uMove.x*(1.2 + 2.*aB.w) + aB.z*60.);
-
-  vec2 off = vec2(aC.x*asp, aC.y)*.5;
-  vec3 T; vec2 ax = vec2(1., 0.); float h = aA.z*uAt.w;
   vQ = vec2(.5);
+  vec2 off = vec2(aC.x*asp, aC.y)*.5;
+  float t = uMove.x, a = aB.z, b = aB.w;
+
+  /* where it is and which language; how tall, turned about the upright axis, tilted, how visible */
+  if (uMove.w > 1.5) {
+    float c = cos(aB.z), s = sin(aB.z);
+    vec3 P = aA.xyz + (vec3(cos(aB.y)*c, s, sin(aB.y)*c)*off.x + vec3(-s*cos(aB.y), c, 0.)*off.y)*aB.x;
+    vF = mix(vec3(1.50, 1.36, 1.05), vec3(1.55, 1.18, .82), fract(aA.w*.37));
+    vK = vec3(aB.w*uMove.z, 1., 0.);
+    gl_Position = uVP*vec4(P, 1.);
+    return;
+  }
+
+  vF = mix(vec3(1., .86, .66), vec3(1., .68, .56), a*a);
+  float raw = (uWhen.w - uWhen.x - aB.y*uWhen.y)/uWhen.z;
+  float q = clamp(raw, 0., 1.);
+  float e = q*q*(3. - 2.*q);
+  vec2 ax = vec2(1., 0.); float h = aA.z*uAt.w;
+  vec3 P;
+  float seen;
   if (uMove.w < .5) {
     float d = textureLod(uDepth, uDep.xy + aA.xy*uDep.zw, 0.).r;
-    T = uAt.xyz + vec3((aA.x - .5)*ASP, .5 - aA.y, (d - .5)*uDeep.x + uDeep.y + uMove.y*(.15 + aB.z))*uAt.w;
+    P = uAt.xyz + vec3((aA.x - .5)*ASP, .5 - aA.y, (d - .5)*uDeep.x + uDeep.y + uMove.y*(.15 + a))*uAt.w;
     vQ = aA.xy + vec2(off.x/ASP, -off.y)*aA.z;
-  } else if (uMove.w < 1.5) {
-    /* the halo: rings of words that go round behind his head */
-    float w = aA.x + uMove.x*(aB.w > .5 ? .05 : -.035)*(1.3 - aA.y);
-    T = uAt.xyz + vec3(sin(w)*aA.y, cos(w)*aA.y, 0.)*uAt.w;
+    /* they light up where they belong, as soon as the ribbon has passed */
+    h *= smoothstep(.45, .95, q);
+    seen = smoothstep(.45, .85, q);
+  } else {
+    /* the halo: rings of words that go round behind his head, and open like a flower */
+    float w = aA.x + t*(b > .5 ? .05 : -.035)*(1.3 - aA.y) + (1. - e)*2.2;
+    P = uAt.xyz + vec3(sin(w)*aA.y, cos(w)*aA.y, 0.)*uAt.w*(1. + (1. - e)*.8);
     ax = vec2(cos(w), -sin(w));
-  } else { T = S; e = 0.; q = 0.; }
-
-  vec3 P = mix(S, T, e);
-  /* all of them turn like a galaxy while they fall into place */
-  float sp = (1. - e)*(1. - e)*1.7 + uTurn*(1. - e);
-  mat2 R = mat2(cos(sp), sin(sp), -sin(sp), cos(sp));
-  P.xy = uHub.xy + R*(P.xy - uHub.xy);
-  P.z += sin(q*3.14159)*1.6*(aB.w - .25);
-
-  float fly = 1. - smoothstep(.72, 1., q);
-  float size = mix(mix(.050 + .035*(1. - uBurst), .085 + .075*aB.w*aB.w, smoothstep(0., .25, q)), h, smoothstep(.35, 1., q));
-  vec2 ray = vec2(cos(a0), sin(a0)); ray *= ray.x < 0. ? -1. : 1.;
-  vec2 x = normalize(mix(mix(ray, vec2(1., 0.), smoothstep(.80, 1., uBurst)), ax, e));
-  P.xy += (x*off.x + vec2(-x.y, x.x)*off.y)*size;
-  vF = mix(vec3(1., .84, .72), vec3(1., .56, .66), aB.z)*(uMove.w > .5 && uMove.w < 1.5 ? 1.25 : 1.);
-  float al = mix(mix(.34*tw + .10*(1. - uBurst), .56, smoothstep(0., .2, q)), 1., 1. - fly);
-  vK = vec2(al*uMove.z, uMove.w > .5 ? 1. : fly);
+    h *= mix(1.6, 1., e);
+    seen = smoothstep(0., .22, q);
+  }
+  P.xy += (ax*off.x + vec2(-ax.y, ax.x)*off.y)*h;
+  vK = vec3(seen*uMove.z, uMove.w > .5 ? 1. : 0., smoothstep(.80, .97, q)*smoothstep(1.55, 1., raw)*(uMove.w > .5 ? 0. : 1.));
   gl_Position = uVP*vec4(P, 1.);
   /* nothing hits the lens */
   vK.x *= smoothstep(.12, .50, gl_Position.w/uNear);
@@ -103,18 +112,32 @@ export const TEXT_FS = HEAD + /* glsl */ `
 in vec2 vT;
 in vec2 vQ;
 in vec3 vF;
-in vec2 vK;
+in vec3 vK;
 uniform sampler2D uAtlas, uImg;
 uniform vec2 uGain;    /* how bright the picture is inside a letter, and how much of the light from the middle */
 uniform float uSheen;  /* a soft light that wanders over them */
+uniform vec4 uRim;     /* the light behind it: its colour, and how strongly it catches the edges */
+uniform vec4 uHaze;    /* the air between us: its colour, how much of it */
+uniform float uShade;  /* words that are on their way: light, with a soft shade around them, so they can be read on a bright sky */
 out vec4 o;
 void main(){
   float a = clamp(texture(uAtlas, vT, -.55).r*1.45, 0., 1.);
+  if (uShade > 0.) {
+    float s = smoothstep(0., .5, texture(uAtlas, vT, 2.2).r)*uShade*(1. - a);
+    o = vec4(vF*a + vec3(.30, .11, .20)*s, a*.9 + s)*vK.x;
+    return;
+  }
   vec4 t = texture(uImg, vQ);
   vec3 c = t.rgb/max(t.a, .02);
   c = c*uGain.x + c*vec3(1., .72, .55)*uGain.y;
+  if (uRim.w > 0. && vK.y < .99) {
+    float in_ = textureLod(uImg, vQ, 4.6).a*.6 + textureLod(uImg, vQ + vec2(0., .012), 3.4).a*.4;
+    c += uRim.rgb*pow(clamp(1. - in_, 0., 1.), 1.6)*uRim.w*1.8;
+  }
   float sh = abs(fract(vQ.x*.30 + vQ.y*.62 - uSheen) - .5);
   c *= 1. + .62*smoothstep(.10, 0., sh);
+  c += vec3(1., .74, .38)*vK.z*.62;
+  c = mix(c, uHaze.rgb, uHaze.w);
   a *= vK.x*mix(smoothstep(.04, .5, t.a), 1., vK.y);
   if (a < .004) discard;
   o = vec4(mix(c, vF, vK.y)*a, a*(1. - .75*vK.y));

@@ -3,8 +3,8 @@
 usage: python3 single.py OUT_DIR DEST_HTML [music.mp3]
        HERO_PHOTOS=038,042 python3 single.py ...   (full-size photos to keep sharper)
 
-- the first page (a light in the dark, HTML and CSS only) comes first and is on the screen
-  after the first few hundred KB; its one font is in <head>, all others follow behind it
+- the first page (a golden gate, HTML and CSS only) comes first and is on the screen after the
+  first few hundred KB: its picture is right there, its one font is in <head>, all others follow
 - all JS inline at the end of <body>
 - photos re-encoded to WebP and appended as two data maps, together with /art/* and /icons/*:
   first what the opening needs, then the rest; images are filled in as they arrive (no requests)
@@ -144,6 +144,12 @@ for folder, mime in (("art", "image/webp"), ("icons", "image/png")):
 if MUSIC:
     assets["/music.mp3"] = data_uri(read(MUSIC), "audio/mpeg")
 
+# the gate of the first page is in the page itself; the drawing takes it from there, so it travels only once
+GATE = "/art/heaven/gate.webp"
+gate = GATE in assets and f' src="{GATE}"' in html
+if gate:
+    html = html.replace(f' src="{GATE}"', f' src="{assets.pop(GATE)}"', 1)
+
 # keep the browser's preload scanner from requesting pictures before the map arrives
 html = re.sub(r' src="(/(?:photos|art|icons)/)', r' data-psrc="\1', html)
 
@@ -191,7 +197,8 @@ FIRST = lambda k: k.startswith("/art/heaven/") or k == "/photos/full/014.jpg"
 first = {k: v for k, v in assets.items() if FIRST(k)}
 rest_ = {k: v for k, v in assets.items() if not FIRST(k)}
 tail = "<style>" + "".join(soon) + "</style>" + "".join(moved)
-tail += "<script>window.__assets(" + json.dumps(first) + ",1);</script>"
+here = f"{json.dumps(GATE)}:(document.querySelector('#dawn img')||{{}}).src" if gate else ""
+tail += "<script>window.__assets(Object.assign({" + here + "}," + json.dumps(first) + "),1);</script>"
 tail += "<script>window.__assets(" + json.dumps(rest_) + ");</script><style>" + "".join(late) + "</style>"
 html = html.replace("</body>", tail + "</body>", 1)
 
@@ -199,6 +206,6 @@ with open(DEST, "w", encoding="utf-8") as f:
     f.write(html)
 
 left = re.findall(r'(?:src|href)="/_next[^"]*"', html)
-at = html.index('id="dawn"') if 'id="dawn"' in html else html.index("<body")
+at = html.index("</p></div>", html.index('id="dawn"')) if 'id="dawn"' in html else html.index("<body")
 print(f"first page after {at/1e3:.0f} KB · opening after {html.index('window.__assets(', at)/1e6:.2f} MB + {sum(map(len, first.values()))/1e6:.2f} MB")
 print(f"written {DEST}: {os.path.getsize(DEST)/1e6:.2f} MB · assets {len(assets)} · inlined {len(inlined)} · leftover {left[:3]}")

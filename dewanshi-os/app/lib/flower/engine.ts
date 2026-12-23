@@ -88,6 +88,8 @@ export class Flower {
   onFrame: ((dt: number, t: number) => void) | null = null;
   /** drawn with the flower, in this order */
   scenes: Scene[] = [];
+  /** a bright scene: only what really shines glows, and nothing burns out (0…1). Nothing changes for the flower, which leaves it at 0. */
+  film = 0;
   /** a scene that was measured beforehand: the engine only steps in when a phone really can't keep up */
   steady = false;
 
@@ -1059,6 +1061,7 @@ export class Flower {
     }
 
     // no glow over the real photo: it would bleach their faces
+    const film = clamp(this.film, 0, 1);
     const halo = this.scale < 0.6 && !this.locked ? 0 : s.halo * (1 - 0.95 * clamp(s.page, 0, 1));
     gl.bindVertexArray(this.vTri);
     if (halo > 0) {
@@ -1073,7 +1076,7 @@ export class Flower {
         gl.uniform1f(this.blur.u.uCut, cut);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
       };
-      pass(f.tex, f.a, 1, 0, 0.55);
+      pass(f.tex, f.a, 1, 0, 0.55 + 0.23 * film);
       pass(f.at, f.b, 0, 1, -1);
       pass(f.bt, f.a, 2.8, 0, -1);
       pass(f.at, f.b, 0, 2.8, -1);
@@ -1086,6 +1089,7 @@ export class Flower {
     gl.uniform4f(this.final.u.uFx, halo, s.vignette, s.split, s.flash);
     gl.uniform1f(this.final.u.uTime, this.time);
     gl.uniform1f(this.final.u.uAspect, this.aspect);
+    gl.uniform1f(this.final.u.uFilm, film);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 

@@ -9,14 +9,20 @@ Next.js (static export) · React · GSAP · the flower and the film are raw WebG
 
 ## How it works
 
-* **The first light.** One light in the dark, for Dewanshi, with a heartbeat. It is plain HTML and
-  CSS, so it is there before anything else has arrived. Meanwhile everything the opening needs is
-  put on the graphics card, tried once, and drawn as sharp as this phone can keep smooth. Then:
-  *Tap to begin* (after a moment it begins by itself, without sound).
-* **The gods.** The light bursts into the 22,000 words and they write Ganesha, Brahma, Saraswati,
-  Shiva, Durga, Kartikeya, Ram and Sita, Radha and Krishna, Lakshmi, Hanuman and Vishnu, one after
-  the other. The camera goes into Vishnu's eyes and the two of them are in them. A tear runs down
-  his cheek, everybody cries, every tear carries their photo, and the tears become one drop.
+* **The gate.** A line of light in the dark, and out of it comes a golden gate, for Dewanshi, with
+  a heartbeat behind its doors. It is plain HTML and CSS, so it is there before anything else has
+  arrived. Meanwhile everything the opening needs is put on the graphics card, tried once, and drawn
+  as sharp as this phone can keep smooth. Then the drawing takes over in exactly the same place: a
+  night above the clouds, floating lamps, petals, and it all moves a little with her hand. *Tap to
+  open* (after a moment it opens by itself, without sound).
+* **The way up.** The doors turn on their hinges, "I love you" pours out in every language, and we
+  fly through them into a morning above the clouds. On the way up, past golden temples, the words
+  wind themselves around one god after the other and write them: Ganesha first, then Saraswati,
+  Brahma, Kartikeya, Durga, Shiva and Lakshmi, each of them close enough to read.
+* **The gods.** At the top all of them sit together, with Hanuman, Ram and Sita, Radha and Krishna,
+  and Vishnu in the middle in front of a golden sun. The camera goes into Vishnu's eyes and the two
+  of them are in them. A tear runs down his cheek, everybody cries, every tear carries their photo,
+  and the tears become one drop.
 * **The seed.** That drop falls past galaxies and planets down to the Earth, through the clouds,
   into a garden at night, and hangs there as the seed. Tap it and it falls into the ground (after a
   while it does so by itself).
@@ -67,7 +73,7 @@ Next.js (static export) · React · GSAP · the flower and the film are raw WebG
 | Trash | On a computer only: the things we threw away |
 
 **Esc** closes the thing on top first. A phone that asks for less movement (some do that to save
-battery) still gets the whole film from *Tap to begin*; the small button under it, or the switch in
+battery) still gets the whole film from *Tap to open*; the small button under it, or the switch in
 Settings, makes everything calm. On a phone that can't draw the 3D flower everything still works
 with still pictures.
 
@@ -151,7 +157,9 @@ single file renamed `index.html` in a folder, to Vercel or Netlify Drop.
 ## Where things are
 
 * `app/Root.tsx`: decides what an address opens.
-* `app/lib/heaven/`: the gods, the tears, space and the Earth. `app/lib/flower/`: the flower. Words, shapes, shaders and the
+* `app/lib/heaven/`: the gate (`gate.ts`), the way up (`climb.ts`), the words in the air
+  (`flock.ts`: placed like the names on a map, so no two ever lie on top of each other), the gods,
+  the tears, space and the Earth. `app/lib/flower/`: the flower. Words, shapes, shaders and the
   engine that draws all 22,000.
 * `app/os/`: the opening, lock screen, phone, desktop, island, calls and the ending.
 * `app/apps/`: one file per app; `apps/story/` is the film, `apps/wide.css` the layouts for tablets,
@@ -162,6 +170,6 @@ single file renamed `index.html` in a folder, to Vercel or Netlify Drop.
 
 ## Pictures in the opening
 
-The gods, the galaxy, Saturn, the Moon, the seed and the garden soil (`public/art/heaven/`) and the app icons (`public/art/icons/`)
-were painted with an open image model (Z-Image-Turbo, Apache-2.0). The icon of the 22,000 app is the
+The gate, the sky, the clouds, the temple, the gods, the galaxy, Saturn, the Moon, the seed and the
+garden soil (`public/art/heaven/`) and the app icons (`public/art/icons/`) were painted with an open image model (Z-Image-Turbo, Apache-2.0). The icon of the 22,000 app is the
 real rose, made only of words. The Earth is made of NASA pictures that come with `three-globe` (MIT).

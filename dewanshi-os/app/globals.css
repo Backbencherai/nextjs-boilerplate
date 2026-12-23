@@ -280,8 +280,10 @@ select {
   color: #fff3f5;
   cursor: default;
 }
-/* the first light: there before anything else is */
+/* the first page: there before anything else is. Only what a phone can move by itself moves here (opacity, transform). */
 #dawn {
+  --gw: min(88vw, 41.5vh);
+  --gw: min(88vw, 41.5svh);
   display: none;
   position: fixed;
   inset: 0;
@@ -292,6 +294,7 @@ select {
 }
 html[data-way="os"] #dawn,
 #dawn.dw-on,
+#dawn.dw-live,
 #dawn.dw-go {
   display: block;
 }
@@ -300,80 +303,144 @@ html[data-way="os"] #dawn,
 }
 #dawn p {
   position: absolute;
-  left: 0;
-  right: 0;
-  top: 19%;
+  left: 12px;
+  right: 12px;
+  top: 6.6%;
   margin: 0;
   text-align: center;
-  font-size: clamp(34px, 9.4vw, 56px);
+  font-size: clamp(36px, 11.4vw, 66px);
   line-height: 1.15;
-  color: #ffe9e4;
-  text-shadow: 0 0 34px rgba(255, 110, 140, 0.45);
-  animation: opIn 1.2s ease both 0.15s;
+  color: #ffdf9e;
+  background: linear-gradient(180deg, #fff6df 18%, #ffd98c 52%, #e79f4c 88%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 16px rgba(255, 166, 84, 0.42));
+  animation: opIn 1.2s ease both 1.35s;
 }
-.dw-light {
+#dawn p.dw-in {
+  top: calc(6.6% + clamp(36px, 11.4vw, 66px) * 1.2);
+  font-size: clamp(14.5px, 4.1vw, 20px);
+  background: none;
+  -webkit-text-fill-color: currentColor;
+  color: #ffe9cf;
+  filter: none;
+  text-shadow: 0 1px 10px rgba(8, 3, 14, 0.9);
+  animation-delay: 1.8s;
+}
+.dw-gate {
   position: absolute;
   left: 50%;
-  top: 44%;
-  width: 0;
-  height: 0;
-  animation: dwIn 1.4s ease both;
+  top: 49%;
+  width: var(--gw);
+  aspect-ratio: 758 / 1120;
+  transform: translate(-50%, -50%);
 }
-.dw-light > * {
+.dw-gate img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  animation: dwGate 1.7s cubic-bezier(0.3, 0, 0.25, 1) both 0.5s;
+}
+/* the light behind the doors: first a line, then everything it falls on */
+.dw-gate i,
+.dw-gate b,
+.dw-gate s {
   position: absolute;
-  border-radius: 50%;
+  left: 49.95%;
 }
-.dw-light i {
-  --w: min(86vw, 620px);
-  left: calc(var(--w) / -2);
-  top: calc(var(--w) / -2);
+.dw-gate i {
+  top: 38.2%;
+  height: 55.4%;
+  width: 1.5%;
+  margin-left: -0.75%;
+  border-radius: 40%;
+  background: linear-gradient(180deg, rgba(255, 236, 200, 0.75), #fffaf0 22%, #fffaf0 82%, #ffe7b8);
+  box-shadow: 0 0 14px 3px rgba(255, 196, 110, 0.75), 0 0 46px 10px rgba(255, 140, 60, 0.36);
+  transform-origin: 50% 100%;
+  animation: dwLine 0.8s cubic-bezier(0.5, 0, 0.2, 1) both 0.05s, dwAway 1.3s ease both 1.2s;
+}
+.dw-gate b {
+  --w: 170%;
+  top: 65.8%;
   width: var(--w);
-  height: var(--w);
-  background: radial-gradient(closest-side, rgba(255, 96, 130, 0.34), rgba(255, 70, 116, 0.11) 42%, transparent 78%);
-  animation: dwBeat 1.72s ease-in-out infinite;
+  aspect-ratio: 1 / 1.05;
+  margin-left: calc(var(--w) / -2);
+  translate: 0 -50%;
+  background: radial-gradient(closest-side, rgba(255, 196, 116, 0.42), rgba(255, 128, 62, 0.15) 34%, transparent 72%);
+  animation: dwIn 1.6s ease both 0.35s, dwBeat 1.72s ease-in-out infinite 1.95s;
 }
-.dw-light i + i {
-  --w: 128px;
-  background: radial-gradient(closest-side, rgba(255, 214, 190, 0.95), rgba(255, 130, 140, 0.5) 34%, transparent 74%);
-}
-.dw-light b {
-  left: -8px;
-  top: -8px;
-  width: 16px;
-  height: 16px;
-  background: #fff6ee;
-  box-shadow: 0 0 18px 6px rgba(255, 224, 206, 0.9);
-  animation: dwBeat 1.72s ease-in-out infinite;
-}
-/* a few sparks that go round it */
-.dw-light s {
-  left: -2px;
-  top: -2px;
+.dw-gate s {
+  top: 92%;
   width: 4px;
   height: 4px;
-  background: #ffe1cf;
+  margin: -2px;
+  border-radius: 50%;
+  background: #ffe7bd;
+  box-shadow: 0 0 8px 2px rgba(255, 180, 90, 0.75);
   opacity: 0;
-  animation: dwSpark 5.4s linear infinite;
+  --x: 90px;
+  --y: -250px;
+  animation: dwSpark 5.2s cubic-bezier(0.2, 0.5, 0.5, 1) infinite 1.6s;
 }
-.dw-light s:nth-of-type(2) {
-  animation-delay: -1.1s;
+.dw-gate s:nth-of-type(2) {
+  --x: -76px;
+  --y: -310px;
+  animation-delay: 2.3s;
   scale: 0.7;
 }
-.dw-light s:nth-of-type(3) {
-  animation-delay: -2.2s;
+.dw-gate s:nth-of-type(3) {
+  --x: 34px;
+  --y: -350px;
+  animation-delay: 3s;
 }
-.dw-light s:nth-of-type(4) {
-  animation-delay: -3.3s;
+.dw-gate s:nth-of-type(4) {
+  --x: -118px;
+  --y: -190px;
+  animation-delay: 3.8s;
   scale: 0.6;
 }
-.dw-light s:nth-of-type(5) {
-  animation-delay: -4.4s;
-  scale: 0.85;
+.dw-gate s:nth-of-type(5) {
+  --x: 128px;
+  --y: -330px;
+  animation-delay: 4.5s;
+  scale: 0.8;
+}
+.dw-gate s:nth-of-type(6) {
+  --x: -30px;
+  --y: -280px;
+  animation-delay: 5.1s;
+}
+.dw-gate s:nth-of-type(7) {
+  --x: 62px;
+  --y: -400px;
+  animation-delay: 5.9s;
+  scale: 0.65;
+}
+@keyframes dwGate {
+  from {
+    opacity: 0;
+    transform: scale(1.035);
+  }
+}
+@keyframes dwLine {
+  from {
+    transform: scaleY(0);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+}
+@keyframes dwAway {
+  to {
+    opacity: 0;
+  }
 }
 @keyframes dwIn {
   from {
     opacity: 0;
-    transform: scale(0.3);
+    transform: scale(0.12, 0.6);
   }
 }
 @keyframes dwBeat {
@@ -381,64 +448,86 @@ html[data-way="os"] #dawn,
   60%,
   100% {
     transform: scale(1);
-    opacity: 0.86;
+    opacity: 0.82;
   }
   14% {
-    transform: scale(1.2);
+    transform: scale(1.13);
     opacity: 1;
   }
   28% {
-    transform: scale(1.03);
-    opacity: 0.9;
+    transform: scale(1.02);
+    opacity: 0.86;
   }
   40% {
-    transform: scale(1.12);
-    opacity: 0.98;
+    transform: scale(1.08);
+    opacity: 0.96;
   }
 }
 @keyframes dwSpark {
   0% {
-    transform: rotate(0deg) translateX(112px);
+    transform: translate(0, 0);
     opacity: 0;
   }
-  18% {
-    opacity: 0.9;
+  12% {
+    opacity: 0.95;
   }
-  78% {
-    opacity: 0.8;
+  70% {
+    opacity: 0.7;
   }
   100% {
-    transform: rotate(560deg) translateX(3px);
+    transform: translate(var(--x), var(--y));
     opacity: 0;
   }
 }
-/* and then it bursts */
+/* the drawing has taken over: the same gate, in the same place, and now a whole night around it */
+#dawn.dw-live,
 #dawn.dw-go {
   background: transparent;
-  transition: background 0.5s ease;
+  transition: background 0.9s ease;
 }
+#dawn.dw-live .dw-gate,
+#dawn.dw-go .dw-gate {
+  opacity: 0;
+  transition: opacity 0.9s ease;
+}
+/* and then it opens */
 #dawn.dw-go p {
   animation: none;
   opacity: 0;
   transform: translateY(-14px);
-  transition: opacity 0.5s ease, transform 0.7s ease;
+  transition: opacity 0.6s ease, transform 0.8s ease;
 }
-#dawn.dw-go .dw-light {
-  animation: dwGo 1.1s cubic-bezier(0.16, 0.8, 0.3, 1) both;
-}
-@keyframes dwGo {
-  30% {
-    opacity: 1;
+@media (min-aspect-ratio: 1/1) {
+  #dawn {
+    --gw: 45.5vh;
+    --gw: 45.5svh;
   }
-  100% {
-    transform: scale(3.2);
-    opacity: 0;
+  #dawn p {
+    top: 3.4%;
+    font-size: clamp(30px, 6.6vh, 62px);
+  }
+  #dawn p.dw-in {
+    top: calc(3.4% + clamp(30px, 6.6vh, 62px) * 1.2);
+    font-size: clamp(14px, 2.2vh, 20px);
+  }
+  .dw-gate {
+    top: 51%;
   }
 }
 @media (max-height: 540px) and (min-aspect-ratio: 13/10) {
+  #dawn {
+    --gw: 40svh;
+  }
   #dawn p {
-    top: 6%;
-    font-size: 30px;
+    top: 2%;
+    font-size: 28px;
+  }
+  #dawn p.dw-in {
+    top: calc(2% + 34px);
+    font-size: 14px;
+  }
+  .dw-gate {
+    top: 52%;
   }
 }
 /* the gods: everything is drawn behind this, only a few quiet lines are on top */
@@ -558,6 +647,17 @@ html[data-way="os"] #dawn,
 .hv-begin {
   pointer-events: none;
   text-align: center;
+}
+/* the bell pull of a golden gate */
+.op-tap.hv-begin b::after {
+  box-shadow: 0 0 0 1px rgba(255, 214, 140, 0.8);
+}
+.op-tap.hv-begin b {
+  animation-delay: 0.35s;
+  color: #fff1d3;
+  letter-spacing: 0.015em;
+  background: linear-gradient(180deg, rgba(74, 34, 14, 0.86), rgba(33, 11, 14, 0.92));
+  box-shadow: inset 0 0 0 1.5px rgba(255, 217, 145, 0.95), inset 0 1px 0 2px rgba(255, 240, 205, 0.18), 0 0 0 5px rgba(255, 205, 125, 0.16), 0 0 36px rgba(255, 170, 78, 0.42);
 }
 .hv-less {
   display: block;

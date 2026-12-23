@@ -28,3 +28,12 @@ export const SEED = { tall: 0.72, mid: 0.5 };
 
 /** the hollow in the picture of the ground, where the drop lands */
 export const HOLLOW: [number, number] = [0.5, 0.655];
+
+/** the gate: the doorway in its picture (left, top, right, bottom), the gap between its doors, and how deep they stand in the relief */
+export const DOORWAY = { box: [0.28179, 0.37768, 0.71715, 0.9375] as V4, mid: 0.49947, deep: 0.3335 };
+
+/** where the light stands in the two skies: behind the gate, and in heaven */
+export const SUN: Record<"dusk" | "sea", [number, number]> = { dusk: [0.5, 0.593], sea: [0.5008, 0.488] };
+
+/** the painted clouds: neighbours are never the same one */
+export const CLOUDS = ["cloud", "cloud2", "cloud3"] as const;

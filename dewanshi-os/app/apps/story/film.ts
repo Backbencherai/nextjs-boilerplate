@@ -1,4 +1,4 @@
-import { gsap, touch } from "../../lib/gsap";
+import { canTilt, gsap, touch } from "../../lib/gsap";
 import { Reel, move, mul, turn, type Crop, type Print } from "../../lib/reel";
 import { sfx } from "../../lib/sfx";
 import { buzz } from "../../lib/haptic";
@@ -159,8 +159,7 @@ export class Film {
       this.my = clamp(((e.clientY - r.top) / r.height) * 2 - 1, -1, 1);
     });
     // on a phone she looks around by tilting it (where that needs no permission)
-    const D = window.DeviceOrientationEvent as (typeof DeviceOrientationEvent & { requestPermission?: unknown }) | undefined;
-    if (touch() && D && !D.requestPermission)
+    if (touch() && canTilt())
       on(window, "deviceorientation", (e: DeviceOrientationEvent) => {
         if (e.beta === null || e.gamma === null) return;
         this.tilt ??= { b: e.beta, g: e.gamma };
