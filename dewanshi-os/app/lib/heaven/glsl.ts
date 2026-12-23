@@ -46,7 +46,7 @@ uniform vec2 uDeep;
 uniform vec4 uWhen;    /* when this god starts and how long it takes, how long one word flies, how far along everything is */
 uniform vec4 uMove;    /* time, how far the words float in front, how visible they are, kind: 0 card, 1 halo, 2 star */
 uniform vec3 uHub;     /* what they all turn around */
-uniform float uTurn, uNear;
+uniform float uTurn, uNear, uBurst;   /* uBurst: 0, they are all still one light in the middle */
 out vec2 vT;
 out vec2 vQ;
 out vec3 vF;           /* the colour it has while it is still a star */
@@ -62,7 +62,8 @@ void main(){
   /* a star: somewhere far out, slowly twinkling */
   float a0 = aB.z*6.2832 + aB.w*37.;
   float r0 = 2.2 + 9.5*pow(fract(aB.w*7.31 + aB.z*3.7), .8);
-  vec3 S = uHub + vec3(cos(a0)*r0*1.15, sin(a0)*r0*.95, -7. + 13.*fract(aB.z*13.7 + aB.w));
+  float bu = pow(uBurst, mix(.55, 4.2, fract(aB.z*5.3 + aB.w*3.1)));
+  vec3 S = uHub + vec3(cos(a0)*r0*1.15, sin(a0)*r0*.95, -7. + 13.*fract(aB.z*13.7 + aB.w))*bu;
   float tw = .55 + .45*sin(uMove.x*(1.2 + 2.*aB.w) + aB.z*60.);
 
   vec2 off = vec2(aC.x*asp, aC.y)*.5;
@@ -87,11 +88,12 @@ void main(){
   P.z += sin(q*3.14159)*1.6*(aB.w - .25);
 
   float fly = 1. - smoothstep(.72, 1., q);
-  float size = mix(mix(.050, .15 + .10*aB.w, smoothstep(0., .25, q)), h, smoothstep(.35, 1., q));
-  vec2 x = normalize(mix(vec2(1., 0.), ax, e));
+  float size = mix(mix(.050 + .035*(1. - uBurst), .085 + .075*aB.w*aB.w, smoothstep(0., .25, q)), h, smoothstep(.35, 1., q));
+  vec2 ray = vec2(cos(a0), sin(a0)); ray *= ray.x < 0. ? -1. : 1.;
+  vec2 x = normalize(mix(mix(ray, vec2(1., 0.), smoothstep(.80, 1., uBurst)), ax, e));
   P.xy += (x*off.x + vec2(-x.y, x.x)*off.y)*size;
   vF = mix(vec3(1., .84, .72), vec3(1., .56, .66), aB.z)*(uMove.w > .5 && uMove.w < 1.5 ? 1.25 : 1.);
-  float al = mix(mix(.34*tw, .85, smoothstep(0., .2, q)), 1., 1. - fly);
+  float al = mix(mix(.34*tw + .10*(1. - uBurst), .56, smoothstep(0., .2, q)), 1., 1. - fly);
   vK = vec2(al*uMove.z, uMove.w > .5 ? 1. : fly);
   gl_Position = uVP*vec4(P, 1.);
   /* nothing hits the lens */
@@ -104,12 +106,15 @@ in vec3 vF;
 in vec2 vK;
 uniform sampler2D uAtlas, uImg;
 uniform vec2 uGain;    /* how bright the picture is inside a letter, and how much of the light from the middle */
+uniform float uSheen;  /* a soft light that wanders over them */
 out vec4 o;
 void main(){
   float a = clamp(texture(uAtlas, vT, -.55).r*1.45, 0., 1.);
   vec4 t = texture(uImg, vQ);
   vec3 c = t.rgb/max(t.a, .02);
   c = c*uGain.x + c*vec3(1., .72, .55)*uGain.y;
+  float sh = abs(fract(vQ.x*.30 + vQ.y*.62 - uSheen) - .5);
+  c *= 1. + .62*smoothstep(.10, 0., sh);
   a *= vK.x*mix(smoothstep(.04, .5, t.a), 1., vK.y);
   if (a < .004) discard;
   o = vec4(mix(c, vF, vK.y)*a, a*(1. - .75*vK.y));
@@ -178,7 +183,8 @@ void main(){
   c += stars(p + vec2(uSee.z*.03, -y*.30), 26., uGo.y, 0., .040)*1.0;
   c += stars(p + vec2(uSee.z*.06, -y*.62), 15., uGo.y, 41., .034)*1.2;
   c += stars(p + vec2(uSee.z*.10, -y*1.15), 8., uGo.y, 83., .026)*1.5*(.25 + .75*uGo.y);
-  o = vec4(c*uGo.w, 1.);
+  /* the same dark the flower grows in, so nobody sees one become the other */
+  o = vec4(c*uGo.w + vec3(.016, .006, .011), 1.);
 }`;
 
 /* ── a picture that floats by: a galaxy, a planet, the moon ── */
@@ -228,8 +234,12 @@ void main(){
     if (k > 0.) night = mix(night, texture(uHere, b).rgb, k);
     float d = dot(n, S);
     float dk = smoothstep(-.10, .22, d);
-    vec3 sea = day.rgb*vec3(.13, .17, .30) + vec3(.004, .008, .020);
-    vec3 nc = sea + night*night*vec3(2.6, 1.9, 1.15)*(1. - day.a*.55) + day.a*vec3(.050, .058, .095);
+    /* by moonlight, with everybody's lamps on: brightest at home */
+    float moon = dot(night, vec3(.25, .5, .25)), lamp = max(night.r*1.25 - night.b, 0.);
+    if (k > 0.) { vec3 far = textureLod(uHere, b, 2.4).rgb; lamp += .8*k*max(far.r*1.25 - far.b, 0.); }
+    vec3 sea = day.rgb*vec3(.15, .19, .33) + moon*vec3(.15, .20, .38) + vec3(.004, .009, .024);
+    vec3 lamps = vec3(1., .66, .31)*(lamp*2.4 + lamp*lamp*4.5)*(1. + .8*max(k, 0.));
+    vec3 nc = sea + lamps*(1. - day.a*.5) + day.a*vec3(.060, .068, .110);
     vec3 dc = mix(day.rgb*1.15, vec3(1.), day.a*.85)*(.05 + 1.05*max(d, 0.));
     c = mix(nc, dc, dk);
     c += vec3(1., .42, .22)*exp(-pow((d - .02)*9., 2.))*.20*(1. - .5*n.z);
@@ -254,17 +264,29 @@ uniform vec4 uAir;   /* how thick, how far down, aspect, how light */
 out vec4 o;
 float h1(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); }
 float n1(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3. - 2.*f); return mix(mix(h1(i), h1(i + vec2(1., 0.)), f.x), mix(h1(i + vec2(0., 1.)), h1(i + 1.), f.x), f.y); }
-float fb(vec2 p){ return n1(p)*.52 + n1(p*2.07 + 3.1)*.26 + n1(p*4.3 + 9.2)*.14 + n1(p*8.9 + 1.7)*.08; }
+const mat2 M = mat2(.8, .6, -.6, .8);
+/* round billows instead of smoke: the folds are where the noise turns round */
+float fb(vec2 p){
+  float v = 0., a = .5;
+  for (int i = 0; i < 5; i++) { v += a*(1. - abs(n1(p)*2. - 1.)*.92); p = M*p*2.13 + 3.7; a *= .5; }
+  return v;
+}
 void main(){
   vec2 p = vP*vec2(uAir.z, 1.);
   float m = 0.; vec3 c = vec3(0.);
-  for (int i = 0; i < 2; i++) {
+  for (int i = 0; i < 3; i++) {
     float z = float(i);
-    vec2 q = p*(1.25 - z*.5) + vec2(z*7.3, -uAir.y*(1.6 + z*1.7));
-    float f = fb(q + fb(q*.7)*.6);
-    float up = fb(q + vec2(-.10, .16));
-    float d = smoothstep(1.02 - uAir.x*1.05, 1.34 - uAir.x*1.05, f + .28);
-    vec3 col = mix(vec3(.10, .055, .12), vec3(.62, .44, .56), clamp(.5 + (f - up)*3.2, 0., 1.))*(.75 + .45*z);
+    /* the near ones are larger and rush by faster */
+    vec2 q = p*(1.9 - z*.55) + vec2(z*7.3 + 1.7, -uAir.y*(1.1 + z*1.35));
+    float big = n1(q*.62 + z*3.)*.62 + n1(q*1.31 + 9.)*.38;
+    float f = fb(q*1.15 + big);
+    float d0 = big*.75 + f*.52;
+    float d = smoothstep(1.16 - uAir.x*1.02, 1.42 - uAir.x*.92, d0 + .16);
+    float up = fb((q + vec2(-.12, .20))*1.15 + big);
+    float lit = clamp(.46 + (f - up)*2.6, 0., 1.);
+    vec3 col = mix(vec3(.085, .070, .135), vec3(.70, .60, .74), lit*lit*(.55 + .45*f));
+    col += vec3(.30, .13, .16)*pow(f, 3.)*.30;
+    col *= .62 + .24*z;
     c = mix(c, col, d); m = mix(m, 1., d);
   }
   o = vec4(c*uAir.w*m, m);
@@ -277,6 +299,7 @@ uniform sampler2D uEye, uPic;
 uniform vec4 uCropP;
 uniform vec4 uIn;      /* how clear, time, how wet, beat */
 uniform vec4 uPart;    /* which part of the eye picture lies under this */
+uniform float uLid;    /* how far down the upper lid covers it (−1: not at all) */
 out vec4 o;
 void main(){
   vec2 p = vU*2. - 1.;
@@ -293,7 +316,10 @@ void main(){
   float shine = smoothstep(.62, .92, l);
   vec3 c = f*(1.08 + .10*uIn.w)*mix(.55, 1., z) + e.rgb*.18;
   c = mix(c, max(c, e.rgb), shine);
-  float k = uIn.x*edge;
+  /* the lid and its lashes lie on top, and throw a little shadow */
+  float ly = uLid + .30*p.x*p.x;
+  c *= mix(.50, 1., smoothstep(ly, ly + .55, p.y));
+  float k = uIn.x*edge*smoothstep(ly - .04, ly + .10, p.y);
   o = vec4(c*k, k);
 }`;
 
@@ -306,6 +332,7 @@ uniform vec4 uBk;      /* what is behind it: middle and size in that picture */
 uniform vec4 uD;       /* how pointed, how visible, time, how much it trembles */
 uniform vec4 uIn2;     /* the two of them inside, the heart inside, its beat, how bright what is behind */
 uniform vec3 uTintB;
+uniform float uSlim;   /* narrower than it is by itself */
 out vec4 o;
 float wide(float y, float m){
   y = clamp(y, -1., 1.);
@@ -314,6 +341,7 @@ float wide(float y, float m){
 float heart(vec2 p){ p.x = abs(p.x); p.y += .52; if (p.y + p.x > 1.) return sqrt(dot(p - vec2(.25, .75), p - vec2(.25, .75))) - .35355; vec2 a = p - vec2(0., 1.), b = p - .5*max(p.x + p.y, 0.); return sqrt(min(dot(a, a), dot(b, b)))*sign(p.x - p.y); }
 void main(){
   vec2 p = vP*1.5;
+  p.x /= uSlim;
   float t = uD.z, wb = uD.w;
   /* surface tension: it never quite keeps still */
   p.x *= 1. + wb*.055*sin(t*9. + p.y*3.);
@@ -355,4 +383,87 @@ void main(){
   float low = smoothstep(.35, .95, -n.y)*smoothstep(0., .5, n.z);
   c += vec3(1., .97, .95)*(s1*.95 + s2*.55)*(1. - .72*uIn2.x) + mix(vec3(.75, .86, 1.), vec3(1., .62, .66), uIn2.y)*(rim*.42*(.55 + .45*n.y*n.y) + low*.30);
   o = vec4(mix(glow, c, a)*uD.y, a*uD.y*mix(.92, 1., rim));
+}`;
+
+/* ── the drop of clear glass with the heart in it (painted) ── */
+export const GLASS_FS = HEAD + /* glsl */ `
+in vec2 vP;
+uniform sampler2D uImg;
+uniform vec4 uTone;    /* brightness, how visible, time, how much it trembles */
+out vec4 o;
+void main(){
+  vec2 q = vP;
+  float t = uTone.z, wb = uTone.w;
+  q.x *= 1. + wb*.045*sin(t*9. + q.y*3.);
+  q.y *= 1. - wb*.045*sin(t*9.);
+  q.x += wb*.014*sin(t*6.3 + q.y*4.);
+  vec4 c = texture(uImg, vec2(q.x, -q.y)*.5 + .5);
+  vec2 e = 1. - abs(q);
+  c *= step(0., min(e.x, e.y));
+  o = vec4(c.rgb*uTone.x, c.a)*uTone.y;
+}`;
+
+/* ── the garden, by night: dark soil that only the drop lights up ── */
+export const SOIL_FS = HEAD + /* glsl */ `
+in vec2 vP;
+uniform sampler2D uImg;
+uniform vec4 uFoot;    /* where on the screen the hollow is, and how much of the picture one step across and down is */
+uniform vec4 uTone;    /* how visible, moonlight, light from the drop, its beat */
+uniform vec3 uHol;     /* where the hollow is in the picture; the shape of the picture */
+out vec4 o;
+void main(){
+  vec2 d = vec2(vP.x - uFoot.x, uFoot.y - vP.y)*uFoot.zw;
+  vec2 u = uHol.xy + d;
+  if (u.y < 0.) discard;
+  /* beyond its edges the ground goes on as its own mirror image, nearly in the dark */
+  float x = mod(u.x, 2.); x = x > 1. ? 2. - x : x;
+  vec4 t = texture(uImg, vec2(x, u.y > 1. ? 2. - u.y : u.y));
+  float a = u.y > .9 ? 1. : t.a;
+  /* one small light close above the ground: an oval pool that fades out softly */
+  float r = length(d*vec2(uHol.z, 2.1));
+  float pool = 1./pow(1. + r*r*11., 1.7) + .05*exp(-r*r*1.2);
+  vec3 c = t.rgb*(uTone.y*vec3(.50, .56, .82) + pool*uTone.z*(1. + .3*uTone.w)*vec3(3.3, 1.86, 1.80));
+  c = 1. - exp(-c*1.12);
+  c *= smoothstep(1.3, .66, u.y);
+  o = vec4(c*step(.0, a), a)*uTone.x;
+}`;
+
+/* ── where it touches the ground: rings of light, and the light that stays in the earth ── */
+export const RING_FS = HEAD + /* glsl */ `
+in vec2 vP;
+uniform vec4 uGlow;    /* first ring, second ring (0…1), the light in the ground, its beat */
+out vec4 o;
+float ring(float r, float t){
+  if (t <= 0. || t >= 1.) return 0.;
+  float e = 1. - pow(1. - t, 2.2);
+  return exp(-pow((r - e*.92)*mix(16., 26., t), 2.))*pow(1. - t, 1.5);
+}
+void main(){
+  float r = length(vP);
+  float k = smoothstep(1., .8, r);
+  float a = ring(r, uGlow.x)*1.1 + ring(r, uGlow.y)*.7;
+  float b = uGlow.z*(1. + .55*uGlow.w);
+  vec3 c = vec3(1., .74, .72)*a;
+  c += vec3(1., .82, .74)*exp(-r*r*190.)*b*1.3 + vec3(1., .36, .46)*exp(-r*r*22.)*b*.62 + vec3(1., .26, .40)*exp(-r*r*5.)*b*.22;
+  o = vec4(c*k, 0.);
+}`;
+
+/* ── the wet line a tear leaves on his cheek ── */
+export const TRAIL_FS = HEAD + /* glsl */ `
+in vec2 vP;
+uniform vec4 uGlow;    /* how visible, how long it is compared to its width */
+out vec4 o;
+float h1(float p){ return fract(sin(p*127.1)*43758.5453); }
+float n1(float x){ float i = floor(x), f = fract(x); f = f*f*(3. - 2.*f); return mix(h1(i), h1(i + 1.), f); }
+void main(){
+  float y = vP.y*.5 + .5;
+  float l = y*uGlow.y;
+  float w = mix(.95, .42, y)*(.78 + .30*n1(l*1.3));
+  float x = (vP.x + .16*(n1(l*.9 + 7.) - .5))/w;
+  float body = smoothstep(1., .30, abs(x));
+  float lip = exp(-pow((x + .52)*3.4, 2.))*(.35 + .65*n1(l*2.1 + 3.)) - .55*exp(-pow((x - .55)*3., 2.));
+  /* higher up it is nearly dry again */
+  float k = smoothstep(1., .12, y)*smoothstep(0., .05, y)*(.55 + .45*n1(l*.7 + 11.));
+  vec3 c = vec3(.74, .87, 1.)*max(lip, 0.)*.34 + vec3(.55, .70, .95)*.05;
+  o = vec4(c*body, body*(.06 + .10*max(-lip, 0.)))*uGlow.x*k;
 }`;

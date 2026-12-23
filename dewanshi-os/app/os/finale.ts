@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import type { Who } from "../lib/ink";
 import { afterHash, arrive, holder, keepHolder, keepSigns, ourSigns, readSigns } from "../lib/paper";
+import { plainAddress } from "../lib/step";
 
 /* The ending plays over everything else. Software Update starts it, and can show it again:
    "install" is the first time, "again" the whole film once more, "sign" only the paper. */
@@ -38,7 +39,7 @@ export function openPaper(): boolean {
   const code = afterHash(location.hash, "sign");
   if (code === null) return false;
   const got = readSigns(code);
-  history.replaceState(history.state, "", location.pathname + location.search);
+  plainAddress();
   if (!got) return false;
   const { signs, fresh, me, owe } = arrive(ourSigns(), got, holder());
   keepSigns(signs);

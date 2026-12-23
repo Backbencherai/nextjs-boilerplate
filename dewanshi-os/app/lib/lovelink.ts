@@ -2,6 +2,7 @@
 // so it never touches a server. Whoever opens the link gets it on their own phone.
 
 import { BOTH } from "../content";
+import { plainAddress } from "./step";
 
 export type LoveNote = { kind: "note"; text: string };
 export type LoveOrder = { kind: "order"; name: string; note: string; matte: boolean; items: { id: string; size: string; qty: number }[] };
@@ -39,4 +40,4 @@ export function readLove(): Love | null {
   }
   return null;
 }
-export const clearLove = () => history.replaceState(history.state, "", location.pathname + location.search);
+export const clearLove = plainAddress;

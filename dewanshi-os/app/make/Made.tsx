@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { reduced } from "../lib/gsap";
+import { calm, reduced, setCalm } from "../lib/gsap";
 import { sfx } from "../lib/sfx";
 import type { Signs, Who } from "../lib/ink";
 import { createMusicBox, type MusicBox } from "../lib/musicbox";
@@ -93,9 +93,11 @@ export default function Made({ site, code = "", signs: came = NONE, preview, sti
     return () => clearTimeout(t);
   }, [small, part]);
 
-  const tap = () => {
+  const tap = (less = false) => {
     if (phase !== "gate") return;
     if (!small) {
+      // opening it means all of it; the small button at the bottom means less
+      if (!preview && calm() && !less) setCalm(false);
       tune.current = createMusicBox(TUNE[site.look]);
       tune.current?.unlock();
       if (sound) tune.current?.start();
@@ -147,7 +149,7 @@ export default function Made({ site, code = "", signs: came = NONE, preview, sti
       <Air look={site.look} color={site.color} still={still} />
       <div className="md-scroll" ref={box} tabIndex={phase === "open" ? 0 : -1}>
         <section className="md-sec md-hero in" data-part="hero">
-          <Hero site={site} phase={phase} tap={tap} shown={() => setPhase("open")} quiet={small} still={still} />
+          <Hero site={site} phase={phase} tap={() => tap()} shown={() => setPhase("open")} quiet={small} still={still} />
           {phase === "open" && (
             <button className="md-down" onClick={() => go(1)} aria-label="Go on">
               <svg viewBox="0 0 24 24" aria-hidden>
@@ -238,6 +240,11 @@ export default function Made({ site, code = "", signs: came = NONE, preview, sti
             <button key={p.id} className={at === i ? "on" : ""} aria-label={`Part ${i + 1}`} aria-current={at === i} onClick={() => go(i)} />
           ))}
         </nav>
+      )}
+      {!preview && phase === "gate" && calm() && (
+        <button className="md-less" onClick={() => tap(true)}>
+          open it with less movement
+        </button>
       )}
       {!small && phase !== "gate" && (
         <button className="md-sound" onClick={() => (tune.current ? setSound((v) => !v) : ((tune.current = createMusicBox(TUNE[site.look])), tune.current?.unlock(), tune.current?.start(), setSound(true)))} aria-label={sound ? "Turn the music off" : "Turn the music on"}>

@@ -1,27 +1,30 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { calm, curtain, gsap } from "../lib/gsap";
+import { calm, curtain, gsap, setCalm } from "../lib/gsap";
 import { buzz } from "../lib/haptic";
 import { createScore, type Score } from "../lib/score";
 import { getFlower, TOTAL, type Flower } from "../lib/flower";
 import { Heaven } from "../lib/heaven";
+import { Ground } from "../lib/heaven/ground";
 import { loadImage } from "../lib/asset";
 import { LANGUAGES } from "../data/languages";
 import { cropFor, full, us, opening as T } from "../content";
 import { useOS } from "./store";
 import { G } from "./icons";
 import { play } from "./music";
+import { dawn } from "./dawn";
 import Seed from "./Seed";
-import { descend, gather } from "./heavens";
+import { descend, plant, skipTo } from "./heavens";
 import { PALETTE, between, filmPose, photoPage, restPose, tally } from "./stage";
 
 /* ──────────────────────────────────────────────────────────────
-   The opening. The gods are written with "I love you"; their tears
-   become one and fall to the Earth: the seed. She taps it; "I love you" gets written 22,000
-   times in 117 languages; the words grow into a flower, the flower
-   opens, the camera falls in until you can read it, the words turn
-   into the two of them, and then the phone builds itself.
+   The opening, in one take. A light bursts into 22,000 "I love
+   you"s, they become the gods; their tears become one and fall
+   through the universe into a garden: the seed. She touches it, the
+   same words grow out of the ground, the flower opens, the camera
+   falls in until you can read it, the words turn into the two of
+   them, and then the phone builds itself.
    ────────────────────────────────────────────────────────────── */
 
 type Stage = "wait" | "heaven" | "seed" | "fall" | "film" | "quick";
@@ -36,6 +39,7 @@ const straight = () => {
 };
 
 const fmt = (n: number) => n.toLocaleString("en-US");
+const sleep = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms));
 
 export default function Opening({ ready }: { ready: "no" | "yes" | "still" }) {
   const os = useOS();
@@ -44,24 +48,38 @@ export default function Opening({ ready }: { ready: "no" | "yes" | "still" }) {
   const root = useRef<HTMLDivElement>(null);
   const [stage, setStage] = useState<Stage>("wait");
   const [muted, setMuted] = useState(false);
-  const [silent, setSilent] = useState(false);
+  /** there is sound (she has touched the screen) */
+  const [loud, setLoud] = useState(false);
+  /** everything is ready: only a tap is missing, or a moment */
+  const [set, setSet] = useState(false);
+  const [going, setGoing] = useState(false);
   // whoever opens the site gets to see all of it
   useState(() => curtain(true));
   const heaven = useRef<Heaven | null>(null);
+  const ground = useRef<Ground | null>(null);
   const act = useRef<gsap.core.Timeline | null>(null);
-  const [going, setGoing] = useState(false);
-  const [loud, setLoud] = useState(false);
-  const seated = useRef(false);
-  const asked = useRef(false);
   const score = useRef<Score>(null);
   const mutedRef = useRef(false);
   const film = useRef<gsap.core.Timeline | null>(null);
+  /** how sharp this phone can draw the flower */
+  const sharp = useRef(1);
   const [tries, setTries] = useState(0);
   const done = useRef(false);
   const num = useRef<HTMLSpanElement>(null);
   const lan = useRef<HTMLSpanElement>(null);
   const nowL = useRef<HTMLElement>(null);
   const nowT = useRef<HTMLSpanElement>(null);
+
+  // the first light stays until something else is there
+  useEffect(() => {
+    dawn("on");
+    // a phone that needs a moment plays on from where it was, it doesn't jump
+    gsap.ticker.lagSmoothing(260, 40);
+    return () => {
+      dawn("off");
+      gsap.ticker.lagSmoothing(500, 33);
+    };
+  }, []);
 
   const finish = () => {
     if (done.current) return;
@@ -76,109 +94,172 @@ export default function Opening({ ready }: { ready: "no" | "yes" | "still" }) {
     setStage(straight() ? "quick" : ready === "still" ? "seed" : "heaven");
   }, [ready, stage]);
 
-  /** from the gods to the seed */
-  const landed = () => {
-    setStage((x) => (x === "heaven" ? "seed" : x));
+  useEffect(() => {
+    if (stage === "seed" && !heaven.current) dawn("off");
+  }, [stage]);
+
+  /** sound needs a tap: the first one, wherever it is */
+  const wake = () => {
+    if (score.current) return;
+    score.current = createScore();
+    score.current?.resume();
+    score.current?.temple(1);
+    score.current?.drone(22);
+    window.setTimeout(() => score.current?.conch(3.2, 0.8), 1100);
+    setLoud(true);
   };
-  const fall = () => {
-    const h = heaven.current;
-    const f = getFlower();
-    if (!h || !f || !seated.current || act.current) return;
-    setGoing(true);
-    act.current = descend(h, f, { score: () => score.current as Score, say: (i) => root.current?.querySelectorAll<HTMLElement>(".hv-line")[i] ?? null, done: landed });
-    if (process.env.NODE_ENV !== "production") (window as unknown as { __act?: unknown }).__act = act.current;
-  };
+
+  /** it hangs above the garden now */
+  const landed = () => setStage((x) => (x === "heaven" ? "seed" : x));
+
+  /* everything is fetched, put on the graphics card and tried once while the first light beats */
   useEffect(() => {
     if (stage !== "heaven") return;
     const f = getFlower();
     if (!f) return landed();
     const h = new Heaven(f);
+    const g = new Ground(f);
+    h.ground = g;
     heaven.current = h;
+    ground.current = g;
     if (process.env.NODE_ENV !== "production") (window as unknown as { __heaven?: unknown }).__heaven = h;
-    f.scenes.push(h);
-    f.start();
-    let up: gsap.core.Timeline | null = null;
-    let t = 0;
     let dead = false;
     const step = (_: number, ms: number) => h.step(Math.min(ms, 60) / 1000, 0, 0);
-    gsap.ticker.add(step);
-    // the photo that is in their eyes
-    void loadImage(full("014"))
-      .then((img) => h.more({ img, crop: [0, 0.115, 1, 0.563] }))
-      .catch(() => h.more(null));
-    // too slow a connection: the seed is always there
-    const late = window.setTimeout(() => !seated.current && !up && landed(), 15000);
-    void h
-      .load()
-      .catch(() => false)
-      .then((ok) => {
-        if (dead) return;
-        if (!ok) return landed();
-        up = gather(h, () => {
-          seated.current = true;
-          if (asked.current) fall();
-          else if (!calm()) t = window.setTimeout(fall, 2600);
-        });
-      });
-    const hid = () => {
-      const x = act.current ?? up;
-      if (document.hidden) x?.pause();
-      else x?.play();
-    };
-    document.addEventListener("visibilitychange", hid);
+    void (async () => {
+      // the flower stands where the film will find it, so the garden knows where it has to be
+      await document.fonts?.ready.catch(() => {});
+      sharp.current = rehearse(f, root.current!, osRef.current.mode);
+      await sleep(0);
+      if (dead) return;
+      f.scenes.push(h);
+      f.start();
+      gsap.ticker.add(step);
+      const [ok] = await Promise.all([
+        Promise.race([h.load().catch(() => false), sleep(26000).then(() => false)]),
+        // the photo that is in their eyes; without it, or without the rest of the sky, it still works
+        Promise.race([
+          loadImage(full("014"))
+            .then((img) => h.more({ img, crop: [0, 0.115, 1, 0.563] }))
+            .catch(() => h.more(null)),
+          sleep(20000),
+        ]),
+      ]);
+      if (dead) return;
+      if (!ok) {
+        leaveSky();
+        return landed();
+      }
+      const ms = await h.prime();
+      if (dead) return;
+      if (process.env.NODE_ENV !== "production") console.info("one picture takes", ms, "ms, drawn at", f.pixels);
+      setSet(true);
+    })();
     return () => {
       dead = true;
-      clearTimeout(t);
-      clearTimeout(late);
-      document.removeEventListener("visibilitychange", hid);
-      up?.kill();
       gsap.ticker.remove(step);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stage]);
-  // the sky goes when the flower comes
+  }, [stage === "heaven" || stage === "seed" || stage === "fall"]);
+
+  const start = () => {
+    const h = heaven.current;
+    const f = getFlower();
+    if (!h || !f || act.current || !set) return;
+    setGoing(true);
+    dawn("go");
+    window.setTimeout(() => dawn("off"), 1300);
+    act.current = descend(h, f, { score: () => score.current, say: (i) => root.current?.querySelectorAll<HTMLElement>(".hv-line")[i] ?? null, done: landed });
+    if (process.env.NODE_ENV !== "production") (window as unknown as { __act?: unknown }).__act = act.current;
+  };
+  // she doesn't have to tap: after a moment it starts by itself, quietly
+  useEffect(() => {
+    if (!set || going || calm()) return;
+    const t = window.setTimeout(start, 3800);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [set, going]);
+  const tapped = (less = false) => {
+    if (!set && !going) return;
+    // "Tap to begin" is the whole film, and the whole site
+    if (!going && calm() && !less) setCalm(false);
+    wake();
+    buzz(12);
+    start();
+  };
+  useEffect(() => {
+    const hid = () => {
+      if (document.hidden) act.current?.pause();
+      else act.current?.play();
+    };
+    document.addEventListener("visibilitychange", hid);
+    return () => document.removeEventListener("visibilitychange", hid);
+  }, []);
+
+  // the sky goes when the flower comes; the garden stays a little longer
   const leaveSky = () => {
     act.current?.kill();
     act.current = null;
     heaven.current?.end();
     heaven.current = null;
   };
-  useEffect(() => leaveSky, []);
-  const bless = () => {
-    if (!score.current) {
-      score.current = createScore();
-      score.current?.resume();
-      score.current?.temple(1);
-      score.current?.drone(16);
-      window.setTimeout(() => score.current?.conch(3.2, 0.8), 900);
-      setSilent(false);
-      setLoud(true);
-    }
-    buzz(12);
-    asked.current = true;
-    fall();
-  };
+  useEffect(
+    () => () => {
+      leaveSky();
+      ground.current?.end();
+      ground.current = null;
+    },
+    []
+  );
 
-  // she doesn't have to tap: after a while it starts by itself, quietly
+  // the seed doesn't wait for ever either
   useEffect(() => {
     if (stage !== "seed" || calm()) return;
-    const t = window.setTimeout(() => begin(!!score.current), 9000);
+    const t = window.setTimeout(() => begin(!!score.current), 7000);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stage]);
 
+  /** without 3D the picture of the flower comes out of the dark, and the phone is there */
+  const grown = () => {
+    if (ready !== "still") return setStage("film");
+    gsap.to(root.current, { opacity: 0, duration: 1, ease: "sine.inOut", onComplete: finish });
+  };
+
+  // Enter and Space work on both first pages
+  useEffect(() => {
+    if (stage === "seed" || (stage === "heaven" && set && !going)) root.current?.querySelector<HTMLElement>(".op-plot, .hv-all")?.focus({ preventScroll: true });
+  }, [stage, set, going]);
+
   const begin = (sound: boolean) => {
     if (stage !== "seed") return;
     if (sound) {
-      score.current ??= createScore();
+      if (!score.current) {
+        score.current = createScore();
+        setLoud(true);
+      }
       score.current?.calm();
       score.current?.resume();
       score.current?.spark(3);
-      // the moment it lands
-      window.setTimeout(() => score.current?.beat(1.25), 740);
-    } else setSilent(true);
+    }
     buzz(12);
     setStage("fall");
+    const h = heaven.current;
+    if (!h) {
+      // the drawn seed does it by itself (Seed.tsx)
+      window.setTimeout(() => score.current?.beat(1.25), 740);
+      return;
+    }
+    act.current?.kill();
+    gsap.to(root.current!.querySelectorAll(".op-for, .op-tap"), { opacity: 0, duration: 0.3, overwrite: true });
+    act.current = plant(h, {
+      touch: () => {
+        score.current?.beat(1.25);
+        score.current?.drip(1);
+        buzz([18, 50, 10]);
+      },
+      done: () => setStage("film"),
+    });
+    if (process.env.NODE_ENV !== "production") (window as unknown as { __act?: unknown }).__act = act.current;
   };
   useEffect(() => {
     if (stage !== "quick") return;
@@ -194,6 +275,7 @@ export default function Opening({ ready }: { ready: "no" | "yes" | "still" }) {
 
   useEffect(() => {
     if (stage !== "film") return;
+    dawn("off");
     leaveSky();
     const el = root.current;
     const f = getFlower();
@@ -205,6 +287,10 @@ export default function Opening({ ready }: { ready: "no" | "yes" | "still" }) {
       }
       return finish();
     }
+    const g = ground.current;
+    if (g && !f.scenes.includes(g)) f.scenes.push(g);
+    f.quality(sharp.current);
+    f.steady = true;
     f.start();
     const tl = shoot(f, el, {
       score: score.current,
@@ -213,6 +299,7 @@ export default function Opening({ ready }: { ready: "no" | "yes" | "still" }) {
       nowL: nowL.current!,
       nowT: nowT.current!,
       mode: osRef.current.mode,
+      ground: g,
       song: () => score.current && !mutedRef.current && play(),
       done: finish,
     });
@@ -223,6 +310,7 @@ export default function Opening({ ready }: { ready: "no" | "yes" | "still" }) {
     return () => {
       document.removeEventListener("visibilitychange", hid);
       tl.kill();
+      f.steady = false;
       f.hot = -1;
       f.leave();
     };
@@ -234,12 +322,20 @@ export default function Opening({ ready }: { ready: "no" | "yes" | "still" }) {
     // from the gods to the seed, from the film to the phone
     if (stage === "heaven") {
       score.current?.calm();
-      return landed();
+      const h = heaven.current;
+      act.current?.kill();
+      if (!h) return landed();
+      setGoing(true);
+      dawn("off");
+      gsap.set(root.current!.querySelectorAll(".hv-line"), { opacity: 0 });
+      act.current = skipTo(h, landed);
+      return;
     }
     const f = getFlower();
     film.current?.kill();
     score.current?.calm();
     if (f) {
+      ground.current?.end();
       f.hot = -1;
       const p = restPose(os.mode, f.w, f.h);
       const bare = f.s.build < 0.95;
@@ -254,38 +350,51 @@ export default function Opening({ ready }: { ready: "no" | "yes" | "still" }) {
   };
 
   const mute = () => {
-    const on = !muted;
     // it started by itself, so this is the first tap we are allowed to make a sound with
     if (!score.current) {
+      if (stage === "heaven") return wake();
       score.current = createScore();
       score.current?.resume();
       score.current?.heart(() => {});
-      setSilent(false);
+      setLoud(true);
       return;
     }
+    const on = !muted;
     mutedRef.current = on;
     setMuted(on);
     score.current.mute(on);
   };
 
+  const quiet = muted || !loud;
+  const bar = (
+    <div className="op-bar">
+      <button className="op-ic" onClick={mute} aria-label={quiet ? "Turn the sound on" : "Mute"} aria-pressed={quiet}>
+        <G n={quiet ? "mute" : "speaker"} />
+        {!loud && <span>tap for sound</span>}
+      </button>
+      <button className="op-ic op-skip" onClick={skip}>
+        <span>Skip</span>
+        <G n="next" />
+      </button>
+    </div>
+  );
+  const drawn = !heaven.current;
+
   return (
     <div className={`opening st-${stage}`} ref={root} role="status" aria-label={T.aria}>
       {stage === "heaven" && (
-        <div className="op-heaven">
-          <button className="hv-all" onClick={bless} aria-label={T.bless} />
-          <div className="op-bar">
-            <button className="op-ic" onClick={() => (score.current ? mute() : bless())} aria-label={muted || !loud ? "Turn the sound on" : "Mute"}>
-              <G n={muted || !loud ? "mute" : "speaker"} />
-            </button>
-            <button className="op-ic op-skip" onClick={skip}>
-              <span>Skip</span>
-              <G n="next" />
-            </button>
-          </div>
-          {!going && !loud && (
-            <p className="hv-tap" aria-hidden>
-              {T.bless}
-            </p>
+        <div className={`op-heaven ${going ? "on" : ""}`}>
+          <button className="hv-all" onClick={() => tapped()} aria-label={T.begin} />
+          {going && bar}
+          {set && !going && (
+            <div className="op-tap hv-begin">
+              <b>{T.begin}</b>
+              {calm() && (
+                <button className="hv-less" onClick={() => tapped(true)}>
+                  with less movement
+                </button>
+              )}
+            </div>
           )}
           {T.heaven.map((x) => (
             <p key={x} className="hv-line hand">
@@ -294,19 +403,20 @@ export default function Opening({ ready }: { ready: "no" | "yes" | "still" }) {
           ))}
         </div>
       )}
-      {(stage === "seed" || stage === "fall") && <Seed go={stage === "fall"} onPlant={() => begin(true)} onDown={() => setStage("film")} />}
+      {(stage === "seed" || stage === "fall") &&
+        (drawn ? (
+          <Seed go={stage === "fall"} onPlant={() => begin(true)} onDown={grown} />
+        ) : (
+          <button className="op-seed op-plot" onClick={() => begin(true)} disabled={stage === "fall"}>
+            <span className="op-for hand">{T.mine}</span>
+            <span className="op-tap">
+              <b>{T.tap}</b>
+            </span>
+          </button>
+        ))}
 
-      <div className="op-film" hidden={stage !== "film"}>
-        <div className="op-bar">
-          <button className="op-ic" onClick={mute} aria-label={muted || silent ? "Turn the sound on" : "Mute"} aria-pressed={muted || silent}>
-            <G n={muted || silent ? "mute" : "speaker"} />
-            {silent && <span>tap for sound</span>}
-          </button>
-          <button className="op-ic op-skip" onClick={skip}>
-            <span>Skip</span>
-            <G n="next" />
-          </button>
-        </div>
+      <div className={`op-film ${stage === "film" ? "" : "off"} ${set ? "garden" : ""}`}>
+        {bar}
 
         <div className="op-type" aria-hidden>
           <p className="op-first">
@@ -342,6 +452,40 @@ export default function Opening({ ready }: { ready: "no" | "yes" | "still" }) {
   );
 }
 
+/** Where the flower stands in the film: between the counter and the name of the language. */
+function standing(f: Flower, el: HTMLElement, mode: "phone" | "desktop") {
+  const wide = f.w / f.h > 1;
+  if (wide) return filmPose(f.w, f.h);
+  const [num, langs, now] = [".op-num", ".op-langs", ".op-now small"].map((x) => el.querySelector<HTMLElement>(x)!);
+  // measured with the largest number it will ever show
+  const was = [num.textContent, now.textContent];
+  num.textContent = fmt(TOTAL);
+  now.textContent = LANGUAGES[0].lang;
+  const screen = f.canvas.getBoundingClientRect();
+  const at = (y: number) => (y - screen.top) / (screen.height || 1);
+  const pose = between(filmPose(f.w, f.h), at(langs.getBoundingClientRect().bottom) + 0.035, at(now.getBoundingClientRect().top) - 0.02);
+  [num.textContent, now.textContent] = was;
+  void mode;
+  return pose;
+}
+/** the first picture of the film: close to the ground, where the stem will come out */
+const firstShot = (pose: ReturnType<typeof filmPose>) => ({ ...pose.cam, yaw: -0.9, pitch: 0.02, dist: (pose.cam.dist ?? 12) * 0.58, y: -3.1 });
+
+/** Draw the open flower once, out of sight: how sharp can this phone draw it and still keep up? Then stand where the film begins. */
+function rehearse(f: Flower, el: HTMLElement, mode: "phone" | "desktop") {
+  const pose = standing(f, el, mode);
+  f.set(0, "flower");
+  f.quality(1);
+  Object.assign(f.s, PALETTE, pose.s, { build: 1.06, open: 1, grow: 1, morph: 0, focus: 0, page: 0, ink: 1 });
+  Object.assign(f.cam, pose.cam, { dist: (pose.cam.dist ?? 12) * 0.68, y: -0.5, pitch: 0.3, yaw: 0.12 });
+  // a phone's graphics chip needs a moment to wake up: its best time is the true one
+  let ms = f.cost();
+  for (let i = 0; i < 4 && ms > 9 && ms < 90; i++) ms = Math.min(ms, f.cost());
+  Object.assign(f.s, { build: 0, open: 0, warm: 0, sun: 0, air: 0 });
+  Object.assign(f.cam, firstShot(pose));
+  return ms > 14 ? Math.max(0.5, Math.sqrt(14 / ms)) : 1;
+}
+
 type Ctx = {
   score: Score;
   num: HTMLElement;
@@ -349,6 +493,7 @@ type Ctx = {
   nowL: HTMLElement;
   nowT: HTMLElement;
   mode: "phone" | "desktop";
+  ground: Ground | null;
   song: () => void;
   done: () => void;
 };
@@ -377,17 +522,15 @@ function shoot(f: Flower, el: HTMLElement, c: Ctx) {
   c.lan.textContent = String(us.languages);
   c.nowL.textContent = LANGUAGES[0].lang;
   f.leave(top, bar);
-  // and the flower stands between the two
-  const screen = f.canvas.getBoundingClientRect();
-  const at = (y: number) => (y - screen.top) / (screen.height || 1);
-  const pose = wide ? filmPose(f.w, f.h) : between(filmPose(f.w, f.h), at(top[2].getBoundingClientRect().bottom) + 0.035, at(c.nowL.getBoundingClientRect().top) - 0.02);
   c.num.textContent = c.lan.textContent = "0";
   c.nowL.textContent = "";
+  // and the flower stands between the two
+  const pose = standing(f, el, c.mode);
 
   f.hot = -1;
   f.set(0, "flower");
   Object.assign(s, PALETTE, pose.s, { build: 0, open: 0, grow: 0.62, tilt: 0.34, warm: 0, sun: 0, air: 0, page: 0, ink: 1, focus: 0, morph: 0 });
-  Object.assign(cam, pose.cam, { yaw: -0.9, pitch: 0.02, dist: (pose.cam.dist ?? 12) * 0.58, y: -3.1 });
+  Object.assign(cam, firstShot(pose));
 
   // their photo, ready long before it is needed: the tall one on a phone, the wide one on a computer
   const pic = wide ? { id: "038", ratio: 1.4 } : { id: "014", ratio: 0.74 };
@@ -403,7 +546,8 @@ function shoot(f: Flower, el: HTMLElement, c: Ctx) {
 
   let langs = 0;
   let shown = -1;
-  const beat = () => gsap.fromTo(s, { beat: 1 }, { beat: 0, duration: 0.55, ease: "power2.out", overwrite: "auto" });
+  const soil = c.ground?.s;
+  const beat = () => gsap.fromTo(soil ? [s, soil] : s, { beat: 1 }, { beat: 0, duration: 0.55, ease: "power2.out", overwrite: "auto" });
   const tick = () => {
     const w = count.words(s.build);
     if (w !== shown) {
@@ -426,10 +570,16 @@ function shoot(f: Flower, el: HTMLElement, c: Ctx) {
   gsap.set(q(".op-count, .op-now, .op-line, .op-second"), { opacity: 0 });
   gsap.set(q(".op-first span"), { opacity: 0 });
 
-  /* 1. it is written once */
+  /* 1. it is written once; the cursor stands right after the last letter */
+  const letters = q(".op-first span");
+  const caret = q(".op-first .op-caret");
+  const end = letters[letters.length - 1];
+  const from = (x: HTMLElement, w = x.offsetWidth) => x.offsetLeft + w - end.offsetLeft - end.offsetWidth;
+  gsap.set(caret, { x: from(letters[0], 0) });
+  letters.forEach((x, i) => void tl.set(caret, { x: from(x) }, 0.5 + i * 0.12));
   tl.call(() => c.score?.heart(beat), undefined, 0.1)
     .fromTo(q(".op-bar"), { opacity: 0 }, { opacity: 1, duration: 0.6 }, 0.2)
-    .to(q(".op-first span"), { opacity: 1, duration: 0.01, stagger: 0.12, ease: "none" }, 0.5)
+    .to(letters, { opacity: 1, duration: 0.01, stagger: 0.12, ease: "none" }, 0.5)
     .fromTo(q(".op-second"), { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.7, ease: "power2.out" }, 2.1)
     .to(q(".op-first .op-caret"), { opacity: 0, duration: 0.2 }, 2.1)
     .to(q(".op-type"), { opacity: 0, y: 26, scale: 0.96, duration: 0.6, ease: "power2.in" }, 3.9);
@@ -447,6 +597,11 @@ function shoot(f: Flower, el: HTMLElement, c: Ctx) {
     .to(cam, { dist: pose.cam.dist, y: pose.cam.y, pitch: 0.1, duration: D * (wide ? 0.62 : 0.46), ease: "sine.inOut" }, W + 0.2)
     .to(cam, { yaw: 0.35, duration: D + 1.2, ease: "sine.inOut" }, W)
     .call(() => c.score?.swell(4.4), undefined, W + D - 4)
+    // the light in the ground becomes the stem, and the garden stays behind in the dark
+    .to(soil ?? {}, { seed: 1.1, duration: 0.9, ease: "power2.out" }, W - 0.3)
+    .to(soil ?? {}, { seed: 0, lit: 0, duration: 3.2, ease: "sine.inOut" }, W + 1.2)
+    .to(soil ?? {}, { seen: 0, duration: 3.6, ease: "sine.inOut" }, W + 1.6)
+    .call(() => c.ground?.end(), undefined, W + 5.4)
     .to(q(".op-now"), { opacity: 0, duration: 0.4 }, W + D - 0.7);
 
   /* 3. and it blooms */

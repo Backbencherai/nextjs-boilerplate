@@ -5915,30 +5915,28 @@ button.row:active,
 }
 
 /* reduced motion: things that should simply be there */
-@media (prefers-reduced-motion: reduce) {
-  .toast,
-  .cm-count {
-    animation: none;
-  }
-  .fl-f,
-  .fl-f img,
-  .fl-base,
-  .fl-tag,
-  .fl-glint,
-  .gm-fall,
-  .wx-rain,
-  .wx-cloud,
-  .hl-ecg svg {
-    animation: none !important;
-  }
-  .wx-rain,
-  .fl-rain {
-    display: none;
-  }
-  .fl-f {
-    transition: none;
-  }
-  .fl-glint {
-    transform: scale(0.8);
-  }
+html[data-calm] .toast,
+html[data-calm] .cm-count {
+  animation: none;
+}
+html[data-calm] .fl-f,
+html[data-calm] .fl-f img,
+html[data-calm] .fl-base,
+html[data-calm] .fl-tag,
+html[data-calm] .fl-glint,
+html[data-calm] .gm-fall,
+html[data-calm] .wx-rain,
+html[data-calm] .wx-cloud,
+html[data-calm] .hl-ecg svg {
+  animation: none !important;
+}
+html[data-calm] .wx-rain,
+html[data-calm] .fl-rain {
+  display: none;
+}
+html[data-calm] .fl-f {
+  transition: none;
+}
+html[data-calm] .fl-glint {
+  transform: scale(0.8);
 }

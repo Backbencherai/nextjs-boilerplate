@@ -280,6 +280,167 @@ select {
   color: #fff3f5;
   cursor: default;
 }
+/* the first light: there before anything else is */
+#dawn {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  overflow: hidden;
+  background: #040203;
+  pointer-events: none;
+}
+html[data-way="os"] #dawn,
+#dawn.dw-on,
+#dawn.dw-go {
+  display: block;
+}
+#dawn.dw-off {
+  display: none !important;
+}
+#dawn p {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 19%;
+  margin: 0;
+  text-align: center;
+  font-size: clamp(34px, 9.4vw, 56px);
+  line-height: 1.15;
+  color: #ffe9e4;
+  text-shadow: 0 0 34px rgba(255, 110, 140, 0.45);
+  animation: opIn 1.2s ease both 0.15s;
+}
+.dw-light {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  width: 0;
+  height: 0;
+  animation: dwIn 1.4s ease both;
+}
+.dw-light > * {
+  position: absolute;
+  border-radius: 50%;
+}
+.dw-light i {
+  --w: min(86vw, 620px);
+  left: calc(var(--w) / -2);
+  top: calc(var(--w) / -2);
+  width: var(--w);
+  height: var(--w);
+  background: radial-gradient(closest-side, rgba(255, 96, 130, 0.34), rgba(255, 70, 116, 0.11) 42%, transparent 78%);
+  animation: dwBeat 1.72s ease-in-out infinite;
+}
+.dw-light i + i {
+  --w: 128px;
+  background: radial-gradient(closest-side, rgba(255, 214, 190, 0.95), rgba(255, 130, 140, 0.5) 34%, transparent 74%);
+}
+.dw-light b {
+  left: -8px;
+  top: -8px;
+  width: 16px;
+  height: 16px;
+  background: #fff6ee;
+  box-shadow: 0 0 18px 6px rgba(255, 224, 206, 0.9);
+  animation: dwBeat 1.72s ease-in-out infinite;
+}
+/* a few sparks that go round it */
+.dw-light s {
+  left: -2px;
+  top: -2px;
+  width: 4px;
+  height: 4px;
+  background: #ffe1cf;
+  opacity: 0;
+  animation: dwSpark 5.4s linear infinite;
+}
+.dw-light s:nth-of-type(2) {
+  animation-delay: -1.1s;
+  scale: 0.7;
+}
+.dw-light s:nth-of-type(3) {
+  animation-delay: -2.2s;
+}
+.dw-light s:nth-of-type(4) {
+  animation-delay: -3.3s;
+  scale: 0.6;
+}
+.dw-light s:nth-of-type(5) {
+  animation-delay: -4.4s;
+  scale: 0.85;
+}
+@keyframes dwIn {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+@keyframes dwBeat {
+  0%,
+  60%,
+  100% {
+    transform: scale(1);
+    opacity: 0.86;
+  }
+  14% {
+    transform: scale(1.2);
+    opacity: 1;
+  }
+  28% {
+    transform: scale(1.03);
+    opacity: 0.9;
+  }
+  40% {
+    transform: scale(1.12);
+    opacity: 0.98;
+  }
+}
+@keyframes dwSpark {
+  0% {
+    transform: rotate(0deg) translateX(112px);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.9;
+  }
+  78% {
+    opacity: 0.8;
+  }
+  100% {
+    transform: rotate(560deg) translateX(3px);
+    opacity: 0;
+  }
+}
+/* and then it bursts */
+#dawn.dw-go {
+  background: transparent;
+  transition: background 0.5s ease;
+}
+#dawn.dw-go p {
+  animation: none;
+  opacity: 0;
+  transform: translateY(-14px);
+  transition: opacity 0.5s ease, transform 0.7s ease;
+}
+#dawn.dw-go .dw-light {
+  animation: dwGo 1.1s cubic-bezier(0.16, 0.8, 0.3, 1) both;
+}
+@keyframes dwGo {
+  30% {
+    opacity: 1;
+  }
+  100% {
+    transform: scale(3.2);
+    opacity: 0;
+  }
+}
+@media (max-height: 540px) and (min-aspect-ratio: 13/10) {
+  #dawn p {
+    top: 6%;
+    font-size: 30px;
+  }
+}
 /* the gods: everything is drawn behind this, only a few quiet lines are on top */
 .op-heaven {
   position: absolute;
@@ -290,9 +451,14 @@ select {
   content: "";
   position: absolute;
   inset: auto 0 0;
-  height: 17vh;
-  background: linear-gradient(0deg, rgba(8, 2, 8, 0.94) 0%, rgba(8, 2, 8, 0.8) 42%, transparent 100%);
+  height: calc(76px + 3vh + env(safe-area-inset-bottom));
+  background: linear-gradient(0deg, rgba(8, 2, 8, 0.92) 0%, rgba(8, 2, 8, 0.72) 48%, transparent 100%);
+  opacity: 0;
+  transition: opacity 0.8s ease;
   pointer-events: none;
+}
+.op-heaven.on::before {
+  opacity: 1;
 }
 .hv-all {
   position: absolute;
@@ -300,8 +466,10 @@ select {
   width: 100%;
   height: 100%;
 }
-.hv-line,
-.hv-tap {
+.hv-all:focus-visible {
+  outline-offset: -8px;
+}
+.hv-line {
   position: absolute;
   left: 16px;
   right: 16px;
@@ -310,18 +478,12 @@ select {
   text-align: center;
   pointer-events: none;
   opacity: 0;
+  /* always one line, so it stays under their feet */
+  white-space: nowrap;
+  font-size: clamp(16px, 5.35vw, 32px);
+  line-height: 1.25;
   color: #fff3e2;
   text-shadow: 0 1px 14px rgba(8, 2, 10, 0.95), 0 0 3px rgba(8, 2, 10, 0.9);
-}
-.hv-line {
-  font-size: clamp(21px, 5.6vw, 32px);
-  line-height: 1.25;
-}
-.hv-tap {
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  animation: opIn 1s ease 2.4s both;
 }
 /* the tear has landed: the first page again, but alive */
 .op-seed {
@@ -331,8 +493,19 @@ select {
   overflow: hidden;
   text-align: center;
 }
-.op-seed:focus-visible {
-  outline-offset: -8px;
+/* drawn, on a phone without 3D: a night of its own, so nothing shows through */
+.op-seed:not(.op-plot) {
+  background: radial-gradient(95% 58% at 50% 52%, #35101f 0%, #1a0811 46%, #0b0408 82%);
+}
+/* the ring for the keyboard is around the words, not around the whole screen */
+.op-seed:focus-visible,
+.hv-all:focus-visible {
+  outline: none;
+}
+.op-seed:focus-visible .op-tap b,
+.hv-all:focus-visible ~ .hv-begin > b {
+  outline: 2px solid rgba(255, 214, 222, 0.85);
+  outline-offset: 4px;
 }
 .op-for,
 .op-tap,
@@ -380,6 +553,42 @@ select {
   40% {
     transform: scale(1.03);
     filter: brightness(1.22);
+  }
+}
+.hv-begin {
+  pointer-events: none;
+  text-align: center;
+}
+.hv-less {
+  display: block;
+  margin: 10px auto 0;
+  min-height: 44px;
+  padding: 0 18px;
+  font-size: 14px;
+  font-weight: 600;
+  color: rgba(255, 233, 238, 0.78);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  pointer-events: auto;
+}
+/* over the garden the words stand in the dark above it */
+.op-plot .op-for {
+  top: 14%;
+}
+.op-film.garden .op-type {
+  align-content: start;
+  padding-top: 18vh;
+}
+@media (min-aspect-ratio: 1/1) {
+  .op-plot .op-for {
+    top: 12%;
+    font-size: clamp(26px, 5vh, 44px);
+  }
+  .op-film.garden .op-type {
+    padding-top: 9vh;
+  }
+  .op-film.garden .op-first {
+    font-size: clamp(34px, 9.6vh, 84px);
   }
 }
 .op-tap {
@@ -483,8 +692,9 @@ select {
   background: linear-gradient(180deg, rgba(11, 4, 8, 0.86) 0%, rgba(11, 4, 8, 0.62) 52%, transparent 100%);
   pointer-events: none;
 }
-.op-film[hidden] {
-  display: none;
+/* it keeps its place while it is hidden: the garden has to know where the flower will stand */
+.op-film.off {
+  visibility: hidden;
 }
 .op-bar {
   position: absolute;
@@ -1064,98 +1274,60 @@ select {
   }
 }
 
-/* ── app icons (glyphs are in icons.tsx) ──────────────── */
+/* ── app icons (painted pictures, see icons.tsx) ──────── */
 .ic {
   position: relative;
   display: block;
   width: 100%;
   aspect-ratio: 1;
-  border-radius: 23%;
+  border-radius: 24%;
   background: var(--tile);
-  box-shadow: 0 1px 1.5px rgba(0, 0, 0, 0.1), 0 4px 12px rgba(0, 0, 0, 0.14);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2), 0 5px 13px -3px rgba(0, 0, 0, 0.34);
   overflow: hidden;
   isolation: isolate;
 }
+.ic img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  -webkit-user-drag: none;
+}
+/* a thin edge of light, like polished glass */
 .ic::after {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0) 48%);
-  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.5), inset 0 0 0 0.75px rgba(255, 255, 255, 0.16), inset 0 -1px 1px rgba(0, 0, 0, 0.14);
   pointer-events: none;
 }
-.ic svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+@supports (corner-shape: squircle) {
+  .ic,
+  .ic::after {
+    corner-shape: squircle;
+    border-radius: 44%;
+  }
 }
-.ic-text {
-  font-family: var(--f-ui), sans-serif;
-}
-.ic-deva {
-  font-family: var(--f-hand), sans-serif;
-}
+/* the colours at the top and at the bottom of each picture */
+/* TILES */
 .ic-messages {
-  --tile: linear-gradient(165deg, #ff7f98 0%, #e8325a 100%);
+  --ta: #6ee697;
+  --tb: #8fd29b;
 }
 .ic-photos {
-  --tile: linear-gradient(165deg, #ffd36e 0%, #ff8a5c 100%);
-}
-.ic-camera {
-  --tile: linear-gradient(165deg, #55555e 0%, #1f1f25 100%);
-}
-.ic-music {
-  --tile: linear-gradient(165deg, #ff7a7a 0%, #a52a66 100%);
-}
-.ic-translate {
-  --tile: linear-gradient(165deg, #63bcff 0%, #3a63f0 100%);
-}
-.ic-notes {
-  --tile: linear-gradient(165deg, #ffe783 0%, #ffbf34 100%);
-}
-.ic-mail {
-  --tile: linear-gradient(165deg, #74c8ff 0%, #2f78f5 100%);
-}
-.ic-wallet {
-  --tile: linear-gradient(165deg, #34343b 0%, #111114 100%);
-}
-.ic-games {
-  --tile: linear-gradient(165deg, #48dcbb 0%, #128f84 100%);
-}
-.ic-health {
-  --tile: linear-gradient(165deg, #ffffff 0%, #f1edf0 100%);
-}
-.ic-weather {
-  --tile: linear-gradient(165deg, #62bcff 0%, #2a74ee 100%);
-}
-.ic-flowers {
-  --tile: linear-gradient(165deg, #d6f8e5 0%, #86dcb0 100%);
-}
-.ic-settings {
-  --tile: linear-gradient(165deg, #b2b2b9 0%, #6e6e77 100%);
-}
-.ic-update {
-  --tile: linear-gradient(165deg, #ff9db0 0%, #e8325a 60%, #b8164a 100%);
-}
-.ic-story {
-  --tile: linear-gradient(165deg, #7a2a6a 0%, #1d0a24 100%);
+  --ta: #ffd5c7;
+  --tb: #e3c5be;
 }
 .ic-words {
-  --tile: radial-gradient(circle at 50% 42%, #4a1222 0%, #12050b 78%);
+  --ta: #2f0716;
+  --tb: #310918;
 }
-.ic-prints {
-  --tile: linear-gradient(165deg, #ffb59a 0%, #f0607a 100%);
-}
-.ic-maker {
-  --tile: linear-gradient(150deg, #ff9f7a 0%, #f0457a 52%, #a03bd0 100%);
-}
-.ic-phone {
-  --tile: linear-gradient(165deg, #6fe39a 0%, #1fab55 100%);
-}
-.ic-trash {
-  --tile: linear-gradient(165deg, #e8e6ea 0%, #b9b6bd 100%);
+.ic,
+.sh-splash,
+.row-ic {
+  --tile: linear-gradient(180deg, var(--ta, #ff9db0) 30%, var(--tb, #b8164a) 70%);
 }
 .badge {
   position: absolute;
@@ -1322,18 +1494,37 @@ select {
   width: var(--icon, 60px);
   height: var(--icon, 60px);
 }
-.launch-ic::after {
+/* once, when the phone opens: light runs over all of them */
+.launch .ic::before,
+.dk-item .ic::before {
   content: "";
   position: absolute;
-  inset: 0;
-  border-radius: 23%;
-  background: #000;
-  opacity: 0;
-  transition: opacity 0.15s;
+  inset: -12% -30%;
+  z-index: 1;
+  background: linear-gradient(108deg, transparent 40%, rgba(255, 255, 255, 0.16) 45%, rgba(255, 255, 255, 0.62) 50%, rgba(255, 255, 255, 0.16) 55%, transparent 60%);
+  transform: translateX(-110%);
   pointer-events: none;
 }
-.launch:active .launch-ic::after {
-  opacity: 0.2;
+.os:not(.stage-lock) .launch .ic::before,
+.os:not(.stage-lock) .dk-item .ic::before {
+  animation: icShine 0.95s cubic-bezier(0.4, 0, 0.3, 1) calc(var(--i, 0) * 45ms + 1.5s) both;
+}
+@keyframes icShine {
+  from {
+    transform: translateX(-110%);
+  }
+  to {
+    transform: translateX(110%);
+  }
+}
+/* it gives way under the finger, and springs back */
+.launch-ic .ic {
+  transition: transform 0.45s var(--spring), filter 0.2s;
+}
+.launch:active .launch-ic .ic {
+  transform: scale(0.88);
+  filter: brightness(0.82);
+  transition-duration: 0.1s;
 }
 .launch-label {
   font-size: 11.5px;
@@ -1445,11 +1636,13 @@ select {
   background: var(--tile);
   pointer-events: none;
 }
+/* as wide as the screen: while the app is still as small as its icon, it looks exactly like it */
 .sh-splash .ic {
-  width: 38%;
-  max-width: 180px;
+  border-radius: 0;
   background: none;
   box-shadow: none;
+  -webkit-mask-image: linear-gradient(transparent, #000 16%, #000 84%, transparent);
+  mask-image: linear-gradient(transparent, #000 16%, #000 84%, transparent);
 }
 .sh-splash .ic::after {
   display: none;
@@ -2305,19 +2498,17 @@ button.wg:active {
   will-change: transform;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    transition-delay: 0s !important;
-  }
-  .on .eq i,
-  .eq.on i {
-    transform: scaleY(0.7);
-  }
+html[data-calm] *,
+html[data-calm] *::before,
+html[data-calm] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  transition-delay: 0s !important;
+}
+html[data-calm] .on .eq i,
+html[data-calm] .eq.on i {
+  transform: scaleY(0.7);
 }
 
 /* an app showing something dark full screen (a photo, a film) asks for light status text */

@@ -200,6 +200,22 @@
   text-align: center;
   animation: opIn 1.2s ease both 0.2s;
 }
+/* only there when the phone asks for less movement */
+.md-less {
+  position: absolute;
+  bottom: calc(26px + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  opacity: 0.82;
+}
 .md-down {
   position: absolute;
   bottom: calc(2cqh + env(safe-area-inset-bottom));
@@ -1504,16 +1520,14 @@
 .md-end.in small {
   opacity: 0.74;
 }
-@media (prefers-reduced-motion: reduce) {
-  .md *,
-  .md *::before,
-  .md *::after {
-    animation: none !important;
-    transition-duration: 0.01s !important;
-  }
-  .md-scroll {
-    scroll-snap-type: none;
-  }
+html[data-calm] .md *,
+html[data-calm] .md *::before,
+html[data-calm] .md *::after {
+  animation: none !important;
+  transition-duration: 0.01s !important;
+}
+html[data-calm] .md-scroll {
+  scroll-snap-type: none;
 }
 
 /* ── wide pages ── */

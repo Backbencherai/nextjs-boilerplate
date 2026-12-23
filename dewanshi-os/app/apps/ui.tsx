@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { load, save } from "../lib/store";
+import { addStep } from "../lib/step";
 import { G } from "../os/icons";
 
 /** state that is kept on this device between visits */
@@ -89,8 +90,7 @@ export function useBack(on: boolean) {
   const ours = useRef(-1e4);
   const keep = useRef(() => {
     if (kept.current || !live.current) return;
-    kept.current = true;
-    window.history.pushState({ dos: "step" }, "");
+    kept.current = addStep("step");
   });
   useEffect(() => {
     if (on) return keep.current();

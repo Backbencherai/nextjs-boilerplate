@@ -106,7 +106,10 @@ export class Film {
 
   constructor(o: Opts) {
     this.o = o;
-    this.locked = typeof sessionStorage !== "undefined" ? sessionStorage.getItem("dos-quality") : null;
+    this.locked = null;
+    try {
+      this.locked = sessionStorage.getItem("dos-quality");
+    } catch {}
     if (this.locked === "low") this.scale = 0.5;
     o.stage.prepend(this.reel.canvas);
     o.stage.querySelectorAll<HTMLElement>("[data-scene]").forEach((e) => this.sec.set(e.dataset.scene as SceneId, e));

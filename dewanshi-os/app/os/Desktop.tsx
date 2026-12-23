@@ -502,22 +502,23 @@ function Dock() {
 
   return (
     <nav className="dk-dock" aria-label="Dock" ref={ref} onMouseEnter={enter} onMouseMove={move} onMouseLeave={leave} inert={os.s.stage !== "home"}>
-      {DESK_DOCK.map((id) => (
-        <DockItem key={id} id={id} running={running.has(id)} badge={badges[id]} />
+      {DESK_DOCK.map((id, i) => (
+        <DockItem key={id} id={id} i={i} running={running.has(id)} badge={badges[id]} />
       ))}
       <span className="dk-sep" aria-hidden />
-      <DockItem id="trash" running={running.has("trash")} />
+      <DockItem id="trash" i={DESK_DOCK.length} running={running.has("trash")} />
     </nav>
   );
 }
 
-function DockItem({ id, running, badge }: { id: AppId; running: boolean; badge?: number }) {
+function DockItem({ id, i, running, badge }: { id: AppId; i: number; running: boolean; badge?: number }) {
   const os = useOS();
   const ic = useRef<HTMLSpanElement>(null);
   const name = APPS[id].name;
   return (
     <button
       className="dk-item"
+      style={{ "--i": i } as React.CSSProperties}
       aria-label={`${name}${badge ? `, ${badge} new` : ""}${running ? ", open" : ""}`}
       onClick={() => {
         sfx.tap();

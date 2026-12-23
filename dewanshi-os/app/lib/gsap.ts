@@ -13,8 +13,15 @@ if (typeof window !== "undefined") {
   gsap.config({ nullTargetWarn: false });
 }
 
-/** the phone or computer asks for less movement */
-export const calm = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** Less movement: what the phone asks for, until somebody chooses here. "Tap to begin" on the first page means all of it,
+    the small button under it means less, and there is a switch in Settings. layout.tsx sets the mark before anything is drawn. */
+export const calm = () => typeof document !== "undefined" && document.documentElement.hasAttribute("data-calm");
+export function setCalm(on: boolean) {
+  document.documentElement.toggleAttribute("data-calm", on);
+  try {
+    localStorage.setItem("dos-motion", on ? "less" : "full");
+  } catch {}
+}
 let playing = false;
 /** while the opening film plays, everybody gets to see it; with "less movement" it only starts when she taps */
 export const curtain = (up: boolean) => {

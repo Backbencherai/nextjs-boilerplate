@@ -39,8 +39,7 @@
 @media (min-height: 790px) and (orientation: portrait) {
   .phone:not(.tablet) .ph-grid {
     height: 100%;
-    grid-template-rows: repeat(5, auto) minmax(120px, 190px);
-    align-content: start;
+    grid-template-rows: repeat(5, auto) minmax(120px, 1fr);
   }
   .ph-grid .wg-rose {
     padding: 13px 16px 12px;

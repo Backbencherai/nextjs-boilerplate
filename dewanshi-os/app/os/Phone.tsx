@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { gsap, reduced } from "../lib/gsap";
 import { sfx } from "../lib/sfx";
 import { load, save } from "../lib/store";
+import { addStep, setStep, step } from "../lib/step";
 import { useOS, origins, closers, type AppId, type Win } from "./store";
 import { APPS, GRID, PHONE_DOCK, useBadges } from "./registry";
 import { AppIcon } from "./icons";
@@ -35,11 +36,11 @@ export default function Phone() {
     // while an app is open there is always one step to go back from
     const keep = () => {
       const t = osRef.current.top();
-      if (t && !(window.history.state as { dos?: string } | null)?.dos) window.history.pushState({ dos: t.id }, "");
+      if (t && !step()?.dos) addStep(t.id);
     };
     const onPop = () => {
       // a link opened in this tab changes the address too. That is not a step back
-      if (location.hash && !window.history.state) return void window.setTimeout(keep, 80);
+      if (location.hash && !step()) return void window.setTimeout(keep, 80);
       // our own step back, after an app was closed. An app that was opened in the meantime stays open
       if (performance.now() - ours.current < 800) {
         ours.current = -1e4;
@@ -56,10 +57,9 @@ export default function Phone() {
   const topId = top?.id ?? null;
   const was = useRef<AppId | null>(null);
   useEffect(() => {
-    const st = window.history.state as { dos?: string } | null;
-    if (topId && !was.current) window.history.pushState({ dos: topId }, "");
-    else if (topId && was.current !== topId) window.history.replaceState({ dos: topId }, "");
-    else if (!topId && was.current && st?.dos) {
+    if (topId && !was.current) addStep(topId);
+    else if (topId && was.current !== topId) setStep(topId);
+    else if (!topId && was.current && step()?.dos) {
       ours.current = performance.now();
       window.history.back();
     }

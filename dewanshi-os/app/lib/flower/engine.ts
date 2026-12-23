@@ -33,7 +33,10 @@ export type Photo = { img: HTMLImageElement; dep: HTMLImageElement | null };
 /** Something else on the same canvas, with the same words: the heavens before the flower, the ground it grows out of.
     `alone`: it fills the picture by itself, and the flower and its evening are not drawn. */
 export interface Scene {
+  /** it is the whole picture: no sky, no flower */
   readonly alone: boolean;
+  /** drawn behind the flower, in front of the sky */
+  readonly under?: boolean;
   draw(f: Flower): void;
   /** the graphics card forgot everything */
   lost(): void;
@@ -85,6 +88,8 @@ export class Flower {
   onFrame: ((dt: number, t: number) => void) | null = null;
   /** drawn with the flower, in this order */
   scenes: Scene[] = [];
+  /** a scene that was measured beforehand: the engine only steps in when a phone really can't keep up */
+  steady = false;
 
   private gl!: WebGL2RenderingContext;
   private atlas!: Atlas;
@@ -108,7 +113,7 @@ export class Flower {
     { kind: 0, tint: "pink", name: "", x: 0, y: 0, z: 0, scale: 1 },
     { kind: 0, tint: "pink", name: "", x: 0, y: 0, z: 0, scale: 1 },
   ];
-  private fb: { ms: WebGLFramebuffer; col: WebGLRenderbuffer; dep: WebGLRenderbuffer; res: WebGLFramebuffer; tex: WebGLTexture; a: WebGLFramebuffer; at: WebGLTexture; b: WebGLFramebuffer; bt: WebGLTexture; w: number; h: number } | null = null;
+  private fb: { flat: boolean; ms: WebGLFramebuffer | null; col: WebGLRenderbuffer | null; dep: WebGLRenderbuffer | null; res: WebGLFramebuffer; tex: WebGLTexture; a: WebGLFramebuffer; at: WebGLTexture; b: WebGLFramebuffer; bt: WebGLTexture; w: number; h: number } | null = null;
   private pickFb: { f: WebGLFramebuffer } | null = null;
   private photo: { img: HTMLImageElement; dep: HTMLImageElement | null; crop: [number, number, number, number]; w: number; h: number } | null = null;
   private pageWH: [number, number] = [2, 2.6];
@@ -750,14 +755,16 @@ export class Flower {
     if (this.canvas.width !== pw || this.canvas.height !== ph) {
       this.canvas.width = pw;
       this.canvas.height = ph;
+      // a canvas that changes its size is empty: fill it before anybody sees it
+      if (this.raf) this.draw();
     }
   }
 
-  private buffers() {
+  private buffers(flat: boolean) {
     const gl = this.gl;
     const w = this.canvas.width;
     const h = this.canvas.height;
-    if (this.fb && this.fb.w === w && this.fb.h === h) return this.fb;
+    if (this.fb && this.fb.w === w && this.fb.h === h && this.fb.flat === flat) return this.fb;
     const o = this.fb;
     if (o) {
       gl.deleteFramebuffer(o.ms);
@@ -782,23 +789,28 @@ export class Flower {
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
       return { t, f };
     };
-    const samples = Math.min(4, gl.getParameter(gl.MAX_SAMPLES) as number);
-    const ms = gl.createFramebuffer()!;
-    gl.bindFramebuffer(gl.FRAMEBUFFER, ms);
-    const col = gl.createRenderbuffer()!;
-    gl.bindRenderbuffer(gl.RENDERBUFFER, col);
-    gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, gl.RGBA8, w, h);
-    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, col);
-    const dep = gl.createRenderbuffer()!;
-    gl.bindRenderbuffer(gl.RENDERBUFFER, dep);
-    gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, gl.DEPTH_COMPONENT24, w, h);
-    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, dep);
+    let ms: WebGLFramebuffer | null = null;
+    let col: WebGLRenderbuffer | null = null;
+    let dep: WebGLRenderbuffer | null = null;
+    if (!flat) {
+      const samples = Math.min(4, gl.getParameter(gl.MAX_SAMPLES) as number);
+      ms = gl.createFramebuffer()!;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, ms);
+      col = gl.createRenderbuffer()!;
+      gl.bindRenderbuffer(gl.RENDERBUFFER, col);
+      gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, gl.RGBA8, w, h);
+      gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, col);
+      dep = gl.createRenderbuffer()!;
+      gl.bindRenderbuffer(gl.RENDERBUFFER, dep);
+      gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, gl.DEPTH_COMPONENT24, w, h);
+      gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, dep);
+    }
     const r = target(w, h);
     const bw = Math.max(2, w >> 2);
     const bh = Math.max(2, h >> 2);
     const a = target(bw, bh);
     const b = target(bw, bh);
-    this.fb = { ms, col, dep, res: r.f, tex: r.t, a: a.f, at: a.t, b: b.f, bt: b.t, w, h };
+    this.fb = { flat, ms, col, dep, res: r.f, tex: r.t, a: a.f, at: a.t, b: b.f, bt: b.t, w, h };
     return this.fb;
   }
 
@@ -1009,13 +1021,14 @@ export class Flower {
     const gl = this.gl;
     const s = this.s;
     this.aimCamera();
-    const f = this.buffers();
-    gl.bindFramebuffer(gl.FRAMEBUFFER, f.ms);
+    const alone = this.scenes.some((c) => c.alone);
+    const f = this.buffers(alone);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, alone ? f.res : f.ms);
     gl.viewport(0, 0, f.w, f.h);
     gl.depthMask(true);
-    gl.clear(gl.DEPTH_BUFFER_BIT);
+    if (!alone) gl.clear(gl.DEPTH_BUFFER_BIT);
 
-    if (!this.scenes.some((c) => c.alone)) {
+    if (!alone) {
       // the evening behind it, brightest where the flower is
       gl.disable(gl.DEPTH_TEST);
       gl.disable(gl.BLEND);
@@ -1029,16 +1042,21 @@ export class Flower {
       gl.uniform1f(this.sky.u.uWarm, s.warm);
       gl.bindVertexArray(this.vTri);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
+      for (const c of this.scenes) if (c.under) c.draw(this);
+      gl.disable(gl.BLEND);
+      gl.depthMask(true);
 
       this.drawPlant(vp, false);
     }
-    for (const c of this.scenes) c.draw(this);
+    for (const c of this.scenes) if (!c.under || alone) c.draw(this);
 
     gl.disable(gl.DEPTH_TEST);
     gl.disable(gl.BLEND);
-    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, f.ms);
-    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, f.res);
-    gl.blitFramebuffer(0, 0, f.w, f.h, 0, 0, f.w, f.h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+    if (!alone) {
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, f.ms);
+      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, f.res);
+      gl.blitFramebuffer(0, 0, f.w, f.h, 0, 0, f.w, f.h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+    }
 
     // no glow over the real photo: it would bleach their faces
     const halo = this.scale < 0.6 && !this.locked ? 0 : s.halo * (1 - 0.95 * clamp(s.page, 0, 1));
@@ -1097,9 +1115,9 @@ export class Flower {
       this.raf = requestAnimationFrame(loop);
       const ms = now - this.last;
       this.last = now;
+      this.tune(ms);
       this.step(Math.min(0.05, ms / 1000));
       this.draw();
-      this.tune(ms);
     };
     this.raf = requestAnimationFrame(loop);
   }
@@ -1108,23 +1126,40 @@ export class Flower {
     this.raf = 0;
   }
 
+  /** how many of the pixels are drawn (1: all of them) */
+  get pixels() {
+    return this.scale;
+  }
+  quality(k: number) {
+    this.slow = this.fast = 0;
+    if (this.locked) return;
+    this.scale = clamp(k, 0.42, 1);
+    this.resize(this.w, this.h);
+  }
+  /** draw this picture and wait until it is really finished: how long it takes here, in ms */
+  cost() {
+    if (!this.ok) return 0;
+    const gl = this.gl;
+    const px = new Uint8Array(4);
+    this.draw();
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    const t = performance.now();
+    this.draw();
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    return performance.now() - t;
+  }
+
   /** if the phone is struggling, draw fewer pixels; if it is bored, draw more */
   private tune(ms: number) {
     if (this.locked || ms > 400) return;
-    if (ms > 26) this.slow++;
+    if (ms > (this.steady ? 42 : 26)) this.slow++;
     else this.slow = Math.max(0, this.slow - 0.5);
     if (ms < 18) this.fast++;
     else this.fast = 0;
     if (this.slow > 24 && this.scale > 0.42) {
-      this.scale *= 0.8;
-      this.slow = 0;
+      this.quality(this.scale * 0.8);
       this.fast = -600;
-      this.resize(this.w, this.h);
-    } else if (this.fast > 420 && this.scale < 0.95) {
-      this.scale = Math.min(1, this.scale * 1.12);
-      this.fast = 0;
-      this.resize(this.w, this.h);
-    }
+    } else if (!this.steady && this.fast > 420 && this.scale < 0.95) this.quality(this.scale * 1.12);
   }
 
   get tan() {

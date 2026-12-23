@@ -1,4 +1,4 @@
-# DewanshiOS 3
+# DewanshiOS
 
 A whole operating system made for one person. It grows out of a flower written in
 22,000 "I love you"s, she unlocks it with her heart, and every app on it is about the two of us.
@@ -9,13 +9,19 @@ Next.js (static export) · React · GSAP · the flower and the film are raw WebG
 
 ## How it works
 
-* **The gods.** The site opens in the heavens: Vishnu, Shiva, Durga, Lakshmi, Ganesha and Hanuman,
-  written with the same 22,000 words. The camera goes into Vishnu's eyes and the two of them are in
-  them. Everybody cries, every tear carries their photo, and the tears become one drop.
-* **The seed.** That drop falls through the universe down to the Earth and becomes the seed. Tap it
-  and it falls into the ground (after a while it does so by itself).
-* **The opening.** 22,000 real "I love you"s in 117 languages fly in and build a rose, with a live
-  counter of the words and the languages. It blooms, the camera dives in until the words can be
+* **The first light.** One light in the dark, for Dewanshi, with a heartbeat. It is plain HTML and
+  CSS, so it is there before anything else has arrived. Meanwhile everything the opening needs is
+  put on the graphics card, tried once, and drawn as sharp as this phone can keep smooth. Then:
+  *Tap to begin* (after a moment it begins by itself, without sound).
+* **The gods.** The light bursts into the 22,000 words and they write Ganesha, Brahma, Saraswati,
+  Shiva, Durga, Kartikeya, Ram and Sita, Radha and Krishna, Lakshmi, Hanuman and Vishnu, one after
+  the other. The camera goes into Vishnu's eyes and the two of them are in them. A tear runs down
+  his cheek, everybody cries, every tear carries their photo, and the tears become one drop.
+* **The seed.** That drop falls past galaxies and planets down to the Earth, through the clouds,
+  into a garden at night, and hangs there as the seed. Tap it and it falls into the ground (after a
+  while it does so by itself).
+* **The opening.** Out of exactly that spot 22,000 real "I love you"s in 117 languages build a
+  rose, with a live counter of the words and the languages. It blooms, the camera dives in until the words can be
   read, and the words turn into a photo of us. Then they build the phone. It plays in full **every
   time the site is opened**; Skip is always there.
 * **Lock screen.** The rose, the time (the words write it), a greeting and two notifications.
@@ -56,12 +62,14 @@ Next.js (static export) · React · GSAP · the flower and the film are raw WebG
 | Health | A heart rate that races while the song plays, rings, water, a mood check-in, a breathing exercise |
 | Weather | 100% chance of hugs, and a sky that follows the time of day |
 | Flowers | A bouquet of nine flowers, modelled and rendered for this site in Blender. Each one can be picked and hides a card |
-| Settings | Light or dark, the wallpaper, sounds, our song, Do Not Disturb, **Send a love note** (a link that arrives on the other phone as a message), **Make one for your partner**, **put it on the home screen** as a real app, the opening again, and Erase |
+| Settings | Light or dark, the wallpaper, sounds, our song, Do Not Disturb, **Less movement**, **Send a love note** (a link that arrives on the other phone as a message), **Make one for your partner**, **put it on the home screen** as a real app, the opening again, and Erase |
 | Software Update | **Forever 1.0**, the question. The "Later" button runs away. Saying yes plays the ending: the words build a heart, then ∞, then our photos, and there is a certificate for both of us |
 | Trash | On a computer only: the things we threw away |
 
-**Esc** closes the thing on top first. With "reduce motion" on, or on a phone that can't draw the
-3D flower, everything still works with still pictures.
+**Esc** closes the thing on top first. A phone that asks for less movement (some do that to save
+battery) still gets the whole film from *Tap to begin*; the small button under it, or the switch in
+Settings, makes everything calm. On a phone that can't draw the 3D flower everything still works
+with still pictures.
 
 ## The paper two people sign
 
@@ -154,5 +162,6 @@ single file renamed `index.html` in a folder, to Vercel or Netlify Drop.
 
 ## Pictures in the opening
 
-The gods and the seed (`public/art/heaven/`) were painted with an open image model (Z-Image-Turbo,
-Apache-2.0). The Earth is made of NASA pictures that come with `three-globe` (MIT).
+The gods, the seed and the garden soil (`public/art/heaven/`) and the app icons (`public/art/icons/`)
+were painted with an open image model (Z-Image-Turbo, Apache-2.0). The icon of the 22,000 app is the
+real rose, made only of words. The Earth is made of NASA pictures that come with `three-globe` (MIT).

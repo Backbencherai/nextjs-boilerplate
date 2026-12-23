@@ -9,7 +9,7 @@ import { wallThumb } from "../os/wall";
 import { useMusic, audible, toggle } from "../os/music";
 import { BOTH, thumb, us, wallpapers } from "../content";
 import { LANGUAGES } from "../data/languages";
-import { gsap, reduced } from "../lib/gsap";
+import { calm, gsap, reduced, setCalm } from "../lib/gsap";
 import { load } from "../lib/store";
 import { loveLink } from "../lib/lovelink";
 import { canAsk, install, installed, isApple, onInstall } from "../lib/install";
@@ -155,6 +155,7 @@ export default function Settings({ params, nonce }: AppProps) {
   const [page, setPage] = useState<Page>("root");
   const [toast, show] = useToast();
   const [erase, setErase] = useState(false);
+  const [less, setLess] = useState(calm);
   const loveRow = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -168,10 +169,10 @@ export default function Settings({ params, nonce }: AppProps) {
   };
 
   const wipe = async () => {
-    Object.keys(localStorage)
-      .filter((k) => k.startsWith("dos-"))
-      .forEach((k) => localStorage.removeItem(k));
     try {
+      Object.keys(localStorage)
+        .filter((k) => k.startsWith("dos-"))
+        .forEach((k) => localStorage.removeItem(k));
       indexedDB.deleteDatabase("dewanshi-os-booth");
     } catch {
       /* nothing kept there */
@@ -338,7 +339,10 @@ export default function Settings({ params, nonce }: AppProps) {
         </div>
 
         <p className="list-label">Focus</p>
-        <div className="list">{sw("Do Not Disturb", p.dnd, () => os.setPrefs({ dnd: !p.dnd }), "pauses the little notifications", <G n="moon" />, "#6e56cf")}</div>
+        <div className="list">
+          {sw("Do Not Disturb", p.dnd, () => os.setPrefs({ dnd: !p.dnd }), "pauses the little notifications", <G n="moon" />, "#6e56cf")}
+          {sw("Less movement", less, () => (setCalm(!less), setLess(!less)), "calmer, without the big flights", <G n="film" />, "#2f9e8f")}
+        </div>
 
         <p className="list-label">Love</p>
         <div className="list" ref={loveRow}>

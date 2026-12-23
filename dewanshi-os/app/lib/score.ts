@@ -107,6 +107,12 @@ export function createScore() {
       const i = Math.min(SCALE.length - 1, Math.floor(f * (SCALE.length - 5)) + [0, 2, 4, 1, 3][k % 5]);
       bell(SCALE[i], 0.035 + 0.05 * f, 0, 1.1);
     },
+    /** somebody has arrived: one soft bell, a little higher each time */
+    note(k: number, vel = 1) {
+      const m = SCALE[Math.min(SCALE.length - 1, 3 + k)];
+      bell(m, 0.085 * vel, 0, 2.6);
+      bell(m + 12, 0.02 * vel, 0.05, 1.8);
+    },
     swell(sec: number) {
       const t = c.currentTime;
       const g = c.createGain();

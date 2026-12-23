@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Fraunces, Kalam, Plus_Jakarta_Sans } from "next/font/google";
+import Dawn from "./os/Dawn";
 import "./globals.css";
 import "./apps.css";
 import "./os/live.css";
@@ -14,7 +15,7 @@ import "./apps/prints.css";
 import "./apps/story.css";
 import "./apps/wide.css";
 
-const ui = Plus_Jakarta_Sans({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"], variable: "--f-ui" });
+const ui = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--f-ui" });
 const serif = Fraunces({ subsets: ["latin"], style: ["normal", "italic"], axes: ["SOFT", "opsz"], variable: "--f-serif" });
 const hand = Kalam({ subsets: ["latin", "devanagari"], weight: ["400", "700"], variable: "--f-hand" });
 
@@ -33,10 +34,19 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
+/* Before anything is drawn: how much may move, and whether this is our own first page (a link somebody made or sent has a # in it) */
+const FIRST = `(function(e,m){try{m=localStorage.getItem("dos-motion")}catch(_){}
+if(m?m==="less":matchMedia("(prefers-reduced-motion: reduce)").matches)e.setAttribute("data-calm","");
+e.dataset.way=location.hash.length>1?"link":"os"})(document.documentElement)`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" data-theme="light" className={`${ui.variable} ${serif.variable} ${hand.variable}`}>
-      <body>{children}</body>
+    <html lang="en" data-theme="light" suppressHydrationWarning className={`${ui.variable} ${serif.variable} ${hand.variable}`}>
+      <body>
+        <script dangerouslySetInnerHTML={{ __html: FIRST }} />
+        <Dawn />
+        {children}
+      </body>
     </html>
   );
 }

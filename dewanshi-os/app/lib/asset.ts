@@ -1,13 +1,12 @@
 // Resolves a photo path to something an <img>/texture can load.
-// In the single-file build the photos are embedded and arrive at the end of the page;
-// this waits for them and returns the embedded data. On a normal host it returns the path.
+// In the single-file build the photos are embedded and arrive at the end of the page, the ones
+// the opening needs first; this waits for the one that is asked for. On a normal host it returns the path.
 
-type W = { __assetsReady?: Promise<void>; __asset?: (u: string) => string };
+type W = { __assetFor?: (u: string) => Promise<string>; __asset?: (u: string) => string };
 
 export async function resolveAsset(url: string): Promise<string> {
   const w = window as unknown as W;
-  if (w.__assetsReady) await w.__assetsReady;
-  return w.__asset ? w.__asset(url) : url;
+  return w.__assetFor ? w.__assetFor(url) : url;
 }
 
 export function loadImage(url: string): Promise<HTMLImageElement> {

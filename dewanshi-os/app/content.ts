@@ -34,7 +34,10 @@ export const opening = {
   hero: "Gujarati",
   /** before the seed: the gods, their tears, the fall */
   heaven: ["Even the gods heard it, 22,000 times.", "They looked down, and saw us.", "They were so happy that they cried.", "All their tears became one,", "and it fell all the way down to you."],
-  bless: "Tap for their blessing",
+  /** the first page: one light, before anything has happened */
+  begin: "Tap to begin",
+  /** over the seed, when it hangs above the garden */
+  mine: "This one is for you.",
 };
 
 /** every photo of the two of them */

@@ -3,10 +3,11 @@
 usage: python3 single.py OUT_DIR DEST_HTML [music.mp3]
        HERO_PHOTOS=038,042 python3 single.py ...   (full-size photos to keep sharper)
 
-- CSS and fonts inline in <head>; the page paints as soon as the HTML arrives
-- all JS inline at the end of <body> (so the intro shows while it loads)
-- photos re-encoded to WebP and appended last as one data map, together with
-  /art/* and /icons/*; images are filled in as soon as it arrives (no requests)
+- the first page (a light in the dark, HTML and CSS only) comes first and is on the screen
+  after the first few hundred KB; its one font is in <head>, all others follow behind it
+- all JS inline at the end of <body>
+- photos re-encoded to WebP and appended as two data maps, together with /art/* and /icons/*:
+  first what the opening needs, then the rest; images are filled in as they arrive (no requests)
 - Next's runtime preloads of already-inlined files are neutralised (no 404s)
 - optional mp3 embedded as /music.mp3; without one, a music.mp3 next to the page is used
 """
@@ -45,6 +46,22 @@ def css_inline(m):
     return "<style>" + re.sub(r"url\(([^)]+\.woff2)\)", font, css) + "</style>"
 
 html = re.sub(r'<link rel="stylesheet" href="([^"]+)"[^>]*/>', css_inline, html)
+
+# ── fonts: only the handwriting of the first page may hold it up ──
+FACE = re.compile(r"@font-face\s*\{[^}]*\}")
+soon, late = [], []
+
+def face(m):
+    f = m.group(0)
+    if "data:font" not in f:  # a fallback made from a font the device already has
+        return f
+    latin = re.search(r"unicode-range:\s*U\+(\?\?|0000-00FF)", f, re.I) is not None
+    if "Kalam" in f and latin and re.search(r"font-weight:\s*400", f):
+        return f
+    (soon if latin or "Jakarta" in f else late).append(f)
+    return ""
+
+html = re.sub(r"<style>.*?</style>", lambda m: FACE.sub(face, m.group(0)), html, flags=re.S)
 for m in re.finditer(r'<link rel="preload" href="([^"]+)"', html):
     inlined.add(m.group(1).split("?")[0])
 html = re.sub(r'<link rel="preload"[^>]*/>', "", html)
@@ -132,10 +149,12 @@ html = re.sub(r' src="(/(?:photos|art|icons)/)', r' data-psrc="\1', html)
 
 # ── the shim: first thing in <head> ─────────────────────────────
 SHIM = r"""<script>(function(){
-var INL=new Set(%(inl)s),HAS_MUSIC=%(music)s,P=null,pend=[],READY;
+var INL=new Set(%(inl)s),HAS_MUSIC=%(music)s,P={},DONE=false,WAIT={},pend=[],READY;
 /* code that loads photos itself (WebGL textures) waits for this, then asks for the embedded copy */
 window.__assetsReady=new Promise(function(r){READY=r;});
-window.__asset=function(u){return P&&P[u]||u;};
+window.__asset=function(u){return P[u]||u;};
+/* one picture: as soon as it is there */
+window.__assetFor=function(u){return P[u]||DONE?Promise.resolve(P[u]||u):new Promise(function(r){(WAIT[u]=WAIT[u]||[]).push(r);});};
 var RE=/url\((["']?)(\/(?:photos|art|icons)\/[^"')]+)\1\)/;
 /* 1. Next re-requests files that are already inline in this page: answer them locally */
 function neuter(n){if(!n||n.nodeType!==1)return;var t=n.tagName;if(t!=='LINK'&&t!=='SCRIPT')return;
@@ -151,26 +170,35 @@ return of.apply(this,arguments);};
 function asset(v){return v&&(/^\/(photos|art|icons)\//.test(v)||(HAS_MUSIC&&v==='/music.mp3'));}
 function fix(el){if(!el||el.nodeType!==1)return;
 var s=el.getAttribute('src')||el.getAttribute('data-psrc');
-if(asset(s)){if(P){var d=P[s]||s;if(el.getAttribute('src')!==d)el.setAttribute('src',d);el.removeAttribute('data-psrc');}
+if(asset(s)){if(P[s]||DONE){var d=P[s]||s;if(el.getAttribute('src')!==d)el.setAttribute('src',d);el.removeAttribute('data-psrc');}
 else{if(el.hasAttribute('src'))el.removeAttribute('src');if(el.getAttribute('data-psrc')!==s)el.setAttribute('data-psrc',s);pend.push(el);}}
 var k=el.getAttribute('data-pbg');var st=el.getAttribute('style');var m=st&&RE.exec(st);if(m)k=m[2];
-if(k){if(P){el.style.backgroundImage=P[k]?'url("'+P[k]+'")':'';el.removeAttribute('data-pbg');}
+if(k){if(P[k]||DONE){el.style.backgroundImage=P[k]?'url("'+P[k]+'")':'';el.removeAttribute('data-pbg');}
 else if(m){el.setAttribute('data-pbg',k);el.style.backgroundImage='none';pend.push(el);}}}
 function all(r){fix(r);if(r.querySelectorAll){var l=r.querySelectorAll('[src^="/photos/"],[src^="/art/"],[src^="/icons/"],[src="/music.mp3"],[data-psrc],[data-pbg],[style*="/photos/"]');for(var i=0;i<l.length;i++)fix(l[i]);}}
 new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var m=ms[i];if(m.type==='attributes')fix(m.target);else for(var j=0;j<m.addedNodes.length;j++)all(m.addedNodes[j]);}})
 .observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['src','style']});
-window.__assets=function(map){P=map;var l=pend;pend=[];for(var i=0;i<l.length;i++)fix(l[i]);all(document.documentElement);READY();};
+window.__assets=function(map,more){for(var k in map)P[k]=map[k];DONE=!more;
+for(var u in WAIT)if(P[u]||DONE){WAIT[u].forEach(function(r){r(P[u]||u);});delete WAIT[u];}
+var l=pend;pend=[];for(var i=0;i<l.length;i++)fix(l[i]);all(document.documentElement);if(DONE)READY();};
 })();</script>""" % {"inl": json.dumps(sorted(inlined)), "music": "true" if MUSIC else "false"}
 
 html = re.sub(r"(<head[^>]*>)", lambda m: m.group(1) + SHIM, html, count=1)
 
 # chunks first, runtime last: every chunk is registered before the runtime looks for it
 moved.sort(key=lambda t: "turbopack-" in t[:200] or "/turbopack-" in t[:400])
-tail = "".join(moved) + "<script>window.__assets(" + json.dumps(assets) + ");</script>"
+FIRST = lambda k: k.startswith("/art/heaven/") or k == "/photos/full/014.jpg"
+first = {k: v for k, v in assets.items() if FIRST(k)}
+rest_ = {k: v for k, v in assets.items() if not FIRST(k)}
+tail = "<style>" + "".join(soon) + "</style>" + "".join(moved)
+tail += "<script>window.__assets(" + json.dumps(first) + ",1);</script>"
+tail += "<script>window.__assets(" + json.dumps(rest_) + ");</script><style>" + "".join(late) + "</style>"
 html = html.replace("</body>", tail + "</body>", 1)
 
 with open(DEST, "w", encoding="utf-8") as f:
     f.write(html)
 
 left = re.findall(r'(?:src|href)="/_next[^"]*"', html)
+at = html.index('id="dawn"') if 'id="dawn"' in html else html.index("<body")
+print(f"first page after {at/1e3:.0f} KB · opening after {html.index('window.__assets(', at)/1e6:.2f} MB + {sum(map(len, first.values()))/1e6:.2f} MB")
 print(f"written {DEST}: {os.path.getsize(DEST)/1e6:.2f} MB · assets {len(assets)} · inlined {len(inlined)} · leftover {left[:3]}")
