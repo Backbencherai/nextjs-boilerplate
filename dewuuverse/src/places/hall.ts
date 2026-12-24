@@ -16,7 +16,7 @@ export class Hall implements Place {
   constructor(private stage: Stage, noise: Data3DTexture) { this.c = new Corridor(stage, noise, this.list.map((id) => ({ id: id === "046" ? "046-up" : id, hold: 1 }))); this.ready = this.c.ready; }
   get scene() { return this.c.scene; } get cam() { return this.c.cam; } get look() { return this.c.look; }
   enter() { this.v = 0; this.dir = 0; void this.near(this.i.value); this.start = true; }
-  private start = true;
+  private start = true; /** how much of the screen the longest words need, in px from the lower edge */ words = 0;
   private near(i: number) { return Promise.all([i, i + 1, i - 1].map((k) => this.c.need((k + this.list.length) % this.list.length))); }
   /** d: how many photos further */
   step(d: number) { this.jump(this.i.value + d, d < 0 ? -1 : 1); }
@@ -25,7 +25,7 @@ export class Hall implements Place {
   drag(x: number, y: number) { this.pull = clamp(-x * 2, -1, 1); this.c.lean = [x * .18, y * .10]; }
   release() { this.pull = 0; }
   tick(t: number, dt: number) {
-    const { c } = this, { cssW: w, cssH: h } = this.stage; c.room = h < 520 && w > h ? [.02, 72 / h, .61, .97] : w >= 900 ? [.04, 22 / h, .96, 1 - 236 / h] : [.03, 76 / h, .97, 1 - 232 / h]; c.lean = c.lean.map((x) => x * Math.exp(-dt * (this.pull ? 0 : 5))); this.go += dt * 3.2;
+    const { c } = this, { cssW: w, cssH: h } = this.stage, below = Math.max(w >= 900 ? 236 : 232, this.words) / h; c.room = h < 520 && w > h ? [.02, 72 / h, .61, .97] : w >= 900 ? [.04, 22 / h, .96, 1 - below] : [.03, 76 / h, .97, 1 - below]; c.lean = c.lean.map((x) => x * Math.exp(-dt * (this.pull ? 0 : 5))); this.go += dt * 3.2;
     if (!this.busy.value || !this.dir) { this.v = this.start ? Math.min(.6, this.v + dt * .34) : .6; const i = this.i.value; c.show(i, (i + 1) % this.list.length, this.v, t, this.start, this.go); return; }
     if (this.dir > 0) { this.v += dt * .30; c.show(this.from, this.to, Math.min(1, this.v), t, false, this.go); if (this.v >= 1) this.done(); } else { this.v -= dt * .30; c.show(this.to, this.from, Math.max(.74, this.v), t, false, this.go); if (this.v <= .74) this.done(); }
   }
