@@ -3,7 +3,7 @@ import { bitmap } from "../engine/assets";
 import { HEAD, NOISE } from "../engine/glsl";
 import type { Stage } from "../engine/stage";
 import { tex } from "../engine/tex";
-import { crop } from "../photos";
+import { crop, LYING, UPRIGHT } from "../photos";
 import { GLOW } from "./dust";
 
 /* The lake behind the empty frame: a palace in the water, a full moon, our photos on paper lanterns,
@@ -11,6 +11,7 @@ import { GLOW } from "./dust";
 
 export const LANTERNS = 22000;
 const W = 288, H = 352;
+type Paint = (x: CanvasRenderingContext2D, w: number, h: number) => void;
 
 const SKY_VS = /* glsl */ `${HEAD}
 in vec3 position; uniform mat4 modelMatrix, viewMatrix, projectionMatrix; out vec3 vP; void main() { vec4 p = modelMatrix * vec4(position, 1.); vP = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }`;
@@ -189,6 +190,7 @@ export class Lake {
   at!: InstancedBufferAttribute; way!: InstancedBufferAttribute;
   count = 0;
   shore!: Mesh;
+  /** the pictures have arrived on the graphics chip */
   private up = false;
   private faces!: DataArrayTexture;
   private data!: Uint8Array;
@@ -208,13 +210,15 @@ export class Lake {
     this.data = new Uint8Array(W * H * 4 * (n + 1));
     const c = document.createElement("canvas"); c.width = W; c.height = H; this.x = c.getContext("2d", { willReadFrequently: true })!;
     for (let i = 0; i < n; i++) {
-      const b = await bitmap(`/photos/${photos[i]}.webp`), [u, v, w, h] = crop(photos[i], W / H);
-      this.x.drawImage(b, u * b.width, (1 - v - h) * b.height, w * b.width, h * b.height, 0, 0, W, H); b.close();
+      const lying = photos[i] === LYING, b = await bitmap(`/photos/${photos[i]}.webp`), [u, v, w, h] = crop(lying ? UPRIGHT : photos[i], W / H);
+      if (lying) { this.x.setTransform(0, H / (h * b.width), -W / (w * b.height), 0, (W * (1 - u)) / w, (-H * (1 - v - h)) / h); this.x.drawImage(b, 0, 0); this.x.setTransform(1, 0, 0, 1, 0, 0); }
+      else this.x.drawImage(b, u * b.width, (1 - v - h) * b.height, w * b.width, h * b.height, 0, 0, W, H);
+      b.close();
       this.data.set(this.x.getImageData(0, 0, W, H).data, i * W * H * 4);
       if (i % 5 === 4) await new Promise((r) => setTimeout(r));
     }
     const t = (this.faces = new DataArrayTexture(this.data, W, H, n + 1));
-    t.format = RGBAFormat; t.type = UnsignedByteType; t.colorSpace = "srgb"; t.minFilter = t.magFilter = LinearFilter; t.needsUpdate = true;
+    t.format = RGBAFormat; t.type = UnsignedByteType; t.colorSpace = "srgb"; t.minFilter = t.magFilter = LinearFilter; t.onUpdate = () => { this.up = true; }; t.needsUpdate = true;
     const g = paperShape();
     this.at = new InstancedBufferAttribute(new Float32Array((n + 1) * 4), 4); this.way = new InstancedBufferAttribute(new Float32Array((n + 1) * 4), 4);
     g.setAttribute("at", this.at); g.setAttribute("way", this.way); g.instanceCount = n + 1;
@@ -232,12 +236,14 @@ export class Lake {
   }
 
   /** her words on the last lantern (drawn on a canvas of 288 by 352) */
-  wish(paint: ((x: CanvasRenderingContext2D, w: number, h: number) => void) | null) {
+  wish(paint: Paint | null) { this.face(this.count, paint); }
+  /** another picture on lantern i */
+  face(i: number, paint: Paint | null) {
     const { x } = this; x.save(); x.setTransform(1, 0, 0, -1, 0, H);   // the first row is the bottom one
     x.fillStyle = "#ffcf8f"; x.fillRect(0, 0, W, H); paint?.(x, W, H); x.restore();
-    this.data.set(x.getImageData(0, 0, W, H).data, this.count * W * H * 4);
-    if (this.up) this.faces.addLayerUpdate(this.count);      // only this one picture travels to the graphics chip
-    this.up = true; this.faces.needsUpdate = true;
+    this.data.set(x.getImageData(0, 0, W, H).data, i * W * H * 4);
+    if (this.up) this.faces.addLayerUpdate(i);      // once all of them are on the graphics chip, only this one travels there
+    this.faces.needsUpdate = true;
   }
 
   /** the far shore stays far away while we float towards it */

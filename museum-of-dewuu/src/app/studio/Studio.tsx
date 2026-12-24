@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { us } from "../../content";
+import { url } from "../../engine/assets";
 import { buzz } from "../../lib/haptic";
 import { download, sendPicture } from "../../lib/savepic";
 import { I } from "../icons";
@@ -48,9 +49,10 @@ function Rack({ list, onOpen }: { list: Shot[]; onOpen: (s: Shot) => void }) {
 export function Studio() {
   const [step, setStep] = useState<Step>("door"), [kind, setKind] = useState<"one" | "strip">("one"), [look, setLook] = useState(1), [count, setCount] = useState(0), [flash, setFlash] = useState(0), [face, setFace] = useState<"user" | "environment">("user"), [why, setWhy] = useState("");
   const [pics, setPics] = useState<HTMLCanvasElement[]>([]), [text, setText] = useState(""), [shot, setShot] = useState<Shot | null>(null), [src, setSrc] = useState(""), [list, setList] = useState<Shot[]>([]), [two, setTwo] = useState(false), [taken, setTaken] = useState(0);
-  const video = useRef<HTMLVideoElement>(null), stream = useRef<MediaStream | null>(null), here = useRef(true), pick = useRef<HTMLInputElement>(null);
+  const video = useRef<HTMLVideoElement>(null), frame = useRef<HTMLImageElement>(null), stream = useRef<MediaStream | null>(null), here = useRef(true), pick = useRef<HTMLInputElement>(null);
   const stop = () => { stream.current?.getTracks().forEach((t) => t.stop()); stream.current = null; };
   const again = () => void shots().then((s) => here.current && setList(s));
+  useEffect(() => { void url("/art/frame-cut.webp").then((u) => { if (frame.current) frame.current.src = u; }).catch(() => {}); }, []);
   useEffect(() => { here.current = true; again(); return () => { here.current = false; stop(); }; }, []);
   useEffect(() => { if (!shot) { setSrc(""); return; } const u = URL.createObjectURL(shot.blob); setSrc(u); return () => URL.revokeObjectURL(u); }, [shot]);
 
@@ -91,7 +93,7 @@ export function Studio() {
             {step === "name" && still && <div class="st-s" ref={stillEl} />}
             {step === "hung" && src && <img class="st-i" src={src} alt={shot?.text || "Your new portrait"} />}
           </div>
-          <img class="st-g" src="/art/frame-cut.webp" alt="" draggable={false} />
+          <img class="st-g" ref={frame} alt="" draggable={false} />
           {step === "hung" && <p class="brass">{shot?.text || "Us, today"}<small>{new Date(shot!.at).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}</small></p>}
         </div>
         <div class="st-t">
@@ -114,7 +116,7 @@ export function Studio() {
           </>}
           {step === "hung" && shot && <>
             <h2>It hangs</h2>
-            <p>The newest work in the museum. You will find it on the map, too.</p>
+            <p>The newest work in the museum. You will find it on the map, and on a lantern over the lake.</p>
             {!guest && <button class="btn gold wide" type="button" onClick={() => { play("tap"); open({ id: "shop", photo: shot.id }); }}><I n="bag" s={20} />Order a print of it</button>}
             <div class="two"><button class="btn line" type="button" onClick={async () => { if ((await sendPicture(shot.blob, name(shot), shot.text)) === "saved") say("Saved to your pictures."); }}><I n="share" s={19} />Send it</button><button class="btn line" type="button" onClick={() => { download(shot.blob, name(shot)); say("Saved to your pictures."); }}><I n="save" s={19} />Save it</button></div>
             <div class="also"><button type="button" onClick={restart}>Take another</button><button type="button" onClick={() => { void dropShot(shot.id).then(() => { setShot(null); setStep("door"); again(); say("Taken off the wall."); }); }}>Take it down</button></div>

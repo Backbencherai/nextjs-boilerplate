@@ -38,7 +38,8 @@ export class Night implements Part {
   plan() {
     const { stage, lake } = this.w, a = stage.aspect, tall = (this.tall = a < 0.85), f = tall ? 58 : 48;
     this.aspect = a;
-    const d = clamp(far(tall ? FRAME.w * 1.06 : FRAME.w * 1.1, tall ? FRAME.h * 1.5 : FRAME.h * 1.13, f, tall ? a : a * 0.56), 3.4, 6.2), sy = tall ? 0.20 : 0.0, sx = tall ? 0 : -0.24, y = tall ? 1.7 : 1.78;
+    const free = this.w.room("13", "13b"), { sx, sy } = free;
+    const d = clamp(far((FRAME.w * 1.04) / free.w, FRAME.h / (free.h * 0.97), f, a), 3.4, 7.4), y = tall ? 1.7 : 1.78;
     const keys: Key[] = [
       { t: 0, at: [0.5, y, d + 0.7], to: [0, FRAME.y, 0], fov: f, sx, sy },
       { t: PULL - 0.6, at: [0.25, y, d], to: [0, FRAME.y, 0], fov: f, sx, sy },
@@ -83,6 +84,8 @@ export class Night implements Part {
       cam.to.set(Math.sin(time * 0.19) * 0.25 * first, mix(mix(HOLE.y + 0.05, y + 0.5, first), mix(y + 0.5, far_.y * (this.tall ? 0.72 : 0.80), 1), look), mix(z - 6, far_.z, look));
       cam.fov = mix(60, this.tall ? 60 : 56, look);
     }
+    // on a phone that lies on its side her lantern makes room for the paper she writes on
+    if (!this.tall && stage.cssH <= 480) cam.shiftX -= 0.36 * soft(WISH - 2.4, WISH - 0.8, t) * (1 - soft(WISH + 0.7, WISH + 2.8, t));
     this.up += (this.home - this.up) * (1 - Math.exp(-dt * 1.7)); cam.shiftY += this.up * (this.tall ? 0.25 : 0.36);
     cam.at.x += Math.sin(time * 0.7) * 0.006; cam.at.y += Math.sin(time * 1.1) * 0.006;
     stage.mirrorY = 0;

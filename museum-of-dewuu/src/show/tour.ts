@@ -32,12 +32,11 @@ export class Tour implements Part {
     this.aspect = a;
     const fov = tall ? 58 : 46;
     // on a phone the picture is in the upper part and the text below; on a wide screen side by side
-    const high = tall ? 0.60 : 0.80, wide = tall ? 0.90 : 0.56, sy = tall ? 0.20 : 0.02, sx = tall ? 0 : -0.25;
     const keys: Key[] = [{ t: 0, at: [0.2, 1.62, -1.35], to: [-1.4, 1.95, -4.6], fov: 58 }];
     this.stops.length = 0;
     let t = 0;
     hung.forEach(({ works, text }, bay) => {
-      const side = bay % 2 ? 1 : -1, z0 = -(bay + 0.5) * B;
+      const side = bay % 2 ? 1 : -1, z0 = -(bay + 0.5) * B, { w: rw, h: rh, sx, sy } = this.w.room(text.no);
       const size = (list: typeof works) => {
         const box = list.map((k) => { const f = k.hang.f ?? 0.15, x = k.hang.x ?? 0, y = k.hang.y ?? 2.42; return [x - k.hang.w / 2 - f, x + k.hang.w / 2 + f, y - k.hang.h / 2 - f, y + k.hang.h / 2 + f]; });
         const l = Math.min(...box.map((b) => b[0])), r = Math.max(...box.map((b) => b[1])), b = Math.min(...box.map((b) => b[2])), h = Math.max(...box.map((b) => b[3]));
@@ -56,7 +55,7 @@ export class Tour implements Part {
       }
       const each = beside ? 2.5 : LOOK + (text.flip ? 4.2 : 0) + (text.wrong ? 2.4 : 0);
       groups.forEach(({ s }, i) => {
-        const d = far(s.w * (tall ? 1.04 : 1.06) / wide * wide, s.h / high, fov, Math.max(0.2, a * wide));
+        const d = far((s.w * 1.07) / rw, s.h / (rh * 0.96), fov, a);
         const x = side * (W - Math.min(d, W + 2.75)), z = z0 + side * s.x, y = 1.55 + (s.y - 1.55) * 0.55;
         const at = t + walk + i * (each + (beside ? 0.9 : 0));
         const lean = beside ? 0.22 : 1;

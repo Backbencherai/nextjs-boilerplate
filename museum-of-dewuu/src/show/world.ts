@@ -13,6 +13,9 @@ import { Magic } from "../rooms/magic";
 import { Rotunda, TILES } from "../rooms/rotunda";
 import { Work } from "../rooms/works";
 
+/** left, top, right, bottom */
+export type Free = [number, number, number, number];
+
 /** everything that stands in the long gallery */
 export class World {
   readonly stage: Stage;
@@ -37,6 +40,8 @@ export class World {
   ready = false;
   /** the last room and the lake are there */
   late = false;
+  /** the part of the screen that the label with this name leaves free, in pixels */
+  free: (id: string) => Free | null = () => null;
   private letters: Promise<void>;
 
   /** short: a museum without the domed room */
@@ -104,6 +109,13 @@ export class World {
   }
 
   resize() { this.stage.resize(innerWidth, innerHeight); }
+
+  /** the same as parts of the screen, and how far its middle lies to the right of and above the middle of the screen */
+  room(...ids: string[]) {
+    const { cssW: W, cssH: H } = this.stage, or: Free = W / H < 0.85 ? [W * 0.05, H * 0.08, W * 0.95, H * 0.70] : [W * 0.05, H * 0.075, W * 0.62, H * 0.95];
+    const all = ids.map((id) => this.free(id) ?? or), x0 = Math.max(...all.map((f) => f[0])), y0 = Math.max(...all.map((f) => f[1])), x1 = Math.min(...all.map((f) => f[2])), y1 = Math.min(...all.map((f) => f[3]));
+    return { w: Math.max(0.24, (x1 - x0) / W), h: Math.max(0.24, (y1 - y0) / H), sx: (x0 + x1) / W - 1, sy: 1 - (y0 + y1) / H };
+  }
 
   draw() {
     const { gallery, stage } = this;

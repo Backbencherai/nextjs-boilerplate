@@ -12,6 +12,9 @@ const SHAPE: Record<string, [number, number, number]> = {
   "060": [0.461, 0.53, 0.5], "061": [0.461, 0.6, 0.44], "062": [0.461, 0.59, 0.48],
   "063": [0.461, 0.6, 0.4], "064": [0.461, 0.63, 0.38], "069": [1.294, 0.43, 0.42],
 };
+/** taken with the phone on its side. In the hall that is the joke, but on a lantern both sit upright: the same picture, turned */
+export const LYING = "046", UPRIGHT = "046-up";
+SHAPE[UPRIGHT] = [1.777, 0.45, 0.32];
 /** one more picture: its shape, and the point between the faces */
 export const shape = (id: string, r: number, x = 0.5, y = 0.42) => { SHAPE[id] = [r, x, y]; };
 /** all thirty, in the order of the catalogue */

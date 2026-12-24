@@ -30,7 +30,7 @@ export class Dome implements Part {
   private high!: (t: number) => number;
   private up!: (t: number) => number;
   private fov!: (t: number) => number;
-  private sy = 0; private sx = 0;
+  private sy: number[] = []; private sx: number[] = [];
   private lit = new Float32Array(8);
 
   constructor(private w: World) { this.plan(); }
@@ -40,8 +40,9 @@ export class Dome implements Part {
   plan() {
     const a = this.w.stage.aspect, tall = a < 0.85, f = tall ? 62 : 50;
     // so far from the wall that a whole stone is on the screen
-    const d = Math.min(5.6, far(tall ? 2.5 : 2.3, tall ? 3.3 : 3.55, f, tall ? a : a * 0.56)) - 4.45, wide = tall ? 1.9 : 2.7;
-    this.sy = tall ? 0.16 : 0.02; this.sx = tall ? 0 : -0.24;
+    const free = this.w.room("11");
+    const d = Math.min(6.4, far(2.34 / free.w, 2.95 / free.h, f, a)) - 4.45, wide = tall ? 1.9 : 2.7;
+    this.sy = this.marks.map((m) => (tall ? this.w.room(m.id).sy * (m.id === "11" || m.id === "12b" ? 1 : 0.8) : m.id === "11b" ? 0.16 : 0.02)); this.sx = this.marks.map((m) => (tall || m.id === "11b" ? 0 : this.w.room(m.id).sx));
     this.back = line([[0, 7.0], [2.0, 5.2], [FIRST + 0.7, d + 0.35], [FIRST + 3.2, d], [ALL, d], [ALL + 2.4, wide], [OUT, wide + 0.15], [FLAME - 0.8, tall ? 2.2 : 2.5], [FLAME + 2, tall ? 1.9 : 2.2], [LOOK - 1.4, tall ? 2.1 : 2.5], [LOOK + 0.8, -1.5], [PICTURE - 2.0, -2.0], [PICTURE + 0.6, tall ? -0.5 : 0.7], [PICTURE + 6.4, tall ? -0.42 : 0.2], [END, tall ? -0.7 : -0.9]]);
     this.high = line([[0, 1.66], [ALL, 1.66], [ALL + 2.4, 1.75], [OUT + 2, 1.62], [FLAME + 1, 1.5], [LOOK, 1.62], [PICTURE, 1.75], [END, 1.9]]);
     this.up = line([[0, 1.9], [FIRST, 2.42], [ALL, 2.42], [ALL + 2.6, 3.0], [OUT, 2.9], [FLAME - 0.6, 1.55], [TILE + 0.8, 1.7], [TILE + 2.9, 4.1], [LOOK - 1.4, 3.3], [LOOK + 0.8, 1.95], [PICTURE - 2, 1.85], [PICTURE + 0.6, 2.46], [END, 2.46]]);
@@ -51,11 +52,11 @@ export class Dome implements Part {
   tick(t: number, dt: number) {
     const { stage, gallery, dome, stand, cups, curtain, wick, title, dust } = this.w, time = stage.time.value;
     const a = this.angle(t) * (Math.PI / 4), dir = new Vector3(Math.sin(a), 0, -Math.cos(a)), m = dome.at, b = this.back(t);
-    const text = Math.max(...this.marks.map((k) => soft(k.from - 0.9, k.from + 0.3, t) * (1 - soft(k.to, k.to + 1, t))));
+    const texts = this.marks.map((k) => soft(k.from - 0.9, k.from + 0.3, t) * (1 - soft(k.to, k.to + 1, t))), most = (v: number[]) => texts.reduce((a, k, i) => (Math.abs(k * v[i]) > Math.abs(a) ? k * v[i] : a), 0);
     const at = m.clone().addScaledVector(dir, -b), to = m.clone().addScaledVector(dir, 4.3);
     at.y = this.high(t) + Math.sin(time * 1.1) * 0.006; to.y = this.up(t);
     at.x += Math.sin(time * 0.7) * 0.006;
-    stage.shoot({ at, to, fov: this.fov(t), shiftX: this.sx * text, shiftY: this.sy * text });
+    stage.shoot({ at, to, fov: this.fov(t), shiftX: most(this.sx), shiftY: most(this.sy) });
     stage.mirrorY = 0;
 
     // the hall stays behind the curtain

@@ -29,7 +29,7 @@ export class Stage {
   private mirror!: WebGLRenderTarget;
   private mcam = new PerspectiveCamera();
   private scale = 1;
-  private cssW = 1; private cssH = 1;
+  cssW = 1; cssH = 1;
   private locked = false;
 
   constructor(readonly canvas: HTMLCanvasElement, public maxDpr = 2) {

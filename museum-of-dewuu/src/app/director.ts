@@ -3,12 +3,16 @@ import { museum, us } from "../content";
 import { buzz } from "../lib/haptic";
 import { save } from "../lib/store";
 import { Show } from "../show/show";
+import { file } from "../engine/assets";
+import { crop, lanterns } from "../photos";
 import { World } from "../show/world";
 import * as music from "./music";
 import { errand, type Errand } from "./errand";
+import { free } from "./Label";
 import { guest } from "./make/become";
 import { SILK } from "./make/site";
 import { play, unlock, mute } from "./sound";
+import { lastShot } from "./studio/keep";
 import { calm, mode, open, quiet, screen } from "./state";
 import { touch } from "./touch";
 
@@ -38,11 +42,11 @@ export async function start(canvas: HTMLCanvasElement, brought: Errand | null = 
   if (document.documentElement.classList.contains("torn")) enter();
 
   if (world) {
-    const w = world;
+    const w = world; w.free = free;
     w.resize(); addEventListener("resize", () => w.resize());
     // everything arrives in the order in which it is needed
     const first = w.first(), silk = guest && SILK[guest.site.look]; if (silk) w.gallery.silk.set(silk[0], silk[1], silk[2], 1);
-    void first.then(async () => { if (job) await w.night(); await w.rest(); if (!w.short) await w.domed(); if (!job) await w.night(); }).catch((e) => console.error(e));
+    void first.then(async () => { if (job) await w.night(); await w.rest(); if (!w.short) await w.domed(); if (!job) await w.night(); void portrait(w); addEventListener("mu:shots", () => void portrait(w)); }).catch((e) => console.error(e));
     const s = new Show(w, (c) => {
       play(c.sound, c.k ?? 1);
       if (c.sound === "clunk" || c.sound === "thunk") buzz(Math.round(6 + 14 * (c.k ?? 1)));
@@ -93,6 +97,19 @@ export function home(map = false) {
 }
 /** the whole evening again, from the first light in the dark */
 export function toDoor() { inside(0); }
+
+/** the newest portrait from the studio flies over the lake too, on one of the first lanterns */
+const LANTERN = 4; let flown = "";
+async function portrait(w: World) {
+  const s = await lastShot().catch(() => null); if ((s?.id ?? "") === flown || !w.lake.count) return; flown = s?.id ?? "";
+  try {
+    const b = await createImageBitmap(s ? s.blob : await file(`/photos/${lanterns[LANTERN]}.webp`)), [u, v, p, q] = s ? (s.kind === "strip" ? [44 / 760, 44 / b.height, 672 / 760, 542 / b.height] : [0, 0, 1, 1]) : [0, 0, 1, 1];
+    w.lake.face(LANTERN, (x, W, H) => {
+      const sw = p * b.width, sh = q * b.height, k = Math.min(sw / W, sh / H), [cx, cy, cw, ch] = s ? [u * b.width + (sw - W * k) / 2, v * b.height + (sh - H * k) * 0.42, W * k, H * k] : crop(lanterns[LANTERN], W / H).map((n, i) => n * (i % 2 ? b.height : b.width));
+      x.drawImage(b, cx, cy, cw, ch, 0, 0, W, H);
+    }); b.close();
+  } catch { /* then the old picture keeps flying */ }
+}
 
 /* While a room of the leaflet is open the palace behind it can rest, and the page stays where it is. */
 screen.subscribe((s) => {

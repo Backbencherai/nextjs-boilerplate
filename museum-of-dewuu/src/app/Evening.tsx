@@ -7,6 +7,7 @@ import { load, save } from "../lib/store";
 import type { Show } from "../show/show";
 import { home, inside, show } from "./director";
 import { I } from "./icons";
+import { Card, LOW } from "./Label";
 import { play } from "./sound";
 import { mode, quiet } from "./state";
 
@@ -32,17 +33,11 @@ export function write(x: CanvasRenderingContext2D, w: number, h: number, text: s
 function useKept<T>(now: T | undefined) { const last = useRef<T | undefined>(undefined); if (now) last.current = now; return last.current; }
 
 function Plaque({ s }: { s: Show }) {
-  const now: Label | undefined = labels[s.mark.value ?? ""], l = useKept(now);
-  if (!l) return null;
+  const id = s.mark.value ?? "", now: Label | undefined = labels[id], kept = useKept(now && { l: now, id });
+  if (!kept) return null;
   return (
-    <aside class={`plq ${now ? "on" : ""}`} aria-hidden={!now}>
-      <div class="plq-b">
-        <p class="plq-a"><span>{us.from} and {us.her}</span>{l.no && <span>{l.no}</span>}</p>
-        <h2>{l.title}</h2>
-        {l.medium && <p class="plq-m">{l.medium}</p>}
-        <p class="plq-t">{l.text}</p>
-        {l.credit && <p class="plq-g">{l.credit}</p>}
-      </div>
+    <aside class={`plq ${now ? "on" : ""} ${LOW.has(kept.id) ? "mid" : ""}`} aria-hidden={!now} key={LOW.has(kept.id) ? "mid" : "side"}>
+      <Card l={kept.l} />
     </aside>
   );
 }
