@@ -6,7 +6,8 @@
   --go: cubic-bezier(.2, .8, .2, 1);
 }
 #ui { position: fixed; inset: 0; z-index: 10; pointer-events: none; }
-#ui > * { pointer-events: auto; }
+/* no weight of its own: a layer that only carries words lets every finger through to the picture */
+:where(#ui > *) { pointer-events: auto; }
 #yt { position: fixed; left: -400px; top: 0; width: 256px; height: 144px; pointer-events: none; }
 p, h1, h2, h3, ul, ol, dl, dd, figure, blockquote { margin: 0; padding: 0; }
 ul, ol { list-style: none; }

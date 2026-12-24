@@ -82,7 +82,7 @@ export class Galaxies implements World {
     const heart = ease(t, 7.4, 10.2), pic = ease(t, 11.6, 13.6) * (1 - ease(t, 17.2, 18.9)); u.uHeart.value = heart; u.uPic.value = pic; u.uReal.value = span(t, 13.6, 15.2, 16.7, 17.5) * .9;
     const beat = heart * Math.max(0, Math.sin((t - 9.6) * 4.2)) ** 6 + heart * .6 * Math.max(0, Math.sin((t - 9.6) * 4.2 - .75)) ** 6; u.uBeat.value = beat;
     // the eye: from far, half around the two, then in front of the heart
-    const tan = Math.tan((50 * Math.PI) / 360), flat = s.cssH < 520, need = tall ? 4.1 / (tan * s.aspect) : (flat ? 4.8 : 4.5) / tan, far = mix(need * 1.55, need, ease(t, 0, 7.5)), a = mix(-.85, 0, ease(t, 0, 9.6)), into = Math.pow(ease(t, 18.2, 21.2), 2.2);
+    const tan = Math.tan((50 * Math.PI) / 360), flat = s.cssH < 520, need = tall ? Math.max(4.1 / s.aspect, 6.6) / tan : (flat ? 4.8 : 4.5) / tan, far = mix(need * 1.55, need, ease(t, 0, 7.5)), a = mix(-.85, 0, ease(t, 0, 9.6)), into = Math.pow(ease(t, 18.2, 21.2), 2.2);
     const R = far * (1 - into * .985), up = mix(.42, 0, ease(t, 1, 9.6));
     this.stars.rotation.z = tall ? mix(-1.05, 0, ease(t, 5.5, 9.6)) : mix(.12, 0, ease(t, 5.5, 9.6)); this.stars.updateMatrixWorld();
     s.shoot(cam, { at: new Vector3(Math.sin(a) * Math.cos(up) * R, Math.sin(up) * R, Math.cos(a) * Math.cos(up) * R), to: new Vector3(0, 0, 0), fov: 50, roll: into * .6, shiftY: (tall ? .16 : flat ? .10 : .075) * (1 - into) });
@@ -93,8 +93,13 @@ export class Galaxies implements World {
     this.look.glow = mix(mix(1, .75, heart), .10, pic); this.look.cut = pic * .6; this.look.hue = 1 - ease(t, 11.2, 12.6) * (1 - ease(t, 18.2, 19.4));
     this.real.visible = (u.uReal.value as number) > .001;
   }
-  /** where the middle of a galaxy is on the screen, from 0 to 1 (for the two names) */
-  place(i: number) { const c = i ? this.sim.b : this.sim.a, v = new Vector3(c[0], c[1], c[2]).applyAxisAngle(Z, this.stars.rotation.z).project(this.cam); return [v.x * .5 + .5, .5 - v.y * .5]; }
+  /** where a galaxy is on the screen, from 0 to 1: its middle, and the box its stars fill (left, right, top, bottom), for the two names */
+  place(i: number) {
+    const { P, side, a, b } = this.sim, v = new Vector3(), at = (p: ArrayLike<number>, k: number) => v.set(p[k], p[k + 1], p[k + 2]).applyAxisAngle(Z, this.stars.rotation.z).project(this.cam), xs: number[] = [], ys: number[] = [];
+    for (let k = i; k < STARS; k += 23) if (side[k] === i) { at(P, k * 3); xs.push(v.x * .5 + .5); ys.push(.5 - v.y * .5); }
+    const up = (x: number, y: number) => x - y, n = xs.length; xs.sort(up); ys.sort(up); at(i ? b : a, 0);
+    return { x: v.x * .5 + .5, y: .5 - v.y * .5, box: [xs[1] ?? .5, xs[n - 2] ?? .5, ys[1] ?? .5, ys[n - 2] ?? .5] as const };
+  }
 }
 const Z = new Vector3(0, 0, 1);
 /** the way around a heart in 64 steps of the same length */

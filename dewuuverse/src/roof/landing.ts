@@ -20,10 +20,16 @@ export class Landing implements World {
   private gas: Gas; private p = pose(); private go!: ReturnType<typeof flight>; private shape = 0; private busy = false;
   constructor(private stage: Stage, noise: Data3DTexture, readonly roof: Roof) { this.gas = new Gas(stage, noise, CLOUDS, { uOpen: { value: 0 }, uK: { value: 1 }, uFlash: { value: new Vector3(.75, .80, 1.6) }, uBolt: { value: { x: 0, y: 600, z: 0, w: 0 } }, uHaze: { value: 1 } }, 1 / 3, 9); this.ready = roof.ready.then(async () => { await roof.photo("038"); }); }
   /** the place from which one watches the film */
-  static seat(tall: boolean, aspect: number): Key { const fov = tall ? Math.min(66, Math.max(52, 2 * Math.atan((aspect > .6 ? .378 : .2607) / aspect) * 57.3)) : 47; return [0, [-.02, tall ? 1.80 : 1.95, -5], tall ? 1.654 : 1.66, tall ? .012 : -.004, 10.05, { fov, sy: tall ? .17 : .05 }]; }
+  static seat(tall: boolean, aspect: number, h: number): Key {
+    const fov = tall ? Math.min(66, Math.max(52, 2 * Math.atan((aspect > .6 ? .378 : .2607) / aspect) * 57.3)) : 47;
+    // on short phones everything sits a little lower: the sign on the roof behind must not get under the line at the top
+    const low = Math.min(.17, 1 - 2 * (92 / h + .1635 / Math.tan(fov / 114.6))); return [0, [-.02, tall ? 1.80 : 1.95, -5], tall ? 1.654 : 1.66, tall ? .012 : -.004, 10.05, { fov, sy: tall ? low : .05 }];
+  }
   private plan() {
-    const { stage: s } = this, tall = s.aspect < .9; this.shape = s.aspect; const seat = Landing.seat(tall, s.aspect), at = (t: number): Key => [t, seat[1], seat[2], seat[3], seat[4], seat[5]], f = seat[5]!.fov!;
-    this.go = flight([[0, [40, 0, -120], 2.5, 1.02, 1980, { fov: 62, roll: .20 }], [2.4, [10, 0, -60], 2.25, 1.08, 1010, { fov: 64, roll: .10 }], [4.0, [0, 0, -30], 2.05, 1.02, 420, { fov: 62, roll: .02 }], [5.7, [0, 0, -8], 1.86, .84, 118, { fov: 58 }], [7.4, [0, .4, -3], 1.72, .52, 31, { fov: mix(56, f, .4) }], at(TOUCH), at(UP), [UP + 3.4, [-.02, 7.8, -5], seat[2], -.50, 10.05, { fov: f + 4, sy: 0 }], [LAND_END, [-.02, 8.6, -5], seat[2], -.56, 10.05, { fov: f + 4, sy: 0 }]]);
+    const { stage: s } = this, tall = s.aspect < .9; this.shape = s.aspect; const seat = Landing.seat(tall, s.aspect, s.cssH), at = (t: number): Key => [t, seat[1], seat[2], seat[3], seat[4], seat[5]], f = seat[5]!.fov!;
+    // at the end only the sky is left, and the sign: on tall screens the eye rises a little and looks up until the cloth is out of sight
+    const up = tall ? ((f + 4) / 2 + 4.5) / 57.3 : .56, high = tall ? 3.3 + 10.05 * Math.sin(up) : 8.6;
+    this.go = flight([[0, [40, 0, -120], 2.5, 1.02, 1980, { fov: 62, roll: .20 }], [2.4, [10, 0, -60], 2.25, 1.08, 1010, { fov: 64, roll: .10 }], [4.0, [0, 0, -30], 2.05, 1.02, 420, { fov: 62, roll: .02 }], [5.7, [0, 0, -8], 1.86, .84, 118, { fov: 58 }], [7.4, [0, .4, -3], 1.72, .52, 31, { fov: mix(56, f, .4) }], at(TOUCH), at(UP), [UP + 3.4, [-.02, high - .8, -5], seat[2], .06 - up, 10.05, { fov: f + 4, sy: 0 }], [LAND_END, [-.02, high, -5], seat[2], -up, 10.05, { fov: f + 4, sy: 0 }]]);
   }
   tick(t: number) {
     const { roof: r, stage: s, gas } = this; if (this.shape !== s.aspect) this.plan(); look(s, r.cam, this.go(t, this.p)); const y = r.cam.position.y; r.cam.near = y > 60 ? 1 : .06; r.cam.updateProjectionMatrix(); const e = r.cam.projectionMatrix.elements; e[8] = -this.p.sx; e[9] = -this.p.sy; r.cam.projectionMatrixInverse.copy(r.cam.projectionMatrix).invert();

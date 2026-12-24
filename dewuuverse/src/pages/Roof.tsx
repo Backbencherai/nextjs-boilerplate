@@ -32,7 +32,7 @@ export function SkyPage() {
     <section class="im sky">
       <Top name="Our sky">{w.text.value && <button type="button" class="pill" onClick={() => void keep()}><I n={done ? "check" : "save"} /><span>{done || "Save"}</span></button>}</Top>
       <div class="im-b">
-        <form class="sk-f" onSubmit={(e) => { e.preventDefault(); send(text); }}><label class="sr" for="sk">What should the stars say?</label><input id="sk" value={text} maxLength={32} autocomplete="off" onInput={(e) => set(e.currentTarget.value)} placeholder="What should the stars say?" /><button type="submit" class="go">Write it</button></form>
+        <form class="sk-f" onSubmit={(e) => { e.preventDefault(); send(text); }}><label class="sr" for="sk">What should the stars say?</label><input id="sk" value={text} maxLength={32} autocomplete="off" onInput={(e) => set(e.currentTarget.value)} placeholder="Any word you like" /><button type="submit" class="go">Write it</button></form>
         <div class="sk-t">{TRY.map((t) => <button type="button" key={t} onClick={() => send(t)}>{t}</button>)}</div>
       </div>
     </section>

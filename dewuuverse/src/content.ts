@@ -10,7 +10,7 @@ export const first = {
 };
 
 /** where a sentence stands on the screen; big: the sentences one remembers */
-export type Say = { at: number; for: number; text: string; big?: boolean; top?: boolean };
+export type Say = { at: number; for: number; text: string; big?: boolean; top?: boolean; /** as low as possible: the worlds fly past above it */ low?: boolean; /** on wide screens in the right corner */ right?: boolean };
 export type Scene = "dawn" | "galaxies" | "hole" | "hall" | "birth" | "landing" | "away";
 /** what is said during the film, scene by scene, in seconds of that scene */
 export const film: Record<Scene, Say[]> = {
@@ -48,7 +48,7 @@ export const film: Record<Scene, Say[]> = {
     { at: 18.0, for: 3.3, text: "13.8 billion years. All of it, for this.", big: true },
     { at: 24.4, for: 4.4, text: "And if it all started again,", big: true, top: true },
   ],
-  away: [{ at: 0.9, for: 4.2, text: "I would find you again.", big: true, top: true }],
+  away: [{ at: 0.9, for: 4.2, text: "I would find you again.", big: true, low: true }],
 };
 /** how the story goes: whether there is a roof at the end of it, which photo the stars draw, which ones hang in the halls of light (wide and tall ones in turns), and who dances */
 export const plot = { roof: true, drawn: "039", hall: ["042", "053", "049", "061", "041", "054", "044", "014", "046-up", "059", "016", "040"], dancers: ["042", "040", "041"] };

@@ -29,7 +29,7 @@ export function become(made: Made) {
   const seen = ids.filter((_, i) => frames[i].pic), first = seen[0]; give("/photos/sign.webp", async () => blobOf(await heartSign(s.a, s.b, hue))); shape("sign", 1100 / 860, .5, .5);
   Object.assign(plot, { roof: false, drawn: first ?? "sign", hall: ids, dancers: [...seen, ...ids.filter((q) => !seen.includes(q))].slice(0, 3) });
   film.galaxies[2] = { ...film.galaxies[2], text: first ? "I would know this face from any distance." : "It is written in the stars now. Everybody can see it." };
-  film.landing.length = 0; film.away.splice(0, 9, { at: .3, for: 3.3, text: why.end[0], big: true, top: true }, { at: 4, for: 4.6, text: why.end[1], big: true, top: true });
+  film.landing.length = 0; film.away.splice(0, 9, { at: .3, for: 3.3, text: why.end[0], big: true, low: true }, { at: 4, for: 4.6, text: why.end[1], big: true, low: true, right: true });
   reasons.splice(0, reasons.length, ...REASONS_WHY); dance.splice(0, dance.length, ...DANCE); letters.length = 0;
   Object.assign(sunLetter, { photo: first ?? "", hello: `Dear ${s.b},`, text: s.letter.split(/\n+/).map((t) => t.trim()).filter(Boolean), sign: s.a, under: "" });
   laws.list[4] = `The last bite belongs to ${s.b}.`; laws.no = "No. 1 of 1";

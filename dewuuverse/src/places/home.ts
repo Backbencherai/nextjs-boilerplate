@@ -6,7 +6,7 @@ import { OUT } from "../space/words";
 import { clamp, ease, mix, type Pose, pose, turn } from "../space/view";
 
 /* The system as a place to live in: seen from above, or from close to one of its worlds. */
-export type Spot = { id: WorldId; x: number; y: number; /** half of its width and height on the screen, with its ring */ w: number; h: number; seen: boolean };
+export type Spot = { id: WorldId; x: number; y: number; /** half of its width and height on the screen, with its ring */ w: number; h: number; /** how far a ring leans (0: a plain disc) */ r: number; seen: boolean };
 export type How = "above" | "near" | "page" | "close" | "in";
 const V = new Vector3(), W = new Vector3(), UP = new Vector3(0, 1, 0), TAN = Math.tan((50 * Math.PI) / 360), copy = (a: Pose, b: Pose) => { a.to.copy(b.to); a.yaw = b.yaw; a.pitch = b.pitch; a.dist = b.dist; a.fov = b.fov; a.roll = b.roll; a.sx = b.sx; a.sy = b.sy; };
 /** which way the flat side of the ring looks */
@@ -18,7 +18,7 @@ export class Home implements World {
   at: WorldId | null = null; how: How = "above"; readonly ready: Promise<void>;
   /** the finger at a world: turns the view, springs back when it lets go */
   pull = { yaw: 0, pitch: 0, held: false }; /** closer or farther, from two fingers or the wheel */ zoom = 1; /** things are quieter */ slow = false; /** something is written over the orbits: they step back */ thin = false;
-  readonly spots: Spot[] = order.map((id) => ({ id, x: 0, y: 0, w: 0, h: 0, seen: false }));
+  readonly spots: Spot[] = order.map((id) => ({ id, x: 0, y: 0, w: 0, h: 0, r: 0, seen: false }));
   private from = pose(); private now = pose(); private aim_ = pose(); private k = 1; private long = 2.4; private far0 = 1; private bump = 0; private drift = 0; private pace = .011;
   /** a place wants its own view: it may move the eye after everything else */ own: ((dt: number) => void) | null = null; /** things that live on a world */ extra: ((dt: number) => void) | null = null; /** the sun has been touched */ flare = 0; private pulse = 0; /** the two lights beat like hearts, twice */ blink() { this.pulse = 2.52; }
   constructor(private stage: Stage, readonly sys: System) { this.ready = sys.ready; }
@@ -29,10 +29,18 @@ export class Home implements World {
   private above(p: Pose) {
     const { cssW: w, cssH: h, aspect: a } = this.stage, tall = a < .9, flat = h < 520, long = clamp((a - .45) / .11), key = `${w}x${h}`, q = this.fit; p.to.set(0, 0, 0); p.yaw = FRONT; p.pitch = tall ? mix(.52, .62, long) : flat ? .40 : .50; p.roll = tall ? mix(1.32, 1.24, long) : flat ? -.05 : -.10;
     if (q.key !== key) {
-      const side = tall ? 14 : 40, x0 = side, x1 = w - side, y0 = tall ? 74 : flat ? 20 : 64, y1 = h - (tall ? 136 : flat ? 24 : 40), e = [Math.cos(p.pitch), Math.sin(p.pitch)], c = Math.cos(p.roll), s = Math.sin(p.roll), R = ORBITS.yours.up[1], z0 = ORBITS.yours.up[2]; let d = 170, sx = 0, sy = 0;
-      for (let n = 0; n < 14; n++) {
-        let l = 9, r = -9, b = 9, t = -9; for (let i = 0; i < 64; i++) { const g = (i / 64) * 6.28319, X = Math.cos(g) * R, Z = Math.sin(g) * R, dx = X - e[0] * d, dy = -e[1] * d, z = -dx * e[0] - dy * e[1], u = -Z, v = -dx * e[1] + dy * e[0], x = (u * c + v * s) / (z * TAN * a), y = (v * c - u * s) / (z * TAN), o = z0 / (z * TAN); l = Math.min(l, x - o / a); r = Math.max(r, x + o / a); b = Math.min(b, y - o); t = Math.max(t, y + o); }
-        d *= Math.pow(Math.max((r - l) / (((x1 - x0) / w) * 2), (t - b) / (((y1 - y0) / h) * 2)), .9); sx = (x0 + x1) / w - 1 - (l + r) / 2; sy = 1 - (y0 + y1) / h - (b + t) / 2;
+      const side = tall ? 14 : 40, x0 = side, x1 = w - side, y0 = tall ? 74 : flat ? 20 : 64, e = [Math.cos(p.pitch), Math.sin(p.pitch)], c = Math.cos(p.roll), s = Math.sin(p.roll); let y1 = h - (tall ? 136 : flat ? 24 : 40), d = 170, sx = 0, sy = 0;
+      /** a world on its way around: where its middle is and how big it is, in halves of the screen's height (and width) */
+      const seen = (R: number, z0: number, g: number) => { const X = Math.cos(g) * R, Z = Math.sin(g) * R, dx = X - e[0] * d, dy = -e[1] * d, z = -dx * e[0] - dy * e[1], u = -Z, v = -dx * e[1] + dy * e[0]; return [(u * c + v * s) / (z * TAN * a), (v * c - u * s) / (z * TAN), z0 / (z * TAN)]; };
+      // on wide screens the sentences stand in the two lower corners, and no world may ever pass over them: the system moves up until that is true
+      const words = tall ? [] : flat ? [[0, 214, h - 72], [w - 330, w, h - 72]] : [[0, 296, h - 108], [w - 372, w, h - 100]];
+      for (let m = 0; m < 16; m++) {
+        for (let n = 0; n < 14; n++) {
+          let l = 9, r = -9, b = 9, t = -9; for (let i = 0; i < 64; i++) { const [x, y, o] = seen(ORBITS.yours.up[1], ORBITS.yours.up[2], (i / 64) * 6.28319); l = Math.min(l, x - o / a); r = Math.max(r, x + o / a); b = Math.min(b, y - o); t = Math.max(t, y + o); }
+          d *= Math.pow(Math.max((r - l) / (((x1 - x0) / w) * 2), (t - b) / (((y1 - y0) / h) * 2)), .9); sx = (x0 + x1) / w - 1 - (l + r) / 2; sy = 1 - (y0 + y1) / h - (b + t) / 2;
+        }
+        let deep = 0; if (words.length) for (const id of ["letters", "laws", "yours"] as const) for (let i = 0; i < 120; i++) { const [x, y, o] = seen(ORBITS[id].up[1], ORBITS[id].up[2], (i / 120) * 6.28319), X = ((x + sx) * .5 + .5) * w, Y = (.5 - (y + sy) * .5) * h; for (const [from, till, top] of words) deep = Math.max(deep, (o * h) / 2 + 8 - Math.hypot(Math.max(0, X - till, from - X), Math.max(0, top - Y))); }
+        if (deep <= 0) break; y1 -= deep * .8 + 1;
       }
       this.fit = { key, dist: d, sx, sy };
     }
@@ -84,7 +92,7 @@ export class Home implements World {
   /** where the worlds are on the screen */
   private find() {
     const { stage: s, sys } = this, c = sys.cam, f = Math.tan((c.fov * Math.PI) / 360); c.matrixWorldInverse.copy(c.matrixWorld).invert(); W.copy(FLAT).transformDirection(c.matrixWorldInverse); const rw = OUT * Math.sqrt(1 - W.x * W.x), rh = OUT * Math.sqrt(1 - W.y * W.y);
-    for (const p of this.spots) { const w = sys.at[p.id], z = -V.copy(w).applyMatrix4(c.matrixWorldInverse).z; V.copy(w).project(c); p.x = (V.x * .5 + .5) * s.cssW; p.y = (.5 - V.y * .5) * s.cssH; const r = ((sys.size(p.id) / (z * f)) * s.cssH) / 2, ring = p.id === "rings"; p.w = r * (ring ? Math.max(1, rw) : 1); p.h = r * (ring ? Math.max(1, rh) : 1); p.seen = z > 0 && p.x > -40 && p.x < s.cssW + 40 && p.y > -40 && p.y < s.cssH + 40; }
+    for (const p of this.spots) { const w = sys.at[p.id], z = -V.copy(w).applyMatrix4(c.matrixWorldInverse).z; V.copy(w).project(c); p.x = (V.x * .5 + .5) * s.cssW; p.y = (.5 - V.y * .5) * s.cssH; const r = ((sys.size(p.id) / (z * f)) * s.cssH) / 2, ring = p.id === "rings"; p.w = r * (ring ? Math.max(1, rw) : 1); p.h = r * (ring ? Math.max(1, rh) : 1); p.r = ring ? clamp((W.x * W.y * OUT * OUT) / (rw * rh), -.98, .98) : 0; p.seen = z > 0 && p.x > -40 && p.x < s.cssW + 40 && p.y > -40 && p.y < s.cssH + 40; }
   }
   /** the world under a finger */
   hit(x: number, y: number): WorldId | null { let best: WorldId | null = null, d = 1e9; for (const p of this.spots) if (p.seen) { const q = Math.hypot((p.x - x) / Math.max(27, p.w + 8), (p.y - y) / Math.max(27, p.h + 8)); if (q < 1 && q < d) { d = q; best = p.id; } } return best; }

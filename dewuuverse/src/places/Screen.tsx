@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { home as words, order, universe, us, worlds, type WorldId } from "../content";
 import { I } from "../app/icons";
 import { home } from "../app/director";
-import { back, go, nav, next, out, visit } from "../app/state";
+import { back, calm, go, nav, next, out, visit } from "../app/state";
 import { play } from "../app/sound";
 import { enter } from "../app/ways";
 import { shareLink } from "../lib/share";
 import { builder, change, guest } from "../pages/yours/become";
+import type { Spot } from "./home";
 import { siteLink } from "../pages/yours/site";
 
 /* What stands over the worlds: their names, and at a world a few words and the way down. */
@@ -15,15 +16,21 @@ import { siteLink } from "../pages/yours/site";
 function Names() {
   const box = useRef<HTMLElement>(null);
   useEffect(() => {
-    let on = true; const size = new Map<string, [number, number]>(), side = new Map<string, number>(), hit = (a: number[], b: number[]) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+    let on = true; const size = new Map<string, [number, number]>(), side = new Map<string, number>(), hit = (a: number[], b: number[]) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1], wait = new Map<string, number>();
+    /** does a box lie on a world? Its ring is a leaning ellipse, everything else is a disc */
+    const on_ = (p: Spot, q: number[]) => {
+      if (!p.r) { const x = Math.max(q[0], Math.min(p.x, q[2])) - p.x, y = Math.max(q[1], Math.min(p.y, q[3])) - p.y; return x * x + y * y < p.w * p.w; }
+      for (let i = 0; i < 24; i++) { const x = (q[0] + ((q[2] - q[0]) * (i % 8)) / 7 - p.x) / p.w, y = (q[1] + ((q[3] - q[1]) * (i >> 3)) / 2 - p.y) / p.h; if (x * x - 2 * p.r * x * y + y * y < 1 - p.r * p.r) return true; } return false;
+    };
     const frame = () => {
-      if (!on) return; requestAnimationFrame(frame); const h = home.value, el = box.current; if (!h || !el) return; const W = innerWidth, H = innerHeight, gap = 7, taken: number[][] = [...(H < 520 ? [[0, 0, 190, 66], [W - 90, 0, W, 66]] : [[0, 0, W, 66]]), W < H * .9 ? [0, H - 128, W, H] : [0, H - 96, Math.min(470, W * .4), H]], show = h.at === null && h.arrived > .72;
-      el.classList.toggle("on", show); if (!show) return; const discs = h.spots.map((p) => [p.x - p.w * .95, p.y - p.h * .95, p.x + p.w * .95, p.y + p.h * .95]);
+      if (!on) return; requestAnimationFrame(frame); const h = home.value, el = box.current; if (!h || !el) return; const W = innerWidth, H = innerHeight, gap = 7, taken: number[][] = [...(H < 520 ? [[0, 0, 190, 66], [W - 90, 0, W, 66]] : [[0, 0, W, 66]]), ...(W < H * .9 ? [[0, H - 128, W, H]] : H < 520 ? [[0, H - 72, 214, H], [W - 330, H - 72, W, H]] : [[0, H - 108, 296, H], [W - 372, H - 100, W, H]])], show = h.at === null && h.arrived > .72;
+      el.classList.toggle("on", show); if (!show) return; const now = performance.now();
       h.spots.forEach((p, n) => {
         const b = el.children[n] as HTMLElement; if (!p.seen) { b.style.visibility = "hidden"; return; } let s = size.get(p.id); if (!s) { const q = b.getBoundingClientRect(); s = [q.width, q.height]; if (q.width) size.set(p.id, s); }
-        const [w, t] = s, { w: a, h: b_ } = p, at = (k: number) => (k === 0 ? [p.x - w / 2, p.y + b_ + gap] : k === 1 ? [p.x + a + gap, p.y - t / 2] : k === 2 ? [p.x - a - gap - w, p.y - t / 2] : k === 3 ? [p.x - w / 2, p.y - b_ - gap - t] : k === 4 ? [p.x + a * .7 + gap, p.y + b_ * .7] : [p.x - a * .7 - gap - w, p.y + b_ * .7]);
-        const bad = (k: number) => { const [x, y] = at(k), q = [x - 3, y - 2, x + w + 3, y + t + 2]; return (x < 6 || x + w > W - 6 || y < 4 ? 6 : 0) + taken.filter((o) => hit(o, q)).length * 5 + discs.filter((o, i) => i !== n && hit(o, q)).length * 3; };
-        const was = side.get(p.id) ?? 0; let best = was, cost = bad(was); if (cost > 0) for (const k of [0, 1, 2, 3, 4, 5]) { const c = bad(k); if (c < cost) { cost = c; best = k; } } side.set(p.id, best); const [x, y] = at(best), X = Math.max(6, Math.min(W - w - 6, x)); taken.push([X, y, X + w, y + t]); b.style.visibility = ""; b.classList.toggle("off", cost >= 5); b.style.transform = `translate(${X.toFixed(1)}px, ${y.toFixed(1)}px)`;
+        const [w, t] = s, at = (k: number) => { const j = k % 8, far = k > 7 ? 20 : 0, a = p.w + gap + far, c = p.h + gap + far, e = p.w * .7 + gap + far, f = p.h * .7 + far; return j === 0 ? [p.x - w / 2, p.y + c] : j === 1 ? [p.x + a, p.y - t / 2] : j === 2 ? [p.x - a - w, p.y - t / 2] : j === 3 ? [p.x - w / 2, p.y - c - t] : j === 4 ? [p.x + e, p.y + f] : j === 5 ? [p.x - e - w, p.y + f] : j === 6 ? [p.x + e, p.y - f - t] : [p.x - e - w, p.y - f - t]; };
+        const bad = (k: number) => { const [x, y] = at(k), q = [x - 3, y - 2, x + w + 3, y + t + 2]; return (x < 6 || x + w > W - 6 || y < 4 ? 6 : 0) + taken.filter((o) => hit(o, q)).length * 5 + h.spots.filter((o, i) => i !== n && o.seen && on_(o, q)).length * 3 + (k > 7 ? .5 : 0); };
+        const was = side.get(p.id) ?? 0; let best = was, cost = bad(was); if (cost > 0) for (let k = 0; k < 16; k++) { const c = bad(k); if (c < cost) { cost = c; best = k; } } // to its other side: out of sight first, so that it never crosses its world
+        if (best !== was && side.has(p.id) && !calm.value) { const w0 = wait.get(p.id); if (!w0) wait.set(p.id, now + 200); if (!w0 || now < w0) best = was; else { side.set(p.id, best); wait.delete(p.id); } } else { side.set(p.id, best); wait.delete(p.id); } const [x, y] = at(best), X = Math.max(6, Math.min(W - w - 6, x)); taken.push([X, y, X + w, y + t]); b.style.visibility = ""; b.classList.toggle("off", cost >= 3 || wait.has(p.id)); b.style.transform = `translate(${X.toFixed(1)}px, ${y.toFixed(1)}px)`;
       });
     }; requestAnimationFrame(frame); return () => { on = false; };
   }, []);
