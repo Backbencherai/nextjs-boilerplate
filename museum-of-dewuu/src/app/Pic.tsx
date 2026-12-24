@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import { file } from "../engine/assets";
+import { decode, file } from "../engine/assets";
 import { facePos, ratio } from "../photos";
 
 /* Small copies of the big photos are made right here, one after another, when they are needed. */
@@ -11,8 +11,9 @@ export function thumb(id: string, h = 520): Promise<string> {
   let p = small.get(key);
   if (!p) {
     p = line.then(async () => {
-      const b = await createImageBitmap(await file(`/photos/${id}.webp`), { resizeHeight: h, resizeQuality: "high" });
-      const c = document.createElement("canvas"); c.width = b.width; c.height = b.height; c.getContext("2d")!.drawImage(b, 0, 0); b.close();
+      const f = await file(`/photos/${id}.webp`), b = await createImageBitmap(f, { resizeHeight: h, resizeQuality: "high" }).catch(() => decode(f));
+      // not every browser makes it smaller while it decodes
+      const c = document.createElement("canvas"), g = c.getContext("2d")!, k = Math.min(1, h / b.height); c.width = Math.round(b.width * k); c.height = Math.round(b.height * k); g.imageSmoothingQuality = "high"; g.drawImage(b, 0, 0, c.width, c.height); if ("close" in b) b.close();
       const out = await new Promise<Blob | null>((r) => c.toBlob(r, "image/webp", 0.88)); if (!out) throw new Error("no picture");
       return URL.createObjectURL(out);
     });

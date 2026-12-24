@@ -78,6 +78,15 @@ function go() {
 /** start or go on. Call it inside a tap. */
 export function start() { started = true; wanted.value = true; box ??= createMusicBox(); box?.unlock(); go(); }
 export function stop() { wanted.value = false; clearTimeout(dog); audio?.pause(); if (yt && ready) yt.pauseVideo(); playing.value = false; needTap.value = false; boxOff(500); }
+/** she looks at something else: the song waits for her, and goes on where it stopped */
+let waiting: "" | "song" | "box" = "";
+export function away(gone: boolean) {
+  if (gone) {
+    waiting = playing.value ? "song" : boxed.value ? "box" : ""; clearTimeout(dog);
+    if (!waiting && started && wanted.value && !needTap.value) waiting = "song";      // it was just about to begin
+    audio?.pause(); if (yt && ready && playing.value) yt.pauseVideo(); if (boxed.value) boxOff(150);
+  } else if (waiting && wanted.value) { const w = waiting; waiting = ""; if (w === "song") go(); else boxOn(); }
+}
 export const toggle = () => (playing.value || boxed.value ? stop() : start());
 export function position(): { t: number; d: number } | null {
   if (audio && audio.duration) return { t: audio.currentTime, d: audio.duration };

@@ -42,7 +42,8 @@ export function Shop({ photo, view: first }: { photo?: string; view?: View }) {
   useEffect(() => { reload(); addEventListener("mu:orders", reload); let u: string[] = []; void shots().then((s) => { const l = s.filter((q) => q.kind === "one").map((q) => ({ s: q, u: URL.createObjectURL(q.blob) })); u = l.map((q) => q.u); setMine(l); }); return () => { removeEventListener("mu:orders", reload); u.forEach((q) => URL.revokeObjectURL(q)); }; }, []);
   useEffect(() => save("mu-bag", bag), [bag]);
   useEffect(() => { top.current?.closest(".scr-b")?.scrollTo(0, 0); setMsg(""); }, [view]);
-  useEffect(() => { if (view === "shop") row.current?.querySelector(".on")?.scrollIntoView({ inline: "center", block: "nearest" }); }, [view, mine.length]);
+  // the chosen picture comes to the middle of its own row, without moving the page
+  useEffect(() => { const r = row.current, o = r?.querySelector(".on"); if (view !== "shop" || !r || !o) return; const a = r.getBoundingClientRect(), b = o.getBoundingClientRect(); r.scrollLeft += b.left - a.left - (a.width - b.width) / 2; r.scrollTop += b.top - a.top - (a.height - b.height) / 2; }, [view, mine.length]);
   // the thing itself, drawn again whenever something about it changes
   useEffect(() => {
     if (view !== "shop") return; let here = true;

@@ -3,6 +3,7 @@ import { lines, museum, us } from "../content";
 import { shareText } from "../lib/share";
 import { flat, landing, seen, show, toDoor } from "./director";
 import { wish } from "./Evening";
+import { lost } from "./phone";
 import { play } from "./sound";
 import { say, screen } from "./state";
 
@@ -17,7 +18,7 @@ export function Hero() {
     return () => io.disconnect();
   }, []);
   return (
-    <section class={`hero ${flat.value ? "flat" : ""}`} ref={hero}>
+    <section class={`hero ${flat.value || lost.value ? "flat" : ""}`} ref={hero}>
       <div class="hero-t">
         <h1>{lines.end}</h1>
         {wish.value && <p class="hero-w">Your lantern is up there now. It says: <q>{wish.value}</q></p>}
