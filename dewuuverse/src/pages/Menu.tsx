@@ -17,7 +17,7 @@ export function MenuPage() {
         <button type="button" class="mn-big" onClick={() => location.reload()}><I n="again" s={26} /><span><b>Start the universe again</b>The whole film, from nothing to us</span></button>
         <button type="button" class="mn-big" onClick={() => { play("tap"); swap({ at: "yours", page: { id: "yours" } }); }}><I n="heart" s={26} /><span><b>Make one for your partner</b>With your names, your photos, your words</span></button>
         <Switch on={!quiet.value} set={(v) => { quiet.value = !v; }}>Sound and song</Switch>
-        <label class="mn-v"><span>How loud the song is</span><input type="range" min="0" max="100" value={loud} disabled={quiet.value} onInput={(e) => { const v = Number(e.currentTarget.value); set(v); save("dv-loud", v); music.master(v / 70); }} style={{ "--v": `${loud}%` }} /></label>
+        <label class="mn-v"><span>Song volume</span><input type="range" min="0" max="100" value={loud} disabled={quiet.value} onInput={(e) => { const v = Number(e.currentTarget.value); set(v); save("dv-loud", v); music.master(v / 70); }} style={{ "--v": `${loud}%` }} /></label>
         <Switch on={calm.value} set={(v) => { calm.value = v; }}>Less movement</Switch>
         <button type="button" class="mn-row" onClick={() => { play("tap"); go({ page: { id: "prints", orders: true } }); }}><span>Photo prints and orders</span><I n="next" /></button>
         <button type="button" class="mn-row" onClick={() => { if (!sure) { ask(true); play("no"); return; } void wipe().then(() => location.reload()); }}><span>{sure ? "Press again to erase signatures, photos and orders on this device" : "Erase everything this device remembers"}</span><I n="trash" /></button>

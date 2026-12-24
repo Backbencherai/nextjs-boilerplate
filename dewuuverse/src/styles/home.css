@@ -37,6 +37,7 @@
 .im-b::before { content: ""; position: absolute; left: 0; right: 0; top: -80px; bottom: -40px; background: linear-gradient(#05060f00, #05060fb3 34%, #05060fd9); z-index: -1; pointer-events: none; }
 .sun-r { max-width: 15em; min-height: 2.7em; display: flex; align-items: center; justify-content: center; font: 500 clamp(21px, 6.1vw, 32px)/1.32 var(--big); letter-spacing: -.015em; text-wrap: balance; animation: rise .7s .15s both var(--go); text-shadow: 0 0 20px #05060f, 0 0 6px #05060f; }
 .im-s { max-width: 26em; font: 500 15px/1.45 var(--text); color: #ecdcd6; text-wrap: balance; } .im-s b { color: var(--cream); font-variant-numeric: tabular-nums; }
+.garba .im-b::before { top: -14px; background: linear-gradient(#05060f00, #05060f4d 13%, #05060f99 34%, #05060fcc 62%, #05060fd9); }
 .im-a { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; margin-top: 6px; }
 .im h2 { font: 600 clamp(21px, 6vw, 30px)/1.2 var(--big); letter-spacing: -.02em; text-wrap: balance; }
 .mo-t { max-width: 25em; font: 500 16.5px/1.45 var(--text); color: #f6e8de; text-wrap: balance; }

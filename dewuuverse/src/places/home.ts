@@ -20,7 +20,7 @@ export class Home implements World {
   pull = { yaw: 0, pitch: 0, held: false }; /** closer or farther, from two fingers or the wheel */ zoom = 1; /** things are quieter */ slow = false; /** something is written over the orbits: they step back */ thin = false;
   readonly spots: Spot[] = order.map((id) => ({ id, x: 0, y: 0, w: 0, h: 0, r: 0, seen: false }));
   private from = pose(); private now = pose(); private aim_ = pose(); private k = 1; private long = 2.4; private far0 = 1; private bump = 0; private drift = 0; private pace = .011;
-  /** a place wants its own view: it may move the eye after everything else */ own: ((dt: number) => void) | null = null; /** things that live on a world */ extra: ((dt: number) => void) | null = null; /** the sun has been touched */ flare = 0; private pulse = 0; /** the two lights beat like hearts, twice */ blink() { this.pulse = 2.52; }
+  /** a place wants its own view: it may move the eye after everything else */ own: ((dt: number) => void) | null = null; /** things that live on a world */ extra: ((dt: number) => void) | null = null; /** the sun has been touched */ flare = 0; /** where the words of a place begin, in pixels from the top */ floor = 0; private pulse = 0; /** the two lights beat like hearts, twice */ blink() { this.pulse = 2.52; }
   constructor(private stage: Stage, readonly sys: System) { this.ready = sys.ready; }
   get arrived() { return this.k; } get moving() { return this.k < 1; } get tall() { return this.stage.aspect < .9; }
 
@@ -60,9 +60,13 @@ export class Home implements World {
     if (id === "moon") { sys.where("earth", sys.clock, W); p.yaw = Math.atan2(P.z - W.z, P.x - W.x) - .52; p.pitch = .10; }
     if (id === "earth") { const c = night(P); p.yaw = Math.atan2(c.z, c.x); p.pitch = Math.asin(c.y); }
     if (how === "in") { p.dist = o.size * (id === "moments" ? 1.35 : 1.6); return p; }
-    if (how === "page") { if (tall) { p.dist = fit(.62); p.sy = .60; } else { p.dist = fit(.50); p.sx = -.56; p.sy = .04; } }
-    else if (how === "close") { const g = id === "garba", low = this.stage.cssH < 520; p.dist = fit(tall ? (g ? .70 : .98) : g ? (low ? .46 : .56) : .66); p.sy = tall ? (g ? .30 : .24) : g ? (low ? .34 : .22) : .16; }
-    else if (tall) { p.dist = fit(id === "rings" ? .92 : .80); p.sy = .26; } else { p.dist = fit(.68); p.sx = a > 1.1 ? .34 : .2; }
+    // the free sky: the world gets as much of it as the words leave, whether they stand under it or beside it (the same limits as in home.css and ground.css)
+    const { cssW: w, cssH: h } = this.stage, side = w >= 900 && h >= 560, low = h <= 520 && w > h, top = low ? 22 : 66, put = (e: number, x: number, y: number) => { p.dist = (o.size * wide * h) / (2 * TAN * e); p.sx = (2 * x) / w - 1; p.sy = 1 - (2 * y) / h; };
+    if (how === "page") { if (side) put(Math.min(.25 * Math.min(w, h), .176 * w), .22 * w, .48 * h); else { const sky = (["moon", "laws", "yours"].includes(id) ? .30 : .37) * h - top, e = Math.min(.31 * w, sky * .70); put(e, w / 2, top + Math.max(e * .96, sky * .44)); } }
+    else if (how === "close" && id === "rings") { p.dist = fit(tall ? .98 : .66); p.sy = tall ? .24 : .16; }
+    else if (how === "close") { const half = ((this.floor || h * .64) - 12 - top) / 2, up = w < h; if (id === "garba") put(Math.min(.35 * w, up ? h : (low ? .23 : .28) * h, half * 1.03), w / 2, top + half * (up ? .92 : 1)); else put(Math.min(.49 * w, up ? h : .33 * h, half * 1.4), w / 2, top + half); }
+    else if (side || low) { const x0 = side ? w * .47 + 20 : w * .44 + 44, x1 = w - 24, e = Math.min(.34 * h, (x1 - x0) / 2, low ? (h - 84) / 2 : h); put(e, clamp(.67 * w, x0 + e, x1 - e), low ? (h - 60) / 2 + 4 : h / 2); }
+    else { const half = (h - 312 - top) / 2; put(id === "rings" ? Math.min(.46 * w, half * 1.18) : Math.min(.40 * w, half * .97), w / 2, top + half); }
     return p;
   }
   /** flies to a world, or up to where one sees all of them */

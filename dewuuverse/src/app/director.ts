@@ -25,7 +25,7 @@ import { touch } from "./touch";
 import { sky } from "../places/Flat";
 
 /* Brings everything together: the first page, the universe that is getting ready behind it, the film, and the worlds at the end of it. */
-type First = { n: number; loaded: number; ready: boolean; state: "wait" | "fall" | "black" | "over" | "torn"; /** she wants to go where a link leads, without the film */ straight: boolean; begun: Promise<void>; black: Promise<void>; load(p: number, all?: boolean): void; tell(a: string, b: string, o?: { to?: string; now?: boolean; torn?: boolean }): void; on: ((h: number, k: number) => void) | null; touched: boolean; skip(): void; away(): void };
+type First = { n: number; loaded: number; ready: boolean; state: "wait" | "fall" | "black" | "over" | "torn"; /** she wants to go where a link leads, without the film */ straight: boolean; begun: Promise<void>; black: Promise<void>; load(p: number, all?: boolean): void; tell(a: string, b: string, o?: { to?: string; now?: boolean; torn?: boolean }): void; on: ((h: number, k: number) => void) | null; touched: boolean; skip(): void; away(): void; /** how far its ring stands above the middle, in halves of the height */ mid?(): number };
 declare global { interface Window { __first: First } }
 
 /** something one can stand in: a world of its own instead of the view over all of them */

@@ -82,10 +82,10 @@ export class Galaxies implements World {
     const heart = ease(t, 7.4, 10.2), pic = ease(t, 11.6, 13.6) * (1 - ease(t, 17.2, 18.9)); u.uHeart.value = heart; u.uPic.value = pic; u.uReal.value = span(t, 13.6, 15.2, 16.7, 17.5) * .9;
     const beat = heart * Math.max(0, Math.sin((t - 9.6) * 4.2)) ** 6 + heart * .6 * Math.max(0, Math.sin((t - 9.6) * 4.2 - .75)) ** 6; u.uBeat.value = beat;
     // the eye: from far, half around the two, then in front of the heart
-    const tan = Math.tan((50 * Math.PI) / 360), flat = s.cssH < 520, need = tall ? Math.max(4.1 / s.aspect, 6.6) / tan : (flat ? 4.8 : 4.5) / tan, far = mix(need * 1.55, need, ease(t, 0, 7.5)), a = mix(-.85, 0, ease(t, 0, 9.6)), into = Math.pow(ease(t, 18.2, 21.2), 2.2);
+    const tan = Math.tan((50 * Math.PI) / 360), flat = s.cssH < 520, need = tall ? Math.max(4.1 / s.aspect, 6.6) / tan : (flat ? 4.8 : s.aspect < 1.2 ? 5.3 : 4.5) / tan, far = mix(need * 1.55, need, ease(t, 0, 7.5)), a = mix(-.85, 0, ease(t, 0, 9.6)), into = Math.pow(ease(t, 18.2, 21.2), 2.2);
     const R = far * (1 - into * .985), up = mix(.42, 0, ease(t, 1, 9.6));
     this.stars.rotation.z = tall ? mix(-1.05, 0, ease(t, 5.5, 9.6)) : mix(.12, 0, ease(t, 5.5, 9.6)); this.stars.updateMatrixWorld();
-    s.shoot(cam, { at: new Vector3(Math.sin(a) * Math.cos(up) * R, Math.sin(up) * R, Math.cos(a) * Math.cos(up) * R), to: new Vector3(0, 0, 0), fov: 50, roll: into * .6, shiftY: (tall ? .16 : flat ? .10 : .075) * (1 - into) });
+    s.shoot(cam, { at: new Vector3(Math.sin(a) * Math.cos(up) * R, Math.sin(up) * R, Math.cos(a) * Math.cos(up) * R), to: new Vector3(0, 0, 0), fov: 50, roll: into * .6, shiftY: (tall ? .16 : flat ? .10 : s.aspect < 1.2 ? .13 : .075) * (1 - into) });
     const H = tan * far, W = H * s.aspect, room = tall ? [W * 1.80, H * 1.42] : [W * 1.5, H * (flat ? 1.20 : 1.34)], R0 = ratio(this.pic || plot.drawn), w = Math.min(room[0], room[1] * R0), f = u.uFrame.value as Vector4; f.set(0, 0, w, w / R0);
     const px = s.height / (2 * tan * far); (u.uCell.value as Vector2).set(this.cell * w * px / Math.max(1, s.dpr) , 0); u.uPx.value = Math.max(1, s.dpr); u.uSize.value = 1; u.uDim.value = mix(1, .8, heart); u.uScale.value = tall ? 3.5 : 3.3;
     this.cores.forEach((m, i) => { const c = i ? this.sim.b : this.sim.a, v = m.material as unknown as { uniforms: Uniforms }; (v.uniforms.uAt.value as Vector3).set(c[0], c[1], c[2]).applyAxisAngle(Z, this.stars.rotation.z).multiplyScalar(1 - heart); v.uniforms.uK.value = (.9 - .62 * heart) * (1 - pic); });

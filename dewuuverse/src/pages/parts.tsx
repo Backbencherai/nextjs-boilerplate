@@ -1,7 +1,7 @@
 import type { ComponentChildren } from "preact";
-import { useEffect, useRef } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef } from "preact/hooks";
 import { I } from "../app/icons";
-import { covered, flat } from "../app/director";
+import { covered, flat, home } from "../app/director";
 import { back, nav } from "../app/state";
 import { Ball } from "../places/Flat";
 import { play } from "../app/sound";
@@ -9,6 +9,20 @@ import { play } from "../app/sound";
 /** the line at the top of a place: the way back with its name, and maybe something to do */
 export function Top({ name, children }: { name: string; children?: ComponentChildren }) {
   return <header class="tp"><h1 class="sr">{name}</h1><button type="button" class="pill" aria-label={`Leave ${name}`} onClick={() => { play("tap"); back(); }}><I n="prev" /><span>{name}</span></button><span class="tp-s">{children}</span></header>;
+}
+/** Tells the camera where the words begin when the longest of these sentences is on the screen, so that nothing in the sky ever comes down to them. */
+export function useWords(texts: string[]) {
+  const box = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = box.current!, h = home.value; if (!h) return; let key = "", most = 0;
+    const look = () => {
+      const line = el.querySelector<HTMLElement>(".sun-r"); if (!line) return; const top = el.offsetTop, now = line.offsetHeight, k = `${innerWidth}x${innerHeight}`;
+      if (k !== key) { key = k; most = 0; const q = line.cloneNode() as HTMLElement; q.style.cssText = "position:absolute;visibility:hidden;animation:none;left:22px;right:22px"; q.removeAttribute("aria-live"); el.append(q); for (const t of texts) { q.textContent = t; most = Math.max(most, q.offsetHeight); } q.remove(); }
+      h.floor = top + now - most;
+    };
+    look(); const o = new ResizeObserver(look); o.observe(el); o.observe(el.parentElement!); void document.fonts?.ready.then(() => { key = ""; look(); }); return () => { o.disconnect(); h.floor = 0; };
+  }, []);
+  return box;
 }
 /** keeps the focus inside, Escape goes back */
 export function useDialog<T extends HTMLElement>() {

@@ -149,7 +149,7 @@ export class Dawn implements World {
   private way(t: number) { return t < 2 ? t * 2 : 4 + 26 * (1 - Math.exp(-(t - 2) * .55)) + (t - 2) * 5.2; }
   tick(t: number) {
     const { stage: s, cam } = this, tall = s.aspect < 1, z = this.way(t);
-    const mid = mix(tall ? .10 * s.aspect : .04 * 1.16, 0, ease(t, .5, 6));
+    const mid = mix(window.__first?.mid?.() ?? (tall ? .10 * s.aspect : .04), 0, ease(t, .5, 6));
     const sway = ease(t, 4, 12);
     s.shoot(cam, { at: new Vector3(Math.sin(t * .21) * 2.2 * sway, Math.sin(t * .17 + 1) * 1.4 * sway + 3 * sway, -z), to: new Vector3(Math.sin(t * .21 + .7) * 2.2 * sway, Math.sin(t * .17 + 1.6) * 1.4 * sway + 3.4 * sway, -z - 12), fov: tall ? 74 : 56, roll: .16 * Math.sin(t * .21), shiftY: mid });
     const f = this.fire.material.uniforms, k = 1 - ease(t, 3, 5.2);

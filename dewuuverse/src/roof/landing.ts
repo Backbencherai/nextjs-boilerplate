@@ -22,8 +22,8 @@ export class Landing implements World {
   /** the place from which one watches the film */
   static seat(tall: boolean, aspect: number, h: number): Key {
     const fov = tall ? Math.min(66, Math.max(52, 2 * Math.atan((aspect > .6 ? .378 : .2607) / aspect) * 57.3)) : 47;
-    // on short phones everything sits a little lower: the sign on the roof behind must not get under the line at the top
-    const low = Math.min(.17, 1 - 2 * (92 / h + .1635 / Math.tan(fov / 114.6))); return [0, [-.02, tall ? 1.80 : 1.95, -5], tall ? 1.654 : 1.66, tall ? .012 : -.004, 10.05, { fov, sy: tall ? low : .05 }];
+    // on short phones everything sits a little lower: the sign on the roof behind must not get under the line at the top. On small phones held sideways it sits a little higher, above the words
+    const low = Math.min(.17, 1 - 2 * (92 / h + .1635 / Math.tan(fov / 114.6))); return [0, [-.02, tall ? 1.80 : 1.95, -5], tall ? 1.654 : 1.66, tall ? .012 : -.004, 10.05, { fov, sy: tall ? low : aspect < 1.2 ? Math.min(.05, low) : .05 + Math.max(0, (.86 * (392 - h)) / h) }];
   }
   private plan() {
     const { stage: s } = this, tall = s.aspect < .9; this.shape = s.aspect; const seat = Landing.seat(tall, s.aspect, s.cssH), at = (t: number): Key => [t, seat[1], seat[2], seat[3], seat[4], seat[5]], f = seat[5]!.fov!;

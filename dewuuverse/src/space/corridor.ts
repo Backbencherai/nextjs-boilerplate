@@ -61,7 +61,11 @@ export class Corridor implements World {
   /** the part of the screen that is free for the photo: left, top, right, bottom, from 0 to 1. Without it the photo takes what it likes */
   room: [number, number, number, number] | null = null;
   /** how much of the height is free between the age of the universe and the words, and how far the middle of it is above the middle of the screen */
-  private free(): [number, number] { const h = this.stage.cssH; if (this.stage.aspect < .9) return [.59, .17]; const low = h < 520, top = low ? 22 : 56, room = (h - top - (low ? 100 : 200)) / h; return [room, 1 - (2 * top) / h - room]; }
+  private free(): [number, number] {
+    // the age stands in the middle of the top or, in wide windows, in the corner; the longest sentence takes three lines, or two where there is more room (see film.css)
+    const { cssW: w, cssH: h, aspect: a } = this.stage, low = h <= 520 && w > h, size = low ? 20 : clamp(w * .061, 21, 34), lines = low ? (w < 760 ? 2 : 1) : w >= 900 ? 2 : 3, top = low ? 22 : a >= 1.2 ? 56 : Math.max(78, h * .12);
+    const end = Math.min(h - (low ? 66 : w >= 900 && h >= 560 ? 96 : 92) - size * 1.3 * lines - 14, a < .9 ? h * .71 : h), room = (end - top) / h; return [room, 1 - (2 * top) / h - room];
+  }
   private fill(i: number) { const s = this.stage, r = ratio(this.list[i].id), tall = s.aspect < .9, H = Math.tan(Math.PI / 6), W = H * s.aspect, h = Math.min(H * this.free()[0], (W * (tall ? .90 : .75)) / r); return [h * r, h]; }
   tick(t: number) {
     const { starts, list } = this; let i = starts.length - 1; while (i > 0 && t < starts[i]) i--; if (!this.pics.has(i)) { this.u.uK.value = 0; return; }
