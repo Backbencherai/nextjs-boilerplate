@@ -1,0 +1,9 @@
+/node_modules
+/dist
+*.tsbuildinfo
+# personal photos and the song: never committed (this repository is public)
+/public/photos/
+/public/music.mp3
+/museum-of-dewuu.html
+__pycache__
+/studio/art/

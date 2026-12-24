@@ -1,0 +1,99 @@
+import { signal } from "@preact/signals";
+import { museum, us } from "../content";
+import { buzz } from "../lib/haptic";
+import { Show } from "../show/show";
+import { World } from "../show/world";
+import * as music from "./music";
+import { play, unlock, mute } from "./sound";
+import { calm, mode, quiet, screen } from "./state";
+import { touch } from "./touch";
+
+/* Brings everything together: the ticket, the palace that is loading behind it, the evening
+   itself, and the map at the end. */
+
+export const show = signal<Show | null>(null);
+/** this device cannot draw the palace: the museum is only a book then */
+export const flat = signal(false);
+/** the canvas can be seen; when a page lies on top of it nothing has to be drawn */
+export const seen = signal(true);
+
+const note = (t: string) => { const n = document.getElementById("note"); if (n) n.textContent = t; };
+
+export async function start(canvas: HTMLCanvasElement) {
+  let world: World | null = null;
+  try { world = new World(canvas, undefined, museum.word, museum.sign); } catch { flat.value = true; }
+  const host = document.getElementById("yt"); if (host) music.prepare(host);
+  mute(quiet.value); quiet.subscribe((q) => { mute(q); if (mode.value !== "ticket") { if (q) music.stop(); else music.start(); } });
+
+  let torn = false;
+  const enter = () => { torn = true; unlock(); play("tear"); if (!quiet.value) { music.level(0.22, 0.1); music.start(); } };
+  window.__tear = enter;
+  if (document.documentElement.classList.contains("torn")) enter();
+
+  if (world) {
+    const w = world;
+    w.resize(); addEventListener("resize", () => w.resize());
+    // everything arrives in the order in which it is needed
+    const first = w.first();
+    void first.then(() => w.rest()).then(() => w.domed()).then(() => w.night()).catch((e) => console.error(e));
+    const s = new Show(w, (c) => {
+      play(c.sound, c.k ?? 1);
+      if (c.sound === "clunk" || c.sound === "thunk") buzz(Math.round(6 + 14 * (c.k ?? 1)));
+      if (c.sound === "heart") buzz([22, 90, 18]);
+      if (c.sound === "tiles") buzz([4, 60, 4, 50, 5, 40, 6, 40, 7, 40, 8, 50, 6]);
+      if (c.sound === "rumble") music.level(0.30, 3);
+      if (c.sound === "chain") music.level(0.62, 2.5);
+    });
+    show.value = s;
+    if (import.meta.env.DEV) Object.assign(window, { __mu: { s, w, seen, mode, screen, home, inside } });
+    touch(canvas, s);
+    mode.subscribe((m) => { s.parts[3].home = m === "home" ? 1 : 0; });
+    s.over.subscribe((o) => { if (o && mode.value === "show") home(); });
+    let last = performance.now();
+    const frame = (now: number) => {
+      requestAnimationFrame(frame);
+      const ms = now - last; last = now;
+      if (mode.value === "ticket" || !seen.value || document.hidden) return;
+      s.tick(ms / 1000);
+      if (s.playing) { w.draw(); w.stage.pace(ms); }
+    };
+    requestAnimationFrame(frame);
+    await window.__ticket;
+    if (!torn) enter();
+    const slow = window.setTimeout(() => note(`One moment, ${us.pet}. The guard is looking for the keys.`), 900);
+    await Promise.all([first, new Promise((r) => setTimeout(r, calm.value ? 200 : 1150))]);
+    clearTimeout(slow);
+    s.start(0);
+    document.documentElement.classList.add("in");
+    mode.value = "show";
+  } else {
+    await window.__ticket; if (!torn) enter();
+    await new Promise((r) => setTimeout(r, 1000));
+    mode.value = "home";
+  }
+  setTimeout(() => document.getElementById("tk")?.classList.add("gone"), 900);
+}
+
+/** where the page of the map has to open: at the lake, or at the floor plan */
+export const landing = signal<"" | "map">("");
+/** outside again: the lake, the heart, and the map */
+export function home(map = false) {
+  const s = show.value;
+  if (s && !s.over.value) { s.go(3, s.parts[3].length - 0.01); }
+  landing.value = map ? "map" : "";
+  mode.value = "home"; seen.value = true; music.level(0.5, 2);
+}
+/** the whole evening again, from the first light in the dark */
+export function toDoor() { inside(0); }
+
+/* While a room of the leaflet is open the palace behind it can rest, and the page stays where it is. */
+screen.subscribe((s) => {
+  document.documentElement.classList.toggle("held", !!s);
+  if (s) seen.value = false; else if (mode.value === "show") seen.value = true; else if (mode.value === "home") { const h = document.querySelector(".hero"); seen.value = !!h && h.getBoundingClientRect().bottom > 12; }
+});
+/** back inside, at any place */
+export function inside(part: number, t = 0) {
+  const s = show.value; if (!s) return;
+  screen.value = null; mode.value = "show"; seen.value = true; scrollTo(0, 0); music.level(0.62, 2);
+  s.go(part, t);
+}

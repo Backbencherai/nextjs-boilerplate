@@ -1,0 +1,42 @@
+@font-face { font-family: Halant; src: url(/fonts/halant-400.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: Halant; src: url(/fonts/halant-500.woff2) format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: Halant; src: url(/fonts/halant-600.woff2) format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: Anek; src: url(/fonts/anek.woff2) format("woff2"); font-weight: 100 800; font-display: swap; }
+@font-face { font-family: Kalam; src: url(/fonts/kalam.woff2) format("woff2"); font-display: swap; }
+
+:root {
+  --ivory: #f7efdf; --paper: #f1e5cd; --paper2: #e7d7b8; --ink: #2a1c12; --ink2: #675039; --line: #2a1c1226;
+  --green: #0d3327; --green2: #14513e; --deep: #07130f; --gold: #c18a34; --gold2: #f1cf86; --wine: #7a1b2e; --blue: #1c3f8f;
+  --big: Rozha, Didot, "Bodoni 72", Georgia, serif; --cap: Marcellus, Georgia, serif; --text: Halant, Georgia, serif; --ui: Anek, system-ui, sans-serif; --hand: Kalam, "Segoe Print", cursive;
+  --foil: linear-gradient(105deg, #8a5a1c 0%, #e0b257 18%, #fff0c2 30%, #c88f3a 44%, #94641f 58%, #f2d186 74%, #a87129 100%);
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+body { font: 400 17px/1.5 var(--text); }
+h1, h2, h3, p, ul, ol, dl, dd, figure, fieldset { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+fieldset { border: 0; min-width: 0; }
+img { display: block; max-width: 100%; }
+a { color: inherit; }
+input, textarea, select { font: 400 16px/1.4 var(--ui); color: inherit; }
+button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+:focus-visible { outline: 2.5px solid var(--gold2); outline-offset: 3px; }
+.i { display: block; flex: none; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* buttons */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 48px; padding: 10px 22px; border-radius: 4px; font: 500 16px/1.15 var(--ui); letter-spacing: 0.005em; text-align: center; text-decoration: none; cursor: pointer; transition: transform 0.18s var(--ease), background-color 0.2s, box-shadow 0.2s, color 0.2s, border-color 0.2s; }
+.btn:active { transform: scale(0.975); }
+.btn.gold { color: #2c1a06; background: var(--foil) 40% 0 / 220% 100%; box-shadow: 0 1px 0 #fff3c955 inset, 0 8px 22px #0006; }
+.btn.gold:hover { background-position: 62% 0; }
+.btn.ink { color: #fbf3e0; background: var(--green); }
+.btn.ink:hover { background: var(--green2); }
+.btn.line { border: 1px solid currentColor; }
+.btn.line:hover { background: #8881; }
+.btn[disabled] { opacity: 0.45; pointer-events: none; }
+.round { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; cursor: pointer; transition: background-color 0.2s, transform 0.18s var(--ease); }
+.round:active { transform: scale(0.93); }
+
+.toast { position: fixed; z-index: 90; left: 50%; bottom: calc(26px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: max-content; max-width: min(88vw, 420px); padding: 12px 20px; border-radius: 4px; background: #fbf4e4; color: var(--ink); font: 500 15.500px/1.35 var(--ui); text-align: center; box-shadow: 0 10px 34px #0009, 0 0 0 1px #c18a3455; animation: toast 0.35s var(--ease) both; }
+@keyframes toast { from { opacity: 0; transform: translate(-50%, 14px); } }
+
+.calm *, .calm *::before, .calm *::after { animation-duration: 0.01s !important; animation-delay: 0s !important; transition-duration: 0.12s !important; scroll-behavior: auto !important; }

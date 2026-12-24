@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Museum of Dewuu</title>
+<meta name="description" content="Open one night only. Every night.">
+<meta name="theme-color" content="#060d0b">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d3327'/%3E%3Cpath d='M14 54V30c0-3 2-4 4-6 1-6 6-6 8-10 3 0 5-3 6-7 1 4 3 7 6 7 2 4 7 4 8 10 2 2 4 3 4 6v24z' fill='none' stroke='%23e8c06c' stroke-width='3' stroke-linejoin='round'/%3E%3Cpath d='M32 47s-9-5.500-9-12.200A5 5 0 0132 32a5 5 0 019 2.800C41 41.500 32 47 32 47z' fill='%23e8c06c'/%3E%3C/svg%3E">
+<style>
+@font-face{font-family:Rozha;src:url(/fonts/rozha.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Marcellus;src:url(/fonts/marcellus.woff2) format("woff2");font-display:swap}
+*,*::before,*::after{box-sizing:border-box}
+html{height:100%;background:#050a08;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;min-height:100%;background:#050a08;color:#f4ead6;overflow-x:hidden;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;opacity:0;transition:opacity .5s}
+.in #c{opacity:1}
+.tk{position:fixed;inset:0;z-index:50;display:grid;place-items:center;overflow:hidden;background:#050a08;touch-action:none;user-select:none;-webkit-user-select:none;perspective:1100px;transition:background-color 1s .55s}
+.tk-night{position:absolute;inset:-4%;background:radial-gradient(60% 42% at 50% 46%,#c9822f55,#0000 70%),radial-gradient(120% 80% at 50% 100%,#15352c,#07130f 60%,#040807);transform:translate3d(calc(var(--mx,0)*-14px),calc(var(--my,0)*-10px),0);transition:opacity 1s .35s,scale 1.6s cubic-bezier(.5,0,.7,.2)}
+.tk-night i{position:absolute;inset:0;background:var(--night) 50% 62%/cover no-repeat;opacity:.95;filter:saturate(1.05)}
+.tk-night::after{content:"";position:absolute;inset:0;background:radial-gradient(75% 60% at 50% 48%,#04090700 20%,#040907b0 78%,#040907f2),linear-gradient(#04090766,#04090700 26%,#04090700 62%,#040907cc)}
+.tk-card{position:relative;width:min(84vw,calc((100svh - 118px)*.6),384px);--w:min(84vw,calc((100svh - 118px)*.6),384px);font-size:calc(var(--w)/24);transform-style:preserve-3d;transform:rotateX(calc(var(--my,0)*-7deg)) rotateY(calc(var(--mx,0)*9deg)) rotate(-1.200deg);animation:tk-in 1.5s cubic-bezier(.16,1,.3,1) both;filter:drop-shadow(0 26px 34px #000b)}
+@keyframes tk-in{from{opacity:0;transform:translateY(46px) rotateX(34deg) rotate(-5deg) scale(.92)}}
+.tk-top,.tk-stub{position:relative;display:block;width:100%;background:radial-gradient(120% 90% at calc(50% + var(--mx,0)*38%) calc(30% + var(--my,0)*30%),#1b5745,#0f3a2d 46%,#092620);text-align:center;color:#e9cf95;box-shadow:inset 0 0 0 1px #f3d98e33}
+.tk-top{padding:1.05em;border-radius:.7em .7em 0 0;-webkit-mask:radial-gradient(circle .62em at 0 100%,#0000 98%,#000) 0 0/51% 100% no-repeat,radial-gradient(circle .62em at 100% 100%,#0000 98%,#000) 100% 0/51% 100% no-repeat;mask:radial-gradient(circle .62em at 0 100%,#0000 98%,#000) 0 0/51% 100% no-repeat,radial-gradient(circle .62em at 100% 100%,#0000 98%,#000) 100% 0/51% 100% no-repeat}
+.tk-in{position:relative;padding:.95em 1em 1.1em}
+.tk-in::before,.tk-in::after{content:"";position:absolute;inset:0;border:1px solid #d8ab55;border-radius:.3em;opacity:.95;pointer-events:none}
+.tk-in::after{inset:.28em;opacity:.38;border-radius:.18em}
+.foil{--g:linear-gradient(105deg,#8a5a1c 0%,#e0b257 16%,#fff3c9 27%,#c88f3a 40%,#94641f 54%,#f2d186 71%,#a87129 100%);background:var(--g) calc(50% + var(--mx,0)*52%) 0/260% 100%}
+.tk-row{display:flex;justify-content:space-between;margin:0;font:400 .8em/1 Marcellus,Georgia,serif;letter-spacing:.14em;text-transform:uppercase}
+.tk-eng{height:9.6em;margin:.55em -.2em .15em;-webkit-mask:var(--eng) center bottom/contain no-repeat;mask:var(--eng) center bottom/contain no-repeat}
+.tk-the{margin:.85em 0 0;font:400 1em/1 Marcellus,Georgia,serif;letter-spacing:.3em;text-indent:.3em;text-transform:uppercase}
+.tk h1{margin:.02em 0 0;font:400 5.55em/1.02 Rozha,Didot,"Bodoni 72",Georgia,serif;letter-spacing:-.005em;-webkit-background-clip:text;background-clip:text;color:transparent}
+.tk-for{margin:.1em 0 0;font:400 1.02em/1.3 Marcellus,Georgia,serif;color:#f6e6bd}
+.tk dl{display:grid;grid-template-columns:1fr 1fr 1.15fr;margin:1.1em 0 0;border-top:1px solid #d8ab5577;padding-top:.75em}
+.tk dt{font:400 .68em/1 Marcellus,Georgia,serif;letter-spacing:.16em;text-transform:uppercase;color:#d5b672}
+.tk dd{margin:.3em 0 0;font:400 1.02em/1.1 Marcellus,Georgia,serif;color:#f8ecca}
+.tk dl div+div{border-left:1px solid #d8ab5555}
+.tk-stub{padding:1.05em 1.3em 1.15em;min-height:5.6em;border-radius:0 0 .7em .7em;transform-origin:0 0;touch-action:none;-webkit-mask:radial-gradient(circle .62em at 0 0,#0000 98%,#000) 0 0/51% 100% no-repeat,radial-gradient(circle .62em at 100% 0,#0000 98%,#000) 100% 0/51% 100% no-repeat;mask:radial-gradient(circle .62em at 0 0,#0000 98%,#000) 0 0/51% 100% no-repeat,radial-gradient(circle .62em at 100% 0,#0000 98%,#000) 100% 0/51% 100% no-repeat}
+.tk-stub::before{content:"";position:absolute;left:1em;right:1em;top:-1px;height:3px;background:radial-gradient(circle at 4px 1.500px,#020605 1.400px,#0000 1.700px) 0 0/8px 3px}
+.tk-go{display:block;font:400 1.36em/1.15 Marcellus,Georgia,serif;letter-spacing:.05em;color:#fff3cf}
+.tk-bars{display:block;height:1.7em;margin:.62em auto 0;width:74%;background:repeating-linear-gradient(90deg,#e3bd6d 0 2px,#0000 2px 5px,#e3bd6d 5px 6px,#0000 6px 9px,#e3bd6d 9px 12px,#0000 12px 14px,#e3bd6d 14px 15px,#0000 15px 19px)}
+.tk-stub::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,#fff0 38%,#fff3cf40 50%,#fff0 62%) -160% 0/240% 100% no-repeat;animation:tk-sheen 4.600s 2.200s infinite}
+@keyframes tk-sheen{0%{background-position:160% 0}34%,100%{background-position:-90% 0}}
+.tk-stub:focus-visible{outline:3px solid #fff3cf;outline-offset:-7px}
+.tk-note{position:absolute;left:16px;right:16px;bottom:max(18px,env(safe-area-inset-bottom));margin:0;text-align:center;font:400 14px/1.35 Marcellus,Georgia,serif;letter-spacing:.03em;color:#e9dcc0;text-shadow:0 1px 10px #000,0 0 3px #000}
+.torn .tk-card{animation:none;pointer-events:none}
+.torn .tk-stub{transition:transform 1.15s cubic-bezier(.4,0,.75,.35),opacity .5s .65s;transform:translate(34%,120vh) rotate(38deg);opacity:0}
+.torn .tk-stub::after,.torn .tk-stub::before{display:none}
+.torn .tk-top{transition:transform 1.25s .32s cubic-bezier(.55,0,.7,.2),opacity .45s 1s;transform:translate(-6%,-125vh) rotate(-13deg) rotateX(38deg);opacity:0}
+.torn .tk-night{opacity:0;scale:1.22}
+.torn .tk-note{opacity:0;transition:opacity .3s}
+.torn .tk{background-color:#0000}
+.tk.gone{display:none}
+.calm .tk-card,.calm .tk-stub::after{animation:none}
+@media (max-height:480px){.tk-card{width:min(300px,46vw);--w:min(300px,46vw);font-size:min(calc(var(--w)/24),calc((100svh - 40px)/42))}.tk-note{display:none}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-hidden="true"></canvas>
+<section class="tk" id="tk" aria-label="Your ticket">
+  <div class="tk-night"><i></i></div>
+  <div class="tk-card" id="card">
+    <div class="tk-top" id="top"><div class="tk-in">
+      <p class="tk-row"><span>Admit one</span><span>No. 22,000</span></p>
+      <div class="tk-eng foil" role="img" aria-label="An engraving of a palace with domes"></div>
+      <p class="tk-the">The Museum of</p>
+      <h1 class="foil" id="tk-name">Dewuu</h1>
+      <p class="tk-for" id="tk-for">Built for Dewanshi</p>
+      <dl><div><dt>Date</dt><dd>Tonight</dd></div><div><dt>Price</dt><dd>One kiss</dd></div><div><dt>Seat</dt><dd>Next to me</dd></div></dl>
+    </div></div>
+    <button class="tk-stub" id="stub" type="button"><span class="tk-go">Tear here to enter</span><span class="tk-bars" aria-hidden="true"></span></button>
+  </div>
+  <p class="tk-note" id="note" role="status">Turn the sound on and the lights off</p>
+</section>
+<div id="ui"></div>
+<style id="art">:root{--eng:url(/art/engraving.webp);--night:url(/art/facade.webp)}</style>
+<script>
+/* The ticket works by itself, long before the palace has arrived. */
+(function () {
+  var d = document, card = d.getElementById("card"), stub = d.getElementById("stub"), top = d.getElementById("top"), root = d.getElementById("tk"), done, torn = false, x0 = 0, y0 = 0, held = false;
+  window.__ticket = new Promise(function (r) { done = r; });
+  function lean(x, y) { root.style.setProperty("--mx", x.toFixed(3)); root.style.setProperty("--my", y.toFixed(3)); }
+  root.addEventListener("pointermove", function (e) {
+    if (torn) return;
+    lean((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1);
+    if (!held) return;
+    var dx = e.clientX - x0, dy = e.clientY - y0, far = Math.hypot(dx, dy);
+    stub.style.transform = "translate(" + dx * 0.16 + "px," + Math.max(0, dy) * 0.16 + "px) rotate(" + Math.max(-9, Math.min(9, (dx + Math.max(0, dy)) * 0.075)) + "deg)";
+    if (far > 74) tear();
+  });
+  addEventListener("deviceorientation", function (e) { if (!torn && !held && e.gamma !== null) lean(Math.max(-1, Math.min(1, e.gamma / 28)), Math.max(-1, Math.min(1, ((e.beta || 45) - 45) / 32))); });
+  stub.addEventListener("pointerdown", function (e) { held = true; x0 = e.clientX; y0 = e.clientY; try { stub.setPointerCapture(e.pointerId); } catch (_) {} });
+  addEventListener("pointerup", function () { if (held && !torn) { held = false; stub.style.transition = "transform .4s cubic-bezier(.2,1.600,.4,1)"; stub.style.transform = ""; setTimeout(function () { stub.style.transition = ""; }, 420); } });
+  stub.addEventListener("click", tear);
+  /** paper never tears in a straight line */
+  function edge(down) {
+    var p = [], n = 34, i;
+    for (i = 0; i <= n; i++) p.push(((i / n) * 100).toFixed(1) + "% " + (down ? "calc(100% - " + (Math.random() * 5).toFixed(1) + "px)" : (Math.random() * 5).toFixed(1) + "px"));
+    return down ? "polygon(0 0,100% 0," + p.reverse().join(",") + ")" : "polygon(" + p.join(",") + ",100% 100%,0 100%)";
+  }
+  function tear() {
+    if (torn) return; torn = true; held = false;
+    try { var A = window.AudioContext || window.webkitAudioContext; window.__audio = new A(); window.__audio.resume(); } catch (_) {}
+    try { navigator.vibrate && navigator.vibrate([14, 30, 14, 26, 18]); } catch (_) {}
+    top.style.clipPath = edge(true); stub.style.clipPath = edge(false);
+    stub.style.transition = ""; void stub.offsetWidth; stub.style.transform = "";
+    d.documentElement.classList.add("torn");
+    if (window.__tear) window.__tear();
+    done();
+  }
+})();
+</script>
+<script type="module" src="/src/main.tsx"></script>
+</body>
+</html>
