@@ -1,0 +1,27 @@
+{
+  "name": "dewuuverse",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Dewuuverse: a universe that begins again every time it is opened, and always ends with the same two people.",
+  "scripts": {
+    "dev": "vite --port 3170 --strictPort",
+    "build": "tsc --noEmit && vite build",
+    "build:single": "npm run build && node scripts/pack.mjs",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@preact/signals": "^2.12.0",
+    "gsap": "^3.15.1",
+    "preact": "^11.3.0",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@fontsource-variable/figtree": "^5.0.0",
+    "@fontsource-variable/unbounded": "^5.0.0",
+    "@preact/preset-vite": "^2.10.6",
+    "@types/three": "^0.188.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}

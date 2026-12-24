@@ -1,0 +1,20 @@
+/* One look for the whole universe: deep night blue, warm light, thin lines like orbits, letters from Unbounded and Figtree. */
+:root {
+  --night: #0a0b1c; --deep: #05060f; --cream: #fff1df; --warm: #ffd9b0; --rose: #ff9a8b; --coral: #ff6f61; --gold: #ffcf87; --sky: #a9c4ff; --mist: #c9bfd6;
+  --big: Unbounded, system-ui, sans-serif; --text: Figtree, "Noto Sans Devanagari", system-ui, sans-serif;
+  --top: env(safe-area-inset-top, 0px); --bottom: env(safe-area-inset-bottom, 0px); --left: env(safe-area-inset-left, 0px); --right: env(safe-area-inset-right, 0px);
+  --go: cubic-bezier(.2, .8, .2, 1);
+}
+#ui { position: fixed; inset: 0; z-index: 10; pointer-events: none; }
+#ui > * { pointer-events: auto; }
+#yt { position: fixed; left: -400px; top: 0; width: 256px; height: 144px; pointer-events: none; }
+p, h1, h2, h3, ul, ol, dl, dd, figure, blockquote { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+img { display: block; max-width: 100%; }
+.i { display: block; flex: none; }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+:focus:not(:focus-visible) { outline: none; }
+::selection { background: #ff6f6188; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes show { from { opacity: 0; } to { opacity: 1; } }

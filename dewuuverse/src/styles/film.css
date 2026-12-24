@@ -1,0 +1,41 @@
+.fm { position: absolute; inset: 0; overflow: hidden; -webkit-user-select: none; user-select: none; cursor: default; color: var(--cream); }
+/* the age of everything */
+.fm-age { position: absolute; left: 0; right: 0; top: max(26px, calc(var(--top) + 14px)); display: flex; flex-direction: column; align-items: center; gap: 3px; font: 500 14px/1.3 var(--text); color: #f6d9c9; text-shadow: 0 0 12px #05060f, 0 0 4px #05060f, 0 0 2px #05060f; opacity: 0; transition: opacity .8s; font-variant-numeric: tabular-nums; }
+.fm-age.on { opacity: 1; }
+.fm-age::before { content: ""; position: absolute; z-index: -1; inset: -26px calc(50% - 150px); background: radial-gradient(closest-side, #05060f9e, #05060f66 50%, #05060f00); }
+.fm-age b { font-weight: 500; }
+.fm-age span { font-weight: 700; color: var(--cream); font-size: 15px; }
+/* a soft shadow below the words, so they can be read on every cloud */
+.fm::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 44%; background: linear-gradient(#05060f00, #05060f8f 55%, #05060fb8); opacity: 0; transition: opacity 1s; pointer-events: none; }
+.fm.talk::before { opacity: 1; }
+/* what is said */
+.fm-say { position: absolute; left: 0; right: 0; bottom: max(92px, calc(var(--bottom) + 84px)); display: flex; justify-content: center; padding: 0 26px; text-align: center; pointer-events: none; }
+.fm-say.top { bottom: auto; top: max(96px, calc(var(--top) + 88px)); }
+.fm-say p { position: relative; z-index: 0; max-width: 21em; font: 500 clamp(17px, 4.6vw, 21px)/1.42 var(--text); text-wrap: balance; text-shadow: 0 0 22px #05060f, 0 0 10px #05060fcc, 0 1px 3px #05060f; animation: fm-out .55s calc(var(--for) - .5s) both ease-in; }
+.fm-say.big p { max-width: 15em; font: 500 clamp(21px, 6.1vw, 34px)/1.3 var(--big); letter-spacing: -.012em; }
+@media (min-aspect-ratio: 6/5) { .fm-age { left: max(32px, calc(var(--left) + 20px)); right: auto; align-items: flex-start; font-size: clamp(14px, 1vw, 18px); } .fm-age span { font-size: clamp(15px, 1.08vw, 20px); } .fm-age::before { inset: -34px -80px -30px -90px; } }
+/* a soft shadow of their own, for places where the picture itself is made of words */
+.fm-say p::before { content: ""; position: absolute; z-index: -1; inset: -34px -70px; background: radial-gradient(closest-side, #05060fc7, #05060f94 52%, #05060f00); }
+.fm-say span { display: inline-block; white-space: pre; animation: fm-in .9s calc(var(--i) * 70ms) both var(--go); }
+@keyframes fm-in { from { opacity: 0; transform: translateY(.5em) scale(.96); filter: blur(7px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes fm-out { from { opacity: 1; } to { opacity: 0; } }
+/* names of the two galaxies */
+.fm-names p { position: absolute; left: 0; top: 0; }
+.fm-names i { position: absolute; left: 0; top: 0; width: 0; height: 1px; background: linear-gradient(90deg, #fff1df00, #fff1df); transform-origin: 0 0; transition: width .8s .1s var(--go); }
+.fm-names span { position: absolute; font: 500 15px/1 var(--big); white-space: nowrap; opacity: 0; transition: opacity .6s .5s; text-shadow: 0 0 10px #05060f, 0 0 3px #05060f; }
+.fm-names .a i { transform: rotate(-52deg); } .fm-names .b i { transform: rotate(128deg); }
+.fm-names .a span { left: 50px; top: -72px; } .fm-names .b span { right: 50px; top: 58px; }
+.fm-names.on i { width: 74px; } .fm-names.on span { opacity: 1; }
+/* the buttons, there after a tap */
+.fm-bar { position: absolute; left: 50%; bottom: max(18px, calc(var(--bottom) + 12px)); transform: translate(-50%, 16px); width: min(440px, calc(100% - 32px)); display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: 99px; background: #0a0b1ce6; box-shadow: inset 0 0 0 1px #fff1df26; opacity: 0; transition: opacity .35s, transform .45s var(--go); }
+.fm-bar.on { opacity: 1; transform: translate(-50%, 0); }
+.fm-bar button { min-width: 48px; height: 48px; border-radius: 99px; display: grid; place-items: center; }
+.fm-bar .t { padding: 0 20px; font: 600 16px/1 var(--text); background: #fff1df; color: #1a1230; }
+.fm-way { flex: 1; display: flex; gap: 5px; padding: 0 10px; }
+.fm-way i { flex: 1; height: 3px; border-radius: 3px; background: #fff1df38; }
+.fm-way .past { background: #fff1df; } .fm-way .now { background: linear-gradient(90deg, #fff1df 50%, #fff1df55 50%); }
+.fm-wait { position: absolute; left: 0; right: 0; top: 46%; padding: 0 30px; text-align: center; font: 500 17px/1.4 var(--text); animation: show 1s .4s both; }
+@media (hover: hover) { .fm-bar button:hover { background: #fff1df1f; } .fm-bar .t:hover { background: #fff; } }
+@media (min-width: 900px) and (min-height: 560px) { .fm-say { bottom: 96px; } .fm-say p { font-size: 22px; } .fm-say.big p { max-width: 22em; } }
+@media (max-height: 520px) and (orientation: landscape) { .fm-say { bottom: 66px; } .fm-say p { font-size: 17px; max-width: 44em; } .fm-say.big p { font-size: 20px; max-width: 34em; } .fm-bar { bottom: 8px; } }
+.calm .fm-say span { animation-name: show; animation-duration: .5s; }
