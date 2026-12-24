@@ -12,6 +12,7 @@ import { built, dropBuilt, finish, keepBuilt, keepTable, photosIn, reason, small
 import { KIND, painting, wordArt } from "./paint";
 import { letters, LOOKS, MOST, pack, picBlob, siteLink } from "./site";
 import { REASONS } from "./words";
+import { device } from "../state";
 
 /* The workshop: two names, one occasion, a colour, six frames and a letter. Everything has a good
    first version already, and the wall shows what it will look like. */
@@ -111,7 +112,7 @@ export function Maker() {
           <div class="also">{fresh ? <><span>Clear everything?</span><button type="button" onClick={() => { setFresh(false); take(start()); }}>Yes, start again</button><button type="button" onClick={() => setFresh(false)}>No</button></> : <button type="button" onClick={() => { play("tap"); setFresh(true); }}>Start a new one</button>}</div>
         </section>
 
-        {list.length > 0 && <Part title="Built on this phone"><ul class="mk-old">{list.map((q) => <li key={q.id}><button type="button" onClick={() => take(q)}><b class="foil">{written(wordOf(q))}</b><small>for {q.b.trim()}, by {q.a.trim()}</small></button><button class="round" type="button" aria-label={`Forget the museum for ${q.b}`} onClick={() => { play("tap"); dropBuilt(q.id); setList(built()); }}><I n="trash" s={20} /></button></li>)}</ul></Part>}
+        {list.length > 0 && <Part title={`Built on this ${device}`}><ul class="mk-old">{list.map((q) => <li key={q.id}><button type="button" onClick={() => take(q)}><b class="foil">{written(wordOf(q))}</b><small>for {q.b.trim()}, by {q.a.trim()}</small></button><button class="round" type="button" aria-label={`Forget the museum for ${q.b}`} onClick={() => { play("tap"); dropBuilt(q.id); setList(built()); }}><I n="trash" s={20} /></button></li>)}</ul></Part>}
       </div>
       {crop && <Crop src={crop} no={shut} done={(src) => { shut(); piece({ src }); }} />}
     </Scr>

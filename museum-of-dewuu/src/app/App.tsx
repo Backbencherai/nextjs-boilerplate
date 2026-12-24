@@ -22,7 +22,7 @@ function Player() {
   useEffect(() => needTap.subscribe((on) => { box.current?.classList.toggle("on", on); box.current?.toggleAttribute("inert", !on); }), []);
   return (
     <div class="yt" ref={box} role="group" aria-label="Our song">
-      <p>Tap play once and our song starts</p>
+      <p>Press play once and our song starts</p>
       <button type="button" aria-label="Close" onClick={() => (needTap.value = false)}><I n="close" s={18} /></button>
       <div id="yt" />
     </div>

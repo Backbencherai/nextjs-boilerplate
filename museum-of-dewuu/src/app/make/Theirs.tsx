@@ -46,16 +46,16 @@ export function Theirs() {
           {s ? <div class="mapp">
             <Plan />
             <div class="mapp-l">
-              <h3>Tap a room and you are standing in it</h3>
+              <h3>Choose a room and you are standing in it</h3>
               <ol>
                 {([["The golden letters", "Where it begins, in the dark", 0, 0], ["The long hall", `Works 1 to ${n}, and one free hook`, 1, 0], ["The Next One", "A frame that waits for the two of you", 3, 0], ["The lake", "One lantern for every thought of you", 3, 13.4]] as [string, string, number, number][]).map(([a, b, p, t]) => <li key={a}><button type="button" onClick={() => { play("page"); inside(p, t); }}><strong>{a}</strong><span>{b}</span></button></li>)}
               </ol>
             </div>
-          </div> : <p class="mapp-no">This device cannot draw the palace itself, so the walk stays closed here. Everything else in the building is open. For the walk, open the museum on your phone.</p>}
+          </div> : <p class="mapp-no">This device cannot draw the palace itself, so the walk stays closed here. Everything else in the building is open. For the walk, open the museum on another device.</p>}
         </section>
 
         <section class="pn pn-wall fold" aria-labelledby="h-wall">
-          <header><h2 id="h-wall">The collection</h2><p>Tap a picture to come closer.</p></header>
+          <header><h2 id="h-wall">The collection</h2><p>Touch a picture to come closer.</p></header>
           <Wall cols={works.slice(0, n).map((w) => [[w.hang[0].photo, 0.8]])} />
         </section>
 

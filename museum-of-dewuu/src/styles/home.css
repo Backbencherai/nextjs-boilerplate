@@ -93,8 +93,8 @@
 .pic { opacity: 0; transition: opacity 0.7s; } .pic.on { opacity: 1; }
 .wall-d { height: clamp(74px, 13vh, 118px); background: linear-gradient(#0000004d, #0000 14%, #0000 80%, #0006), url(/art/dado.webp) 0 50% / auto 100%; border-top: 7px solid #cdb389; box-shadow: inset 0 5px 7px #0005; }
 .wall-f { height: 30px; background: linear-gradient(#0d0a08 0 9px, #5e4a35 9px, #2b2018); }
-.wall-l, .wall-r { position: absolute; top: calc(clamp(430px, 74svh, 720px) / 2 - 23px); color: #f6e7c4; background: #0a120fd0; box-shadow: 0 0 0 1px #f1cf8655; display: none; }
-.wall-l { left: 18px; } .wall-r { right: 18px; }
+.wall-l, .wall-r { position: absolute; top: -52px; color: #f6e7c4; background: #0a120fd0; box-shadow: 0 0 0 1px #f1cf8655; display: none; }
+.wall-l { right: 86px; } .wall-r { right: 28px; }
 @media (hover: hover) and (min-width: 760px) { .wall-l, .wall-r { display: grid; } .wall-l:hover, .wall-r:hover { background: #14513e; } }
 
 /* the glass cases */
@@ -175,3 +175,5 @@
   .fr { border-width: 18px; } .fr-p { height: min(calc(var(--wh) * var(--k) - 36px), calc(80vw / var(--r))); }
 }
 @media (max-height: 480px) { .hero { height: auto; min-height: calc(100svh - 40px); } .hero-t { padding: 120px 0 26px; } .hero h1 { font-size: 30px; } .wall-in { --wh: 360px; } }
+/* the place for the seal, until both have signed */
+.seal.wait { background: none; box-shadow: none; border: 1.5px dashed #7a162888; }

@@ -9,7 +9,7 @@ import { I } from "../icons";
 import { Pic } from "../Pic";
 import { Scr } from "../Scr";
 import { play } from "../sound";
-import { say } from "../state";
+import { device, say } from "../state";
 import { dropOrder, keepOrder, newId, orders, shots, STEPS, type Item, type Order, type Shot, type What } from "../studio/keep";
 import { LOOKS, make, SHAPE, SIZES, toBlob } from "../studio/make";
 import { kisses, orderLink, own, price, PRICE, sizeNo, total } from "./order";
@@ -105,7 +105,7 @@ export function Shop({ photo, view: first }: { photo?: string; view?: View }) {
             <div class="two">{o.mine ? <button class="btn wine" type="button" onClick={() => { play("tap"); void send(o, `${o.name} ordered something in the gift shop. Total: ${kisses(total(o.items))}.`); }}><I n="share" s={19} />Send it to {us.from}</button> : <><button class="btn wine" type="button" onClick={() => { play("tap"); void paper(o); }}>Print it</button><button class="btn line" type="button" onClick={() => { play("tap"); void send(o, o.step === 3 ? "Your order from the gift shop is in your hands." : `News from the gift shop: ${STEPS[o.step].toLowerCase()}.`); }}>Tell {o.name}</button></>}</div>
             <div class="also">{o.mine && o.items.some(own) && <button type="button" onClick={() => void portraits(o)}>Send the portraits too</button>}{o.mine && <button type="button" onClick={() => { play("tap"); void paper(o); }}>Print it here</button>}<button type="button" onClick={() => { play("tap"); void dropOrder(o.id); }}>{o.mine ? "Cancel it" : "Remove it"}</button></div>
           </article>
-        ))}</div> : <div class="none"><I n="heart" s={44} /><h2>No orders yet</h2><p>Orders from this phone show up here, and so do orders that arrive with a link.</p><button class="btn wine" type="button" onClick={() => { play("tap"); setView("shop"); }}>Look at the prints</button></div>)}
+        ))}</div> : <div class="none"><I n="heart" s={44} /><h2>No orders yet</h2><p>Orders from this {device} show up here, and so do orders that arrive with a link.</p><button class="btn wine" type="button" onClick={() => { play("tap"); setView("shop"); }}>Look at the prints</button></div>)}
       </div>
     </Scr>
   );

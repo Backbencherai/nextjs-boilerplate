@@ -58,16 +58,16 @@ export function Home() {
           {s ? <div class="mapp">
             <Plan />
             <div class="mapp-l">
-              <h3>Tap a room and you are standing in it</h3>
+              <h3>Choose a room and you are standing in it</h3>
               <ol>
                 {([["The golden letters", "Where it begins, in the dark", 0, 0], ["The long hall", "Works 1 to 10. Garba night, two gods, seven selfies", 1, 0], ["Carved in Light", "Works 11 to 17, seven slabs of marble", 2, 0], ["The Hall of 22,000 Mirrors", "Work 18. Bring one flame", 2, 34.6], ["The Next One", "A frame that waits for us", 3, 0], ["The lake", "Thirty lanterns, then 22,000", 3, 13.4]] as [string, string, number, number][]).map(([a, b, p, t]) => <li key={a}><button type="button" onClick={() => { play("page"); inside(p, t); }}><strong>{a}</strong><span>{b}</span></button></li>)}
               </ol>
             </div>
-          </div> : <p class="mapp-no">This device cannot draw the palace itself, so the walk stays closed here. Everything else in the building is open. For the walk, open the museum on your phone.</p>}
+          </div> : <p class="mapp-no">This device cannot draw the palace itself, so the walk stays closed here. Everything else in the building is open. For the walk, open the museum on another device.</p>}
         </section>
 
         <section class="pn pn-wall fold" aria-labelledby="h-wall">
-          <header><h2 id="h-wall">The collection</h2><p>Thirty works, one subject. Walk along the wall and tap a picture to come closer.</p></header>
+          <header><h2 id="h-wall">The collection</h2><p>Thirty works, one subject. Walk along the wall and touch a picture to come closer.</p></header>
           <Wall cols={WALL} />
         </section>
 

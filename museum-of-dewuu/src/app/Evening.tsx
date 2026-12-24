@@ -9,7 +9,7 @@ import { home, inside, show } from "./director";
 import { I } from "./icons";
 import { Card, LOW } from "./Label";
 import { play } from "./sound";
-import { mode, quiet } from "./state";
+import { mode, quiet, mouse } from "./state";
 
 /** what she wrote on her lantern */
 export const wish = signal(load<string>("mu-wish", ""));
@@ -91,7 +91,7 @@ function Hint({ s }: { s: Show }) {
   const id = part === 0 ? "torch" : part === 1 ? "walk" : "", on = !!id && !seen.includes(id) && (part === 0 ? !!s.mark.value?.startsWith("dark") : s.mark.value === null && s.progress.value < 1.02);
   useEffect(() => { if (id !== "walk" || !on) return; const t = setTimeout(() => { const n = [...seen, id]; setSeen(n); save("mu-hints", n); }, 5200); return () => clearTimeout(t); }, [id, on]);
   if (!on) return null;
-  return <p class="tip" key={id}>{id === "torch" ? "Move the light with your finger" : "Swipe to walk. Tap a picture to come closer."}</p>;
+  return <p class="tip" key={id}>{id === "torch" ? (mouse ? "Move the light with your mouse" : "Move the light with your finger") : mouse ? "Scroll to walk. Click a picture to come closer." : "Swipe to walk. Tap a picture to come closer."}</p>;
 }
 
 export function Evening() {

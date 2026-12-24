@@ -7,7 +7,7 @@ import { I } from "../icons";
 import { Scr } from "../Scr";
 import { play } from "../sound";
 import { guest } from "../make/become";
-import { calm, open, say } from "../state";
+import { calm, device, open, say } from "../state";
 import { HAND } from "../deed/pen";
 import { dropShot, keepShot, newId, shots, type Shot } from "./keep";
 import { ready, toBlob } from "./make";
@@ -58,13 +58,13 @@ export function Studio() {
 
   const camera = async (f = face) => {
     setWhy(""); stop();
-    if (!navigator.mediaDevices?.getUserMedia) { setWhy("This browser keeps the camera closed here. You can hang a picture from your phone instead."); return; }
+    if (!navigator.mediaDevices?.getUserMedia) { setWhy(`This browser keeps the camera closed here. You can hang a picture from your ${device} instead.`); return; }
     try {
       const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: f, width: { ideal: 1920 }, height: { ideal: 1440 } } });
       if (!here.current) { s.getTracks().forEach((t) => t.stop()); return; }
       stream.current = s; setStep("live"); void navigator.mediaDevices.enumerateDevices().then((d) => setTwo(d.filter((q) => q.kind === "videoinput").length > 1)).catch(() => {});
       requestAnimationFrame(() => { const v = video.current; if (v) { v.srcObject = s; void v.play().catch(() => {}); } });
-    } catch (e) { setWhy((e as DOMException).name === "NotAllowedError" ? "The camera is not allowed yet. Allow it in the address bar of the browser, or hang a picture from your phone." : "No camera answered. You can hang a picture from your phone instead."); }
+    } catch (e) { setWhy((e as DOMException).name === "NotAllowedError" ? "The camera is not allowed yet. Allow it in the address bar of the browser, or hang a picture from your " + device + "." : `No camera answered. You can hang a picture from your ${device} instead.`); }
   };
   const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
   const take = async () => {
@@ -101,9 +101,9 @@ export function Studio() {
             <h2>Sit close, look at the birds</h2>
             <div class="pick" role="radiogroup" aria-label="What kind of picture">{([["one", "One portrait"], ["strip", "Strip of three"]] as const).map(([k, l]) => <button key={k} type="button" role="radio" aria-checked={kind === k} class={kind === k ? "on" : ""} onClick={() => { play("tap"); setKind(k); }}>{l}</button>)}</div>
             <button class="btn gold wide" type="button" onClick={() => { play("tap"); void camera(); }}><I n="camera" s={21} />Open the camera</button>
-            <div class="also"><button type="button" onClick={() => pick.current?.click()}>Use a picture from my phone</button></div>
+            <div class="also"><button type="button" onClick={() => pick.current?.click()}>Use a picture from my {device}</button></div>
             {why && <p role="status">{why}</p>}
-            <p class="fine">Everything you take stays on this phone.</p>
+            <p class="fine">Everything you take stays on this {device}.</p>
           </>}
           {step === "live" && <>
             <div class="pick small" role="radiogroup" aria-label="Look">{LOOKS.map(([l], i) => <button key={l} type="button" role="radio" aria-checked={look === i} class={look === i ? "on" : ""} onClick={() => { play("tap"); setLook(i); }}>{l}</button>)}</div>

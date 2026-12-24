@@ -3,18 +3,27 @@ import { file } from "../engine/assets";
 import { buzz } from "../lib/haptic";
 import { LANGUAGES } from "../lib/languages";
 import { shareText } from "../lib/share";
-import { ratio } from "../photos";
+import { focus, ratio } from "../photos";
 import { I } from "./icons";
 import { Scr } from "./Scr";
 import { play } from "./sound";
-import { calm, quiet, say } from "./state";
+import { calm, device, quiet, say } from "./state";
 import { CODES, speak, voiceFor } from "./voice";
 
-/* All 22,000 of them: 100 in a row, 220 rows. Each one is a small card in one of the languages, and
-   its colour is a piece of a photo, so from far away they are the two of them. */
-const COLS = 100, ROWS = 220, N = COLS * ROWS, PHOTO = "014", T = (ratio(PHOTO) * ROWS) / COLS;
-export const langOf = (n: number) => LANGUAGES[(n * 37 + Math.floor(n / COLS) * 5) % LANGUAGES.length];
-const number = (n: number) => (n + 1).toLocaleString("en-US");
+/* All 22,000 of them. Each one is a small card in one of the languages, and its colour is a piece of a
+   photo, so from far away they are the two of them. 100 in a row and 220 rows on a phone, 176 by 125
+   and a wide photo on a wide screen. */
+const N = 22000;
+let COLS = 100, ROWS = 220, PHOTO = "014", T = 1, HEART = 0;
+function hang() {
+  const wide = innerWidth > innerHeight * 1.15; [COLS, ROWS, PHOTO] = wide ? [176, 125, "038"] : [100, 220, "014"]; T = (ratio(PHOTO) * ROWS) / COLS;
+  const [x, y] = wide ? [0.665, 0.42] : focus(PHOTO); HEART = Math.floor(y * ROWS) * COLS + Math.floor(x * COLS);
+}
+/** No. 1 has its place right between the two faces; the card from there sits in the corner instead */
+const place = (n: number) => (n === 0 ? HEART : n === HEART ? 0 : n);
+/** the language of the card at this place */
+const langOf = (at: number) => { const n = place(at); return LANGUAGES[(n * 37 + Math.floor(n / 100) * 5) % LANGUAGES.length]; };
+const number = (at: number) => (place(at) + 1).toLocaleString("en-US");
 
 type View = { x: number; y: number; z: number };
 type Plan = { size: number; rows: string[] };
@@ -28,7 +37,7 @@ function flight(a: View, b: View, w: number): { at: (t: number) => View; long: n
 }
 
 class Mosaic {
-  view: View = { x: COLS / 2, y: ROWS / 2, z: 4 };
+  view: View = { x: 0, y: 0, z: 4 };
   chosen = -1;
   onView: () => void = () => {};
   private g: CanvasRenderingContext2D; private w = 1; private h = 1; private k = 1;
@@ -100,9 +109,9 @@ export function Archive() {
   const box = useRef<HTMLCanvasElement>(null), mo = useRef<Mosaic | null>(null), [n, setN] = useState(-1), [close, setClose] = useState(false), [ready, setReady] = useState(false), [want, setWant] = useState("");
   const pick = (i: number, fly = true) => { const m = mo.current; if (!m || i < 0) return; m.chosen = i; setN(i); buzz(8); if (fly) m.go(m.look(i, Math.max(m.view.z, m.near))); else m.draw(); };
   useEffect(() => {
-    const c = box.current!, m = (mo.current = new Mosaic(c)); let gone = false; m.onView = () => { const q = m.view.z > 34; setClose((o) => (o === q ? o : q)); };
+    hang(); const c = box.current!, m = (mo.current = new Mosaic(c)); let gone = false; m.onView = () => { const q = m.view.z > 34; setClose((o) => (o === q ? o : q)); };
     void m.load().then(() => {
-      if (gone) return; setReady(true); m.view = m.look(0, m.near); m.chosen = 0; m.draw(); setN(0);
+      if (gone) return; setReady(true); m.view = m.look(HEART, m.near); m.chosen = HEART; m.draw(); setN(HEART);
       // it begins with a single one, and then there are more, and more
       setTimeout(() => { if (gone || m.view.z < m.near * 0.98) return; play("tiles", 0.5); m.go(m.fit, () => { m.chosen = -1; setN(-1); }, 5200); }, 1300);
     }).catch(() => say("The picture did not arrive. Try once more."));
@@ -120,15 +129,15 @@ export function Archive() {
     c.addEventListener("pointerdown", down); c.addEventListener("pointermove", move); c.addEventListener("pointerup", up); c.addEventListener("pointercancel", up); c.addEventListener("wheel", wheel, { passive: false });
     return () => { gone = true; o.disconnect(); m.stop(); };
   }, []);
-  const l = n >= 0 ? langOf(n) : null, sayIt = () => { if (!l) return; play("tap"); if (quiet.value) { say("The sound is off."); return; } if (!speak(l.text, voiceFor(CODES[l.lang]), { rate: 0.86 })) { play("chime", n % 9); say(`This phone has no voice for ${l.lang}. Say it yourself, it counts double.`); } };
+  const l = n >= 0 ? langOf(n) : null, sayIt = () => { if (!l) return; play("tap"); if (quiet.value) { say("The sound is off."); return; } if (!speak(l.text, voiceFor(CODES[l.lang]), { rate: 0.86 })) { play("chime", n % 9); say(`This ${device} has no voice for ${l.lang}. Say it yourself, it counts double.`); } };
   const out = () => { play("page"); const m = mo.current!; m.chosen = -1; setN(-1); m.go(m.fit); };
-  const find = (e: Event) => { e.preventDefault(); const q = Math.round(Number(want.replace(/[^\d]/g, ""))); if (!q || q > N) { play("no"); say("Any number from 1 to 22,000."); return; } (document.activeElement as HTMLElement | null)?.blur(); setWant(""); play("tap"); pick(q - 1); };
+  const find = (e: Event) => { e.preventDefault(); const q = Math.round(Number(want.replace(/[^\d]/g, ""))); if (!q || q > N) { play("no"); say("Any number from 1 to 22,000."); return; } (document.activeElement as HTMLElement | null)?.blur(); setWant(""); play("tap"); pick(place(q - 1)); };
   return (
     <Scr title="The archive" tone="t-arch" side={close && <button class="round" type="button" aria-label="All 22,000 at once" onClick={out}><I n="grid" /></button>}>
       <div class={`ar ${ready ? "in" : ""}`}>
         <canvas ref={box} role="img" aria-label="22,000 cards that say I love you. Together they are a photo of the two of you." />
         <div class="ar-b">
-          <div class="ar-t" role="status">{l ? <><p>No. {number(n)}, {l.lang}</p><h2 dir="auto">{l.text}</h2></> : <><p>22,000 cards, {LANGUAGES.length} languages</p><h2>{ready ? "Tap anywhere to go closer" : "One moment"}</h2></>}</div>
+          <div class="ar-t" role="status">{l ? <><p>No. {number(n)}, {l.lang}</p><h2 dir="auto">{l.text}</h2></> : <><p>22,000 cards, {LANGUAGES.length} languages</p><h2>{ready ? "Touch anywhere to go closer" : "One moment"}</h2></>}</div>
           <div class="ar-r">
             {l ? <><button class="btn line" type="button" onClick={sayIt}><I n="sound" s={20} />Say it</button><button class="btn line" type="button" onClick={async () => { play("tap"); const r = await shareText(`${l.text}\n(${l.lang}, no. ${number(n)} of 22,000)`); if (r === "copied") say("Copied. Paste it in our chat."); }}><I n="share" s={20} />Send it</button></> : <form onSubmit={find}><input inputMode="numeric" value={want} maxLength={6} placeholder="Number" aria-label="Go to number, from 1 to 22,000" onInput={(e) => setWant(e.currentTarget.value)} /><button class="btn line" type="submit">Go</button></form>}
             <button class="btn gold" type="button" disabled={!ready} onClick={() => { play("page"); pick(Math.floor(Math.random() * N)); }}>{l ? "Another" : "Any one"}</button>

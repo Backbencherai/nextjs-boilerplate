@@ -7,7 +7,7 @@ import * as music from "./music";
 import { Pic } from "./Pic";
 import { Scr } from "./Scr";
 import { play } from "./sound";
-import { quiet } from "./state";
+import { mouse, quiet } from "./state";
 import { CODES, guide, hush, speak, voiceFor } from "./voice";
 
 /* The audio guide. Every number does something; some of them are not written anywhere. */
@@ -19,7 +19,7 @@ function track(no: string): Track | null {
   if (no === "22000") return { no, title: song.title, text: song.why, song: true };
   if (no === "0" || no === "00") return { no: "0", title: `Welcome, ${us.pet}`, text: `This is the audio guide of your museum. Type the number of a picture and press OK. If you get lost, type 1. If you miss me, type 143.` };
   if (no === "143") { const l = LANGUAGES[Math.floor(Math.random() * LANGUAGES.length)]; return { no, title: l.text, text: `That was ${l.lang}. Type it again, there are ${LANGUAGES.length - 1} more.`, lang: l.lang }; }
-  if (no === "404") return { no, title: "Not found", text: "This work is missing. It was the heart of the curator. The guard has a suspect, and she is holding this phone." };
+  if (no === "404") return { no, title: "Not found", text: "This work is missing. It was the heart of the curator. The guard has a suspect, and she is "+(mouse ? "sitting in front of this screen." : "holding this phone.") };
   if (no === "1710") return { no, title: "The seventeenth of October", text: "On this evening a lot of people danced. One person only watched one other person dance. That is the whole story, and it is my favourite one.", photo: "042" };
   if (no === "100") return { no, title: "One hundred per cent", text: "That is how sure I am." };
   if (n >= 1 && n <= works.length) { const w = works[n - 1]; return { no: String(n), title: w.title, text: w.text, photo: w.hang[0].photo }; }

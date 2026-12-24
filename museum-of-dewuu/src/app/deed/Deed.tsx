@@ -8,7 +8,7 @@ import { Code, CODE_MOST } from "../Code";
 import { I } from "../icons";
 import { Scr } from "../Scr";
 import { play } from "../sound";
-import { calm } from "../state";
+import { calm, device, mouse } from "../state";
 import { both, came, dayOf, holder, other, ours, signLink, signs as kept, type Came, type Paper } from "./keep";
 import { drawInk, handName, PEN } from "./pen";
 import { Sheet } from "./sheet";
@@ -97,14 +97,14 @@ export function Deed({ paper, start, link = signLink, onSign, museum = "our muse
         <div class={`deed-p ${ready ? "in" : ""} ${big ? "big" : ""}`} onClick={() => { if (view === "pad") { play("page", 0.5); setBig(!big); } }}><canvas ref={sheet} role="img" aria-label={`${p.top}. ${p.text} Signed by ${both(signs) ? `${p.a} and ${p.b}` : signs.a ? p.a : signs.b ? p.b : "nobody yet"}.`} /></div>
         <div class="deed-c">
           {view === "pad" && <>
-            {missing ? <><h2>{p[other(missing)]} has signed. Your turn, {p[missing]}.</h2><p>Write your name next to it and the building is yours, both of you.</p></> : <><h2>Who is holding this phone?</h2><p>Sign for yourself. The other half signs on their own phone.</p>
+            {missing ? <><h2>{p[other(missing)]} has signed. Your turn, {p[missing]}.</h2><p>Write your name next to it and the building is yours, both of you.</p></> : <><h2>{mouse ? "Who is sitting here?" : "Who is holding this phone?"}</h2><p>Sign for yourself. The other half signs on their own phone.</p>
               <div class="pick" role="radiogroup" aria-label="Who is signing">{(["b", "a"] as const).map((w) => <button key={w} type="button" role="radio" aria-checked={turn === w} class={turn === w ? "on" : ""} onClick={() => pick(w)}>{p[w]}</button>)}</div></>}
             <div class="pad"><canvas ref={pad} style={{ aspectRatio: String(PAD) }} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} role="img" aria-label={`A place for ${p[turn]} to sign`} />{has === "nothing" && <span aria-hidden="true">Sign here</span>}</div>
             <div class="two">{has === "nothing" ? <button class="btn line" type="button" onClick={() => { play("tap"); ink.current = []; typed.current = true; setHas("enough"); draw(); }}>Write it for me</button> : <button class="btn line" type="button" onClick={() => { play("tap"); empty(); draw(); }}>Start over</button>}<button class="btn gold" type="button" disabled={has !== "enough" || !ready} onClick={() => void finish()}>{missing ? "Make it official" : "Sign"}</button></div>
           </>}
           {view === "send" && missing && <>
             <h2>Now it needs {to}</h2>
-            <p role="status">{note || (url ? `Send the deed. It opens on the other phone with ${p[mine]} already on it, ${to} signs, and it comes back to you.` : `Put the website online first, then the deed can travel as a link. Until then you can both sign it on this phone.`)}</p>
+            <p role="status">{note || (url ? `Send the deed. It opens on the other phone with ${p[mine]} already on it, ${to} signs, and it comes back to you.` : `Put the website online first, then the deed can travel as a link. Until then you can both sign it on this ${device}.`)}</p>
             {shown ? <Links /> : <>{url && <><button class="btn gold wide" type="button" onClick={() => void send()}><I n="share" s={20} />Send it to {to}</button><div class="two"><button class="btn line" type="button" onClick={() => void copy()}><I n="link" s={19} />Copy link</button>{codes && <button class="btn line" type="button" onClick={() => setCode(true)}><I n="grid" s={19} />Show a code</button>}</div></>}
               <div class="also">{url ? <button type="button" onClick={here}>{to} is right here</button> : <button class="btn gold wide" type="button" onClick={here}>{to} signs here</button>}<button type="button" onClick={again}>Sign again</button></div></>}
           </>}

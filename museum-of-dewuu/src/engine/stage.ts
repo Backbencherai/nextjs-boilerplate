@@ -141,14 +141,27 @@ export class Stage {
     this.post.run(this.main.texture, this.width, this.height);
   }
 
-  private sum = 0; private n = 0; private cap = 9; private rest = 3;
+  private sum = 0; private n = 0; private cap = 9; private rest = 3; private fine = 0;
+  private goal = 1; private even = 0; private lows: number[] = [];
+  /** called while there is nothing to draw yet: a phone that saves its battery shows 30 pictures a second and not one more */
+  idle(ms: number) {
+    if (ms > 200 || this.lows.length > 120) return;
+    const l = this.lows; l.push(ms);
+    if (l.length >= 24 && l.length % 8 === 0) this.goal = [...l].sort((a, b) => a - b)[l.length >> 2] > 30 ? 1.75 : 1;
+  }
   /** called once per picture with the time since the last one; keeps the walk smooth on every phone */
   pace(ms: number) {
     if (this.locked || ms > 260) return;
     this.sum += ms;
     if (++this.n < 40) return;
-    const avg = this.sum / this.n; this.sum = this.n = 0;
-    if (avg > 21.5 && this.scale > 0.42) { this.cap = this.scale; this.scale = Math.max(0.42, this.scale * Math.min(0.92, Math.max(0.68, 17 / avg))); this.rest = 7; this.apply(); }
-    else if (avg < 17.6 && this.scale < 1 && --this.rest <= 0) { const next = Math.min(1, this.scale * 1.12); if (next < this.cap * 0.99) { this.scale = next; this.apply(); } this.rest = 4; }
+    const avg = this.sum / this.n, slow = avg > 21.5 * this.goal; this.sum = this.n = 0;
+    const to = (scale: number, rest: number) => { this.scale = scale; this.rest = rest; this.apply(); };
+    if (this.goal > 1 && avg < 26) { this.goal = 1; this.rest = 3; }
+    // 30 a second even with the smallest picture: then the size is not the reason, and it gets the sharp one back
+    if (avg > 31.5 && avg < 36) this.even = Math.max(this.even, this.scale);
+    if (slow && avg < 36 && this.scale <= 0.43 && this.even > this.scale) { this.goal = 1.75; this.cap = 9; return to(this.even, 3); }
+    if (!slow) this.fine = this.scale;
+    if (slow && this.scale > 0.42) { this.cap = this.scale; to(this.fine && this.fine < this.scale ? this.fine : Math.max(0.42, this.scale * Math.min(0.92, Math.max(0.68, (17 * this.goal) / avg))), 7); }
+    else if (avg < (this.goal > 1 ? 35 : 17.6) && this.scale < 1 && --this.rest <= 0) { const next = Math.min(1, this.scale * 1.12); if (next < this.cap * 0.99) to(next, 4); else this.rest = 4; }
   }
 }

@@ -85,8 +85,8 @@ export class Title {
 
   async load(word: string, line: string, width = 4.7) {
     let h = 1.42;
-    this.word = await lettering(word, h, 0.34, 0.012, 0.035);
-    if (this.word.width > width) { h *= width / this.word.width; this.word = await lettering(word, h, 0.34 * Math.min(1, h), 0.010, 0.035); }
+    this.word = await lettering(word, h, 0.34, 0.012, 0.035, 0.09);
+    if (this.word.width > width) { h *= width / this.word.width; this.word = await lettering(word, h, 0.34 * Math.min(1, h), 0.010, 0.035, 0.09); }
     // the small line is as wide as the word below it
     const lh = 0.27, close = await lettering(line, lh, 0.06, 0.004, 0.1), n = Math.max(1, [...line].length - 1);
     this.line = await lettering(line, lh, 0.06, 0.004, 0.1 + Math.min(0.9, Math.max(0, (this.word.width * 0.94 - close.width) / n / lh)));

@@ -64,7 +64,8 @@ export async function start(canvas: HTMLCanvasElement, brought: Errand | null = 
     const frame = (now: number) => {
       requestAnimationFrame(frame);
       const ms = now - last; last = now;
-      if (mode.value === "ticket" || !seen.value || document.hidden) return;
+      if (mode.value === "ticket") return w.stage.idle(ms);
+      if (!seen.value || document.hidden) return;
       s.tick(ms / 1000);
       if (s.playing) { w.draw(); w.stage.pace(ms); }
     };

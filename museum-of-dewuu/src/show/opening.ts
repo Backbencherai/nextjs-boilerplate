@@ -26,6 +26,8 @@ export class Opening implements Part {
   private aim = new Vector3(-1.9, 0.6, 0.17);
   private ray = new Raycaster();
   private last = -9;
+  /** how tall the letters are, compared with ours */
+  private big = 1;
 
   constructor(private w: World) {}
 
@@ -41,15 +43,16 @@ export class Opening implements Part {
     this.aspect = a;
     const zc = tall ? 2.0 : 1.75, fd = tall ? 50 : 44, D = clamp(far(word.width * 1.12, 3.2, 58, a), tall ? 7.6 : 5.9, 14);
     const g = [...word.gaps].sort((p, q) => q.w - Math.abs(q.x) * 0.02 - p.w + Math.abs(p.x) * 0.02)[0] ?? null;
-    const e = word.width / 2 - 0.45, h = word.height;
+    // short names have taller letters: then everything in the dark is further away
+    const e = word.width / 2 - 0.45, h = word.height, k = (this.big = clamp(h / 0.97, 0.76, 1.47));
     // through the letter if it is open at the top, otherwise over it
     const gx = g && g.w > 0.2 ? g.x : 0, gy = g && g.w > 0.2 ? h * 0.78 : h + 0.5;
     const keys: Key[] = [
-      { t: 0, at: [-e - 0.25, 1.05, zc + 0.35], to: [-e + 0.05, 0.62, 0], fov: fd, roll: 0.06 },
-      { t: 2.6, at: [-e * 0.62, 0.82, zc], to: [-e * 0.5, 0.56, 0], fov: fd, roll: 0.02 },
-      { t: 5.4, at: [-0.05, 1.02, zc - 0.06], to: [e * 0.08, 0.54, 0], fov: fd, roll: -0.03 },
-      { t: 8, at: [e * 0.62, 0.74, zc], to: [e * 0.64, 0.56, 0], fov: fd, roll: 0.02 },
-      { t: RISE, at: [e * 0.8, 0.9, zc + 0.15], to: [e * 0.74, 0.58, 0], fov: fd },
+      { t: 0, at: [-e - 0.25, 1.05 * k, zc * k + 0.35], to: [-e + 0.05, 0.62 * k, 0], fov: fd, roll: 0.06 },
+      { t: 2.6, at: [-e * 0.62, 0.82 * k, zc * k], to: [-e * 0.5, 0.56 * k, 0], fov: fd, roll: 0.02 },
+      { t: 5.4, at: [-0.05, 1.02 * k, zc * k - 0.06], to: [e * 0.08, 0.54 * k, 0], fov: fd, roll: -0.03 },
+      { t: 8, at: [e * 0.62, 0.74 * k, zc * k], to: [e * 0.64, 0.56 * k, 0], fov: fd, roll: 0.02 },
+      { t: RISE, at: [e * 0.8, 0.9 * k, zc * k + 0.15], to: [e * 0.74, 0.58 * k, 0], fov: fd },
       { t: RISE + 2.2, at: [e * 0.4, 1.2, 4.9], to: [e * 0.2, 1.25, -1.5], fov: 55 },
       { t: RISE + 5.7, at: [0, 1.6, D], to: [0, 1.95, -6], fov: 58 },
       { t: RISE + 9.4, at: [0, 1.58, D - 0.7], to: [0, 1.9, -6], fov: 58 },
@@ -73,7 +76,7 @@ export class Opening implements Part {
     stage.shoot(shot);
 
     // the light in her hand; by itself it wanders over the letters
-    const w = stage.time.value, auto = new Vector3(shot.to.x + Math.sin(w * 1.25) * 0.52, 0.55 + Math.sin(w * 1.9 + 1) * 0.36, 0.17);
+    const w = stage.time.value, auto = new Vector3(shot.to.x + Math.sin(w * 1.25) * 0.52, (0.55 + Math.sin(w * 1.9 + 1) * 0.36) * this.big, 0.17);
     if (this.pointer && stage.time.value - this.last < 2.2) {
       this.ray.setFromCamera(this.pointer, stage.cam);
       const o = this.ray.ray, k = (0.17 - o.origin.z) / o.direction.z;
@@ -82,9 +85,9 @@ export class Opening implements Part {
     }
     this.aim.lerp(auto, 1 - Math.exp(-dt * 7));
     title.torch.aim.copy(this.aim);
-    title.torch.light.set(this.aim.x + Math.sin(w * 0.8) * 0.45, this.aim.y * 0.6 + 0.85, 1.45);
+    title.torch.light.set(this.aim.x + Math.sin(w * 0.8) * 0.45, this.aim.y * 0.6 + 0.85 * this.big, 1.45 * this.big);
     dust.u.uLight.value.copy(title.torch.light); dust.u.uAim.value.copy(this.aim);
-    const torch = soft(0.3, 1.6, t) * (1 - 0.75 * soft(RISE + 1.5, RISE + 3, t)) * (1 - soft(RISE + 3.6, RISE + 4.4, t));
+    const torch = (0.5 + 0.5 * this.big) * soft(0.3, 1.6, t) * (1 - 0.75 * soft(RISE + 1.5, RISE + 3, t)) * (1 - soft(RISE + 3.6, RISE + 4.4, t));
     title.torch.k.value = torch * (1 + 0.05 * Math.sin(w * 13) * Math.sin(w * 7.7));
     dust.u.uTorch.value = torch;
 

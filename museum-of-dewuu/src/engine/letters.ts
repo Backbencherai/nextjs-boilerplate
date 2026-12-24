@@ -1,7 +1,8 @@
 import { BufferAttribute, BufferGeometry, ShapeUtils, Vector2 } from "three";
 import { json } from "./assets";
 
-/* Big solid letters for any name: outlines from a font, cut out of metal with soft edges. */
+/* Big solid letters for any name: outlines from a font, cut out of metal with soft edges.
+   An outline is a row of x, y, 1 (a point on the line) and x, y, 0 (the point that pulls a curve). */
 
 type Font = Record<string, [number, number[][]]>;
 type P2 = [number, number];
@@ -19,6 +20,18 @@ const inside = (p: P2, r: P2[]) => {
   }
   return c;
 };
+
+/** an outline as a row of points; a curve gets as many as it needs so that no corner is bigger than `turn` */
+function trace(o: number[], k: number, turn: number): P2[] {
+  const n = o.length / 3, at = (i: number): P2 => [o[(i % n) * 3] * k, o[(i % n) * 3 + 1] * k], out: P2[] = [];
+  for (let i = 0; i < n; i++) {
+    if (!o[i * 3 + 2]) continue;
+    const p = at(i); out.push(p); if (o[((i + 1) % n) * 3 + 2]) continue;
+    const c = at(i + 1), q = at(i + 2), a = norm(c[0] - p[0], c[1] - p[1]), b = norm(q[0] - c[0], q[1] - c[1]), m = Math.ceil(Math.acos(Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1]))) / turn);
+    for (let j = 1; j < m; j++) { const t = j / m, u = 1 - t; out.push([u * u * p[0] + 2 * u * t * c[0] + t * t * q[0], u * u * p[1] + 2 * u * t * c[1] + t * t * q[1]]); }
+  }
+  return out;
+}
 
 /** corners moved towards the metal by d */
 function inset(r: P2[], d: number): P2[] {
@@ -40,7 +53,7 @@ export type Lettering = {
 };
 
 /** the word as one solid piece, standing on y = 0, in the middle of x = 0 */
-export async function lettering(text: string, height: number, depth: number, bevel = height * 0.011, space = 0.02): Promise<Lettering> {
+export async function lettering(text: string, height: number, depth: number, bevel = height * 0.011, space = 0.02, turn = 0.24): Promise<Lettering> {
   const f = await loadFont(), k = height / CAP;
   const P: number[] = [], N: number[] = [], F: number[] = [], L: number[] = [];
   let x = 0;
@@ -50,7 +63,7 @@ export async function lettering(text: string, height: number, depth: number, bev
     if (ch === " ") { x += height * 0.42; middles.push(x); widths.push(0); return; }
     const g = f[ch];
     if (!g) return;
-    const rings = g[1].map((r) => Array.from({ length: r.length / 2 }, (_, i): P2 => [r[i * 2] * k, r[i * 2 + 1] * k]));
+    const rings = g[1].map((r) => trace(r, k, turn));
     // which rings are holes
     const outer = rings.filter((r) => rings.filter((q) => q !== r && inside(r[0], q)).length % 2 === 0);
     for (const o of outer) {
@@ -68,7 +81,7 @@ export async function lettering(text: string, height: number, depth: number, bev
         for (const [a, b, c] of tri) { if (s > 0) F.push(base + a, base + b, base + c); else F.push(base + a, base + c, base + b); }
       }
       for (const r of all) {
-        const n = r.length;
+        const n = r.length, inner = inset(r, bevel);
         for (let i = 0; i < n; i++) {
           const p = r[i], q = r[(i + 1) % n], a = r[(i + n - 1) % n], b = r[(i + 2) % n];
           const e = norm(q[0] - p[0], q[1] - p[1]), ea = norm(p[0] - a[0], p[1] - a[1]), eb = norm(b[0] - q[0], b[1] - q[1]);
@@ -76,7 +89,7 @@ export async function lettering(text: string, height: number, depth: number, bev
           const soft = Math.cos(0.72);
           const na = e[0] * ea[0] + e[1] * ea[1] > soft ? norm(out[0] + oa[0], out[1] + oa[1]) : out;
           const nb = e[0] * eb[0] + e[1] * eb[1] > soft ? norm(out[0] + ob[0], out[1] + ob[1]) : out;
-          const ins = [inset(r, bevel)[i], inset(r, bevel)[(i + 1) % n]];
+          const ins = [inner[i], inner[(i + 1) % n]];
           // rows from the back to the front: [how far in (0..1), z, slope towards the viewer]
           const rows: [number, number, number][] = [];
           for (let j = steps; j >= 0; j--) { const t = (j / steps) * (Math.PI / 2); rows.push([1 - Math.cos(t), -depth / 2 + bevel * (1 - Math.sin(t)), -Math.sin(t)]); }

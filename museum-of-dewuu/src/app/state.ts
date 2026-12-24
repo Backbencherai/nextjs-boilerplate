@@ -14,6 +14,9 @@ export const screen = signal<Screen | null>(null);
 export const quiet = signal(load("mu-quiet", false));
 /** less movement: from the phone's own settings, or because she wants it */
 export const calm = signal(load("mu-calm", matchMedia("(prefers-reduced-motion: reduce)").matches));
+/** a computer with a mouse: then the hints do not speak of fingers */
+export const mouse = matchMedia("(hover: hover) and (pointer: fine)").matches;
+export const device = mouse ? "computer" : "phone";
 export const tall = signal(innerWidth / innerHeight < 0.85);
 addEventListener("resize", () => { const t = innerWidth / innerHeight < 0.85; if (t !== tall.value) tall.value = t; });
 

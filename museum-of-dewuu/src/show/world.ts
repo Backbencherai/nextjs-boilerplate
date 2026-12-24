@@ -9,6 +9,7 @@ import { CUP, Flames, STAND, turned } from "../rooms/flames";
 import { Gallery } from "../rooms/gallery";
 import { Title } from "../rooms/letters3d";
 import { Lake } from "../rooms/lake";
+import { tex } from "../engine/tex";
 import { Magic } from "../rooms/magic";
 import { Rotunda, TILES } from "../rooms/rotunda";
 import { Work } from "../rooms/works";
@@ -83,6 +84,7 @@ export class World {
     gallery.reflect();
     await gallery.warm();
     this.ready = true;
+    void tex("/art/feather.webp").then((t) => this.magic.forEach((m) => m.feather(t))).catch(() => {});
     // the first pictures are there when the frames fly in, the others follow while she walks
     for (const { works, text } of this.hung) {
       await Promise.all(works.map((w) => w.load().catch(() => {})));

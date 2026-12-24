@@ -17,7 +17,7 @@
 .deed-p { width: min(100%, 440px); opacity: 0; transition: opacity 0.7s, width 0.6s var(--ease); } .on-pad .deed-p:not(.big) { width: min(calc((100svh - 530px) * 0.732), 100%, 440px); min-width: 168px; } .deed-p { padding: 0; } .deed-p.in { opacity: 1; } .deed-p canvas { display: block; width: 100%; height: auto; border-radius: 2px; box-shadow: 0 26px 50px #0009; }
 .deed-c { display: grid; gap: 14px; width: min(100%, 440px); } .deed-c h2 { font: 400 30px/1.08 var(--big); color: #f6dc9d; text-wrap: balance; } .deed-c p { font: 400 18px/1.45 var(--text); }
 .pad { position: relative; border-radius: 3px; background: linear-gradient(#fbf4e2, #f0e3c6); box-shadow: inset 0 2px 8px #6b4d1f55; } .pad canvas { display: block; width: 100%; touch-action: none; cursor: crosshair; } .pad::before { content: ""; position: absolute; left: 7%; right: 7%; bottom: 21%; height: 1.500px; background: #2a1c1266; } .pad span { position: absolute; left: 0; right: 0; bottom: 27%; text-align: center; font: 400 26px/1 var(--hand); color: #7d6645; pointer-events: none; }
-@media (min-width: 860px) { .deed { grid-template-columns: 1fr 1fr; align-items: center; min-height: 100%; gap: 60px; } .deed-p, .on-pad .deed-p { justify-self: end; width: min(100%, calc((100svh - 120px) * 0.732)); } .deed-c { justify-self: start; } .deed-c h2 { font-size: 42px; } }
+@media (min-width: 860px) { .deed { grid-template-columns: 1fr 1fr; align-items: center; min-height: 100%; gap: 60px; } .deed-p, .on-pad .deed-p:not(.big) { justify-self: end; width: min(100%, calc((100svh - 120px) * 0.732)); } .deed-c { justify-self: start; } .deed-c h2 { font-size: 42px; } }
 
 /* a glass case, and the letter in it */
 .case { display: grid; align-content: center; justify-items: center; gap: 26px; min-height: 100%; }
@@ -34,11 +34,11 @@
 
 /* one picture, very close */
 .t-dark .scr-b { padding: 0; overflow: hidden; } .vw { display: flex; flex-direction: column; height: 100%; }
-.vw-n { padding: 0 8px; color: #d8c79f; } .vw-p { flex: 1; min-height: 0; display: grid; place-items: center; overflow: hidden; touch-action: none; cursor: zoom-in; } .near .vw-p { cursor: grab; overflow: visible; clip-path: inset(0 0 -70vh 0); }
+.vw-n { padding: 0 8px; color: #d8c79f; } .vw-p { flex: 1; min-width: 0; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; overflow: hidden; touch-action: none; cursor: zoom-in; } .near .vw-p { cursor: grab; overflow: visible; clip-path: inset(0 0 -70vh 0); }
 .vw-p img { max-width: 94%; max-height: 98%; width: auto; height: auto; opacity: 0; box-shadow: 0 20px 60px #000; transition: opacity 0.5s; user-select: none; -webkit-user-select: none; will-change: transform; } .vw-p img.on { opacity: 1; }
 .vw-t { flex: none; padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); max-width: 520px; width: 100%; margin: 0 auto; transition: opacity 0.3s; } .near .vw-t { opacity: 0.001; pointer-events: none; }
-.vw-t h2 { font: 600 22px/1.14 var(--text); } .vw-b { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; } .vw-b .btn { flex: 1; padding: 8px 10px; border-color: #d8c79f88; } .vw-b .round { background: #ffffff14; }
-@media (min-aspect-ratio: 1) { .vw { flex-direction: row; align-items: center; } .vw-p { height: 100%; } .vw-t { width: 36vw; max-width: 430px; margin: 0 3vw 0 0; } .vw-t h2 { font-size: 28px; } }
+.vw-t h2 { font: 600 22px/1.14 var(--text); text-wrap: balance; } .vw-b { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; } .vw-b .btn { flex: 1; padding: 8px 10px; border-color: #d8c79f88; } .vw-b .round { background: #ffffff14; }
+@media (min-aspect-ratio: 1) { .vw { flex-direction: row; align-items: center; } .vw-p { height: 100%; } .near .vw-p { clip-path: inset(0 -46vw 0 0); } .vw-t { width: 36vw; max-width: 430px; margin: 0 3vw 0 0; } .vw-t h2 { font-size: 28px; } }
 @media (max-height: 480px) { .vw-t .plq-t { font-size: 15px; } .vw-t h2 { font-size: 19px; } }
 
 /* the studio */

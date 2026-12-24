@@ -27,7 +27,7 @@ void main() {
   float grow = t < 0. ? 0. : smoothstep(0., .14, a) * smoothstep(1., .72, a);
   vec3 p = vec3((r.xy - .5) * uSize * .86, .02);
   vec2 q = position; float size = .03; vec4 c = vec4(1.); vTurn = 1.;
-  float out1 = 1. - pow(1. - a, 2.);
+  float out1 = 1. - pow(1. - a, 2.); bool rest = false;
   if (k < 1.5) {            // string lights float into the room
     size = mix(.035, .15, r.z * r.z);
     p += vec3((r.x - .5) * 1.5 * out1 + sin(t * .7 + s * 40.) * .10, .25 * out1 + sin(t * .9 + s * 60.) * .10 + (r.y - .4) * .7 * out1, .1 + 2.0 * out1 * (.3 + r.w));
@@ -54,8 +54,16 @@ void main() {
     float sw = sin(t * 1.5 + s * 30.);
     p = vec3(p.x + sw * .22, uSize.y * .30 - a * uSize.y * .9 + abs(sw) * .05, .12 + out1 * (.4 + r.w * 1.3));
     float an = sw * .75 + (s - .5) * 1.4, cs = cos(an), sn = sin(an);
-    q.x *= .42 * (.45 + .55 * abs(cos(t * .9 + s * 9.))); q = vec2(q.x * cs - q.y * sn, q.x * sn + q.y * cs);
+    q.x *= .37 * (.45 + .55 * abs(cos(t * .9 + s * 9.))); q = vec2(q.x * cs - q.y * sn, q.x * sn + q.y * cs);
     c = vec4(1.);
+    if (gl_InstanceID < 2) {  // one of them sways down beside the picture and stays lying on the lower edge of the frame; the other one is its shadow
+      rest = true; float b = clamp((uT - .5) / 4.2, 0., 1.), e = 1. - pow(1. - b, 2.2), in1 = smoothstep(.58, 1., e), sway = sin(uT * 2.1) * (1. - e);
+      size = min(.34, uBox.z * .52); grow = smoothstep(0., .10, b);
+      p = vec3(mix(uBox.z + .16, uBox.z * .16, in1) + sway * .16, mix(uBox.w * .75, .082 - uBox.w, e) + abs(sway) * .05, mix(.60, .13, in1));
+      an = mix(.35, -1.46, smoothstep(.35, 1., e)) + sway * .55; cs = cos(an); sn = sin(an);
+      q = position; q.x *= .37 * mix(.55 + .45 * abs(cos(uT * 1.7)), 1., in1); q = vec2(q.x * cs - q.y * sn, q.x * sn + q.y * cs);
+      if (gl_InstanceID == 0) { p += vec3(.012, -.024, -.012) * vec3(1. + 5. * (1. - in1)); c = vec4(0., 0., 0., .55 * in1); }
+    }
   } else if (k < 6.5) {     // light trails of a night drive
     size = mix(.006, .016, r.z);
     float sp = 1.2 + 2.2 * r.w, dir = r.x > .5 ? 1. : -1.;
@@ -68,7 +76,7 @@ void main() {
     float an = sin(t * .9 + s * 20.) * .4; q = vec2(q.x * cos(an) - q.y * sin(an), q.x * sin(an) + q.y * cos(an));
     c = s > .5 ? vec4(1., .63, .22, 1.) : vec4(.86, .05, .10, 1.);
   }
-  if (k < 5.5 || k > 6.5) p.xy = around(p.xy, size);
+  if (!rest && (k < 5.5 || k > 6.5)) p.xy = around(p.xy, size);
   p.xy += uBox.xy;
   vec4 v = viewMatrix * modelMatrix * vec4(p, 1.);
   v.xy += q * size;
@@ -107,7 +115,7 @@ void main() {
       float body = smoothstep(1., .9, abs(vQ.x) * 2.1 / (.35 + .75 * smoothstep(-1., .3, vQ.y) * sqrt(max(0., 1. - pow(max(vQ.y - .2, 0.) / .8, 2.)))));
       f = vec4(c, body * (.75 + .25 * barbs)); f = mix(f, vec4(.55, .46, .28, 1.), smoothstep(.030, .012, abs(vQ.x)) * step(vQ.y, .3));
     }
-    o = vec4(f.rgb * f.a, f.a) * vC.a * .95;
+    o = vec4(f.rgb * f.a * (vC.rgb / max(vC.a, 1e-3)), f.a) * vC.a * .95;
   } else if (k < 6.5) {
     float d = exp(-pow(vQ.y * 2.2, 2.)) * smoothstep(1., .1, abs(vQ.x)); o = vec4(vC.rgb * d, 0.);
   } else {
