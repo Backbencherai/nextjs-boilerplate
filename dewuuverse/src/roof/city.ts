@@ -10,8 +10,8 @@ const dice = (s: number) => () => ((s = (s * 16807) % 2147483647) / 2147483647);
 
 /** the haze of a warm night; everything far away ends in it */
 export const HAZE = /* glsl */ `
-uniform float uHaze; vec3 hazeCol(vec3 d) { float h = clamp(d.y * 2.6 + .12, 0., 1.); return mix(vec3(.098, .046, .056), vec3(.012, .013, .034), pow(h, .42)); }
-vec3 haze(vec3 c, vec3 p, vec3 eye) { vec3 d = p - eye; float l = length(d); float a = 1. - exp(-(l * .0016 + max(0., l - 60.) * .0012) * uHaze * mix(.36, 1., smoothstep(.80, .15, abs(d.y / l)))); return mix(c, hazeCol(d / l) * 1.15, clamp(a, 0., .985)); }`;
+uniform float uHaze; vec3 hazeCol(vec3 d) { float h = clamp(d.y * 2.6 + .12, 0., 1.); return mix(vec3(.098, .046, .056), vec3(.012, .013, .034), pw(h, .42)); }
+vec3 haze(vec3 c, vec3 p, vec3 eye) { vec3 d = p - eye; float l = length(d); float a = 1. - exp(-(l * .0016 + max(0., l - 60.) * .0012) * uHaze * mix(.36, 1., (1. - smoothstep(.15, .80, abs(d.y / l))))); return mix(c, hazeCol(d / l) * 1.15, clamp(a, 0., .985)); }`;
 
 const BOX_V = /* glsl */ `in vec3 position, normal; in vec4 at, size; uniform float uGrow; out vec3 vP, vN, vL; out vec2 vU; flat out vec4 vS; flat out vec3 vHalf;
 void main() { vec3 h = vec3(size.x, size.y, size.z) * vec3(.5, 1., .5); vec3 q = position * h; float c = cos(at.w), s = sin(at.w); vL = q; vHalf = h; vec3 w = vec3(c * q.x + s * q.z, q.y, -s * q.x + c * q.z) + at.xyz; vP = w; vN = vec3(c * normal.x + s * normal.z, normal.y, -s * normal.x + c * normal.z); vU = abs(normal.x) > .5 ? vec2(-normal.x * q.z + h.z, q.y) : vec2(normal.z * q.x + h.x, q.y); vS = vec4(size.w, fract(size.w * 17.31), fract(size.w * 91.7), abs(normal.x) > .5 ? h.z * 2. : h.x * 2.); gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }`;
@@ -25,8 +25,8 @@ void main() {
   else if (vS.w < 2.9) c = (s > .5 ? vec3(.02) : wallCol(vS.y)) * lane * .5;
   else {
     float fl = 3.05, n = max(1., floor(vS.w / 2.7)), w = vS.w / n; vec2 g = vec2(vU.x / w, vU.y / fl), id = floor(g), f = fract(g); vec3 r = rnd(ivec3(id, int(s * 4096.) + int(round(vN.x * 3. + vN.z * 7.)) * 31)); float top = step(vHalf.y - .9, vL.y);
-    c = wallCol(vS.y) * (.72 + .4 * fbm(vP.xy * .6 + vP.z * .6)) * lane; float slab = smoothstep(.04, .02, abs(f.y - .02)) ; c *= 1. - .35 * slab;
-    vec2 q = (f - vec2(.5, .56)) * vec2(w, fl), hw = vec2(mix(.48, .70, r.z), mix(.55, .72, r.y)); vec2 a = abs(q) - hw; float px = dist * .0012 + .004, in_ = smoothstep(px, -px, max(a.x, a.y)) * (1. - top) * step(1., id.y + step(.4, r.x)); float fr = smoothstep(px, -px, abs(max(a.x, a.y) + .03) - .03) * (1. - top);
+    c = wallCol(vS.y) * (.72 + .4 * fbm(vP.xy * .6 + vP.z * .6)) * lane; float slab = (1. - smoothstep(.02, .04, abs(f.y - .02))) ; c *= 1. - .35 * slab;
+    vec2 q = (f - vec2(.5, .56)) * vec2(w, fl), hw = vec2(mix(.48, .70, r.z), mix(.55, .72, r.y)); vec2 a = abs(q) - hw; float px = dist * .0012 + .004, in_ = (1. - smoothstep(-px, px, max(a.x, a.y))) * (1. - top) * step(1., id.y + step(.4, r.x)); float fr = (1. - smoothstep(-px, px, abs(max(a.x, a.y) + .03) - .03)) * (1. - top);
     float lit = step(.46, fract(r.x * 7.7 + s)); vec3 glass = vec3(.010, .012, .020);
     if (lit > .5) {
       // look into the room: a picture of a real room, seen through the wall
@@ -42,7 +42,7 @@ void main() {
 const GROUND_V = /* glsl */ `in vec3 position; out vec3 vP; void main() { vP = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`;
 const GROUND_F = /* glsl */ `in vec3 vP; uniform float T, uK; ${HAZE}
 void main() {
-  vec2 p = vP.xz; float dist = distance(cameraPosition, vP); vec2 b = vec2(${BW.toFixed(1)}, ${BD.toFixed(1)}), g = (p + b * .5) / b, id = floor(g), f = (fract(g) - .5) * b; vec2 e = b * .5 - abs(f); float big = step(4.5, mod(id.y + 2., 5.) + fract(sin(id.y) * 3.)) ; float lane = max(smoothstep(${(LANE / 2 + .4).toFixed(2)}, ${(LANE / 2 - .4).toFixed(2)}, e.x), smoothstep(${(LANE / 2 + .4).toFixed(2)}, ${(LANE / 2 - .4).toFixed(2)}, e.y));
+  vec2 p = vP.xz; float dist = distance(cameraPosition, vP); vec2 b = vec2(${BW.toFixed(1)}, ${BD.toFixed(1)}), g = (p + b * .5) / b, id = floor(g), f = (fract(g) - .5) * b; vec2 e = b * .5 - abs(f); float big = step(4.5, mod(id.y + 2., 5.) + fract(sin(id.y) * 3.)) ; float lane = max((1. - smoothstep(${(LANE / 2 - .4).toFixed(2)}, ${(LANE / 2 + .4).toFixed(2)}, e.x)), (1. - smoothstep(${(LANE / 2 - .4).toFixed(2)}, ${(LANE / 2 + .4).toFixed(2)}, e.y)));
   vec2 along = e.y < e.x ? vec2(p.x, e.y) : vec2(p.y, e.x); float l = (fract(along.x / 14.) - .5) * 14.; float pool = exp(-(l * l * .030 + along.y * along.y * .06)); vec3 c = vec3(.09, .075, .07) * (.7 + .5 * noise(p * .9)) * vec3(1., .45, .16) * (.06 + 1.1 * pool) * lane; c += vec3(1., .62, .30) * exp(-(l * l * 2.2 + along.y * along.y * 1.8)) * lane * 2.4;
   // far away only the lamps are left
   float far = smoothstep(260., 520., length(p)); if (far > 0.) { vec3 s = vec3(0.); for (int k = 0; k < 3; k++) { float z = k == 0 ? 21. : k == 1 ? 47. : 120.; vec2 q = p / z, i = floor(q), r = fract(q) - .5; vec3 h = rnd(ivec3(i, k * 7)); vec2 o_ = (h.xy - .5) * .7; float w = dist * .0011 / z + .012; float d = length((r - o_) * vec2(1., 1.)); s += mix(vec3(1., .46, .16), vec3(.9, .85, .8), step(.72, h.z)) * step(.35, h.y) * exp(-d * d / (w * w)) * (.9 + .5 * sin(T * 3. + h.x * 40.)) * min(1., .02 / w) * 5.; } c = mix(c, s * (.6 + 1.2 * noise(p * .0021)), far); }

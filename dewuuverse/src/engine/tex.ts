@@ -1,5 +1,6 @@
 import { ClampToEdgeWrapping, DataArrayTexture, LinearFilter, LinearMipmapLinearFilter, MirroredRepeatWrapping, NoColorSpace, RGBAFormat, RepeatWrapping, SRGBColorSpace, Texture, UnsignedByteType } from "three";
 import { bitmap } from "./assets";
+import { light } from "./light";
 
 export type TexOptions = { color?: boolean; wrap?: "clamp" | "repeat" | "mirror"; mips?: boolean; sharp?: number };
 const WRAP = { clamp: ClampToEdgeWrapping, repeat: RepeatWrapping, mirror: MirroredRepeatWrapping };
@@ -17,8 +18,17 @@ export function fromBitmap(b: ImageBitmap | HTMLCanvasElement | HTMLVideoElement
   return t;
 }
 
+/** with little memory a large picture goes in at half its size */
+export async function fit(b: ImageBitmap): Promise<ImageBitmap> {
+  if (!light || Math.max(b.width, b.height) <= 1100) return b;
+  try {
+    const s = await createImageBitmap(b, { resizeWidth: b.width >> 1, resizeHeight: b.height >> 1, resizeQuality: "medium", premultiplyAlpha: "none", colorSpaceConversion: "none" });
+    if (s.width !== b.width >> 1) { s.close(); return b; } b.close(); return s;
+  } catch { return b; }
+}
+
 export async function tex(path: string, o: TexOptions = {}) {
-  return fromBitmap(await bitmap(path), o);
+  return fromBitmap(await fit(await bitmap(path)), o);
 }
 
 /** several pictures of the same size as one texture, so a whole room is drawn in one go */

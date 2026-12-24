@@ -2,6 +2,7 @@ import { BufferAttribute, BufferGeometry, Color, Group, Mesh, PerspectiveCamera,
 import type { Stage, World } from "../engine/stage";
 import { SKY } from "../engine/glsl";
 import { HUE } from "../engine/hue";
+import { light } from "../engine/light";
 import { earth, HERE, type EarthBall } from "./earth";
 import { garbaMap, mailMap, photoMap } from "./maps";
 import { ball, paintMap } from "./planets";
@@ -33,8 +34,8 @@ const DUST = /* glsl */ `
 uniform float uAge, uHot; uniform float uOrb[7]; uniform mat3 uHue;
 float dens(vec3 p, out float r) {
   r = length(p.xz); float h = .30 + .050 * r, y = p.y / h; if (abs(y) > 2.4 || r > 72.) return 0.; float a = uT * 3.4 / pow(max(r, 3.), 1.15) + r * .10, s = sin(a), c = cos(a); vec3 q = vec3(c * p.x - s * p.z, p.y * 1.6, s * p.x + c * p.z) * .021;
-  vec4 n = texture(uN, q), m = texture(uN, q * 3.3 + n.rga * .12); float d = smoothstep(.36, .80, n.r * .55 + m.b * .33 + m.r * .22) * exp(-y * y * 1.6); float line = texture(uN, vec3(r * .034, .31, .62)).r; d *= .25 + 1.6 * smoothstep(.32, .68, line); d *= smoothstep(3.4, 7., r) * smoothstep(72., 40., r);
-  for (int i = 0; i < 7; i++) { float w = .55 + uOrb[i] * .035; d *= 1. - .93 * smoothstep(.05, .42, uAge) * exp(-pow((r - uOrb[i]) / w, 2.)); } return d * (1. - smoothstep(.35, 1., uAge)) * 1.25;
+  vec4 n = texture(uN, q), m = texture(uN, q * 3.3 + n.rga * .12); float d = smoothstep(.36, .80, n.r * .55 + m.b * .33 + m.r * .22) * exp(-y * y * 1.6); float line = texture(uN, vec3(r * .034, .31, .62)).r; d *= .25 + 1.6 * smoothstep(.32, .68, line); d *= smoothstep(3.4, 7., r) * (1. - smoothstep(40., 72., r));
+  for (int i = 0; i < 7; i++) { float w = .55 + uOrb[i] * .035; d *= 1. - .93 * smoothstep(.05, .42, uAge) * exp(-sq((r - uOrb[i]) / w)); } return d * (1. - smoothstep(.35, 1., uAge)) * 1.25;
 }
 void main() {
   vec3 rd = ray(), ro = uCam; float H = 9., t0 = 0., t1 = 220.; if (abs(rd.y) > 1e-4) { float a = (-H - ro.y) / rd.y, b = (H - ro.y) / rd.y; t0 = max(t0, min(a, b)); t1 = min(t1, max(a, b)); } else if (abs(ro.y) > H) t1 = 0.;
@@ -47,7 +48,7 @@ void main() {
 
 /* the ways of the planets: thin lines of light that are always one pixel wide */
 const WAY_V = /* glsl */ `in vec3 position; in vec3 next; uniform vec2 uPx; uniform float uThick; uniform vec4 uGap; out float vS, vD, vG; void main() { vec4 w = modelMatrix * vec4(position.x, 0., position.y, 1.), n = modelMatrix * vec4(next.x, 0., next.y, 1.); vec4 a = projectionMatrix * viewMatrix * w, b = projectionMatrix * viewMatrix * n; vec2 d = b.xy / max(b.w, .01) - a.xy / max(a.w, .01); d.x *= uPx.y / uPx.x; d = normalize(d + 1e-6); vec2 m = vec2(-d.y, d.x) * position.z; vS = position.z; vD = distance(w.xyz, cameraPosition); vG = distance(w.xyz, uGap.xyz) / uGap.w; a.xy += m * uPx * uThick * a.w; gl_Position = a; }`;
-const WAY_F = /* glsl */ `in float vS, vD, vG; uniform vec3 uCol; uniform float uK, uNearFade; void main() { float a = smoothstep(1., .2, abs(vS)) * smoothstep(uNearFade * .3, uNearFade, vD) * smoothstep(1.05, 1.9, vG); o = vec4(uCol * a * uK, 0.); }`;
+const WAY_F = /* glsl */ `in float vS, vD, vG; uniform vec3 uCol; uniform float uK, uNearFade; void main() { float a = (1. - smoothstep(.2, 1., abs(vS))) * smoothstep(uNearFade * .3, uNearFade, vD) * smoothstep(1.05, 1.9, vG); o = vec4(uCol * a * uK, 0.); }`;
 const WAY = (() => { const n = 256, p = new Float32Array((n + 1) * 6), q = new Float32Array((n + 1) * 6), ix: number[] = []; for (let i = 0; i <= n; i++) for (const s of [0, 1]) { const a = (i / n) * 6.283185, b = ((i + 1) / n) * 6.283185; p.set([Math.cos(a), Math.sin(a), s * 2 - 1], (i * 2 + s) * 3); q.set([Math.cos(b), Math.sin(b), 0], (i * 2 + s) * 3); if (i < n) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); } const g = new BufferGeometry(); g.setAttribute("position", new BufferAttribute(p, 3)); g.setAttribute("next", new BufferAttribute(q, 3)); g.setIndex(ix); return g; })();
 
 type Ball = { mesh: Mesh; u: Uniforms };
@@ -68,12 +69,12 @@ export class System implements World {
   }
   /** paints the worlds, one after another, so that the page never stands still for long */
   private async make() {
-    const { noise, stage } = this, t = stage.time, gl = stage.gl, w = Math.min(2048, gl.capabilities.maxTextureSize), rest = () => new Promise<void>((r) => setTimeout(r, 0));
+    const { noise, stage } = this, t = stage.time, gl = stage.gl, most = gl.capabilities.maxTextureSize, w = Math.min(light ? 1024 : 2048, most), rest = () => new Promise<void>((r) => setTimeout(r, 0));
     const add = async (id: Id, b: Ball) => { this.balls[id] = b; this.groups[id].add(b.mesh); b.mesh.scale.setScalar(ORBITS[id].size); await rest(); };
     this.earth = await earth(noise, t); await add("earth", this.earth);
     await add("rings", ball(paintMap(gl, noise, 0, w), noise, t, { bump: .5, air: [1, .62, .55], tex: w })); await add("moon", ball(paintMap(gl, noise, 1, w), noise, t, { bump: 6, airK: 0, tex: w }));
     await add("laws", ball(paintMap(gl, noise, 3, w), noise, t, { bump: 2.2, gloss: .5, air: [.4, .6, 1], tex: w })); await add("yours", ball(paintMap(gl, noise, 4, w), noise, t, { gloss: .30, air: [.66, .84, 1], tex: w }));
-    await add("garba", ball(garbaMap(w), noise, t, { gloss: 1, air: [1, .5, .4], tex: w })); await add("letters", ball(mailMap(w), noise, t, { air: [.7, .8, 1], tex: w })); await add("moments", ball(await photoMap(w), noise, t, { self: .42, air: [1, .7, .55], tex: w }));
+    await add("garba", ball(garbaMap(w), noise, t, { gloss: 1, air: [1, .5, .4], tex: w })); await add("letters", ball(mailMap(w), noise, t, { air: [.7, .8, 1], tex: w })); await add("moments", ball(await photoMap(Math.min(2048, most)), noise, t, { self: .42, air: [1, .7, .55], tex: w }));
     this.ring = wordRing(noise, t); const g = this.groups.rings; this.ring.words.scale.setScalar(ORBITS.rings.size); this.ring.ring.scale.setScalar(ORBITS.rings.size); g.add(this.ring.ring, this.ring.words);
   }
   /** where a world is at a time of the system's own clock */

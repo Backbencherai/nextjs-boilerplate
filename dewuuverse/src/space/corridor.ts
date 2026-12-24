@@ -14,7 +14,7 @@ vec3 hall(sampler2D t, vec2 p, vec2 half_, float d, float seed) {
   vec2 k = half_ / max(abs(p), 1e-4); float w = min(k.x, k.y); bool side = k.x < k.y; vec2 q = clamp(p * w / half_, -1., 1.); float along = side ? q.y : q.x, z = d - w;
   float line = floor((along * .5 + .5) * (side ? 170. : 120.)), r = hash(vec2(line, seed + (side ? (p.x > 0. ? 3. : 5.) : (p.y > 0. ? 7. : 9.)))), r2 = hash(vec2(line + 31., seed));
   float deep = .012 + .05 * r2; vec2 uv = q * (1. - deep) * .5 + .5; vec3 c = textureLod(t, uv, 3.2).rgb, own = textureLod(t, uv, 1.6).rgb; c = mix(c, own, .5); { float l = dot(c, vec3(.3, .59, .11)); c = mix(vec3(l), c, 1.45); c = max(c, 0.) / (1. + 1.9 * l); }
-  float run = uGo + d - w, puls = fract(run * .045 * (.5 + r) + r * 9. - T * .05); puls = pow(puls, 9.) * 5. + pow(1. - puls, 14.) * .6;
+  float run = uGo + d - w, puls = fract(run * .045 * (.5 + r) + r * 9. - T * .05); puls = pow(puls, 9.) * 5. + pw(1. - puls, 14.) * .6;
   vec4 n = texture(uN, vec3(along * 1.7 + seed, run * .012, r * .15)); float th = .20 + 1.5 * pow(r, 3.) + 1.1 * n.g * n.r;
   float near = smoothstep(0., d * .55, w), glow = exp(-z * .30) * 2.2 + .35;
   vec3 warm = mix(vec3(1., .42, .30), vec3(.45, .55, 1.), n.b); c = c * (1.0 + glow) * th + (c + .10) * warm * puls * (.55 + r2) * 1.3 + warm * .03 * th;
@@ -31,7 +31,7 @@ void main() {
   if (in_) { c = mix(c, fa.rgb, fa.a); own = mix(own, 1., fa.a); } else c = hall(tA, p, uA.xy, uA.z, uA.x * 7.);
   // the frame around the photo is light itself
   float rim = max(qa.x, qa.y); c += vec3(1., .78, .60) * exp(-abs(rim - 1.) * 60.) * .9 * step(.0, uA.z) * uA.w * (1. - own * .75);
-  c *= mix(1., mix(1., .13, uDark), (1. - own) * smoothstep(.40, .20, vUv.y));
+  c *= mix(1., mix(1., .13, uDark), (1. - own) * (1. - smoothstep(.20, .40, vUv.y)));
   o = vec4(c * uK, own * uK);
 }`;
 

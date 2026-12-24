@@ -68,7 +68,7 @@
 
 @media (min-width: 900px) and (min-height: 560px) {
   .hm-n { font-size: 22px; } .hm-h, .tp { left: 32px; right: 32px; top: 26px; } .hm-names button { font-size: 16px; }
-  .hm-f { left: 34px; right: 34px; bottom: 34px; padding: 0; display: flex; justify-content: space-between; align-items: flex-end; text-align: left; pointer-events: none; } .hm-f h1 { font-size: 24px; max-width: 12em; } .hm-f:not(.hm-c) p { max-width: 12em; text-align: right; font-size: 16px; } .hm-f button { pointer-events: auto; } .hm-c p { max-width: 15em; font-size: 17px; }
+  .hm-f { left: 34px; right: 34px; bottom: 34px; padding: 0; display: flex; justify-content: space-between; align-items: flex-end; text-align: left; pointer-events: none; } .hm-f h1 { font-size: 24px; max-width: 12em; } .hm-f:not(.hm-c) p { max-width: 18em; text-align: right; font-size: 16px; } .hm-f button { pointer-events: auto; } .hm-c p { max-width: 15em; font-size: 17px; }
   .wd { left: 7vw; right: auto; top: 0; bottom: 0; width: 40vw; padding: 0; justify-content: center; align-items: flex-start; text-align: left; gap: 28px; } .wd::before { left: -7vw; right: -10vw; top: 0; bottom: 0; background: linear-gradient(90deg, #05060fb3, #05060f8c 55%, #05060f00); } .wd h1 { font-size: clamp(48px, 6.2vw, 92px); } .wd p { margin: 18px 0 0; font-size: 20px; max-width: 22em; }
   .wd-n { left: 7vw; right: auto; bottom: 40px; justify-content: flex-start; }
   .sun-r { font-size: 32px; max-width: 24em; min-height: 1.4em; } .im-s { font-size: 16px; } .im-b { bottom: 40px; } .im h2 { font-size: 30px; } .mo-t { font-size: 19px; }

@@ -50,7 +50,9 @@ and when neither can start a small music box plays.
 | `studio` | the Python scripts that painted the surfaces, built the roof and baked its light in Blender |
 | `scripts` | the packer, and the order in which the film needs its files |
 
-Phones without WebGL 2 get the same story with flat pictures instead of a blank page.
+Every phone gets what it can carry. The stage tries out once which picture format really works (`src/engine/probe.ts`).
+Phones with little memory, and those that have lost a picture before, get the same film on smaller surfaces
+(`src/engine/light.ts`). Phones without WebGL 2 get the same story with flat pictures instead of a blank page.
 
 Links: `#make` opens the workshop; `#u=`, `#sign=` and `#order=` are made by the page itself.
 

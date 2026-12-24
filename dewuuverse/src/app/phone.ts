@@ -1,4 +1,5 @@
 import { signal } from "@preact/signals";
+import { lighter } from "../engine/light";
 import { room } from "../lib/store";
 
 /* What a real phone does while somebody flies through a universe: it falls asleep, it takes a call,
@@ -49,7 +50,7 @@ export function tooHeavy() { return (get<number[]>("lost") ?? []).filter((t) => 
 export function watch(canvas: HTMLCanvasElement, back: () => void) {
   canvas.addEventListener("webglcontextlost", (e) => {
     e.preventDefault(); if (lost.value) return;
-    lost.value = true; set("lost", [...(get<number[]>("lost") ?? []), Date.now()].slice(-4));
+    lost.value = true; lighter(); set("lost", [...(get<number[]>("lost") ?? []), Date.now()].slice(-4));
     const go = () => { if (document.hidden) return; document.removeEventListener("visibilitychange", go); back(); };
     document.addEventListener("visibilitychange", go); setTimeout(go, 600);
   });

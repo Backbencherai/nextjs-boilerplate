@@ -16,7 +16,7 @@ vec3 pal(float t, vec3 a, vec3 b, vec3 c, vec3 d) { t = clamp(t, 0., 1.) * 3.; r
 vec2 bowls(vec3 p, float f, float few) {
   vec3 q = p * f; ivec3 i = ivec3(floor(q)); vec2 r = vec2(0.);
   for (int z = -1; z < 2; z++) for (int y = -1; y < 2; y++) for (int x = -1; x < 2; x++) { ivec3 c = i + ivec3(x, y, z); vec3 k = rnd(c + int(f * 7.)); if (k.x > few) continue; vec3 m = vec3(c) + rnd(c.yzx + 91); float R = .18 + .42 * k.y * k.y, d = length(q - m) / R; if (d > 1.9) continue;
-    float bowl = d < 1. ? mix(-1., .55, smoothstep(.35, 1., d)) + smoothstep(.22, .0, d) * .35 : .55 * exp(-(d - 1.) * 5.); r.x += bowl * R; r.y += step(.9, k.z) * exp(-d * 1.4) * (.6 + .8 * noise(vec2(atan(q.y - m.y, q.x - m.x) * 7., k.y * 40.))); } return r;
+    float bowl = d < 1. ? mix(-1., .55, smoothstep(.35, 1., d)) + (1. - smoothstep(.0, .22, d)) * .35 : .55 * exp(-(d - 1.) * 5.); r.x += bowl * R; r.y += step(.9, k.z) * exp(-d * 1.4) * (.6 + .8 * noise(vec2(atan(q.y - m.y, q.x - m.x) * 7., k.y * 40.))); } return r;
 }
 void main() {
   float ph = vUv.x * 2. * PI, th = (1. - vUv.y) * PI; vec3 p = vec3(-cos(ph) * sin(th), cos(th), sin(ph) * sin(th)); vec3 c = vec3(.5); float h = .5;
@@ -25,7 +25,7 @@ void main() {
     float a = n(vec3(.2, y * 1.15, .4)).r, b = n(vec3(.7, y * 3.1 + w2.y * .02, .1)).b, d = n(vec3(p.x * .5, y * 6.5, p.z * .5) + w * .10).g, e = n(p * vec3(1.2, 7., 1.2) + w2 * .25).r;
     float t = clamp((a - .32) * 1.9 + (b - .5) * .55 + (e - .5) * .45, 0., 1.);
     c = pal(t, vec3(.30, .055, .15), vec3(.80, .22, .26), vec3(.98, .62, .42), vec3(1., .90, .76)); c = mix(c, vec3(1., .82, .66), d * d * .65);
-    vec2 q = vec2(atan(p.z, p.x) - 1.25, p.y + .24) * vec2(cos(asin(clamp(p.y, -1., 1.))), 1.) / .26; q += (w2.xy) * .35; q.y -= .72 * sqrt(abs(q.x) + 1e-4) - .30; float H = length(q * vec2(.92, 1.)); float in_ = smoothstep(1.0, .84, H), ring = exp(-pow((H - 1.02) * 7., 2.));
+    vec2 q = vec2(atan(p.z, p.x) - 1.25, p.y + .24) * vec2(cos(asin(clamp(p.y, -1., 1.))), 1.) / .26; q += (w2.xy) * .35; q.y -= .72 * sqrt(abs(q.x) + 1e-4) - .30; float H = length(q * vec2(.92, 1.)); float in_ = (1. - smoothstep(.84, 1.0, H)), ring = exp(-sq((H - 1.02) * 7.));
     float sw = n(vec3(q * .35, H * .9)).g; c = mix(c, mix(vec3(.62, .015, .09), vec3(1., .20, .22), sw + .25 * H), in_); c += vec3(1., .85, .7) * ring * .45; h = .5 + (t - .5) * .25 + d * .2;
   } else if (uKind == 1) { // our moon, for photos without gravity
     vec3 w = n(p * .8).rga - .5; float sea = smoothstep(.50, .64, n(p * .42 + w * .25 + .3).r + (n(p * 1.7).b - .5) * .16); vec2 a = bowls(p, 3.2, .42), b = bowls(p + .3, 7.5, .5), d = bowls(p + .7, 17., .55), e = bowls(p + .1, 36., .5);
@@ -62,13 +62,13 @@ in vec2 vU; in vec3 vN, vP, vT; uniform sampler2D tMap; uniform sampler3D uN; un
 void main() {
   vec3 N = normalize(vN), V = normalize(cameraPosition - vP), L = normalize(uSun - vP), Tn = normalize(vT), B = cross(N, Tn); vec4 m = texture(tMap, vU); vec3 c = pow(m.rgb, vec3(2.2));
   if (uBump > 0.) { vec2 e = vec2(1. / uTex, 0.); float hx = texture(tMap, vU + e).a - texture(tMap, vU - e).a, hy = texture(tMap, vU + vec2(0., e.x * 2.)).a - texture(tMap, vU - vec2(0., e.x * 2.)).a; N = normalize(N + (Tn * hx * -1. - B * hy * -1.) * uBump * vec3(1.)); }
-  float nl = dot(N, L), geo = dot(normalize(vN), L), day = smoothstep(-.06, .22, nl) * max(nl * .85 + .15, 0.) * smoothstep(-.22, .10, geo); vec3 H = normalize(L + V); float f = pow(1. - max(dot(normalize(vN), V), 0.), 3.);
+  float nl = dot(N, L), geo = dot(normalize(vN), L), day = smoothstep(-.06, .22, nl) * max(nl * .85 + .15, 0.) * smoothstep(-.22, .10, geo); vec3 H = normalize(L + V); float f = pw(1. - max(dot(normalize(vN), V), 0.), 3.);
   vec3 light = vec3(1., .93, .85) * day * 1.12 + vec3(.022, .028, .055) + vec3(.62, .66, .95) * uAmb; vec3 o_ = c * light + c * uSelf;
   if (uGloss > 0.) { float s = m.a * uGloss; float sp = pow(max(dot(N, H), 0.), 60.); vec3 q = floor(vec3(vU * vec2(uTex, uTex * .5) * .06, T * .7)); o_ += vec3(1., .95, .88) * s * (sp * 3. * day + .06 * f) + s * vec3(1., .9, .7) * pow(noise(vU * vec2(uTex, uTex * .5) * .11 + V.xy * 9.), 6.) * 1.6 * (day + .12); }
   // air: a thin shine along the edge, warm where day turns into night
   float rim = f * smoothstep(-.30, .45, geo); vec3 dusk = mix(vec3(1., .36, .20), uAir, smoothstep(-.05, .40, geo)); o_ += dusk * rim * 1.25 * uAirK; o_ = mix(o_, uAir * max(geo + .1, 0.), clamp(f * .45 * uAirK, 0., 1.));
   // a young world is a glowing drop of stone; it cools down and gets its skin
-  if (uBuild < .999) { vec3 p = normalize(vN); vec4 a = texture(uN, p * .8 + T * .01), b = texture(uN, p * 2.1 + a.rga * .3); float crack = b.g * .8 + a.g * .6, cool = smoothstep(.25, .95, uBuild + (a.b - .5) * .5); vec3 lava = mix(vec3(.05, .012, .012), vec3(1., .20, .04), smoothstep(.25, .8, crack)) + vec3(1., .70, .30) * smoothstep(.7, 1.2, crack) * 2.6 + vec3(1., .3, .1) * f; lava = mix(lava * 2.2 + vec3(1., .45, .2) * (1. - smoothstep(0., .4, uBuild)) * 2.2, lava, smoothstep(0., .5, uBuild)); float edge = exp(-pow((cool - .5) * 6., 2.)); o_ = mix(lava, o_, cool) + vec3(1., .4, .15) * edge * .5; }
+  if (uBuild < .999) { vec3 p = normalize(vN); vec4 a = texture(uN, p * .8 + T * .01), b = texture(uN, p * 2.1 + a.rga * .3); float crack = b.g * .8 + a.g * .6, cool = smoothstep(.25, .95, uBuild + (a.b - .5) * .5); vec3 lava = mix(vec3(.05, .012, .012), vec3(1., .20, .04), smoothstep(.25, .8, crack)) + vec3(1., .70, .30) * smoothstep(.7, 1.2, crack) * 2.6 + vec3(1., .3, .1) * f; lava = mix(lava * 2.2 + vec3(1., .45, .2) * (1. - smoothstep(0., .4, uBuild)) * 2.2, lava, smoothstep(0., .5, uBuild)); float edge = exp(-sq((cool - .5) * 6.)); o_ = mix(lava, o_, cool) + vec3(1., .4, .15) * edge * .5; }
   o = vec4(o_ * uK, 0.);
 }`;
 const AIR_F = /* glsl */ `in vec2 vU; in vec3 vN, vP, vT; uniform vec3 uSun, uAir; uniform float uBuild, uK, uAirK; void main() { vec3 N = normalize(vN), V = normalize(cameraPosition - vP), L = normalize(uSun - vP); float f = -dot(N, V), a = pow(clamp(f * 1.9, 0., 1.), 3.2), g = dot(N, L); vec3 c = mix(vec3(1., .36, .20), uAir, smoothstep(-.10, .45, g)); o = vec4(c * a * smoothstep(-.55, .5, g) * .95 * uAirK * smoothstep(.5, 1., uBuild) * uK, 0.); }`;

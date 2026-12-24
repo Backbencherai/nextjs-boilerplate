@@ -1,9 +1,10 @@
 import { BufferAttribute, BufferGeometry, Group, InstancedBufferAttribute, InstancedBufferGeometry, Matrix4, Mesh, PerspectiveCamera, Scene, Vector3, type Data3DTexture, type Texture, type WebGLRenderTarget } from "three";
 import { LinearFilter, LinearMipmapLinearFilter } from "three";
-import { json, shapes, type Shape } from "../engine/assets";
+import { bitmap, json, shapes, type Shape } from "../engine/assets";
+import { light } from "../engine/light";
 import type { Stage, World } from "../engine/stage";
 import { SKY } from "../engine/glsl";
-import { fromBitmap, layers, tex } from "../engine/tex";
+import { fit, fromBitmap, layers, tex } from "../engine/tex";
 import { ratio } from "../photos";
 import { City, HAZE } from "./city";
 import { clamp, cover, ease, pixel, solid, type Uniforms } from "../space/view";
@@ -23,10 +24,10 @@ void main() {
   vec3 E = A * uLamps + B * uFilm; float wet = 0.; vec3 c;
   if (vM == 9 && N.y > .9) {
     float n = noise(vP.xz * .62 + 3.7) * .62 + noise(vP.xz * 1.9) * .26 + noise(vP.xz * 5.) * .12; wet = smoothstep(.50, .60, n) * uWet; float damp = smoothstep(.34, .56, n) * uWet; alb *= mix(1., .52, damp); c = alb * E;
-    vec4 m = uMirror * vec4(vP, 1.); vec2 u = m.xy / m.w * .5 + .5; vec2 bump = (vec2(noise(vP.xz * 26.), noise(vP.xz * 26. + 40.)) - .5) * mix(.030, .0035, wet) + (vec2(noise(vP.xz * 7. + T * .35), noise(vP.xz * 7. - T * .3)) - .5) * .004 * wet; float f = pow(1. - max(dot(N, V), 0.), 5.), k = mix(.045 + .22 * damp, .10 + .55 * wet, wet) * (.35 + 1.4 * f) + .5 * f * damp;
+    vec4 m = uMirror * vec4(vP, 1.); vec2 u = m.xy / m.w * .5 + .5; vec2 bump = (vec2(noise(vP.xz * 26.), noise(vP.xz * 26. + 40.)) - .5) * mix(.030, .0035, wet) + (vec2(noise(vP.xz * 7. + T * .35), noise(vP.xz * 7. - T * .3)) - .5) * .004 * wet; float f = pw(1. - max(dot(N, V), 0.), 5.), k = mix(.045 + .22 * damp, .10 + .55 * wet, wet) * (.35 + 1.4 * f) + .5 * f * damp;
     vec3 r = textureLod(tMirror, u + bump, mix(4.2, .6, wet)).rgb; c += r * min(k, .85);
   } else c = alb * E;
-  if (vM == 2) { vec3 R = reflect(-V, N); c += E * .10 * pow(clamp(R.y * .5 + .5, 0., 1.), 2.) * (.4 + pow(1. - max(dot(N, V), 0.), 3.) * 2.); }
+  if (vM == 2) { vec3 R = reflect(-V, N); c += E * .10 * pow(clamp(R.y * .5 + .5, 0., 1.), 2.) * (.4 + pw(1. - max(dot(N, V), 0.), 3.) * 2.); }
   o = vec4(haze(c, vP, cameraPosition) * uK, 0.);
 }`;
 
@@ -37,13 +38,13 @@ const PICTURE = /* glsl */ `
 uniform sampler2D tPic, tOld, tLead; uniform vec4 uShape; uniform float uMix, uLead, uOn, uRoll; uniform vec2 uHalf;
 /* a photo inside the frame of light of the projector, w: how much of it is picture. What a tall photo leaves free is filled with its own colours, out of focus */
 vec4 one(sampler2D t, float r, vec2 q, float lod) {
-  vec2 f = uHalf * .975; bool wide = r > f.x / f.y; vec2 h = wide ? vec2(f.x, f.x / r) : vec2(f.y * r, f.y), a = abs(q) - h, b = abs(q) - f; float d = max(a.x, a.y), in_ = smoothstep(.012, -.012, d); vec3 c = textureLod(t, clamp(q / h * .5 + .5, .002, .998), lod).rgb;
+  vec2 f = uHalf * .975; bool wide = r > f.x / f.y; vec2 h = wide ? vec2(f.x, f.x / r) : vec2(f.y * r, f.y), a = abs(q) - h, b = abs(q) - f; float d = max(a.x, a.y), in_ = (1. - smoothstep(-.012, .012, d)); vec3 c = textureLod(t, clamp(q / h * .5 + .5, .002, .998), lod).rgb;
   if (in_ < 1.) { vec2 u = q / (wide ? vec2(f.y * r, f.y) : vec2(f.x, f.x / r)) * .5 + .5; vec3 s = textureLod(t, u, 6.).rgb; if (lod < 1.) { for (int i = 0; i < 6; i++) { float n = float(i) * 1.0472; s += textureLod(t, u + vec2(cos(n), sin(n)) * .05, 6.).rgb; } s /= 7.; } c = mix(s * .34 * (1. - .5 * exp(-max(d, 0.) * 6.)), c, in_); }
-  return vec4(c, smoothstep(.012, -.012, max(b.x, b.y)));
+  return vec4(c, (1. - smoothstep(-.012, .012, max(b.x, b.y))));
 }
 vec4 film(vec2 u, float lod) {
   vec2 q = (u * 2. - 1.) * uHalf; q.y += uRoll; vec4 a = one(tOld, uShape.y, q, lod), b = one(tPic, uShape.x, q, lod); vec4 c = mix(a, b, uMix); c.rgb *= c.a; 
-  if (uLead > 0.) { vec4 l = texture(tLead, u); float an = atan(q.x, q.y) / 6.2831853 + .5, sw = step(fract(uLead), an); float r = length(q); vec3 k = vec3(.80, .72, .58) * mix(.62, .84, sw); k *= 1. - .75 * smoothstep(.010, .004, abs(r - 1.10)) - .75 * smoothstep(.010, .004, abs(r - .92)); k *= 1. - .6 * smoothstep(.006, .002, min(abs(q.x), abs(q.y))); k = mix(k, vec3(.05, .035, .03), l.a); c = mix(c, vec4(k, 1.), step(.001, uLead)); }
+  if (uLead > 0.) { vec4 l = texture(tLead, u); float an = atan(q.x, q.y) / 6.2831853 + .5, sw = step(fract(uLead), an); float r = length(q); vec3 k = vec3(.80, .72, .58) * mix(.62, .84, sw); k *= 1. - .75 * (1. - smoothstep(.004, .010, abs(r - 1.10))) - .75 * (1. - smoothstep(.004, .010, abs(r - .92))); k *= 1. - .6 * (1. - smoothstep(.002, .006, min(abs(q.x), abs(q.y)))); k = mix(k, vec3(.05, .035, .03), l.a); c = mix(c, vec4(k, 1.), step(.001, uLead)); }
   return c * uOn;
 }`;
 const CLOTH_F = /* glsl */ `in vec2 vU; in vec3 vN, vP; uniform float T, uK; uniform vec3 uLamps; ${PICTURE} void main() {
@@ -62,10 +63,10 @@ void main() {
 }`;
 
 const DOT_V = /* glsl */ `in vec3 position; in vec4 at; in vec4 col; uniform float T, uSize, uDots; out vec2 vQ; out vec4 vC; flat out float vR; void main() { vec4 v = viewMatrix * vec4(at.xyz, 1.); float s = uSize * at.w; float px = -v.z * uDots; vR = max(1., 1.6 * px / (s * .16)); v.xy += position.xy * s; vQ = position.xy; vC = col; gl_Position = projectionMatrix * v; gl_Position.z -= .0006 * gl_Position.w; }`;
-const BULB_F = /* glsl */ `in vec2 vQ; in vec4 vC; flat in float vR; uniform float T, uK, uLit; void main() { float r = length(vQ); if (r > 1.) discard; float core = exp(-pow(r / (.16 * vR), 2.) * 1.6) / (vR * vR); float tw = .94 + .06 * sin(T * 2. + vC.a * 60.); vec3 c = vC.rgb * (core * 6.5 + .055 * pow(1. - r, 2.) / (r + .22)) + vec3(1., .9, .7) * core * 2.; o = vec4(c * tw * uK * uLit, 0.); }`;
-const FLAME_F = /* glsl */ `in vec2 vQ; in vec4 vC; flat in float vR; uniform float T, uK; void main() { vec2 q = vQ; float s = vC.a * 40.; q.x += (noise(vec2(T * 2.1 + s, 1.)) - .5) * .10 * (q.y + .2); vec2 p = vec2(q.x, q.y - .02) / vec2(.12, .34 * (.92 + .16 * noise(vec2(T * 5. + s, 3.)))); p.x /= max(.12, 1. - pow(clamp(p.y * .5 + .5, 0., 1.), 1.6)); float d = length(p), f = smoothstep(1., .35, d); vec3 c = mix(vec3(1., .38, .06), vec3(1., .88, .55), smoothstep(.2, .9, f + .3 * (.5 - p.y))) * f * 3.4; float r = length(vQ); c += vec3(1., .42, .12) * .06 * pow(max(1. - r, 0.), 2.) / (r + .16) * (.85 + .3 * noise(vec2(T * 6. + s, 0.))); if (r > 1.) discard; o = vec4(c * uK, 0.); }`;
+const BULB_F = /* glsl */ `in vec2 vQ; in vec4 vC; flat in float vR; uniform float T, uK, uLit; void main() { float r = length(vQ); if (r > 1.) discard; float core = exp(-sq(r / (.16 * vR)) * 1.6) / (vR * vR); float tw = .94 + .06 * sin(T * 2. + vC.a * 60.); vec3 c = vC.rgb * (core * 6.5 + .055 * sq(1. - r) / (r + .22)) + vec3(1., .9, .7) * core * 2.; o = vec4(c * tw * uK * uLit, 0.); }`;
+const FLAME_F = /* glsl */ `in vec2 vQ; in vec4 vC; flat in float vR; uniform float T, uK; void main() { vec2 q = vQ; float s = vC.a * 40.; q.x += (noise(vec2(T * 2.1 + s, 1.)) - .5) * .10 * (q.y + .2); vec2 p = vec2(q.x, q.y - .02) / vec2(.12, .34 * (.92 + .16 * noise(vec2(T * 5. + s, 3.)))); p.x /= max(.12, 1. - pow(clamp(p.y * .5 + .5, 0., 1.), 1.6)); float d = length(p), f = (1. - smoothstep(.35, 1., d)); vec3 c = mix(vec3(1., .38, .06), vec3(1., .88, .55), smoothstep(.2, .9, f + .3 * (.5 - p.y))) * f * 3.4; float r = length(vQ); c += vec3(1., .42, .12) * .06 * pow(max(1. - r, 0.), 2.) / (r + .16) * (.85 + .3 * noise(vec2(T * 6. + s, 0.))); if (r > 1.) discard; o = vec4(c * uK, 0.); }`;
 const LAN_V = /* glsl */ `in vec3 position; in vec3 col; in float part; in vec4 hang; uniform float T; out vec3 vC, vQ; void main() { float s = sin(T * .8 + hang.x * 3.) * .05, s2 = sin(T * 1.4 + hang.z * 2. + position.y * 3.) * .06 * max(0., -.22 - position.y); vec3 q = position * hang.w; q.xz += vec2(s, s * .4) * (position.y - .4) * -1. + vec2(s2, s2 * .5); vC = col * (part > .5 ? .5 : 1.); vQ = position; gl_Position = projectionMatrix * viewMatrix * vec4(q + hang.xyz, 1.); }`;
-const LAN_F = /* glsl */ `in vec3 vC, vQ; uniform float uK, uLit; void main() { float g = exp(-pow((vQ.y + .02) * 5., 2.)); o = vec4(vC * (.16 + 1.25 * g) * uK * uLit, 0.); }`;
+const LAN_F = /* glsl */ `in vec3 vC, vQ; uniform float uK, uLit; void main() { float g = exp(-sq((vQ.y + .02) * 5.)); o = vec4(vC * (.16 + 1.25 * g) * uK * uLit, 0.); }`;
 const WIRE_V = /* glsl */ `in vec3 position, next; in float side; uniform vec2 uPx; uniform float uThick; void main() { vec4 a = projectionMatrix * viewMatrix * vec4(position, 1.), b = projectionMatrix * viewMatrix * vec4(next, 1.); vec2 d = b.xy / max(b.w, .01) - a.xy / max(a.w, .01); d.x *= uPx.y / uPx.x; d = normalize(d + 1e-6); a.xy += vec2(-d.y, d.x) * side * max(uPx * uThick, vec2(.0)) * a.w; gl_Position = a; }`;
 
 function geometry(s: Shape) { const g = new BufferGeometry(), a = (n: string, v: ArrayLike<number> | undefined, k: number, norm = false) => v && g.setAttribute(n, new BufferAttribute(v as Float32Array, k, norm)); a("position", s.P, 3); a("normal", s.N, 3, true); a("uv", s.U, 2); a("luv", s.L ?? new Uint16Array(s.count * 2), 2, true); a("layer", s.M, 1); a("tint", s.C, 4, true); a("la", s.A ?? new Uint8Array(s.count * 4), 4, true); a("lb", s.B ?? new Uint8Array(s.count * 4), 4, true); g.setIndex(new BufferAttribute(s.F, 1)); return g; }
@@ -88,7 +89,7 @@ export class Roof implements World {
     this.beam = cover(BEAM_F, this.film, 8, "add"); this.scene.add(this.sky, this.city.group, this.set); this.set.add(this.beam); this.ready = this.make(); stage.sized.push(() => { this.mirror?.dispose(); this.mirror = null; });
   }
   private async make() {
-    const { stage, k } = this, gl = stage.gl, [plan, s, a, b, art, rug] = await Promise.all([json("/roof/roof.json") as Promise<Plan>, shapes("/roof/roof.bin"), tex("/roof/light-a.webp", { color: false, mips: false }), tex("/roof/light-b.webp", { color: false, mips: false }), layers(MATS.map((m) => `/roof/m-${m}.webp`), 512), tex("/roof/m-rug.webp", { wrap: "repeat", sharp: 4 }), this.city.ready]); this.plan = plan;
+    const { stage, k } = this, gl = stage.gl, [plan, s, a, b, art, rug] = await Promise.all([json("/roof/roof.json") as Promise<Plan>, shapes("/roof/roof.bin"), tex("/roof/light-a.webp", { color: false, mips: false }), tex("/roof/light-b.webp", { color: false, mips: false }), layers(MATS.map((m) => `/roof/m-${m}.webp`), light ? 384 : 512), tex("/roof/m-rug.webp", { wrap: "repeat", sharp: 4 }), this.city.ready]); this.plan = plan;
     const u = (this.u = { tArt: { value: art }, tRug: { value: rug }, tA: { value: a }, tB: { value: b }, tMirror: { value: null }, uMirror: { value: new Matrix4() }, uTop: { value: { x: plan.top[0], y: plan.top[1] } }, uTops: { value: { x: plan.tops[0], y: plan.tops[1] } }, uFilm: { value: new Vector3() }, uLamps: this.film.uLamps, T: stage.time, uK: k, uHaze: { value: 1 }, uWet: { value: 1 } }) as Uniforms;
     for (const n of ["big", "small"]) { const m = new Mesh(geometry(s[n]), solid(SET_V, SET_F, { ...u, uFlat: { value: n === "big" ? 1 : 0 } }, { side: n === "big" ? 0 : 2 })); m.frustumCulled = false; if (n === "big") this.floor.push(m); this.set.add(m); }
     if (s.reel) for (const n of ["reel1", "reel2"]) { const g = geometry(s.reel), one = (v: number[]) => new Uint8Array(Array.from({ length: s.reel.count * 4 }, (_, i) => v[i % 4])); g.setAttribute("la", new BufferAttribute(one([30, 22, 14, 0]), 4, true)); g.setAttribute("lb", new BufferAttribute(one([16, 16, 16, 0]), 4, true)); const m = new Mesh(g, solid(SET_V, SET_F, { ...u, uFlat: { value: 0 } }, { side: 2 })); m.position.set(...plan.spots[n]); this.reels.push(m); this.set.add(m); }
@@ -106,7 +107,7 @@ export class Roof implements World {
     for (const n of [3, 2, 1]) { const c = document.createElement("canvas"); c.width = 768; c.height = 508; const x = c.getContext("2d")!; x.fillStyle = "#fff"; x.textAlign = "center"; x.textBaseline = "middle"; x.font = `800 300px "Unbounded", sans-serif`; x.translate(384, 254); x.scale(1, -1); x.fillText(String(n), 0, 14); this.lead.push({ t: fromBitmap(c, { color: false }), n }); } gl.initTexture(this.lead[0].t);
     this.film.tLead.value = this.lead[0].t;
   }
-  async photo(id: string) { let p = this.pics.get(id); if (!p) { const { bitmap } = await import("../engine/assets"), b = await bitmap(`/photos/${id}.webp`), t = fromBitmap(b); this.stage.gl.initTexture(t); p = { t, c: await average(b) }; this.pics.set(id, p); } return p; }
+  async photo(id: string) { let p = this.pics.get(id); if (!p) { const b = await fit(await bitmap(`/photos/${id}.webp`)), t = fromBitmap(b); this.stage.gl.initTexture(t); p = { t, c: await average(b) }; this.pics.set(id, p); } return p; }
   /** the next picture of the film; at: the time of the change */
   show(id: string, t = this.stage.time.value) { const p = this.pics.get(id); if (!p) return void this.photo(id).then(() => this.show(id)); const f = this.film; if (f.tPic.value === p.t) return; f.tOld.value = f.tPic.value ?? p.t; (f.uShape.value as { x: number; y: number }).y = (f.uShape.value as { x: number }).x; f.tPic.value = p.t; (f.uShape.value as { x: number }).x = ratio(id); this.was.copy(this.now); this.now.copy(p.c); this.changed = t; }
   /** 3, 2, 1: how long until the film starts; 0 = it runs */

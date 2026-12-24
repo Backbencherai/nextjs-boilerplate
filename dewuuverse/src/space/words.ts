@@ -1,4 +1,4 @@
-import { CanvasTexture, InstancedBufferAttribute, InstancedBufferGeometry, BufferAttribute, LinearFilter, LinearMipmapLinearFilter, Mesh, NoColorSpace, Vector3, type Data3DTexture } from "three";
+import { CanvasTexture, InstancedBufferAttribute, InstancedBufferGeometry, BufferAttribute, LinearFilter, LinearMipmapLinearFilter, Mesh, NoColorSpace, RedFormat, Vector3, type Data3DTexture } from "three";
 import { LANGUAGES } from "../lib/languages";
 import { solid, type Uniforms } from "./view";
 
@@ -8,9 +8,9 @@ const COLS = 4, ROWS = 30, CW = 512, CH = 68;
 
 /** all languages on one picture */
 export function wordSheet() {
-  const c = document.createElement("canvas"); c.width = CW * COLS; c.height = CH * ROWS; const g = c.getContext("2d")!; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#fff"; const long: number[] = [];
+  const c = document.createElement("canvas"); c.width = CW * COLS; c.height = CH * ROWS; const g = c.getContext("2d")!; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#000"; g.fillRect(0, 0, c.width, c.height); g.fillStyle = "#fff"; const long: number[] = [];
   LANGUAGES.forEach((l, i) => { let px = 46; const set = () => (g.font = `600 ${px}px "Figtree", "Noto Sans", "Noto Sans Devanagari", system-ui, sans-serif`); set(); while (g.measureText(l.text).width > CW - 24 && px > 16) { px -= 2; set(); } const w = g.measureText(l.text).width; long.push(Math.min(1, (w + 16) / CW)); g.fillText(l.text, ((i % COLS) + .5) * CW, (Math.floor(i / COLS) + .54) * CH); });
-  const t = new CanvasTexture(c); t.flipY = false; t.colorSpace = NoColorSpace; t.generateMipmaps = true; t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.anisotropy = 4; return { t, long };
+  const t = new CanvasTexture(c); t.flipY = false; t.format = RedFormat; t.colorSpace = NoColorSpace; t.generateMipmaps = true; t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.anisotropy = 4; return { t, long };
 }
 
 const V = /* glsl */ `
@@ -22,19 +22,19 @@ void main() {
   float col = mod(say.x, ${COLS.toFixed(1)}), row = floor(say.x / ${COLS.toFixed(1)}); vU = vec2((col + .5 + position.x * .5 * say.y) / ${COLS.toFixed(1)}, (row + .5 - position.y * .5) / ${ROWS.toFixed(1)});
   float t = (at.y - ${IN.toFixed(2)}) / ${(OUT - IN).toFixed(2)}, band = texture(uN, vec3(at.y * 1.9, .2, .3)).r * .6 + texture(uN, vec3(at.y * 7., .6, .1)).b * .5; vC = mix(mix(vec3(1., .52, .28), vec3(1., .84, .62), fract(at.w * 7.3)), mix(vec3(1., .26, .42), vec3(1., .62, .66), fract(at.w * 3.1)), smoothstep(.3, .9, t)) * (.35 + 1.1 * smoothstep(.3, .75, band)) * (.75 + .5 * at.w); vC = mix(vC * mix(1., .34, uOnly), vec3(1.25, 1.12, .92), mine * uOnly);
   vec3 L = normalize(uSun - wp.xyz), c = uAt - wp.xyz; float along = dot(c, L), off = length(c - L * along) / s; vC *= mix(1., mix(.10, 1., smoothstep(.95, 1.05, off)), step(0., along));
-  vA = smoothstep(3.4, 1.2, D) * smoothstep(.015, .05, D) * min(1., uBuild * 3.); if (vA < .004) gl_Position = vec4(2., 2., 2., 1.);
+  vA = (1. - smoothstep(1.2, 3.4, D)) * smoothstep(.015, .05, D) * min(1., uBuild * 3.); if (vA < .004) gl_Position = vec4(2., 2., 2., 1.);
 }`;
-const F = /* glsl */ `in vec2 vU; in vec3 vC; in float vA; uniform sampler2D tWords; uniform float uK; void main() { float a = texture(tWords, vU, -.7).a; o = vec4(vC * a * vA * uK * 1.25, 0.); }`;
+const F = /* glsl */ `in vec2 vU; in vec3 vC; in float vA; uniform sampler2D tWords; uniform float uK; void main() { float a = texture(tWords, vU, -.7).r; o = vec4(vC * a * vA * uK * 1.25, 0.); }`;
 
 /* the ring as one sees it from far: fine lines with gaps */
 const RV = /* glsl */ `in vec3 position; out vec3 vP; out vec2 vR; void main() { vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; vR = position.xz; gl_Position = projectionMatrix * viewMatrix * w; }`;
 const RF = /* glsl */ `in vec3 vP; in vec2 vR; uniform sampler3D uN; uniform vec3 uSun, uAt; uniform float uBuild, uK, T;
 void main() {
   float r = length(vR), t = (r - ${IN.toFixed(2)}) / ${(OUT - IN).toFixed(2)}; if (t < 0. || t > 1.) discard; float s = length(vP - uAt) / r, d = distance(vP, cameraPosition) / s;
-  float a = texture(uN, vec3(r * 1.9, .2, .3)).r, b = texture(uN, vec3(r * 7., .6, .1)).b, c = texture(uN, vec3(r * 23., .1, .8)).r; float g = smoothstep(.28, .70, a * .55 + b * .35 + c * .30) * smoothstep(0., .05, t) * smoothstep(1., .93, t); g *= 1. - .85 * exp(-pow((t - .64) * 46., 2.)); g *= 1. - .6 * exp(-pow((t - .30) * 60., 2.));
+  float a = texture(uN, vec3(r * 1.9, .2, .3)).r, b = texture(uN, vec3(r * 7., .6, .1)).b, c = texture(uN, vec3(r * 23., .1, .8)).r; float g = smoothstep(.28, .70, a * .55 + b * .35 + c * .30) * smoothstep(0., .05, t) * (1. - smoothstep(.93, 1., t)); g *= 1. - .85 * exp(-sq((t - .64) * 46.)); g *= 1. - .6 * exp(-sq((t - .30) * 60.));
   float an = atan(vR.y, vR.x), dust = texture(uN, vec3(cos(an) * r * .43, sin(an) * r * .43, .4 + r * .7)).r, grain_ = texture(uN, vec3(cos(an) * r, sin(an) * r, .7) * 3.7).b; vec3 L = normalize(uSun - vP), q = uAt - vP; float al = dot(q, L), off = length(q - L * al) / s, sh = mix(1., mix(.06, 1., smoothstep(.95, 1.04, off)), step(0., al));
   vec3 col = mix(mix(vec3(.95, .36, .20), vec3(1., .74, .50), smoothstep(.3, .7, b)), mix(vec3(.75, .16, .30), vec3(1., .52, .58), c), smoothstep(.35, .95, t) * .8); float far = mix(.10, 1., smoothstep(.45, 3., d)); float on = smoothstep(0., .25, uBuild * 1.25 - t * .25 - dust * .12);
-  float k = g * (.62 + .5 * dust + .35 * (grain_ - .5) * smoothstep(9., 3., d)) * far * on; o = vec4(col * k * sh * .62 * uK, 1. - k * .55 * uK);
+  float k = g * (.62 + .5 * dust + .35 * (grain_ - .5) * (1. - smoothstep(3., 9., d))) * far * on; o = vec4(col * k * sh * .62 * uK, 1. - k * .55 * uK);
 }`;
 
 export type Ring = { ring: Mesh; words: Mesh; u: Uniforms; /** language of every word */ lang: Uint8Array };

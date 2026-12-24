@@ -19,7 +19,7 @@ vec4 disc(vec3 p, float r, vec3 rd) {
   vec3 a = normalize(cross(uN2, abs(uN2.y) < .9 ? vec3(0., 1., 0.) : vec3(1., 0., 0.))), b = cross(uN2, a); float ph = atan(dot(p, b), dot(p, a));
   float w = 1.9 / pow(r, 1.5); vec3 q[2]; float t0 = fract(T * .05), t1 = fract(T * .05 + .5), m = abs(t0 * 2. - 1.); float c = 0., d = 0.;
   for (int i = 0; i < 2; i++) { float s = (i == 0 ? t0 : t1), an = ph - w * (s - .5) * 20.; vec3 z = vec3(cos(an) * .17, sin(an) * .17, r * .36 + float(i) * .37); vec4 n1 = texture(uN, z), n2 = texture(uN, vec3(cos(an) * .46, sin(an) * .46, r * 1.15 + float(i) * .2)); float k = i == 0 ? 1. - m : m; c += k * (n1.r * .55 + n2.r * .45); d += k * n2.g; }
-  float ring = smoothstep(.0, .07, x) * pow(1. - x, 1.35), f = smoothstep(.30, .78, c + .16 * sin(r * 9. + c * 5.) * .6) * .9 + d * .5 + .10;
+  float ring = smoothstep(.0, .07, x) * pw(1. - x, 1.35), f = smoothstep(.30, .78, c + .16 * sin(r * 9. + c * 5.) * .6) * .9 + d * .5 + .10;
   vec3 go = normalize(cross(uN2, p)); float v = .62 / sqrt(r * .55), be = 1. / (1. + v * dot(go, rd)); be = clamp(be * be * be, .16, 2.9);
   float tmp = (1.15 - x * .95) * mix(.8, 1.18, clamp(be * .5, 0., 1.));
   vec3 col = mix(vec3(1., .13, .16), vec3(1., .52, .24), smoothstep(.05, .55, tmp)); col = mix(col, vec3(1., .90, .78), smoothstep(.55, 1.25, tmp));

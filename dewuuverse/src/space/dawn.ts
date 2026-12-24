@@ -14,7 +14,7 @@ export const NAME_AT = 5.4;
 const FIRE = /* glsl */ `
 uniform sampler3D uN; uniform float X, uK, uAsp; uniform vec2 uMid;
 vec4 n(vec3 p) { return texture(uN, p); }
-vec3 burn(float t) { return vec3(1.55 * t, 1.25 * t * t * t, .95 * pow(t, 5.)) ; }
+vec3 burn(float t) { return vec3(1.55 * t, 1.25 * t * t * t, .95 * pw(t, 5.)) ; }
 void main() {
   vec2 p = (vUv * 2. - 1. - uMid) * vec2(min(uAsp, 1.), min(1. / uAsp, 1.)) * vec2(1., 1.); p = (vUv * 2. - 1. - uMid) * (uAsp < 1. ? vec2(uAsp, 1.) : vec2(1., 1. / uAsp)) * 1.6;
   float r = length(p) + 1e-4, l = log(r); vec2 d = p / r;
@@ -66,10 +66,10 @@ void main() {
     vec3 dust = mix(vec3(.62, .17, .070), vec3(.11, .022, .040), smoothstep(.0, .7, d)), skin = vec3(1., .62, .34);
     float ext = smoothstep(.0, .42, d) * 1.5 * uDens * smoothstep(1., 14., t);
     vec3 lit = (glow * exp(-sh * 3.4) * 2.7 + rest * .12 + vec3(.010, .018, .062)) * (mix(dust, skin, rim) * (.40 + 1.9 * rim)) * ext;
-    float low = exp(-max(up, 0.) * .10), veil = smoothstep(.34, .80, big.b * .5 + big.r * .6) * (.25 + 1.5 * thr * thr) * smoothstep(30., 6., up);
+    float low = exp(-max(up, 0.) * .10), veil = smoothstep(.34, .80, big.b * .5 + big.r * .6) * (.25 + 1.5 * thr * thr) * (1. - smoothstep(6., 30., up));
     vec3 air = mix(vec3(.05, .28, .62), vec3(.92, .13, .30), clamp(low * 1.25 + (big.a - .5) * 1.4, 0., 1.)) + vec3(1., .55, .22) * low * low * .35;
     vec3 em = lit * .85 + air * veil * (.0045 + .013 * glow + .010 * rest);
-    float h = clamp(d * .7 + thr * .55, 0., 1.); vec3 fire = (vec3(1.5 * h * h, .78 * h * h * h, .16 * pow(h, 4.)) + vec3(.30, .015, .34) * h) * (ext * .62 + .0035 + .060 * thr * thr * thr);
+    float h = clamp(d * .7 + thr * .55, 0., 1.); vec3 fire = (vec3(1.5 * h * h, .78 * h * h * h, .16 * sq(h * h)) + vec3(.30, .015, .34) * h) * (ext * .62 + .0035 + .060 * thr * thr * thr);
     em = mix(em, fire, uHot);
     float a = exp(-(ext + veil * .010) * dt); L += T * em * dt * (a + 1.) * .5; T *= a; if (T < .012) break; t *= k;
   }
@@ -85,7 +85,7 @@ void main() {
   vec2 A = a.xy / a.w, B = b.xy / b.w, d = (A - B) * vec2(uAsp, 1.); float len = length(d); d = len > 1e-5 ? d / len : vec2(1., 0.);
   float w = uThin * (.7 + 1.6 * kind.x) * (1. + 3. / (1. + z * .35)); vec2 s = vec2(-d.y, d.x) * position.y * w + d * position.x * w;
   vec2 q = mix(B, A, position.z); v = position.xy; vC = col(kind.z) * (.25 + 2.4 * kind.x * kind.x);
-  vK = smoothstep(uDeepness, uDeepness * .6, z) * smoothstep(.0, 1.2, z) * w / (w + len * .16);
+  vK = (1. - smoothstep(uDeepness * .6, uDeepness, z)) * smoothstep(.0, 1.2, z) * w / (w + len * .16);
   gl_Position = vec4(q + s / vec2(uAsp, 1.), 0., 1.);
 }`;
 const SPARK_F = /* glsl */ `in vec2 v; in vec3 vC; in float vK; uniform float uK; void main() { float e = dot(v, v); o = vec4(vC * exp(-e * 3.2) * vK * uK * 5., 0.); }`;
@@ -97,7 +97,7 @@ in vec2 v; uniform sampler2D tName; uniform sampler3D uN; uniform float uGrow, u
 void main() {
   vec2 q = v * uSize; vec4 n = texture(uN, vec3(q * .050, T * .010)), m = texture(uN, vec3(q * .16 + n.ra * .2, T * .018 + .4));
   float a = texture(tName, v, -.6).a, w1 = textureLod(tName, v, 3.6).a, w2 = textureLod(tName, v, 5.4).a;
-  float wave = uGrow * 1.75 - v.x * .75 + (n.r - .5) * .9; float on = smoothstep(.0, .34, wave), fresh = exp(-pow((wave - .30) * 4.2, 2.));
+  float wave = uGrow * 1.75 - v.x * .75 + (n.r - .5) * .9; float on = smoothstep(.0, .34, wave), fresh = exp(-sq((wave - .30) * 4.2));
   float rim = a * (1. - smoothstep(.45, 1., w1)) ;
   vec3 deep = mix(vec3(1., .30, .26), vec3(1., .70, .42), smoothstep(.25, .75, v.y + (n.b - .5) * .7)), c = deep * (.42 + .95 * m.g * m.g + .35 * m.b) + vec3(1., .88, .74) * rim * 1.35;
   c *= a; c += vec3(1., .42, .34) * w2 * .16 * (.6 + n.b) + vec3(1., .60, .42) * w1 * .10;
@@ -106,7 +106,7 @@ void main() {
 }`;
 const DOT_V = /* glsl */ `in vec2 at; in vec4 kind; uniform vec2 uSize; uniform float uGrow, uPx, T; out vec3 vC; out float vK;
 void main() {
-  float g = clamp(uGrow * 1.9 - (at.x + .5) * .6 - kind.x * .55, 0., 1.); g = 1. - pow(1. - g, 3.);
+  float g = clamp(uGrow * 1.9 - (at.x + .5) * .6 - kind.x * .55, 0., 1.); g = 1. - pw(1. - g, 3.);
   vec3 far = vec3((kind.yz - .5) * vec2(2.8, 1.6), kind.w * 1.6 - .6) * uSize.x; vec3 p = mix(far, vec3(at * uSize.x, (kind.w - .5) * .25), g);
   float a = (1. - g) * 2.2; p.xz = mat2(cos(a), sin(a), -sin(a), cos(a)) * p.xz;
   gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(p, 1.); float big = pow(kind.y, 7.);

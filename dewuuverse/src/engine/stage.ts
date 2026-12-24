@@ -1,5 +1,7 @@
 import { HalfFloatType, LinearFilter, LinearSRGBColorSpace, NoToneMapping, PerspectiveCamera, RGBAFormat, Scene, UnsignedByteType, Vector3, WebGLRenderTarget, WebGLRenderer } from "three";
+import { light, tiny } from "./light";
 import { Post } from "./post";
+import { probe, type Canvas } from "./probe";
 
 /** one part of the universe: its own space, its own eye */
 export interface World {
@@ -11,6 +13,7 @@ export interface World {
   look?: Partial<Look>;
 }
 export type Look = { exposure: number; glow: number; /** light above this glows */ cut: number; vignette: number; grain: number; fade: number; fadeColor: [number, number, number]; tint: [number, number, number]; /** how much the colour of a universe's own light is in it */ hue: number };
+const MOST = 4.2e6;
 const PLAIN: Look = { exposure: 1, glow: .34, cut: .72, vignette: .4, grain: .022, fade: 1, fadeColor: [0, 0, 0], tint: [1, 1, 1], hue: 0 };
 
 /** where the eye is, what it looks at, how it is turned, and where the middle sits on the screen */
@@ -23,6 +26,7 @@ export class Stage {
   readonly post: Post;
   readonly time = { value: 0 };
   readonly hdr: boolean;
+  private can: Canvas;
   width = 1; height = 1; cssW = 1; cssH = 1;
   main!: WebGLRenderTarget;
   /** runs when the size of the picture changes */
@@ -30,15 +34,15 @@ export class Stage {
   private scale = 1;
   private locked = false;
 
-  constructor(readonly canvas: HTMLCanvasElement, public maxDpr = 2) {
+  constructor(readonly canvas: HTMLCanvasElement, public maxDpr = tiny ? 1.5 : 2) {
     this.gl = new WebGLRenderer({ canvas, antialias: false, alpha: false, stencil: false, depth: false, powerPreference: "high-performance" });
     this.gl.outputColorSpace = LinearSRGBColorSpace;
     this.gl.toneMapping = NoToneMapping;
     this.gl.info.autoReset = false;
     const c = this.gl.getContext();
-    this.hdr = !!(c.getExtension("EXT_color_buffer_float") || c.getExtension("EXT_color_buffer_half_float"));
+    this.can = probe(c as WebGL2RenderingContext); this.hdr = this.can.hdr; this.gl.resetState();
     c.getExtension("OES_texture_float_linear");
-    this.post = new Post(this.gl, this.hdr);
+    this.post = new Post(this);
     this.gl.setClearColor(0x000000, 0);
   }
 
@@ -51,19 +55,22 @@ export class Stage {
   lock(scale: number | null) { this.locked = scale !== null; if (scale) this.scale = scale; this.apply(); }
 
   private apply() {
-    const dpr = Math.min(this.maxDpr, window.devicePixelRatio || 1) * this.scale;
+    // a very large screen gets a picture of this many points and not more, that is plenty for the stars
+    const want = Math.min(this.maxDpr, window.devicePixelRatio || 1), dpr = Math.min(want, Math.sqrt(MOST / (this.cssW * this.cssH))) * this.scale;
     const w = Math.max(2, Math.round(this.cssW * dpr)), h = Math.max(2, Math.round(this.cssH * dpr));
     if (w === this.width && h === this.height && this.main) return;
     this.width = w; this.height = h;
     this.gl.setPixelRatio(1); this.gl.setSize(w, h, false);
     this.main?.dispose();
-    this.main = this.target(w, h, { samples: 4, depth: true });
+    this.main = this.target(w, h, { samples: Math.min(this.can.samples, light ? 2 : 4), depth: true });
     this.post.resize(w, h);
     this.sized.forEach((f) => f(w, h));
   }
 
-  target(w: number, h: number, o: { samples?: number; depth?: boolean } = {}) {
-    return new WebGLRenderTarget(Math.max(2, Math.round(w)), Math.max(2, Math.round(h)), { type: this.hdr ? HalfFloatType : UnsignedByteType, format: RGBAFormat, samples: o.samples ?? 0, minFilter: LinearFilter, magFilter: LinearFilter, depthBuffer: !!o.depth, generateMipmaps: false });
+  /** `through`: its alpha says exactly how much of what is behind it can be seen */
+  target(w: number, h: number, o: { samples?: number; depth?: boolean; through?: boolean } = {}) {
+    const ten = this.can.ten && !o.through ? { internalFormat: "RGB10_A2" as const, type: "UNSIGNED_INT_2_10_10_10_REV" as never } : {};
+    return new WebGLRenderTarget(Math.max(2, Math.round(w)), Math.max(2, Math.round(h)), { type: this.hdr ? HalfFloatType : UnsignedByteType, format: RGBAFormat, samples: o.samples ?? 0, minFilter: LinearFilter, magFilter: LinearFilter, depthBuffer: !!o.depth, resolveDepthBuffer: false, generateMipmaps: false, ...ten });
   }
 
   shoot(c: PerspectiveCamera, s: Shot) {

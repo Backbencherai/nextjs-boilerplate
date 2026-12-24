@@ -56,7 +56,7 @@ float jitter() { return ign(gl_FragCoord.xy + uFrame * 5.588238); }\n${fragment}
     stage.sized.push(() => { this.rt?.dispose(); this.rt = null; });
   }
   run(c: PerspectiveCamera) {
-    const s = this.stage; this.rt ??= s.target(s.width * this.size, s.height * this.size);
+    const s = this.stage; this.rt ??= s.target(s.width * this.size, s.height * this.size, { through: true });
     const u = this.u, e = c.projectionMatrix.elements; (u.uCam.value as Vector3).copy(c.position); (u.uRot.value as Matrix3).setFromMatrix4(c.matrixWorld); (u.uProj.value as Vector4).set(1 / e[0], 1 / e[5], e[8], e[9]);
     u.uFrame.value = this.frame = (this.frame + 1) % 32;
     this.screen.draw(s.gl, this.mat, this.rt);

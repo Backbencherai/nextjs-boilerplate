@@ -1,4 +1,4 @@
-import { ClampToEdgeWrapping, GLSL3, HalfFloatType, LinearFilter, Mesh, OrthographicCamera, BufferGeometry, BufferAttribute, RawShaderMaterial, RGBAFormat, Scene, UnsignedByteType, Vector2, Vector3, WebGLRenderTarget, type Texture, type WebGL3DRenderTarget, type WebGLRenderer } from "three";
+import { BufferAttribute, BufferGeometry, GLSL3, Mesh, OrthographicCamera, RawShaderMaterial, Scene, Vector2, Vector3, type Texture, type WebGL3DRenderTarget, type WebGLRenderer, type WebGLRenderTarget } from "three";
 import { HEAD, NOISE } from "./glsl";
 import { HUE } from "./hue";
 
@@ -31,10 +31,14 @@ export class Screen {
 export const pass = (fragmentShader: string, uniforms: Record<string, { value: unknown }>) =>
   new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: VS, fragmentShader: HEAD + fragmentShader, uniforms, depthTest: false, depthWrite: false });
 
+/* should a phone ever answer with "not a number" or "endless", that one pixel stays dark instead of spreading through the glow */
+const SANE = /* glsl */ `vec3 sane(vec3 c) { uvec3 e = floatBitsToUint(c) & uvec3(0x7F800000u); return vec3(e.x == 0x7F800000u ? 0. : c.x, e.y == 0x7F800000u ? 0. : c.y, e.z == 0x7F800000u ? 0. : c.z); }`;
+
 const DOWN = /* glsl */ `
 in vec2 vUv; out vec4 o;
 uniform sampler2D t; uniform vec2 px; uniform float uFirst, uCut;
-vec3 s(vec2 d) { return min(texture(t, vUv + d * px).rgb, vec3(40.)); }
+${SANE}
+vec3 s(vec2 d) { return min(uFirst > .5 ? sane(texture(t, vUv + d * px).rgb) : texture(t, vUv + d * px).rgb, vec3(40.)); }
 vec3 soft(vec3 c) { if (uCut < .01) return c; float l = max(c.r, max(c.g, c.b)); float k = clamp(l - uCut, 0., .56); return c * max(k * k / 1.13, l - uCut - .28) / max(l, 1e-4); }
 void main() {
   vec3 a = s(vec2(-1, -1)), b = s(vec2(1, -1)), c = s(vec2(-1, 1)), d = s(vec2(1, 1)), e = s(vec2(0));
@@ -62,7 +66,7 @@ void main() {
 const FILM = /* glsl */ `
 in vec2 vUv; out vec4 o;
 uniform sampler2D tMain, tGlow; uniform float uGlow, uExposure, uVignette, uGrain, uTime, uFade, uAspect, uHueK; uniform vec3 uTint, uFadeColor; uniform mat3 uHue;
-${NOISE}
+${NOISE}${SANE}
 vec3 curve(vec3 x) {
   // soft shoulder, slightly deep blacks; very bright light loses its colour like on film
   float l = dot(x, vec3(.2627, .678, .0593));
@@ -72,7 +76,7 @@ vec3 curve(vec3 x) {
 }
 vec3 srgb(vec3 c) { return mix(12.92 * c, 1.055 * pow(max(c, 1e-5), vec3(1. / 2.4)) - .055, step(.0031308, c)); }
 void main() {
-  vec4 m = texture(tMain, vUv);
+  vec4 m = texture(tMain, vUv); m.rgb = sane(m.rgb);
   vec3 g = texture(tGlow, vUv).rgb * uGlow;
   vec3 film = srgb(curve((m.rgb + g) * uExposure)); if (uHueK > 0.) film = mix(film, clamp(uHue * film, 0., 1.), uHueK);
   vec3 own = srgb(clamp(m.rgb + g * .35, 0., 1.));
@@ -94,23 +98,22 @@ export class Post {
     tMain: { value: null }, tGlow: { value: null }, uGlow: { value: 0.32 }, uExposure: { value: 1 }, uVignette: { value: 0.42 }, uGrain: { value: 0.022 },
     uTime: { value: 0 }, uFade: { value: 1 }, uAspect: { value: 1 }, uTint: { value: new Vector3(1, 0.985, 0.96) }, uFadeColor: { value: new Vector3(0, 0, 0) }, uHue: HUE, uHueK: { value: 0 },
   });
-  constructor(private gl: WebGLRenderer, private hdr: boolean) {}
+  constructor(private stage: { gl: WebGLRenderer; target(w: number, h: number): WebGLRenderTarget }) {}
 
   resize(w: number, h: number) {
     for (const r of [...this.levels, ...this.sums]) r.dispose();
     this.levels = []; this.sums = [];
-    const o = { type: this.hdr ? HalfFloatType : UnsignedByteType, format: RGBAFormat, minFilter: LinearFilter, magFilter: LinearFilter, wrapS: ClampToEdgeWrapping, wrapT: ClampToEdgeWrapping, depthBuffer: false, generateMipmaps: false } as const;
     let a = Math.max(8, w >> 1), b = Math.max(8, h >> 1);
     for (let i = 0; i < 6 && Math.min(a, b) >= 6; i++) {
-      this.levels.push(new WebGLRenderTarget(a, b, o));
-      this.sums.push(new WebGLRenderTarget(a, b, o));
+      this.levels.push(this.stage.target(a, b));
+      this.sums.push(this.stage.target(a, b));
       a >>= 1; b >>= 1;
     }
     this.film.uniforms.uAspect.value = w / h;
   }
 
   run(main: Texture, w: number, h: number, to: WebGLRenderTarget | null = null) {
-    const { gl, screen, levels, sums, down, up, film } = this;
+    const { screen, levels, sums, down, up, film } = this, { gl } = this.stage;
     let from = main, fw = w, fh = h;
     levels.forEach((r, i) => {
       down.uniforms.t.value = from; down.uniforms.uFirst.value = i ? 0 : 1;

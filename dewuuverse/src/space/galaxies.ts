@@ -2,7 +2,7 @@ import { BufferAttribute, BufferGeometry, DynamicDrawUsage, Mesh, PerspectiveCam
 import type { Stage, World } from "../engine/stage";
 import { SKY } from "../engine/glsl";
 import { bitmap } from "../engine/assets";
-import { fromBitmap } from "../engine/tex";
+import { tex } from "../engine/tex";
 import { plot } from "../content";
 import { ratio } from "../photos";
 import { Meeting, STARS } from "./meeting";
@@ -74,7 +74,7 @@ export class Galaxies implements World {
       if (i >= w * h || (Math.max(...c3) < .022 && r() < .8)) { const a = r() * 6.2832, m = 1 + .20 * Math.pow(r(), 1.7) * (r() < .3 ? -.35 : 1), l = .02 + .9 * Math.pow(r(), 7); pic.setXY(k, Math.cos(a) * .515 * m, Math.sin(a) * .80 * m); tone.setXYZ(k, l, l * (.30 + .5 * r()), l * (.34 + .3 * r())); continue; }
       pic.setXY(k, (x + .5 + (y % 2 ? .25 : -.25) + (r() - .5) * .5) / w - .5, .5 - (y + .5 + (r() - .5) * .5) / h); tone.setXYZ(k, c3[0], c3[1], c3[2]); }
     pic.needsUpdate = tone.needsUpdate = true; this.cell = 1 / w;
-    const old = this.u.tPic.value as { dispose(): void } | null; this.u.tPic.value = fromBitmap(await bitmap(`/photos/${id}.webp`)); old?.dispose(); b.close();
+    const old = this.u.tPic.value as { dispose(): void } | null; this.u.tPic.value = await tex(`/photos/${id}.webp`); old?.dispose(); b.close();
   }
   /** t: seconds since the two are in sight */
   tick(t: number) {

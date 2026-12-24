@@ -5,6 +5,9 @@ precision highp float;
 precision highp int;
 precision highp sampler3D;
 precision highp sampler2DArray;
+/* pow() has no answer below zero, not even for squares, and rounding can bring 1. - x there. Some phones then say "not a number". */
+float sq(float x) { return x * x; }
+float pw(float x, float y) { return pow(max(x, 0.), y); }
 `;
 
 export const NOISE = /* glsl */ `
@@ -37,7 +40,7 @@ vec3 starLayer(vec3 d, float n, float seed, float few, float px) {
   vec3 k = rnd(ivec3(c.yx, f * 37 + int(seed) + 901));
   vec2 at = .2 + .6 * r.xy; float w = n * px * m * m; vec2 o = (q - c - at) / w; float e = dot(o, o);
   float big = pow(k.x, 9.), l = (.05 + .95 * big + .16 * k.y * k.y);
-  float disc = exp(-e * mix(1.6, .62, big)) + big * .07 / (1. + e * .22) * smoothstep(1., .2, sqrt(e) * w * 3.2);
+  float disc = exp(-e * mix(1.6, .62, big)) + big * .07 / (1. + e * .22) * (1. - smoothstep(.2, 1., sqrt(e) * w * 3.2));
   return starColour(k.z) * l * disc;
 }
 float milkBand(vec3 d) { float s = dot(d, uMilky); return exp(-s * s * 9.); }
