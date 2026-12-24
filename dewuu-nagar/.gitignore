@@ -1,0 +1,13 @@
+/node_modules
+/dist
+*.tsbuildinfo
+# personal photos and the song: never committed (this repository is public)
+/public/photos/
+/public/music.mp3
+/public/call.mp3
+/dewuu-nagar.html
+/dewuu-nagar*.html
+/preview*
+__pycache__
+/studio/art/
+/studio/out/

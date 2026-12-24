@@ -1,0 +1,34 @@
+{
+  "name": "dewuu-nagar",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Dewuu Nagar: a whole city at night that one person switches on.",
+  "scripts": {
+    "dev": "vite --port 3160 --strictPort",
+    "build": "tsc --noEmit && vite build",
+    "build:single": "npm run build && node scripts/pack.mjs",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@preact/signals": "^2.12.0",
+    "gsap": "^3.15.1",
+    "preact": "^11.3.0",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@fontsource/baloo-2": "^5.0.0",
+    "@fontsource/kalam": "^5.3.1",
+    "@fontsource/khand": "^5.0.0",
+    "@fontsource/modak": "^5.0.0",
+    "@fontsource/mukta": "^5.0.0",
+    "@fontsource/rozha-one": "^5.3.1",
+    "@fontsource/shrikhand": "^5.0.0",
+    "@fontsource/tilt-neon": "^5.0.0",
+    "@fontsource/yatra-one": "^5.0.0",
+    "@preact/preset-vite": "^2.10.6",
+    "@types/three": "^0.188.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}
