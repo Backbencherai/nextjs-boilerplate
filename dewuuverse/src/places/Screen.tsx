@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { home as words, order, universe, us, worlds, type WorldId } from "../content";
 import { I } from "../app/icons";
 import { home } from "../app/director";
-import { back, calm, go, nav, next, out, visit } from "../app/state";
+import { back, calm, go, mouse, nav, next, out, visit } from "../app/state";
 import { play } from "../app/sound";
 import { enter } from "../app/ways";
 import { shareLink } from "../lib/share";
@@ -66,7 +66,7 @@ export function HomeScreen() {
         <button type="button" class="round" aria-label="Menu" onClick={() => { play("tap"); go({ page: { id: "menu" } }); }}><I n="menu" /></button>
       </header>
       {!at && <Names />}
-      {!at && (builder() ? <Check /> : <footer class="hm-f"><h1>{words.title}</h1><p>{words.small}</p></footer>)}
+      {!at && (builder() ? <Check /> : <footer class="hm-f"><h1>{words.title}</h1><p>{mouse ? words.mouse : words.small}</p></footer>)}
       {at && <Card id={at} key={at} />}
       {at && <div class="wd-n"><button type="button" class="round" aria-label="The world before" onClick={() => next(-1)}><I n="prev" /></button><Orbit at={at} /><button type="button" class="round" aria-label="The next world" onClick={() => next(1)}><I n="next" /></button></div>}
     </main>

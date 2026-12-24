@@ -69,7 +69,7 @@ export const worlds: Record<WorldId, { name: string; line: string; go: string }>
   laws: { name: "The Laws", line: "Every universe has laws. Ours need two signatures.", go: "Read the laws" },
   yours: { name: "Still warm", line: "This one is not finished. Somebody else could live here.", go: "Make a universe" },
 };
-export const home = { title: "Everything here turns around you.", small: "Touch a world, or swipe from one to the next." };
+export const home = { title: "Everything here turns around you.", small: "Touch a world, or swipe from one to the next.", mouse: "Click a world. Drag to turn them all, scroll to come closer." };
 
 /** why everything turns around her; the sun says another one with every touch */
 export const reasons = [

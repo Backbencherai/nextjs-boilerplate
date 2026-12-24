@@ -23,6 +23,9 @@ export function unlock() {
   } catch { ctx = null; }
 }
 /** as soon as something can be heard */
+/** nobody is looking: the sounds fall asleep a moment later, and wake up together with her */
+let nap = 0;
+export function sleep(gone: boolean) { clearTimeout(nap); if (!ctx) return; if (gone) nap = window.setTimeout(() => { if (document.hidden) void ctx?.suspend().catch(() => {}); }, 900); else void ctx.resume().catch(() => {}); }
 export const heard = (f: () => void) => { if (!ctx) return; if (ctx.state === "running") f(); else void ctx.resume().then(f).catch(() => {}); };
 export function mute(on: boolean) { muted = on; if (ctx) out.gain.setTargetAtTime(on ? 0 : .9, ctx.currentTime, .08); }
 

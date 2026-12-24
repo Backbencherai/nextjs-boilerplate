@@ -76,7 +76,7 @@ export function YoursPage() {
           {step === 0 && <>
             <h2>Who is it for?</h2><p>The sky is ready. All it needs is two names.</p>
             <div class="mk-2"><label class="fld"><span>Your name</span><input value={d.a} maxLength={MOST.name} autocomplete="off" placeholder="Rohan" onInput={(e) => set({ a: e.currentTarget.value })} /></label><label class="fld"><span>The name of your person</span><input value={d.b} maxLength={MOST.name} autocomplete="off" placeholder="Priya" onInput={(e) => set({ b: e.currentTarget.value })} /></label></div>
-            <First d={d} edit={(v) => set({ word: v }, "word")} /><p class="fine">Touch the big name to change it. A nickname is even better.</p>
+            <First d={d} edit={(v) => set({ word: v }, "word")} /><p class="fine">You can change the big name. A nickname is even better.</p>
           </>}
           {step === 1 && <>
             <h2>What is it for?</h2><p>All templates are free and already full of words. You can change every single one.</p>

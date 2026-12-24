@@ -17,6 +17,7 @@ export const page = computed(() => nav.value.page);
 export const quiet = signal(load("dv-quiet", false));
 /** less movement: from the phone's own settings, or because she wants it */
 export const calm = signal(load("dv-calm", matchMedia("(prefers-reduced-motion: reduce)").matches));
+/** a hand on a mouse gets other hints than a finger */
 export const mouse = matchMedia("(hover: hover) and (pointer: fine)").matches;
 export const device = mouse ? "computer" : "phone";
 export const tall = signal(innerWidth / innerHeight < .9);

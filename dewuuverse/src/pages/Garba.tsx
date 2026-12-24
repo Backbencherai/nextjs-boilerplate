@@ -2,6 +2,7 @@ import { useEffect, useState } from "preact/hooks";
 import { dance, worlds } from "../content";
 import { theDance } from "../app/ways";
 import { play } from "../app/sound";
+import { mouse } from "../app/state";
 import { Top } from "./parts";
 
 export function GarbaPage() {
@@ -12,7 +13,7 @@ export function GarbaPage() {
       <Top name={worlds.garba.name} />
       <div class="im-b">
         <p class="sun-r" key={line} aria-live="polite">{dance[line][1]}</p>
-        <p class="im-s">Swipe across the world to spin it. Rounds danced: <b>{r}</b></p>
+        <p class="im-s">{mouse ? "Drag" : "Swipe"} across the world to spin it. Rounds danced: <b>{r}</b></p>
         <div class="im-a"><button type="button" class="go" onClick={() => d.push(1.3)}>One more round</button></div>
       </div>
     </section>

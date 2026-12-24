@@ -1,2 +1,5 @@
-@font-face { font-family: "Unbounded"; src: url("/fonts/unbounded.woff2") format("woff2"); font-weight: 200 900; font-display: block; }
-@font-face { font-family: "Figtree"; src: url("/fonts/figtree.woff2") format("woff2"); font-weight: 300 900; font-display: block; }
+/* Letters beyond plain Latin, cut by studio/fonts.py. The two fonts of the first page stand in index.html. */
+@font-face { font-family: Unbounded; src: url("/fonts/unbounded-ext.woff2") format("woff2"); font-weight: 200 900; font-display: swap; unicode-range: U+100-130, U+132-151, U+154-17F, U+18F, U+218-21B, U+259, U+1E9E; }
+@font-face { font-family: Unbounded; src: url("/fonts/unbounded-viet.woff2") format("woff2"); font-weight: 200 900; font-display: swap; unicode-range: U+1A0-1A1, U+1AF-1B0, U+1EA0-1EF9; }
+@font-face { font-family: Unbounded; src: url("/fonts/unbounded-cyr.woff2") format("woff2"); font-weight: 200 900; font-display: swap; unicode-range: U+401-45F, U+490-491; }
+@font-face { font-family: Figtree; src: url("/fonts/figtree-ext.woff2") format("woff2"); font-weight: 300 900; font-display: swap; unicode-range: U+100-113, U+116-127, U+12A-12B, U+12E-130, U+132-137, U+139-13E, U+141-148, U+14A-14D, U+150-151, U+154-161, U+164-165, U+16A-17E, U+218-21B, U+1E9E; }

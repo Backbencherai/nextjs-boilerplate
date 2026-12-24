@@ -174,7 +174,9 @@ export function createMusicBox({ shift = 0, bpm = 72 }: { shift?: number; bpm?: 
       running = false;
       ramp(0, fadeMs);
       window.setTimeout(() => {
-        if (!running) clearInterval(timer);
+        if (running) return;
+        clearInterval(timer);
+        void ctx?.suspend().catch(() => {}); // start() wakes it up again
       }, fadeMs + 100);
     },
     setMuted(m) {

@@ -1,4 +1,5 @@
 import { render } from "preact";
+import "./styles/fonts.css";
 import "./styles/base.css";
 import "./styles/film.css";
 import "./styles/home.css";

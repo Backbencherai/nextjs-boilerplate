@@ -20,7 +20,7 @@ export function MenuPage() {
         <label class="mn-v"><span>How loud the song is</span><input type="range" min="0" max="100" value={loud} disabled={quiet.value} onInput={(e) => { const v = Number(e.currentTarget.value); set(v); save("dv-loud", v); music.master(v / 70); }} style={{ "--v": `${loud}%` }} /></label>
         <Switch on={calm.value} set={(v) => { calm.value = v; }}>Less movement</Switch>
         <button type="button" class="mn-row" onClick={() => { play("tap"); go({ page: { id: "prints", orders: true } }); }}><span>Photo prints and orders</span><I n="next" /></button>
-        <button type="button" class="mn-row" onClick={() => { if (!sure) { ask(true); play("no"); return; } void wipe().then(() => location.reload()); }}><span>{sure ? "Touch again to erase signatures, photos and orders on this device" : "Erase everything this device remembers"}</span><I n="trash" /></button>
+        <button type="button" class="mn-row" onClick={() => { if (!sure) { ask(true); play("no"); return; } void wipe().then(() => location.reload()); }}><span>{sure ? "Press again to erase signatures, photos and orders on this device" : "Erase everything this device remembers"}</span><I n="trash" /></button>
         <p class="mn-s">{universe.name}, made for {us.her} by {us.from}. Photos you take, signatures and orders stay on this device. {song.box ? "The music is a small music box." : "The song is Jiya Dhadak Dhadak and plays from YouTube."}</p>
       </div>
     </section>

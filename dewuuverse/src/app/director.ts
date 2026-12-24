@@ -17,7 +17,7 @@ import { buzz } from "../lib/haptic";
 import { save } from "../lib/store";
 import * as music from "./music";
 import { awake, lost, remembers, reopen, stoodAt, tooHeavy, watch, whenAway } from "./phone";
-import { heard, hushAll, mute, play, unlock } from "./sound";
+import { heard, hushAll, mute, play, unlock, sleep } from "./sound";
 import type { Errand } from "./errand";
 import { calm, mode, nav, page, quiet, type Nav } from "./state";
 import { follow } from "./ways";
@@ -55,7 +55,7 @@ const until = (f: () => boolean) => new Promise<void>((r) => { const look = () =
 let job: Errand | null = null; const work = (ms: number) => { const j = job; job = null; if (j?.run) setTimeout(j.run, ms); };
 export async function start(canvas: HTMLCanvasElement, errand: Errand | null = null) {
   job = errand;
-  const first = window.__first, host = document.getElementById("yt"); if (host) music.prepare(host); whenAway(music.away); mute(quiet.value); quiet.subscribe((q) => { mute(q); if (mode.value !== "first") { if (q) music.stop(); else music.start(); } });
+  const first = window.__first, host = document.getElementById("yt"); if (host) music.prepare(host); whenAway((gone) => { sleep(gone); music.away(gone); }); mute(quiet.value); quiet.subscribe((q) => { mute(q); if (mode.value !== "first") { if (q) music.stop(); else music.start(); } });
   // the finger that starts everything also allows the sound
   let tapped = false, fell = 0; const tap = (h: number, k: number) => { unlock(); if (!tapped) { tapped = true; if (!quiet.value) { music.level(.04, .1); music.start(); } } heard(() => { if (first.state === "wait" && h < .98) play("hold", 1 - h); else if (first.state === "fall") play("fall", 1 - k); else if (fell && performance.now() - fell < 6000) play("bang", .5); }); };
   first.on = tap; if (first.touched) tap(1, 0); void first.begun.then(() => { fell = performance.now(); play("fall", 1); });
@@ -78,7 +78,7 @@ export async function start(canvas: HTMLCanvasElement, errand: Errand | null = n
   follow(); touch(canvas);
   // everything gets ready in the order in which it is needed
   void (async () => {
-    await breath(); noise = clouds3d(stage.gl); first.load(.12); const all = ([["dawn", .3], ["galaxies", .42], ["hole", .5], ["hall", .62], ["birth", .84], ["landing", .97], ["away", 1]] as [Scene, number][]).filter(([id]) => plot.roof || id !== "landing"); let waited = false;
+    await breath(); await Promise.all(["600 46px Figtree", "600 46px Unbounded"].map((f) => document.fonts.load(f, "\u0101\u1ecb\u044f").catch(() => null))); /* the ring is written in 117 languages */ noise = clouds3d(stage.gl); first.load(.12); const all = ([["dawn", .3], ["galaxies", .42], ["hole", .5], ["hall", .62], ["birth", .84], ["landing", .97], ["away", 1]] as [Scene, number][]).filter(([id]) => plot.roof || id !== "landing"); let waited = false;
     for (const [id, p] of all) { try { await f.prepare(id); } catch (e) { console.error(e); } await breath(); if (id === "hall") setTimeout(() => { waited = true; first.load(1); }, back ? 0 : 9000); first.load(waited ? 1 : p, id === "away"); }
     settled.value = true;
   })();
