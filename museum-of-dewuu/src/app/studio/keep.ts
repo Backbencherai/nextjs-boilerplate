@@ -1,3 +1,5 @@
+import { room } from "../../lib/store";
+
 /* Portraits and orders stay on this phone, in its own small cupboard (IndexedDB). */
 export type Shot = { id: string; at: number; kind: "one" | "strip"; text: string; blob: Blob };
 export type What = "poster" | "postcard" | "polaroid";
@@ -6,10 +8,11 @@ export type Item = { what: What; look: number; photo: string; size: string; n: n
 export type Order = { id: string; at: number; name: string; note: string; items: Item[]; step: number; mine: boolean };
 export const STEPS = ["Ordered", "At the printer", "Ready", "In your hands"];
 
+export const CUPBOARD = room ? `museum-${room}` : "museum";
 let db: Promise<IDBDatabase> | null = null;
 /** a private window may refuse to keep anything; then it lasts until the page is closed */
 const spare = { shots: new Map<string, unknown>(), orders: new Map<string, unknown>() };
-const cupboard = () => (db ??= new Promise((ok, no) => { try { const r = indexedDB.open("museum", 1); r.onupgradeneeded = () => { r.result.createObjectStore("shots", { keyPath: "id" }); r.result.createObjectStore("orders", { keyPath: "id" }); }; r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); r.onblocked = () => no(new Error("blocked")); } catch (e) { no(e); } }));
+const cupboard = () => (db ??= new Promise((ok, no) => { try { const r = indexedDB.open(CUPBOARD, 1); r.onupgradeneeded = () => { r.result.createObjectStore("shots", { keyPath: "id" }); r.result.createObjectStore("orders", { keyPath: "id" }); }; r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); r.onblocked = () => no(new Error("blocked")); } catch (e) { no(e); } }));
 type Store = "shots" | "orders";
 async function run<T>(store: Store, how: IDBTransactionMode, f: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
   const d = await cupboard(); return new Promise((ok, no) => { const t = d.transaction(store, how), r = f(t.objectStore(store)); t.oncomplete = () => ok(r.result); t.onerror = t.onabort = () => no(t.error); });

@@ -23,7 +23,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .tk-night::after{content:"";position:absolute;inset:0;background:radial-gradient(75% 60% at 50% 48%,#04090700 20%,#040907b0 78%,#040907f2),linear-gradient(#04090766,#04090700 26%,#04090700 62%,#040907cc)}
 .tk-card{position:relative;width:min(84vw,calc((100svh - 118px)*.6),384px);--w:min(84vw,calc((100svh - 118px)*.6),384px);font-size:calc(var(--w)/24);transform-style:preserve-3d;transform:rotateX(calc(var(--my,0)*-7deg)) rotateY(calc(var(--mx,0)*9deg)) rotate(-1.200deg);animation:tk-in 1.5s cubic-bezier(.16,1,.3,1) both;filter:drop-shadow(0 26px 34px #000b)}
 @keyframes tk-in{from{opacity:0;transform:translateY(46px) rotateX(34deg) rotate(-5deg) scale(.92)}}
-.tk-top,.tk-stub{position:relative;display:block;width:100%;background:radial-gradient(120% 90% at calc(50% + var(--mx,0)*38%) calc(30% + var(--my,0)*30%),#1b5745,#0f3a2d 46%,#092620);text-align:center;color:#e9cf95;box-shadow:inset 0 0 0 1px #f3d98e33}
+.tk-top,.tk-stub{position:relative;display:block;width:100%;background:radial-gradient(120% 90% at calc(50% + var(--mx,0)*38%) calc(30% + var(--my,0)*30%),var(--t1,#1b5745),var(--t2,#0f3a2d) 46%,var(--t3,#092620));text-align:center;color:#e9cf95;box-shadow:inset 0 0 0 1px #f3d98e33}
 .tk-top{padding:1.05em;border-radius:.7em .7em 0 0;-webkit-mask:radial-gradient(circle .62em at 0 100%,#0000 98%,#000) 0 0/51% 100% no-repeat,radial-gradient(circle .62em at 100% 100%,#0000 98%,#000) 100% 0/51% 100% no-repeat;mask:radial-gradient(circle .62em at 0 100%,#0000 98%,#000) 0 0/51% 100% no-repeat,radial-gradient(circle .62em at 100% 100%,#0000 98%,#000) 100% 0/51% 100% no-repeat}
 .tk-in{position:relative;padding:.95em 1em 1.1em}
 .tk-in::before,.tk-in::after{content:"";position:absolute;inset:0;border:1px solid #d8ab55;border-radius:.3em;opacity:.95;pointer-events:none}
@@ -54,6 +54,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .torn .tk-note{opacity:0;transition:opacity .3s}
 .torn .tk{background-color:#0000}
 .tk.gone{display:none}
+[data-look="1"]{--t1:#9c2a42;--t2:#6f1a2e;--t3:#430d1b}[data-look="2"]{--t1:#2f61b0;--t2:#1c3f82;--t3:#102550}[data-look="3"]{--t1:#7c4186;--t2:#542a5e;--t3:#32173a}
 .calm .tk-card,.calm .tk-stub::after{animation:none}
 @media (max-height:480px){.tk-card{width:min(300px,46vw);--w:min(300px,46vw);font-size:min(calc(var(--w)/24),calc((100svh - 40px)/42))}.tk-note{display:none}}
 </style>
@@ -64,7 +65,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
   <div class="tk-night"><i></i></div>
   <div class="tk-card" id="card">
     <div class="tk-top" id="top"><div class="tk-in">
-      <p class="tk-row"><span>Admit one</span><span>No. 22,000</span></p>
+      <p class="tk-row"><span>Admit one</span><span id="tk-no">No. 22,000</span></p>
       <div class="tk-eng foil" role="img" aria-label="An engraving of a palace with domes"></div>
       <p class="tk-the">The Museum of</p>
       <h1 class="foil" id="tk-name">Dewuu</h1>
@@ -80,6 +81,20 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 <script>
 /* The ticket works by itself, long before the palace has arrived. */
 (function () {
+  /* A museum that came with a link: the names on the ticket stand at the beginning of the link. */
+  try {
+    var m = /^#for=([\w-]+)\./.exec(decodeURIComponent(location.hash));
+    if (m) {
+      var v = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g, "+").replace(/_/g, "/")), function (c) { return c.charCodeAt(0); }))), w = String(v[2] || "").slice(0, 9), h = document.getElementById("tk-name"), k = Number(v[3]) || 0;
+      if (w) {
+        h.textContent = w.toLowerCase().replace(/(^|[ &.'-])([a-z])/g, function (_, a, b) { return a + b.toUpperCase(); });
+        h.style.fontSize = Math.min(5.55, 26 / Math.max(4, w.length)).toFixed(2) + "em";
+        document.getElementById("tk-for").textContent = "Built for " + String(v[1]).slice(0, 24) + ", by " + String(v[0]).slice(0, 24);
+        document.getElementById("tk-no").textContent = "No. 1 of 1"; document.title = "The Museum of " + h.textContent;
+        if (k > 0 && k < 4) document.documentElement.setAttribute("data-look", k);
+      }
+    }
+  } catch (_) {}
   var d = document, card = d.getElementById("card"), stub = d.getElementById("stub"), top = d.getElementById("top"), root = d.getElementById("tk"), done, torn = false, x0 = 0, y0 = 0, held = false;
   window.__ticket = new Promise(function (r) { done = r; });
   function lean(x, y) { root.style.setProperty("--mx", x.toFixed(3)); root.style.setProperty("--my", y.toFixed(3)); }

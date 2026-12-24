@@ -88,7 +88,7 @@ export const works: Work[] = [
 ];
 
 /** the seven stones in the domed room, in the order we look at them: straight ahead, then round to the right */
-export const carved = ["016", "049", "015", "047", "056", "048", "069"];
+export const carved = ["016", "049", "058", "048", "015", "056", "069"];
 /** the picture that is made of small mirrors */
 export const mirrored = "014";
 
@@ -184,6 +184,6 @@ export const deed = {
   no: "No. 22,000",
 };
 
-export const song = { file: "/music.mp3", youtube: ["XzYriUsG7Ro", "iasxMdSu7Jo", "lAGux3uoGco", "I6ZHmeT_8rQ"], title: "Jiya Dhadak Dhadak", startAt: 0, why: "My heart goes dhadak dhadak every time your name lights up my phone. This is the only correct background music." };
+export const song = { box: false, file: "/music.mp3", youtube: ["XzYriUsG7Ro", "iasxMdSu7Jo", "lAGux3uoGco", "I6ZHmeT_8rQ"], title: "Jiya Dhadak Dhadak", startAt: 0, why: "My heart goes dhadak dhadak every time your name lights up my phone. This is the only correct background music." };
 
 export const rules = ["Please touch everything.", "Flash is allowed. Kisses too.", "No running, unless it is towards me.", "The exit is hard to find on purpose."];

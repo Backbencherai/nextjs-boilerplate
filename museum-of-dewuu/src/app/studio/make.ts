@@ -7,7 +7,7 @@ import { shots, type Item } from "./keep";
 /* Everything the shop sells is drawn here, big enough to be printed. */
 type G = CanvasRenderingContext2D;
 export const LOOKS = { poster: ["Ivory", "Emerald", "Full picture"], postcard: ["Picture side", "With a border"], polaroid: ["White", "Night"] } as const;
-export const SHAPE = { poster: 0.707, postcard: 1.42, polaroid: 0.84 } as const;
+export const SHAPE = { poster: 0.707, postcard: 1.41, polaroid: 0.822 } as const;
 export const SIZES = {
   poster: [["A4", "21 x 29.7 cm"], ["A3", "30 x 42 cm"], ["A2", "42 x 59 cm"]], postcard: [["A6", "14.8 x 10.5 cm"]], polaroid: [["Classic", "8.8 x 10.7 cm"], ["Big", "12 x 14.6 cm"]],
 } as const;

@@ -14,8 +14,9 @@ export function file(path: string): Promise<Blob> {
   let p = kept.get(path);
   if (!p) {
     p = (async () => {
-      const own = await window.__pack?.get(path);
-      if (own) return own;
+      const mine = own.get(path); if (mine) return mine();
+      const inside = await window.__pack?.get(path);
+      if (inside) return inside;
       const r = await fetch(path);
       if (!r.ok) throw new Error(`${path}: ${r.status}`);
       return r.blob();
@@ -25,6 +26,10 @@ export function file(path: string): Promise<Blob> {
   }
   return p;
 }
+
+/** a file that is made right here, when somebody asks for it */
+export function give(path: string, make: () => Promise<Blob>) { let p: Promise<Blob> | null = null; own.set(path, () => (p ??= make())); }
+const own = new Map<string, () => Promise<Blob>>();
 
 const urls = new Map<string, string>();
 /** an address for <img src> */

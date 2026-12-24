@@ -1,15 +1,12 @@
-import { useEffect, useRef } from "preact/hooks";
-import { cases, catalogue, curator, lines, museum, rules, us } from "../content";
+import { cases, curator, museum, rules, us } from "../content";
 import { LANGUAGES } from "../lib/languages";
-import { shareText } from "../lib/share";
-import { ratio } from "../photos";
-import { wish } from "./Evening";
-import { toDoor, flat, inside, landing, seen, show } from "./director";
+import { inside, show, toDoor } from "./director";
+import { Hero } from "./Hero";
 import { I } from "./icons";
-import { Pic } from "./Pic";
 import { Plan } from "./Plan";
 import { play } from "./sound";
-import { broken, open, quiet, say, screen, type Screen } from "./state";
+import { broken, open, quiet, type Screen } from "./state";
+import { Wall } from "./Wall";
 import { MiniDeed, MiniGuide, MiniPoster, MiniStudio } from "./Minis";
 
 /* Outside again. The lake is still there, and she gets the map of the building: a folded leaflet
@@ -21,44 +18,6 @@ const WALL: [string, number][][] = [
   [["059", 0.44], ["058", 0.38]], [["061", 0.76]], [["062", 0.38], ["060", 0.44]], [["063", 0.44], ["064", 0.38]], [["046", 0.74]], [["050", 0.42], ["051", 0.40]], [["052", 0.7]],
   [["049", 0.36], ["048", 0.40]], [["016", 0.8]], [["069", 0.44], ["015", 0.38]], [["047", 0.44], ["056", 0.40]], [["014", 0.8]], [["057", 0.46], ["055", 0.36]],
 ];
-
-function Wall() {
-  const el = useRef<HTMLDivElement>(null);
-  // on a computer the wall can be pulled with the mouse
-  useEffect(() => {
-    const w = el.current!; let x = 0, from = 0, down = false, moved = false;
-    const a = (e: PointerEvent) => { if (e.pointerType !== "mouse" || e.button) return; down = true; moved = false; x = e.clientX; from = w.scrollLeft; };
-    const b = (e: PointerEvent) => { if (!down) return; if (Math.abs(e.clientX - x) > 5) { moved = true; w.classList.add("drag"); } w.scrollLeft = from - (e.clientX - x); };
-    const c = () => { down = false; setTimeout(() => w.classList.remove("drag")); };
-    const d = (e: MouseEvent) => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } };
-    w.addEventListener("pointerdown", a); addEventListener("pointermove", b); addEventListener("pointerup", c); w.addEventListener("click", d, true);
-    return () => { removeEventListener("pointermove", b); removeEventListener("pointerup", c); };
-  }, []);
-  const go = (d: number) => el.current?.scrollBy({ left: d * el.current.clientWidth * 0.8, behavior: "smooth" });
-  let n = 0;
-  return (
-    <div class="wall-w">
-      <div class="wall" ref={el} tabIndex={0} role="group" aria-label="The whole collection on one wall">
-        <div class="wall-in">
-          <div class="wall-row">
-            {WALL.map((col) => (
-              <div class="wall-c" key={col[0][0]}>
-                {col.map(([id, k]) => { n++; const c = catalogue[id]; return (
-                  <button type="button" class="fr" key={id} style={{ "--k": k, "--r": ratio(id) }} onClick={() => { play("tap"); open({ id: "work", photo: id }); }} aria-label={`${n}. ${c.title}. Look closer`}>
-                    <span class="fr-p"><Pic id={id} h={k > 0.6 ? 820 : 520} /></span>
-                  </button>
-                ); })}
-              </div>
-            ))}
-          </div>
-          <div class="wall-d" /><div class="wall-f" />
-        </div>
-      </div>
-      <button class="round wall-l" type="button" aria-label="Along the wall to the left" onClick={() => go(-1)}><I n="prev" /></button>
-      <button class="round wall-r" type="button" aria-label="Along the wall to the right" onClick={() => go(1)}><I n="next" /></button>
-    </div>
-  );
-}
 
 function Cases() {
   return (
@@ -82,26 +41,10 @@ function Tiles() {
 const Go = ({ to, children }: { to: Screen; children: string }) => <button class="btn gold" type="button" onClick={() => { play("page"); open(to); }}>{children}</button>;
 
 export function Home() {
-  const hero = useRef<HTMLElement>(null), s = show.value;
-  useEffect(() => {
-    if (landing.value === "map") document.getElementById("map")?.scrollIntoView();
-    landing.value = "";
-    const io = new IntersectionObserver((e) => { seen.value = e[e.length - 1].isIntersecting && !screen.value; }, { threshold: 0.02 });
-    io.observe(hero.current!);
-    return () => io.disconnect();
-  }, []);
+  const s = show.value;
   return (
     <main class="hm">
-      <section class={`hero ${flat.value ? "flat" : ""}`} ref={hero}>
-        <div class="hero-t">
-          <h1>{lines.end}</h1>
-          {wish.value && <p class="hero-w">Your lantern is up there now. It says: <q>{wish.value}</q></p>}
-          <div class="hero-b">
-            {s && <button class="btn gold" type="button" onClick={() => { play("page"); toDoor(); }}>Walk through it again</button>}
-            {wish.value && <button class="btn line" type="button" onClick={async () => { const r = await shareText(`My lantern in the ${museum.name.replace(/^The /, "")} says: “${wish.value}”`); if (r === "copied") say("Copied. Paste it in our chat."); }}>Send my wish to {us.from}</button>}
-          </div>
-        </div>
-      </section>
+      <Hero />
 
       <div class="leaf">
         <section class="pn pn-map fold" id="map">
@@ -125,7 +68,7 @@ export function Home() {
 
         <section class="pn pn-wall fold" aria-labelledby="h-wall">
           <header><h2 id="h-wall">The collection</h2><p>Thirty works, one subject. Walk along the wall and tap a picture to come closer.</p></header>
-          <Wall />
+          <Wall cols={WALL} />
         </section>
 
         <section class="pn pn-cases fold" aria-labelledby="h-cases">

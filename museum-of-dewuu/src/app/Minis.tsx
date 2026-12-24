@@ -45,7 +45,7 @@ export function MiniDeed() {
     <div class="mi mi-deed" aria-hidden="true">
       <div class="dp">
         <p class="dp-a">{deed.top}</p><p class="dp-b">{deed.title}</p><i /><i /><i class="s" />
-        <div class="dp-s"><span>{s.a && <Ink sig={s.a} color="#26306b" />}<small>{us.from}</small></span><b class="seal" /><span>{s.b && <Ink sig={s.b} color="#6d1426" />}<small>{us.her}</small></span></div>
+        <div class="dp-s"><span>{s.a && <Ink sig={s.a} color="#26306b" name={us.from} />}<small>{us.from}</small></span><b class="seal" /><span>{s.b && <Ink sig={s.b} color="#6d1426" name={us.her} />}<small>{us.her}</small></span></div>
       </div>
     </div>
   );

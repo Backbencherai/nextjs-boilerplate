@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { catalogue, works } from "../content";
-import { url } from "../engine/assets";
+import { file, url } from "../engine/assets";
 import { photos, ratio } from "../photos";
+import { download } from "../lib/savepic";
 import { show } from "./director";
 import { I } from "./icons";
+import { guest } from "./make/become";
 import { toBay } from "./Plan";
 import { Scr } from "./Scr";
 import { play } from "./sound";
@@ -41,7 +43,7 @@ export function Viewer({ photo }: { photo: string }) {
           <div class="plq-b"><h2>{c.title}</h2><p class="plq-m">{c.medium}</p><p class="plq-t">{c.text}</p></div>
           <div class="vw-b">
             <button class="round" type="button" aria-label="Picture before" onClick={() => turn(-1)}><I n="prev" /></button>
-            <button class="btn line" type="button" onClick={() => { play("tap"); open({ id: "shop", photo }); }}>Order a print</button>
+            {guest ? <button class="btn line" type="button" onClick={async () => { play("tap"); download(await file(`/photos/${photo}.webp`), `${c.title.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "picture"}.webp`); }}>Save it</button> : <button class="btn line" type="button" onClick={() => { play("tap"); open({ id: "shop", photo }); }}>Order a print</button>}
             {mode.value === "home" && bay >= 0 && show.value && <button class="btn line" type="button" onClick={() => { play("page"); toBay(bay); }}>Walk to it</button>}
             <button class="round" type="button" aria-label="Next picture" onClick={() => turn(1)}><I n="next" /></button>
           </div>

@@ -2,7 +2,7 @@ import { Vector3, type Mesh } from "three";
 import { carved, mirrored, works as texts, museum, type Work as Text } from "../content";
 import { Stage } from "../engine/stage";
 import { Dust } from "../rooms/dust";
-import { crop, photos } from "../photos";
+import { crop, lanterns } from "../photos";
 import { Curtain } from "../rooms/curtain";
 import { Empty } from "../rooms/empty";
 import { CUP, Flames, STAND, turned } from "../rooms/flames";
@@ -39,7 +39,8 @@ export class World {
   late = false;
   private letters: Promise<void>;
 
-  constructor(canvas: HTMLCanvasElement, readonly texts_ = texts, word = museum.word, sign = museum.sign) {
+  /** short: a museum without the domed room */
+  constructor(canvas: HTMLCanvasElement, readonly texts_ = texts, word = museum.word, sign = museum.sign, readonly short = false) {
     this.stage = new Stage(canvas);
     this.gallery = new Gallery(this.stage);
     this.gallery.build.value = -1;
@@ -94,7 +95,7 @@ export class World {
   }
 
   async night() {
-    await Promise.all([this.empty.load(), this.lake.load(photos)]);
+    await Promise.all([this.empty.load(), this.lake.load(lanterns)]);
     const { stage, empty, lake } = this;
     empty.group.visible = lake.group.visible = true;
     await stage.gl.compileAsync(stage.scene, stage.cam);

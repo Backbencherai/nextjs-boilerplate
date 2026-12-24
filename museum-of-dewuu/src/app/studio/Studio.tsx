@@ -5,6 +5,7 @@ import { download, sendPicture } from "../../lib/savepic";
 import { I } from "../icons";
 import { Scr } from "../Scr";
 import { play } from "../sound";
+import { guest } from "../make/become";
 import { calm, open, say } from "../state";
 import { HAND } from "../deed/pen";
 import { dropShot, keepShot, newId, shots, type Shot } from "./keep";
@@ -114,7 +115,7 @@ export function Studio() {
           {step === "hung" && shot && <>
             <h2>It hangs</h2>
             <p>The newest work in the museum. You will find it on the map, too.</p>
-            <button class="btn gold wide" type="button" onClick={() => { play("tap"); open({ id: "shop", photo: shot.id }); }}><I n="bag" s={20} />Order a print of it</button>
+            {!guest && <button class="btn gold wide" type="button" onClick={() => { play("tap"); open({ id: "shop", photo: shot.id }); }}><I n="bag" s={20} />Order a print of it</button>}
             <div class="two"><button class="btn line" type="button" onClick={async () => { if ((await sendPicture(shot.blob, name(shot), shot.text)) === "saved") say("Saved to your pictures."); }}><I n="share" s={19} />Send it</button><button class="btn line" type="button" onClick={() => { download(shot.blob, name(shot)); say("Saved to your pictures."); }}><I n="save" s={19} />Save it</button></div>
             <div class="also"><button type="button" onClick={restart}>Take another</button><button type="button" onClick={() => { void dropShot(shot.id).then(() => { setShot(null); setStep("door"); again(); say("Taken off the wall."); }); }}>Take it down</button></div>
           </>}

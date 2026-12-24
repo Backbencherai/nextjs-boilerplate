@@ -1,5 +1,6 @@
-import { works } from "../content";
+import { museum, works } from "../content";
 import { inside, show } from "./director";
+import { guest } from "./make/become";
 import { play } from "./sound";
 
 /* The floor plan, drawn the way old guide books did it. Every room and every picture is a door. */
@@ -10,15 +11,17 @@ const eight = (r: number, y = DOME.y) => Array.from({ length: 8 }, (_, i) => { c
 const wave = (y: number, x0: number, x1: number, n: number) => { let d = `M${x0} ${y}`; const w = (x1 - x0) / n; for (let i = 0; i < n; i++) d += `q${w / 4} -4 ${w / 2} 0t${w / 2} 0`; return d; };
 const side = (i: number) => (i % 2 ? 1 : -1);
 /** the way through the building: from picture to picture, round the dome, through the frame and out on the lake */
-const path = (() => {
+const path = (n: number, dome: boolean) => {
   let d = `M${X} 826 L${X} ${HALL_END + 4}`;
-  for (let i = 0; i < 10; i++) { const y = HALL_END - (i + 0.5) * HALL.bay, x = X + side(i) * 24; d += ` S${x} ${y + 15} ${x} ${y}`; }
+  for (let i = 0; i < n; i++) { const y = HALL_END - (i + 0.5) * HALL.bay, x = X + side(i) * 24; d += ` S${x} ${y + 15} ${x} ${y}`; }
+  if (!dome) return `${d} S${X} ${HALL_END - (n + 1) * HALL.bay} ${X} ${HALL_END - (n + 1.4) * HALL.bay} L${X} ${CAB.top - 6} C${X} 140 ${X - 58} 142 ${X - 50} 112 S${X - 8} 100 ${X} 92`;
   return `${d} S${X} ${HALL.top + 8} ${X} ${HALL.top - 14} C${X} ${DOME.y + 40} ${X + 44} ${DOME.y + 26} ${X + 38} ${DOME.y - 6} S${X - 40} ${DOME.y - 48} ${X - 38} ${DOME.y + 2} S${X} ${DOME.y - 30} ${X} ${CAB.bot + 6} L${X} ${CAB.top - 6} C${X} 140 ${X - 58} 142 ${X - 50} 112 S${X - 8} 100 ${X} 92`;
-})();
+};
 
 /** goes to picture number bay in the long hall */
 export function toBay(bay: number) {
   const s = show.value; if (!s) return;
+  if (s.w.ready) s.parts[1].plan();      // she may never have been in there
   const stop = s.parts[1].stops.find((q) => q.bay === bay);
   inside(1, stop ? Math.max(0, stop.from - 1.7) : 0);
 }
@@ -33,7 +36,7 @@ export function Plan() {
         <pattern id="ph" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V4" stroke="#2a1c12" stroke-width="1.700" /></pattern>
         <pattern id="pt" width="12.400" height="12.400" patternUnits="userSpaceOnUse" x="138"><path d="M0 0h12.400v12.400H0z" fill="none" stroke="#0d3327" stroke-width=".35" opacity=".5" /></pattern>
         <radialGradient id="pw" cx="50%" cy="58%" r="62%"><stop offset="0" stop-color="#2f6f94" stop-opacity=".62" /><stop offset=".72" stop-color="#2f6f94" stop-opacity=".34" /><stop offset="1" stop-color="#2f6f94" stop-opacity="0" /></radialGradient>
-        <path id="walk" d={path} />
+        <path id="walk" d={path(works.length, !guest)} />
       </defs>
 
       <g {...door("The lake", go(3, 13.4))}>
@@ -50,14 +53,17 @@ export function Plan() {
         <rect x={X - 21} y={CAB.top - 11} width="42" height="13" fill="#c18a34" stroke="#2a1c12" stroke-width="1" /><rect x={X - 15} y={CAB.top - 9} width="30" height="9" fill="#cfdde0" />
       </g>
 
-      <g {...door("The domed room", go(2))}>
+      {guest ? <g fill="none" stroke="#2a1c12" stroke-width="1.200" stroke-dasharray="5 4">
+        <path d={`M${eight(DOME.r + 12)}z`} opacity=".7" /><path d={`M${X - 17} ${CAB.bot + 14}V${HALL.top - 12}M${X + 17} ${CAB.bot + 14}V${HALL.top - 12}`} />
+        <text x={X + DOME.r + 22} y={DOME.y - 4} class="pl-soon" stroke="none" fill="#2a1c12"><tspan x={X + DOME.r + 22}>A dome,</tspan><tspan x={X + DOME.r + 22} dy="17">one day</tspan></text>
+      </g> : <g {...door("The domed room", go(2))}>
         <path d={`M${eight(DOME.r + 20)}zM${eight(DOME.r)}z`} fill="url(#ph)" stroke="#2a1c12" stroke-width="1.200" fill-rule="evenodd" />
         <path d={`M${eight(DOME.r)}z`} fill="#c18a34" fill-opacity=".20" />
         <path d={`M${eight(DOME.r * 0.62)}z`} fill="none" stroke="#2a1c12" stroke-width=".7" stroke-dasharray="3 3" />
         <g fill="none" stroke="#2a1c12" stroke-width=".7">{Array.from({ length: 8 }, (_, i) => { const a = (i * Math.PI) / 4, b = a + Math.PI / 8, c = a - Math.PI / 8; const q = (t: number, r: number) => `${(X + Math.sin(t) * r).toFixed(1)} ${(DOME.y - Math.cos(t) * r).toFixed(1)}`; return <path key={i} d={`M${q(a, 32)}L${q(b, 13)}L${X} ${DOME.y}L${q(c, 13)}z`} fill={i % 2 ? "#7a1b2e30" : "#0d332730"} />; })}</g>
         <g fill="#c18a34" stroke="#2a1c12" stroke-width=".8">{[0, 1, 2, 3, 5, 6, 7].map((i) => <rect key={i} x={X - 13} y={DOME.y - DOME.r * 0.924 - 4} width="26" height="5.500" transform={`rotate(${i * 45} ${X} ${DOME.y})`} />)}</g>
         <rect x={X - 13} y={DOME.y - DOME.r - 13} width="26" height="22" fill="#f1e5cd" /><rect x={X - 17} y={DOME.y + DOME.r * 0.9} width="34" height="26" fill="#f1e5cd" />
-      </g>
+      </g>}
 
       <g {...door("The long hall", go(1))}>
         <path d={`M${X - HALL.half - 12} ${HALL.top - 12}H${X + HALL.half + 12}V${HALL_END + 34}H${X - HALL.half - 12}zM${X - HALL.half} ${HALL.top}V${HALL_END + 34}H${X + HALL.half}V${HALL.top}z`} fill="url(#ph)" stroke="#2a1c12" stroke-width="1.200" fill-rule="evenodd" />
@@ -69,7 +75,7 @@ export function Plan() {
       <g {...door("The golden letters at the entrance", go(0))}>
         <rect x={X - HALL.half - 12} y={HALL_END + 6} width={HALL.half * 2 + 24} height="60" fill="transparent" />
         <g fill="none" stroke="#2a1c12">{[0, 1, 2, 3].map((i) => <path key={i} d={`M${X - HALL.half - 12 - i * 5} ${HALL_END + 36 + i * 6.5}H${X + HALL.half + 12 + i * 5}`} stroke-width={1.4 - i * 0.2} />)}</g>
-        <text x={X} y={HALL_END + 27} text-anchor="middle" class="pl-name">DEWUU</text>
+        <text x={X} y={HALL_END + 27} text-anchor="middle" class="pl-name" style={{ fontSize: `${Math.min(25, 150 / museum.word.length)}px` }}>{museum.word}</text>
       </g>
 
       <g class="pl-us"><circle r="4.600" cx="-4.500" fill="#0d3327" /><circle r="4.600" cx="4.500" fill="#a81f38" /><animateMotion dur="46s" repeatCount="indefinite" calcMode="linear"><mpath href="#walk" /></animateMotion></g>

@@ -8,7 +8,7 @@ import { load, save } from "../../lib/store";
    signature travels inside it, and it comes back the same way with two on it. */
 
 export type Paper = { a: string; b: string; under: [string, string]; top: string; title: string; text: string; no: string };
-export const ours: Paper = { a: us.from, b: us.her, under: deed.under, top: deed.top, title: deed.title, text: deed.text, no: deed.no };
+export const ours = (): Paper => ({ a: us.from, b: us.her, under: deed.under, top: deed.top, title: deed.title, text: deed.text, no: deed.no });
 
 export const other = (w: Who): Who => (w === "a" ? "b" : "a");
 export const both = (s: Signs) => !!s.a && !!s.b;
@@ -44,7 +44,9 @@ export function readSigns(code: string): Signs | null {
 }
 /** where this site lives, or null when it is only a file on a computer: then there is nothing to send */
 export const home = () => (location.protocol.startsWith("http") ? location.origin + location.pathname : null);
-export const signLink = (s: Signs) => { const h = home(); return h && `${h}#sign=${signCode(s)}`; };
+export const signLink = (s: Signs) => { const h = home(); return h && way.sign(h, s); };
+/** how the deed travels: by itself, or together with the museum it belongs to */
+export const way = { sign: (h: string, s: Signs) => `${h}#sign=${signCode(s)}` };
 /** what stands after #name= in the address, whatever an app did to it on the way */
 export function afterHash(hash: string, name: string): string | null {
   if (!hash.startsWith(`#${name}=`)) return null;

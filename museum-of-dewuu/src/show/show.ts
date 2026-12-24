@@ -76,7 +76,7 @@ export class Show {
     } else {
       const before = [...stops].reverse().find((t) => t < this.t - 2.2);
       if (before !== undefined) { if (this.t - before > 14) this.go(this.part.value, Math.max(0, before - 1.2)); else this.walk(before - this.t); }
-      else if (this.part.value > 1) { const q = this.parts[this.part.value - 1]; this.go(this.part.value - 1, Math.max(0, (q.marks.at(-1)?.from ?? 1) - 0.6)); }
+      else if (this.part.value > 1) { const i = this.w.short ? 1 : this.part.value - 1, q = this.parts[i]; this.go(i, Math.max(0, (q.marks.at(-1)?.from ?? 1) - 0.6)); }
       else this.go(1);
     }
   }
@@ -139,7 +139,8 @@ export class Show {
     const g = Math.round((this.part.value + t / p.length) * 500) / 500;
     if (this.progress.value !== g) this.progress.value = g;
     if (t >= p.length && !this.dark) {
-      if (this.part.value < 3) this.enter(this.part.value + 1);
+      if (this.w.short && p.id === "tour") this.go(3);          // no domed room in this one: through the dark to the last frame
+      else if (this.part.value < 3) this.enter(this.part.value + 1);
       else if (!this.over.value) this.over.value = true;
     }
   }

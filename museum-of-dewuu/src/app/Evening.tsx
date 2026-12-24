@@ -55,7 +55,7 @@ function Said({ s }: { s: Show }) {
 
 function Bars({ s }: { s: Show }) {
   const p = s.progress.value, names = ["The beginning", "The long hall", "Marble and mirrors", "The lake"];
-  return <div class="bars">{names.map((n, i) => <button type="button" key={n} aria-label={n} onClick={() => { play("tap"); s.go(i, 0); }}><i style={{ "--p": Math.min(1, Math.max(0, p - i)) }} /></button>)}</div>;
+  return <div class="bars">{names.map((n, i) => (s.w.short && i === 2 ? null : <button type="button" key={n} aria-label={n} onClick={() => { play("tap"); s.go(i, 0); }}><i style={{ "--p": Math.min(1, Math.max(0, p - i)) }} /></button>))}</div>;
 }
 
 /** a small light that shows where to touch */

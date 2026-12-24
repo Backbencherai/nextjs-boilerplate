@@ -18,13 +18,14 @@ type Props = { paper?: Paper; start?: Came; link?: (s: Signs) => string | null; 
 
 /** The deed of the museum. One signs and sends it; the other one's phone writes that name again,
     stroke by stroke, and waits for the second. When both are on it the seal comes down. */
-export function Deed({ paper: p = ours, start, link = signLink, onSign, museum = "our museum" }: Props) {
+export function Deed({ paper, start, link = signLink, onSign, museum = "our museum" }: Props) {
+  const p = useRef(paper ?? ours()).current;
   const from = useRef<Came>(start ?? came.value ?? { signs: kept.value, fresh: [], me: holder.value, owe: false }).current;
   const sheet = useRef<HTMLCanvasElement>(null), pad = useRef<HTMLCanvasElement>(null), doc = useRef<Sheet | null>(null);
   const [signs, setSigns] = useState<Signs>(from.signs), me = from.me;
   const missing: Who | null = both(signs) ? null : signs.a ? "b" : signs.b ? "a" : null, none = !signs.a && !signs.b;
   const [turn, setTurn] = useState<Who>(missing ?? me ?? "b"), [view, setView] = useState<View>(both(signs) ? "done" : none || me === missing ? "pad" : "send");
-  const [owe, setOwe] = useState(from.owe), [code, setCode] = useState(false), [note, setNote] = useState(""), [ready, setReady] = useState(false), [has, setHas] = useState<"nothing" | "some" | "enough">("nothing");
+  const [big, setBig] = useState(false), [owe, setOwe] = useState(from.owe), [code, setCode] = useState(false), [note, setNote] = useState(""), [ready, setReady] = useState(false), [has, setHas] = useState<"nothing" | "some" | "enough">("nothing");
   const ink = useRef<Ink>([]), typed = useRef(false), raf = useRef(0), pen = useRef({ on: false, x: 0, y: 0, t: 0, w: 0 }), live = useRef({ signs, turn, view }); live.current = { signs, turn, view };
 
   const seal = (d: Sheet, wait: number) => {
@@ -92,8 +93,8 @@ export function Deed({ paper: p = ours, start, link = signLink, onSign, museum =
 
   return (
     <Scr title="The deed" tone="t-wine">
-      <div class="deed">
-        <div class={`deed-p ${ready ? "in" : ""}`}><canvas ref={sheet} role="img" aria-label={`${p.top}. ${p.text} Signed by ${both(signs) ? `${p.a} and ${p.b}` : signs.a ? p.a : signs.b ? p.b : "nobody yet"}.`} /></div>
+      <div class={`deed on-${view}`}>
+        <div class={`deed-p ${ready ? "in" : ""} ${big ? "big" : ""}`} onClick={() => { if (view === "pad") { play("page", 0.5); setBig(!big); } }}><canvas ref={sheet} role="img" aria-label={`${p.top}. ${p.text} Signed by ${both(signs) ? `${p.a} and ${p.b}` : signs.a ? p.a : signs.b ? p.b : "nobody yet"}.`} /></div>
         <div class="deed-c">
           {view === "pad" && <>
             {missing ? <><h2>{p[other(missing)]} has signed. Your turn, {p[missing]}.</h2><p>Write your name next to it and the building is yours, both of you.</p></> : <><h2>Who is holding this phone?</h2><p>Sign for yourself. The other half signs on their own phone.</p>

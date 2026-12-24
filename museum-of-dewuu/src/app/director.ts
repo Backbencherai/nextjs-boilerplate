@@ -1,11 +1,15 @@
 import { signal } from "@preact/signals";
 import { museum, us } from "../content";
 import { buzz } from "../lib/haptic";
+import { save } from "../lib/store";
 import { Show } from "../show/show";
 import { World } from "../show/world";
 import * as music from "./music";
+import { errand, type Errand } from "./errand";
+import { guest } from "./make/become";
+import { SILK } from "./make/site";
 import { play, unlock, mute } from "./sound";
-import { calm, mode, quiet, screen } from "./state";
+import { calm, mode, open, quiet, screen } from "./state";
 import { touch } from "./touch";
 
 /* Brings everything together: the ticket, the palace that is loading behind it, the evening
@@ -19,9 +23,12 @@ export const seen = signal(true);
 
 const note = (t: string) => { const n = document.getElementById("note"); if (n) n.textContent = t; };
 
-export async function start(canvas: HTMLCanvasElement) {
+export async function start(canvas: HTMLCanvasElement, brought: Errand | null = null) {
   let world: World | null = null;
-  try { world = new World(canvas, undefined, museum.word, museum.sign); } catch { flat.value = true; }
+  try { world = new World(canvas, undefined, museum.word, museum.sign, !!guest); } catch { flat.value = true; }
+  // somebody signed, or ordered something: then the evening can wait
+  const job = brought ?? (guest ? null : await errand());
+  if (job) { if (job.note) note(job.note); if (job.now) document.getElementById("tk")?.classList.add("gone"); }
   const host = document.getElementById("yt"); if (host) music.prepare(host);
   mute(quiet.value); quiet.subscribe((q) => { mute(q); if (mode.value !== "ticket") { if (q) music.stop(); else music.start(); } });
 
@@ -34,8 +41,8 @@ export async function start(canvas: HTMLCanvasElement) {
     const w = world;
     w.resize(); addEventListener("resize", () => w.resize());
     // everything arrives in the order in which it is needed
-    const first = w.first();
-    void first.then(() => w.rest()).then(() => w.domed()).then(() => w.night()).catch((e) => console.error(e));
+    const first = w.first(), silk = guest && SILK[guest.site.look]; if (silk) w.gallery.silk.set(silk[0], silk[1], silk[2], 1);
+    void first.then(async () => { if (job) await w.night(); await w.rest(); if (!w.short) await w.domed(); if (!job) await w.night(); }).catch((e) => console.error(e));
     const s = new Show(w, (c) => {
       play(c.sound, c.k ?? 1);
       if (c.sound === "clunk" || c.sound === "thunk") buzz(Math.round(6 + 14 * (c.k ?? 1)));
@@ -45,7 +52,7 @@ export async function start(canvas: HTMLCanvasElement) {
       if (c.sound === "chain") music.level(0.62, 2.5);
     });
     show.value = s;
-    if (import.meta.env.DEV) Object.assign(window, { __mu: { s, w, seen, mode, screen, home, inside } });
+    if (import.meta.env.DEV) Object.assign(window, { __mu: { s, w, seen, mode, screen, open, home, inside } });
     touch(canvas, s);
     mode.subscribe((m) => { s.parts[3].home = m === "home" ? 1 : 0; });
     s.over.subscribe((o) => { if (o && mode.value === "show") home(); });
@@ -58,6 +65,7 @@ export async function start(canvas: HTMLCanvasElement) {
       if (s.playing) { w.draw(); w.stage.pace(ms); }
     };
     requestAnimationFrame(frame);
+    if (job) { if (!job.now) { await window.__ticket; if (!torn) enter(); await new Promise((r) => setTimeout(r, 900)); } document.documentElement.classList.add("in", "torn"); home(); job.run(); done(); return; }
     await window.__ticket;
     if (!torn) enter();
     const slow = window.setTimeout(() => note(`One moment, ${us.pet}. The guard is looking for the keys.`), 900);
@@ -67,12 +75,12 @@ export async function start(canvas: HTMLCanvasElement) {
     document.documentElement.classList.add("in");
     mode.value = "show";
   } else {
-    await window.__ticket; if (!torn) enter();
-    await new Promise((r) => setTimeout(r, 1000));
-    mode.value = "home";
+    if (!job?.now) { await window.__ticket; if (!torn) enter(); await new Promise((r) => setTimeout(r, 1000)); }
+    document.documentElement.classList.add("torn"); mode.value = "home"; job?.run();
   }
-  setTimeout(() => document.getElementById("tk")?.classList.add("gone"), 900);
+  done();
 }
+const done = () => { setTimeout(() => document.getElementById("tk")?.classList.add("gone"), 900); };
 
 /** where the page of the map has to open: at the lake, or at the floor plan */
 export const landing = signal<"" | "map">("");
@@ -81,7 +89,7 @@ export function home(map = false) {
   const s = show.value;
   if (s && !s.over.value) { s.go(3, s.parts[3].length - 0.01); }
   landing.value = map ? "map" : "";
-  mode.value = "home"; seen.value = true; music.level(0.5, 2);
+  mode.value = "home"; seen.value = true; music.level(0.5, 2); save("mu-been", 1);
 }
 /** the whole evening again, from the first light in the dark */
 export function toDoor() { inside(0); }

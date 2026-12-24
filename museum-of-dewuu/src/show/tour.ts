@@ -24,7 +24,7 @@ export class Tour implements Part {
 
   ready() { return this.w.ready; }
   /** nobody walks on before the next room is there */
-  stuck(t: number) { return !this.w.dome.ready && t >= this.length - 1.2; }
+  stuck(t: number) { return !(this.w.short ? this.w.late : this.w.dome.ready) && t >= this.length - 1.2; }
 
   /** where to stand depends on the shape of the screen */
   plan() {

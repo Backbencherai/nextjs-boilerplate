@@ -1,4 +1,4 @@
-import { Box3, BufferAttribute, BufferGeometry, Frustum, GLSL3, Group, InstancedBufferAttribute, InstancedBufferGeometry, Matrix4, Mesh, RawShaderMaterial, Vector3 } from "three";
+import { Box3, BufferAttribute, BufferGeometry, Frustum, GLSL3, Group, InstancedBufferAttribute, InstancedBufferGeometry, Matrix4, Mesh, RawShaderMaterial, Vector3, Vector4 } from "three";
 import { json, shapes, type Shape } from "../engine/assets";
 import { BUILD, HEAD, NOISE, ROOM } from "../engine/glsl";
 import type { Stage } from "../engine/stage";
@@ -66,7 +66,7 @@ in vec3 vP, vN; in vec2 vU, vL; flat in int vM;
 out vec4 o;
 uniform sampler2DArray tArt;
 uniform sampler2D tMoon, tLamp, tPict;
-uniform vec3 uTop, uEye;
+uniform vec3 uTop, uEye; uniform vec4 uSilk;
 #ifdef BUILD
 uniform float uTime;
 flat in float vNew;
@@ -89,6 +89,7 @@ void main() {
   else if (vM == 1 || vM == 3) { rough = .16; }
   else if (vM == 2) {            // silk: threads catch the light at a flat angle
     float t = dot(base, vec3(.3, .6, .1));
+    if (uSilk.a > .5) base = uSilk.rgb * t;   // the same silk in another colour
     rough = .62; shine = .5;
     base *= 1. + 1.3 * pow(1. - nv, 2.) + t * 2.2;
   } else if (vM == 4) {          // gold leaf on the painted vault
@@ -275,6 +276,8 @@ export class Gallery {
   hall: Hall = { B: 5.6, W: 3.4, T: 0.6, moon: 1, lamps: 1, pict: 1, moonFloor: 1, lampsFloor: 1, pictFloor: 1 };
   readonly length = 5.6 * BAYS;
   ready = false;
+  /** another colour for the silk on the walls (red, green, blue); the last number switches it on */
+  readonly silk = new Vector4(0, 0, 0, 0);
   private lampState!: InstancedBufferAttribute;
   private shift!: InstancedBufferAttribute;
   private stone?: Mesh;
@@ -331,7 +334,7 @@ export class Gallery {
     g.setAttribute("piece", pieces(shape.module));
     this.shift = new InstancedBufferAttribute(new Float32Array(BAYS / 2 + 3), 1);
     g.setAttribute("shift", this.shift);
-    this.stone = this.both(new Mesh(g), VS, STONE, { tArt: { value: art }, tMoon: { value: moon }, tLamp: { value: lamps }, tPict: { value: pict }, uTop: { value: new Vector3(hall.moon, hall.lamps, hall.pict) }, ...this.room });
+    this.stone = this.both(new Mesh(g), VS, STONE, { tArt: { value: art }, tMoon: { value: moon }, tLamp: { value: lamps }, tPict: { value: pict }, uTop: { value: new Vector3(hall.moon, hall.lamps, hall.pict) }, uSilk: { value: this.silk }, ...this.room });
 
     // the windows
     const wp: number[] = [], wn: number[] = [], wu: number[] = [], wm: number[] = [], wi: number[] = [];

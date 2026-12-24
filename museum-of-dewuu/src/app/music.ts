@@ -32,6 +32,7 @@ const boxOff = (ms = 1500) => { box?.stop(ms); boxed.value = false; };
 
 /** find out where the song can come from. host: the place for the YouTube player */
 export function prepare(host: HTMLElement) {
+  if (song.box) { source.value = "none"; if (started) go(); return; }      // somebody else's museum: our song stays ours
   const file = (src: string) => { audio = new Audio(src); audio.loop = true; audio.preload = "auto"; audio.volume = 0; audio.addEventListener("play", () => (playing.value = true)); audio.addEventListener("pause", () => (playing.value = false)); source.value = "file"; if (started) go(); };
   const tube = () => {
     if (!song.youtube.length || !/^https?:$/.test(location.protocol)) { source.value = "none"; if (started) go(); return; }
