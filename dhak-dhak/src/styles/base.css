@@ -1,0 +1,6 @@
+@font-face{font-family:Kalam;src:url(/fonts/kalam.woff2) format("woff2");font-display:swap}
+:root{--gold:#efc27a;--pale:#ffe6b8;--pearl:#f6e9d8;--soft:#d9c0ac;--red:#a80f20;--night:#0d0203;--show:"Rozha One",serif;--text:Anek,system-ui,sans-serif;--hand:Kalam,cursive;--safe-t:env(safe-area-inset-top);--safe-b:env(safe-area-inset-bottom);--out:cubic-bezier(.2,.8,.2,1)}
+#ui{position:fixed;inset:0;pointer-events:none;z-index:10}#ui>*{pointer-events:auto}
+#yt{position:fixed;left:-400px;top:0;width:256px;height:144px;opacity:0;pointer-events:none!important}
+p,h1,h2,h3{margin:0}.i{display:block;flex:none}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--pale);outline-offset:3px}

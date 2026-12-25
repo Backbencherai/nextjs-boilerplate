@@ -1,0 +1,24 @@
+{
+  "name": "dhak-dhak",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Dhak Dhak: one heartbeat in slow motion. She holds a jewelled heart, it beats once, time stops, and the whole story happens before the second beat.",
+  "scripts": {
+    "dev": "vite --port 3170 --strictPort",
+    "build": "tsc --noEmit && vite build",
+    "build:single": "npm run build && node scripts/pack.mjs",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@preact/signals": "^2.12.0",
+    "preact": "^11.3.0",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@preact/preset-vite": "^2.10.6",
+    "@types/three": "^0.188.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}

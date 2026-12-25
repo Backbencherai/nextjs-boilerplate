@@ -36,5 +36,5 @@
     ".next/dev/types/**/*.ts"
   ],
   "exclude": [
-    "node_modules", "adashi", "adarsh-dewanshi", "dewanshi-os", "museum-of-dewuu", "dewuuverse", "dewuu-nagar"]
+    "node_modules", "adashi", "adarsh-dewanshi", "dewanshi-os", "museum-of-dewuu", "dewuuverse", "dhak-dhak", "dewuu-nagar"]
 }
