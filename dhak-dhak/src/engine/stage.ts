@@ -21,7 +21,7 @@ export class Stage {
   readonly gl: WebGLRenderer; readonly post: Post; readonly time = { value: 0 }; readonly hdr: boolean; private can: Canvas;
   width = 1; height = 1; cssW = 1; cssH = 1; main!: WebGLRenderTarget;
   readonly sized: ((w: number, h: number) => void)[] = [];
-  private scale = 1; private locked = false;
+  private scale = 1; private locked = false; private fixed = 0;
 
   constructor(readonly canvas: HTMLCanvasElement, public maxDpr = tiny ? 1.4 : light ? 1.7 : 2) {
     this.gl = new WebGLRenderer({ canvas, antialias: false, alpha: false, stencil: false, depth: false, powerPreference: "high-performance" });
@@ -35,7 +35,7 @@ export class Stage {
   /** a fixed resolution (tests), or let the stage decide */
   lock(scale: number | null) { this.locked = scale !== null; if (scale) this.scale = scale; this.apply(); }
   private apply() {
-    const want = Math.min(this.maxDpr, window.devicePixelRatio || 1), dpr = Math.min(want, Math.sqrt(MOST / (this.cssW * this.cssH))) * this.scale, w = Math.max(2, Math.round(this.cssW * dpr)), h = Math.max(2, Math.round(this.cssH * dpr));
+    const want = Math.min(this.maxDpr, window.devicePixelRatio || 1), dpr = this.fixed || Math.min(want, Math.sqrt(MOST / (this.cssW * this.cssH))) * this.scale, w = Math.max(2, Math.round(this.cssW * dpr)), h = Math.max(2, Math.round(this.cssH * dpr));
     if (w === this.width && h === this.height && this.main) return;
     this.width = w; this.height = h; this.gl.setPixelRatio(1); this.gl.setSize(w, h, false); this.main?.dispose(); this.main = this.target(w, h, { samples: Math.min(this.can.samples, light ? 2 : 4), depth: true }); this.post.resize(w, h); this.sized.forEach((f) => f(w, h));
   }
@@ -54,6 +54,11 @@ export class Stage {
     u.uTime.value = this.time.value; this.post.down.uniforms.uCut.value = l.cut; u.uExposure.value = l.exposure; u.uGlow.value = l.glow; u.uVignette.value = l.vignette; u.uGrain.value = l.grain; u.uFade.value = l.fade * fade; u.uRush.value = l.rush; u.uWarp.value = l.warp; (u.uMid.value as Vector2).set(...l.mid);
     (u.uFadeColor.value as Vector3).set(...l.fadeColor); (u.uTint.value as Vector3).set(...l.tint);
     this.post.run(this.main.texture, this.width, this.height, l.blur && this.hdr, to);
+  }
+
+  /** a picture to keep, w by h dots. make: puts everything in its place for it, once for the picture and once more for the page */
+  still(make: () => World, w: number, h: number, type = "image/jpeg", fine = .93): Promise<Blob | null> {
+    const a = this.cssW, b = this.cssH; this.fixed = 1; this.cssW = w; this.cssH = h; this.apply(); this.draw(make()); const p = new Promise<Blob | null>((r) => this.canvas.toBlob(r, type, fine)); this.fixed = 0; this.cssW = a; this.cssH = b; this.apply(); this.draw(make()); return p;
   }
 
   private sum = 0; private n = 0; private cap = 9; private rest = 3; private fine = 0; private goal = 1; private even = 0; private lows: number[] = [];

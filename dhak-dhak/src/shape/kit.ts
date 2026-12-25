@@ -19,7 +19,7 @@ export const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 export function dice(seed: number) { let s = seed >>> 0; return () => { s = (s + 0x6d2b79f5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
 /** what a surface is made of; the shader knows how each of them looks (see engine/jewel.ts) */
-export const K = { gold: 0, turned: 1, rose: 2, steel: 3, grain: 4, stripes: 5, blue: 6, ruby: 7, pearl: 8, enamel: 9, words: 10, white: 11, stone: 12, dark: 13, straight: 14, paper: 15, print: 16, lamp: 17, glass: 18, wood: 19, milled: 20, blade: 21, digit: 22, lace: 23, photo: 24, wax: 25, hide: 26, cell: 27 } as const;
+export const K = { gold: 0, turned: 1, rose: 2, steel: 3, grain: 4, stripes: 5, blue: 6, ruby: 7, pearl: 8, enamel: 9, words: 10, white: 11, stone: 12, dark: 13, straight: 14, paper: 15, print: 16, lamp: 17, glass: 18, wood: 19, milled: 20, blade: 21, digit: 22, lace: 23, photo: 24, wax: 25, hide: 26, cell: 27, leaf: 28 } as const;
 export type Kind = (typeof K)[keyof typeof K];
 
 /** a movement: three columns and a place */

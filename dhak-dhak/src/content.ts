@@ -39,3 +39,17 @@ export const rooms: Partial<Record<keyof typeof says, [string, string]>> = { cou
 export const first = [{ at: 1.5, for: 2.9, text: "That was the first dhak." }, { at: 4.9, for: 3.2, text: "The next one is 0.3 seconds away." }, { at: 8.6, for: 4.4, text: "I stopped time in between, so I can show you what's inside." }];
 /** the second one */
 export const second = [{ at: .9, for: 2.7, text: "And that was the second one." }, { at: 4.6, for: 3.4, text: "Every heartbeat makes two sounds." }, { at: 8.5, for: 2.5, text: "The first one is me." }, { at: 11.4, for: 6, text: "The second one is you." }];
+
+/** six letters, each for its own moment. photo: what falls out of the envelope */
+export type Letter = { when: string; text: string[]; photo: string };
+export const letters: Letter[] = [
+  { when: "you miss me", photo: "hands", text: ["Put your hand on your chest and count to ten.", "I'm doing it too, somewhere, probably right now.", "That was about twelve beats. In twelve beats I think of you at least twice, so if you're reading this I'm already late.", "Call me. Even if it's only to listen to each other breathe."] },
+  { when: "you can't sleep", photo: "016", text: ["Close one eye. Now the other one. Good.", "In for four beats, out for six. I'll count.", "One. Nobody needs anything from you until morning.", "Two. You did enough today.", "Three. I'm right here.", "Four. You're not reading any more, are you?", "Good night, {pet}."] },
+  { when: "you're angry with me", photo: "060", text: ["You're probably right.", "And if you're not, you're still you, and I'd rather lose this one than lose an evening with you.", "So here is my offer: you talk, I listen, and nobody says \u201ccalm down\u201d. Then food.", "I'm sorry. The real kind, not the kind that ends with \u201cbut\u201d."] },
+  { when: "you had a bad day", photo: "015", text: ["Come here. Closer.", "You don't have to explain it. You don't have to be strong about it either.", "Bad days end at midnight, I checked. Until then there's a blanket, something sweet, and somebody who thinks you're the best thing that ever happened to this planet.", "Tomorrow we'll be unstoppable. Today we're just warm."] },
+  { when: "you doubt it", photo: "kiss", text: ["Fair question. Here are the numbers.", "My heart has beaten more than three million times this month. Not one of them was against you.", "I've told you in 117 languages, and I can't even pronounce most of them.", "And if numbers don't help: remember my face when you walk in. Nobody can act that well."] },
+  { when: "you're happy", photo: "062", text: ["Stay there. Don't move. Let me look.", "This is my favourite version of the world: you, laughing at something, and me, not looking at the something at all.", "Whatever it was, do it again tomorrow, and save me a seat.", "P.S. You're glowing. It's a bit much. Keep going."] },
+];
+
+/** what is engraved in the gold plate before two people write their names into it */
+export const plateWords: { title: [string, string]; under: string[]; before: string } = { title: ["One heart,", "two owners."], under: ["It beats for both of us, or not at all."], before: "Valid from the second name on" };

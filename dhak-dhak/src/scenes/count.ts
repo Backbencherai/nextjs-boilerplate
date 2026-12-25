@@ -8,6 +8,9 @@ import { after, clamp, mix, place, smooth, turn } from "../shape/kit";
 import type { Model } from "../shape/pack";
 import { Room, TABLE, type Hall } from "./room";
 import { digits } from "./strip";
+import type { Place } from "../home/gallery";
+import { into } from "../home/place";
+import { DRUM } from "../shape/drum-size";
 
 /* Chamber one, ruby. It counts. */
 export const TOTAL = 22000;
@@ -36,6 +39,14 @@ export class Count extends Room {
         const unit = 10 ** (4 - p.n), v = Math.floor(count / unit), low = count % unit, on = unit === 1 ? low % 1 : clamp((low - unit + 1) / 1); r.set(i, after(p.rest, turn([1, 0, 0], ((v % 10) + on * on * (3 - 2 * on)) * Math.PI / 5))); }
     }); r.done();
   }
+  /** at home: the drum from close up. row and col may lie between two words, lit: how much the nearest one glows, n: what the wheels show */
+  near(row: number, col: number, lit: number, t: number, R: Place, whole: boolean, n: number, sway = 0) {
+    const now = this.now, up = .30, d = whole ? 2.5 : 1.75; Object.assign(now, { time: t, door: 0, turn: up - (1 - (row + .5) / DRUM.rows) * Math.PI * 2, count: n }); this.window.show(null); this.update();
+    const x = ((col - 1) * DRUM.len) / 3 * (whole ? .22 : 1), y = TABLE + DRUM.y, s = Math.sin(up), c = Math.cos(up), v = into(this.stage, R, whole ? 1.42 : .52, whole ? 1.06 : .50, d); this.shoot({ at: new Vector3(x + sway, y + s * (DRUM.r + d), c * (DRUM.r + d)), to: new Vector3(x, y + s * DRUM.r, c * DRUM.r), fov: v.fov, shiftX: v.shiftX, shiftY: v.shiftY, sharp: d, lens: .75 });
+    const k = ((Math.round(row) % DRUM.rows) + DRUM.rows) % DRUM.rows; this.light.u.uPick.value.set((Math.round(col) + .5) / 3, 1 - (k + .5) / DRUM.rows, lit, 0); return this;
+  }
+  /** the film gets it back */
+  plain() { this.light.u.uPick.value.z = 0; }
   dispose() { super.dispose(); this.strip.dispose(); }
 }
 export { smooth };

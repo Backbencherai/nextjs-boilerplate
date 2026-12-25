@@ -13,6 +13,7 @@ import { save } from "../lib/store";
 import type { Errand } from "./errand";
 import { pulse } from "../home/pulse";
 import type { Gallery } from "../home/gallery";
+import type { Plate } from "../home/plate";
 import { setHands } from "./touch";
 import * as music from "./music";
 import { awake, lost, remembers, reopen, stoodAt, tooHeavy, watch, whenAway } from "./phone";
@@ -28,6 +29,8 @@ export let stage: Stage, heart: Heart;
 export const film = signal<Film | null>(null);
 /** the golden frame at home */
 export const gallery = signal<Gallery | null>(null);
+/** the gold plate for two names */
+export const plate = signal<Plate | null>(null);
 /** what is said during the two beats */
 export const beatSay = signal<{ text: string; key: string; big?: boolean } | null>(null);
 /** this device cannot draw all of this: then it is a book with pictures */
@@ -46,9 +49,10 @@ const until = (f: () => boolean) => new Promise<void>((r) => { const look = () =
 const shake = (p: number | number[]) => { if (shiver.value && !calm.value) buzz(p); };
 
 /** what the picture shows at home, set by the pages */
-export type Show = (t: number, dt: number) => World;
-let show: Show | null = null, veil = 1, to = 1, turning = 0;
-export const setShow = (f: Show | null) => { show = f; };
+export type Show = (t: number, dt: number) => World | null;
+let show: Show | null = null, over: (() => void) | null = null, veil = 1, to = 1, turning = 0;
+/** end: puts back what the page has borrowed */
+export const setShow = (f: Show | null, end?: () => void) => { over?.(); over = end ?? null; show = f; };
 /** goes dark for a moment and comes back as something else */
 export async function change(between: () => void, out = .3, back = .5) { const me = ++turning; to = 0; speed = 1 / out; if (covered.value) veil = 0; await until(() => veil <= .001 || me !== turning); if (me !== turning) return; between(); to = 1; speed = 1 / back; }
 let speed = 3;
@@ -110,7 +114,7 @@ export async function start(canvas: HTMLCanvasElement, errand: Errand | null = n
   stage.resize(innerWidth, innerHeight); const place = stoodAt(), f = new Film(stage), set = new Set(stage), t0 = performance.now(); f.cue = cue; film.value = f;
   addEventListener("resize", () => { stage.resize(innerWidth, innerHeight); });
   effect(() => awake(mode.value !== "first" && mode.value !== "home")); watch(canvas, () => reopen(remembers && mode.value === "film" ? f.pos : mode.value === "home" ? -1 : 0));
-  if (import.meta.env.DEV) Object.assign(window, { __dd: { stage, film: f, mode, page, music, calm, quiet, covered, settled, flat, change, skip, landed, gallery, go, onward, set, get heart() { return heart; }, clock: () => [T, s, tick], step(dt: number) { T += dt; stage.time.value = T; const w = scene(dt); if (w) stage.draw(w, 1); }, sim(n: number, dt = .04) { for (let i = 0; i < n; i++) { T += dt; stage.time.value = T; scene(dt); } }, stop: () => (halt = true), run: () => (halt = false), begin, second, at(m: string, v: number) { if (m === "film") { beatSay.value = null; mode.value = "film"; f.jump(v); by = 0; } if (m === "burst") { begin(); s = v; } if (m === "last") { second(); s = v; } } } });
+  if (import.meta.env.DEV) Object.assign(window, { __dd: { stage, film: f, mode, page, music, calm, quiet, covered, settled, flat, change, skip, landed, gallery, plate, go, onward, set, get heart() { return heart; }, clock: () => [T, s, tick], step(dt: number) { T += dt; stage.time.value = T; const w = scene(dt); if (w) stage.draw(w, 1); }, sim(n: number, dt = .04) { for (let i = 0; i < n; i++) { T += dt; stage.time.value = T; scene(dt); } }, stop: () => (halt = true), run: () => (halt = false), begin, second, at(m: string, v: number) { if (m === "film") { beatSay.value = null; mode.value = "film"; f.jump(v); by = 0; } if (m === "burst") { begin(); s = v; } if (m === "last") { second(); s = v; } } } });
 
   heart = await set.all(); f.acts[0] = heart.into; f.acts[LEGS.length - 1] = heart.back; heart.wait(0, 0, 0, 0); await warm(stage, heart.j); heart.wait(0, 0, 0, 0); heart.portrait.group.visible = true; stage.draw(heart.j);
   let last = performance.now(), halt = false; const frame = (now: number) => {
@@ -120,7 +124,7 @@ export async function start(canvas: HTMLCanvasElement, errand: Errand | null = n
 
   // everything else gets ready in the order in which it is needed
   void (async () => {
-    const g = await set.gallery(); g.turned = () => { if (mode.value === "home") { play("wave", .5); shake(6); } }; gallery.value = g;
+    const g = await set.gallery(); g.turned = () => { if (mode.value === "home") { play("wave", .5); shake(6); } }; gallery.value = g; plate.value = await set.plate();
     const only = import.meta.env.DEV ? new URLSearchParams(location.search).get("legs")?.split(",").map(Number) : null;
     for (const [i, l] of LEGS.entries()) { if (f.acts[i] || (only && !only.includes(i))) continue; try { const a = await set.acts[l.id as Name](); a.play(0, 0); await breath(); await warm(stage, a); f.acts[i] = a; } catch (e) { console.error(l.id, e); } await breath(60); }
     settled.value = true; if (import.meta.env.DEV) console.log("all built after", Math.round(performance.now() - t0), "ms");

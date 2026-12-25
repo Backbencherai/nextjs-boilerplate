@@ -1,8 +1,9 @@
 import { computed, signal } from "@preact/signals";
 import { load, save } from "../lib/store";
+import type { Sent } from "../pages/beat/send";
 
 /** what lies open on top of the picture */
-export type Page = { id: "beat"; /** somebody sent this many beats a minute */ got?: number } | { id: "words"; n?: number } | { id: "letters"; n?: number } | { id: "sign" } | { id: "booth"; photo?: string } | { id: "yours" } | { id: "menu" };
+export type Page = { id: "beat"; /** a pulse that somebody sent */ got?: Sent } | { id: "words"; n?: number } | { id: "letters"; n?: number } | { id: "sign" } | { id: "booth"; photo?: string } | { id: "yours" } | { id: "menu" };
 export type Mode = "first" | "burst" | "film" | "last" | "home";
 
 export const mode = signal<Mode>("first");

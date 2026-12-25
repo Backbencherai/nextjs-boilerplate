@@ -19,3 +19,5 @@ export function frame(b: Box, PIC: Size) {
     g.with(place(0, PIC.h / 2 + .135, -.012), () => { g.of(K.gold, () => wire(g, Array.from({ length: 30 }, (_, i) => { const a = (i / 30) * Math.PI * 2; return [.052 * Math.cos(a), .058 * Math.sin(a), 0] as V3; }), .012, 9, { closed: true, up: [0, 0, 1] })); g.with(place(0, -.075, .03), () => g.of(K.ruby, () => ball(g, .030, 18, 12))); });
   });
 }
+/** a plate of gold that fits into the frame instead of a photo */
+export const leaf = (b: Box) => { b.part("leaf", place(), (g) => plate(g, rect(PIC.w - .002, PIC.h - .002, .03), [], -.03, .004, .006, { face: K.leaf, edge: K.gold, uv: (x, y) => [x / PIC.w + .5, y / PIC.h + .5] })); };

@@ -51,7 +51,7 @@ export abstract class Room implements Act {
   now: Record<string, number> = { time: 0, door: 0, p: 0 };
   /** where she comes in, and the door she leaves through */
   readonly entry = ENTRY; readonly exit = new Vector3(0, DOOR.y, DOOR.z); readonly opens: number = .76;
-  constructor(protected stage: Stage, { pano, door }: Hall, o: { gain?: number; env?: number; lamps?: number; pale?: number; key?: number; keyAt?: [number, number, number]; sparkle?: number; foot?: [number, number, number, number]; dust?: number } = {}) {
+  constructor(readonly stage: Stage, { pano, door }: Hall, o: { gain?: number; env?: number; lamps?: number; pale?: number; key?: number; keyAt?: [number, number, number]; sparkle?: number; foot?: [number, number, number, number]; dust?: number } = {}) {
     const L = (this.light = new Light(stage)); this.env = chamberLight(stage.gl, stage.hdr, pano, { k: (o.env ?? .8) * (o.gain ?? 1), lamps: o.lamps, pale: o.pale }); L.u.uEnv.value = this.env.texture; L.u.uKeyAt.value.set(...(o.keyAt ?? [-1.5, 3.3, 2.2])); L.u.uKeyCol.value.set(3.1, 2.65, 2.1).multiplyScalar(o.key ?? 1); L.shadow(1024, 1.55, new Vector3(0, -.95, 0), 12);
     this.u = { ...L.u, uPano: { value: pano as Texture | null }, uPanoAt: { value: EYE.clone() }, uPanoK: { value: new Vector2(o.gain ?? 1, 0) }, uFoot: { value: new Vector4(...(o.foot ?? [.7, .4, .12, .8])) }, uTime: { value: 0 }, uSparkle: { value: o.sparkle ?? 0 }, uTable: { value: 0 } };
     const mat = (table: boolean) => new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: VS, fragmentShader: FS, uniforms: { ...this.u, uTable: { value: table ? 1 : 0 } }, side: table ? 0 : BackSide, blending: NoBlending, depthWrite: false, depthTest: false });

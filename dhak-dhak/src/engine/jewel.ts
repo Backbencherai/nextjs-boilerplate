@@ -26,11 +26,13 @@ void main() {
 /** what every kind of surface looks like. ${"`"}Mat${"`"}: colour of its mirror, roughness, colour of its body, a layer of glass on top, a brushed direction */
 export const MATS = /* glsl */ `
 struct Mat { vec3 f0; float rough; vec3 body; float coat, coatRough; vec3 n, t; float brush; vec3 glow, inside; };
-uniform vec3 uEnamel; uniform vec4 uDoor; uniform sampler2D uWords, uPrint; uniform float uWordsOn, uPhotoK; uniform vec4 uWordsAt;
+uniform vec3 uEnamel; uniform vec4 uDoor; uniform sampler2D uWords, uPrint; uniform float uWordsOn, uPhotoK; uniform vec4 uWordsAt, uPick; uniform float uNow;
 const vec3 GOLD = vec3(1., .635, .275), ROSE = vec3(.98, .55, .40), STEEL = vec3(.70, .685, .67);
 /* a groove cut into metal: slope is how it leans at this point, px how wide one dot of the screen is compared with the groove */
 /* the depth of an engraved letter: the picture knows how far it is to the edge of the letter. xy: how it leans, z: how much one is inside */
 vec3 letter(vec2 q) { vec2 px = 1.5 / vec2(1536., 3120.); vec4 at = vec4(texture(uWords, q + vec2(px.x, 0.)).r, texture(uWords, q - vec2(px.x, 0.)).r, texture(uWords, q + vec2(0., px.y)).r, texture(uWords, q - vec2(0., px.y)).r); float m = dot(at, vec4(.25)), w = max(fwidth(m) * .75, .012); return vec3(vec2(at.x - at.y, at.z - at.w) * 4.5 * smoothstep(.40, .5, m) * (1. - smoothstep(.62, .78, m)), smoothstep(.5 - w, .5 + w, m)); }
+/** a groove: how steep it is here, how deep, and when it was made */
+vec4 groove(sampler2D s, vec2 q, vec2 px) { return vec4(texture(s, q + vec2(px.x, 0.)).r - texture(s, q - vec2(px.x, 0.)).r, texture(s, q + vec2(0., px.y)).r - texture(s, q - vec2(0., px.y)).r, texture(s, q).rg); }
 float seen(float px) { return 1. - smoothstep(.22, .6, px); }
 mat3 frame(vec3 n, vec3 p, vec2 uv) { vec3 a = dFdx(p), b = dFdy(p); vec2 c = dFdx(uv), d = dFdy(uv); vec3 q = cross(b, n), r = cross(n, a), t = q * c.x + r * d.x, s = q * c.y + r * d.y; float k = 1. / sqrt(max(max(dot(t, t), dot(s, s)), 1e-20)); return mat3(t * k, s * k, n); }
 
@@ -60,7 +62,15 @@ Mat surface(int k, vec3 n, vec3 v, vec3 p, vec3 l, vec2 uv, vec3 X, vec3 Y, vec3
     float deepness = .62 + .55 / (.45 + cosv); m.f0 = pow(uEnamel, vec3(deepness)) * mix(1., .90 + .22 * (1. - 2. * abs(e)), a); m.rough = mix(.40, .24, a); m.n = cut; m.coat = 1.; m.coatRough = .035; m.body = uEnamel * uEnamel * .16; m.t = X;
   } else if (k == ${10}) { // gold with words cut into it
     m.rough = .24; float g = noise1(uv.y * 300.) - .5; m.t = normalize(cross(n, Y)); m.brush = .6; mat3 f = frame(n, p, uv); m.n = normalize(n + f[1] * g * .10 * seen(px * 150.));
-    if (uWordsOn > .5) { vec3 e = letter(uv * uWordsAt.xy + uWordsAt.zw); m.n = normalize(m.n - (f[0] * e.x + f[1] * e.y)); m.f0 = mix(m.f0, vec3(.030, .010, .008), e.z); m.body = vec3(.022, .0012, .0016) * e.z; m.brush *= 1. - e.z; }
+    if (uWordsOn > .5) { vec2 at = uv * uWordsAt.xy + uWordsAt.zw; vec3 e = letter(at); if (uPick.z > 0.) { vec2 d = abs(at - uPick.xy) * vec2(6., 78.); m.glow = vec3(2.9, .56, .10) * e.z * uPick.z * (1. - smoothstep(.94, 1., max(d.x, d.y))); } m.n = normalize(m.n - (f[0] * e.x + f[1] * e.y)); m.f0 = mix(m.f0, vec3(.030, .010, .008), e.z); m.body = vec3(.022, .0012, .0016) * e.z; m.brush *= 1. - e.z; }
+  } else if (k == ${28}) { // a gold plate: words filled with black, and two names that somebody writes with a finger. What is new is still hot
+    // brushed from the middle outward like the dial of a good watch, and never quite flat
+    vec2 c = (uv - .5) * vec2(1.5, 2.129), e = abs(c) - vec2(.75, 1.0645), h = c - vec2(0., .30); float d = -max(e.x, e.y), band = smoothstep(.016, .022, d) * smoothstep(.100, .094, d), r = length(h), th = atan(h.y, h.x), g = noise1(th * 210.) + .6 * noise1(th * 530. + 7.) - .8, fine = seen(px * 260. / max(r, .15)); vec3 ray = normalize(X * h.x + Y * h.y + X * 1e-4), round = normalize(cross(n, ray));
+    vec2 k = c * 62.; float wave = (cos(k.x + 2.2 * sin(k.y * .5)) + cos(k.y + 2.2 * sin(k.x * .5))) * seen(px * 34.);
+    m.rough = mix(.30, .17, band); m.t = ray; m.brush = .80 * (1. - band); m.n = normalize(n + round * g * .17 * fine * (1. - band) + (X * c.x * .15 + Y * c.y * .09) + (X * sin(k.x) + Y * sin(k.y)) * .16 * band * seen(px * 34.) + (X * cos(k.y * .5) + Y * cos(k.x * .5)) * .05 * wave * band); m.f0 *= mix(.90, .80, band);
+    vec4 w = groove(uWords, uv, vec2(1.2 / 1024., 1.2 / 1453.)), s = vec4(0.); vec2 q = (uv - uPick.xy) / uPick.zw; if (q.x > 0. && q.x < 1. && q.y > 0. && q.y < 1.) s = groove(uPrint, q, vec2(1.4 / 1024., 1.4 / 730.));
+    float ink = smoothstep(.35, .62, w.z), cut = smoothstep(.02, .30, s.z); m.n = normalize(m.n - X * (w.x * 2.2 * (1. - ink) + s.x * 3.4) - Y * (w.y * 2.2 * (1. - ink) + s.y * 3.4)); m.f0 = mix(mix(m.f0, vec3(.030, .010, .008), ink), vec3(.34, .15, .055), smoothstep(.30, 1., s.z)); m.body = vec3(.022, .0012, .0016) * ink; m.brush *= 1. - max(ink, cut); m.rough = mix(m.rough, .15, cut);
+    float heat = exp(-max(0., uNow - s.w * 40.) * .95) * step(.004, s.w); m.glow = mix(vec3(1.9, .24, .03), vec3(7., 3.6, 1.3), heat * heat) * heat * smoothstep(.06, .5, s.z);
   } else if (k == ${11}) { m.f0 = vec3(.04); m.rough = .3; m.body = vec3(.88, .86, .81); m.coat = 1.; m.coatRough = .05; }
   else if (k == ${12}) { m.f0 = vec3(.17); m.rough = .02; m.inside = vec3(1.); }
   else if (k == ${13}) { m.f0 = vec3(.04); m.rough = .25; m.body = vec3(.012, .009, .010); m.coat = 1.; m.coatRough = .06; }
@@ -122,7 +132,7 @@ export class Light {
   readonly u = {
     uEnv: { value: null as Texture | null }, uEnvTurn: { value: new Matrix3() }, uEnvK: { value: 1 }, uKeyAt: { value: new Vector3(-2.4, 3.6, 3.4) }, uKeyCol: { value: new Vector3(2.6, 2.3, 1.95) }, uBounce: { value: new Vector3(.22, .07, .035) },
     uShade: { value: null as Texture | null }, uShadeOn: { value: 0 }, /** how dark a shadow is: what floats far away throws a soft one */ uShadeK: { value: 1 }, uShadePx: { value: 1 / 1024 }, uSun: { value: new Matrix4() }, uEye: { value: new Vector3() }, uLens: { value: new Vector4(5, 0, 1, 0) }, uGain: { value: 1 },
-    uEnamel: { value: new Vector3(.86, .035, .055) }, uWords: { value: null as Texture | null }, uWordsOn: { value: 0 }, uWordsAt: { value: new Vector4(.9, .45, .5, .5) }, uPrint: { value: null as Texture | null }, uPhotoK: { value: 1 }, uDoor: { value: new Vector4() },
+    uEnamel: { value: new Vector3(.86, .035, .055) }, uWords: { value: null as Texture | null }, uWordsOn: { value: 0 }, uWordsAt: { value: new Vector4(.9, .45, .5, .5) }, /** seconds since somebody began to write */ uNow: { value: 0 }, /** one of the words glows: its middle, and how much */ uPick: { value: new Vector4() }, uPrint: { value: null as Texture | null }, uPhotoK: { value: 1 }, uDoor: { value: new Vector4() },
   };
   private map?: WebGLRenderTarget; private cam = new OrthographicCamera(); private scene = new Scene(); readonly casts: Mesh[] = [];
   constructor(private stage: Stage) { this.scene.matrixWorldAutoUpdate = false; const t = new DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1, RGBAFormat); t.needsUpdate = true; this.u.uWords.value = t; this.u.uPrint.value = t; }

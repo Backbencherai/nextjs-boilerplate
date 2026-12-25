@@ -31,6 +31,8 @@ export class Gallery {
   drop(v: number) { if (!this.held) return; this.held = false; const n = Math.round(this.to); this.v = clamp(-v * 1.15, -9, 9); this.to = clamp(Math.round(this.at - v * .30), n - 1, n + 1); if (this.to === n && Math.abs(v) > .55) this.to = n - Math.sign(v); }
   step(d: number) { this.held = false; this.rest = 0; this.to = Math.round(this.to) + d; }
   go(i: number) { const d = this.mod(i) - this.mod(Math.round(this.to)); this.held = false; this.rest = 0; this.at = Math.round(this.at) + d - Math.sign(d || 1); this.to = Math.round(this.at) + Math.sign(d || 1); if (!d) this.at = this.to; this.show(); }
+  /** how the phone is held, for others who want to know */
+  get leaning(): readonly number[] { return this.lean; }
   /** from the mouse or from how the phone is held, -1 to 1 */
   tilt(x: number, y: number) { this.lean = [clamp(x, -1, 1), clamp(y, -1, 1)]; }
   private show() { this.n = Math.round(this.at); const i = this.mod(this.n); if (this.index.value !== i) { this.index.value = i; this.turned(i); } this.get(i); this.get(this.mod(i + 1)); this.get(this.mod(i - 1)); for (const [k, p] of this.pics) if (k && p.t && Math.min(this.mod(k - i), this.mod(i - k)) > 4) { p.t.dispose(); this.pics.delete(k); } }

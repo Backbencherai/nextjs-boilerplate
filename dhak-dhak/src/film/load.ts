@@ -18,6 +18,7 @@ import { Write } from "../scenes/write";
 import { VEINS } from "../shape/veins";
 import type { Act } from "./act";
 import { Gallery } from "../home/gallery";
+import { Plate } from "../home/plate";
 import { photos } from "../photos";
 import { LONG } from "../shape/frame";
 
@@ -34,6 +35,8 @@ export class Set {
   all = once(async () => { const [j, frame, photo, wire, when] = await Promise.all([this.heart(), make("frame"), this.photo(LAST.photo), this.flat(LAST.wire), this.flat(LAST.when)]); return new Heart(j, new Portrait(j.light, { frame, photo, wire, when, heart: LAST.heart })); });
   /** the frame at home, with everything that hangs in it */
   gallery = once(async () => { const [h, m] = await Promise.all([this.all(), make("long")]); return new Gallery(h, new Portrait(h.j.light, { frame: m, pic: LONG }), photos); });
+  /** the gold plate for two names */
+  plate = once(async () => { const [h, m] = await Promise.all([this.all(), make("leaf"), fonts()]); return new Plate(h, m); });
   private flat = (n: string): Promise<Texture | undefined> => tex(`/photos/${n}.webp`, { color: false, mips: true, sharp: 4 }).catch(() => undefined);
   private pipe = (name: "vein" | "lung" | "aorta") => once(async () => { const [model, words, j] = await Promise.all([make(name), this.words(), this.heart()]), v = VEINS[name]; return new Vessel(this.stage, { model, words, env: j.env.texture, len: v.len, bend: v.bend, from: name === "lung" ? GLASS.blue : name === "vein" ? GLASS.vein : GLASS.red, to: name === "vein" ? GLASS.vein : GLASS.red, change: [.34, .66], opens: name === "lung" ? .55 : .42 }); });
   readonly acts: Record<Name, () => Promise<Act>> = {

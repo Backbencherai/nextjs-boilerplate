@@ -2,6 +2,7 @@ import { render } from "preact";
 import "./styles/base.css";
 import "./styles/film.css";
 import "./styles/home.css";
+import "./styles/pages.css";
 import { App } from "./app/App";
 import { start } from "./app/director";
 
