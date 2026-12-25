@@ -3,7 +3,7 @@ import { load, save } from "../lib/store";
 import type { Sent } from "../pages/beat/send";
 
 /** what lies open on top of the picture */
-export type Page = { id: "beat"; /** a pulse that somebody sent */ got?: Sent } | { id: "words"; n?: number } | { id: "letters"; n?: number } | { id: "sign" } | { id: "booth"; photo?: string } | { id: "yours" } | { id: "menu" };
+export type Page = { id: "beat"; /** a pulse that somebody sent */ got?: Sent } | { id: "words"; n?: number } | { id: "letters"; n?: number } | { id: "sign" } | { id: "booth" } | { id: "prints"; photo?: string; /** straight to the orders */ orders?: boolean } | { id: "yours" } | { id: "menu" };
 export type Mode = "first" | "burst" | "film" | "last" | "home";
 
 export const mode = signal<Mode>("first");

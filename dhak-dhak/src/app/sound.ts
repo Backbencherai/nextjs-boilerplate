@@ -100,4 +100,6 @@ const S: Record<string, (t: number, k: number) => void> = {
 /** says whether something could be heard */
 export function play(name: string, k = 1, after = 0) { if (!ctx || muted || ctx.state !== "running") return false; try { S[name]?.(ctx.currentTime + .012 + after, k); return true; } catch { return false; } }
 /** everything that still sounds goes away softly */
+/** everything that can be heard, for a film that is being recorded */
+export function tape() { if (!ctx) return null; const d = ctx.createMediaStreamDestination(); out.connect(d); return { stream: d.stream, off: () => { try { out.disconnect(d); } catch { /* it was off */ } } }; }
 export function hushAll() { if (!ctx) return; const o = out, now = ctx.currentTime; o.gain.setTargetAtTime(0, now, .12); setTimeout(() => { if (ctx) o.gain.setTargetAtTime(muted ? 0 : .9, ctx.currentTime, .05); }, 700); }
