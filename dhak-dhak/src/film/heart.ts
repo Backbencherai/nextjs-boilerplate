@@ -83,7 +83,7 @@ export class Heart {
   last(s: number, t: number, beat: number, tick: number) {
     const n = this.reset(t), a = this.aspect, h = tallness(a), P = this.portrait, u = P.u, first = Jewel.first(a);
     const go = ease.both((s - 1.5) / 2.6), D = 6.2, tilt = Math.sin(t * .35) * .05, w = PIC.w + .30, H = PIC.h + .46, fov = Math.max(fit(w, D, a, 10), (Math.atan(H / 2 / D / mix(.93, .70, h)) * 360) / Math.PI), top = mix(.0, .27, h);
-    P.group.visible = P.on && s > 1.4; P.group.position.set(0, 0, mix(-7, 0, ease.out((s - 1.4) / 2.7, 3))); P.group.rotation.set(Math.cos(t * .29) * .025, tilt, 0); P.group.updateMatrixWorld(true); u.uTime.value = t; u.uSeen.value = smooth(1.5, 3.4, s);
+    P.group.visible = P.on && s > 1.4; P.group.position.set(0, 0, mix(-7, 0, ease.out((s - 1.4) / 2.7, 3))); P.group.rotation.set(Math.cos(t * .29) * .025, tilt, 0); P.group.updateMatrixWorld(true); P.side(new Vector3(0, 0, D), t); u.uTime.value = t; u.uSeen.value = smooth(1.5, 3.4, s);
     // the heart becomes small and lands where her hand is
     const at = P.heart(), k = mix(1, .055, go), end = smooth(3.9, 4.35, s); n.sway = 1 - go; n.beat = beat; n.tick = tick; n.heat = .10 * beat + .8 * go; this.j.scale(P.on ? Math.max(1e-4, k * (1 - end)) : 1, P.on ? at.multiplyScalar(go).add(new Vector3(0, 0, .10 * Math.sin(go * Math.PI) * 6 + .06 * go)) : undefined); this.j.update(); if (P.on) this.j.motes.u.uClear.value.set(0, 0, .5, 1.7 * smooth(1.5, 3.2, s));
     u.uBeat.value = smooth(3.4, 4.2, s) * (.55 + .9 * beat) * (1 - .75 * smooth(9, 13, s)); u.uGrow.value = ease.both((s - 4.0) / 7.2) * .5 + clamp((s - 4.0) / 6.8) * .5; u.uFill.value = ease.both((s - 8.4) / 4.6); u.uGone.value = smooth(11.2, LAST - 2.2, s);

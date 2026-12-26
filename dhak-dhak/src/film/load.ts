@@ -19,7 +19,7 @@ import { VEINS } from "../shape/veins";
 import type { Act } from "./act";
 import { Gallery } from "../home/gallery";
 import { Plate } from "../home/plate";
-import { photos } from "../photos";
+import { deep, photos } from "../photos";
 import { LONG } from "../shape/frame";
 
 /* Everything the film needs, one piece after the other. Each piece is only made once, however often it is asked for. */
@@ -32,7 +32,7 @@ export class Set {
   private pano = (n: string) => tex(`/art/${n}.webp`, { color: false, sharp: 4 });
   private photo = (n: string): Promise<Texture | undefined> => tex(`/photos/${n}.webp`, { color: false, sharp: 4 }).catch(() => undefined);
   heart = once(async () => { const dark = file("/art/heart.shade").then(async (b) => new Uint8Array(await b.arrayBuffer())).catch(() => undefined), [heart, words, lid] = await Promise.all([dark.then((d) => make("heart", d)), this.words(), this.photo("lid")]); return new Jewel(this.stage, { heart, words, lid }); });
-  all = once(async () => { const [j, frame, photo, wire, when] = await Promise.all([this.heart(), make("frame"), this.photo(LAST.photo), this.flat(LAST.wire), this.flat(LAST.when)]); return new Heart(j, new Portrait(j.light, { frame, photo, wire, when, heart: LAST.heart })); });
+  all = once(async () => { const [j, frame, photo, wire, when] = await Promise.all([this.heart(), make("frame"), this.photo(LAST.photo), this.flat(LAST.wire), this.flat(LAST.when)]), parts = deep(LAST.photo), behind = parts ? await this.photo(`${LAST.photo}-d`) : undefined; return new Heart(j, new Portrait(j.light, { frame, photo, deep: behind, parts, wire, when, heart: LAST.heart })); });
   /** the frame at home, with everything that hangs in it */
   gallery = once(async () => { const [h, m] = await Promise.all([this.all(), make("long")]); return new Gallery(h, new Portrait(h.j.light, { frame: m, pic: LONG }), photos); });
   /** the gold plate for two names */
