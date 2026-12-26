@@ -13,13 +13,13 @@
 @font-face{font-family:Rozha One;src:url(/fonts/rozha.woff2) format("woff2");font-display:block}
 @font-face{font-family:Anek;src:url(/fonts/anek.woff2) format("woff2");font-weight:100 800;font-display:block}
 *,*::before,*::after{box-sizing:border-box}
-html{height:100%;background:#0d0203;-webkit-text-size-adjust:100%;text-size-adjust:100%}
-body{margin:0;height:100%;background:#0d0203;color:#f6e9d8;overflow:hidden;font:400 17px/1.45 Anek,system-ui,sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+html{height:100%;background:var(--night,#0d0203);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;height:100%;background:var(--night,#0d0203);color:#f6e9d8;overflow:hidden;font:400 17px/1.45 Anek,system-ui,sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 .fi{position:fixed;inset:0;z-index:60;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:pointer;--h:0;--u:min(41vw,28.500vh);--my:38vh;transition:opacity .5s}
 .fi-bg,.fi-pic{transition:opacity .9s}
-.fi-bg{position:absolute;inset:0;background:radial-gradient(circle at 50% var(--my),#2b0508,#1c0405 38%,#0d0203 78%)}
+.fi-bg{position:absolute;inset:0;background:radial-gradient(circle at 50% var(--my),var(--d1,#2b0508),var(--d2,#1c0405) 38%,var(--night,#0d0203) 78%)}
 .fi-pic{position:absolute;left:50%;top:var(--my);width:calc(var(--u)*3);height:calc(var(--u)*3.950);margin:calc(var(--u)*-2.280) 0 0 calc(var(--u)*-1.500);transform:scale(calc(1 + var(--h)*.03));-webkit-mask:radial-gradient(ellipse 50% 50% at 50% 57%,#000 74%,#0000 100%),linear-gradient(90deg,#0000 44%,#000 47% 53%,#0000 56%) 0 0/100% 58% no-repeat;mask:radial-gradient(ellipse 50% 50% at 50% 57%,#000 74%,#0000 100%),linear-gradient(90deg,#0000 44%,#000 47% 53%,#0000 56%) 0 0/100% 58% no-repeat}
 .fi-pic img{width:100%;height:100%;display:block;pointer-events:none}
 .fi.live .fi-bg,.fi.live .fi-pic{opacity:0}
@@ -53,7 +53,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 <div id="ui"></div>
 <section class="fi" id="fi" aria-label="The beginning">
   <div class="fi-bg"></div>
-  <div class="fi-pic"><img src="/still.webp" alt="A heart of red enamel and pearls on a gold chain" draggable="false"></div>
+  <div class="fi-pic"><img id="pic" src="/still.webp" alt="A heart of enamel, gold and pearls on a chain" draggable="false"></div>
   <p class="fi-for" id="for">For Dewanshi</p>
   <div class="fi-in">
     <h1 aria-label="Dhak Dhak"><span class="a" aria-hidden="true">Dhak</span><span class="b" aria-hidden="true">Dhak</span></h1>
@@ -69,7 +69,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
   /* the picture has to lie exactly where the real heart will hang in a moment */
   function size() { var w = box.clientWidth, h = box.clientHeight, wide = w / h > .8; S.setProperty("--u", h / (2 * (wide ? 1.86 : Math.max(1.22 * h / w, 1.75))) + "px"); S.setProperty("--my", h * .5 * (1 - (wide ? .10 : .24)) + "px"); } size(); addEventListener("resize", size);
   /* a heart that came with a link: her name stands at the beginning */
-  try { var m = /^#u=([\w-]+)\./.exec(decodeURIComponent(location.hash)); if (m) { var v = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g, "+").replace(/_/g, "/")), function (c) { return c.charCodeAt(0); }))); if (v[1]) who.textContent = "For " + String(v[1]).slice(0, 40); } } catch (_) {}
+  try { var m = /^#u=([\w-]+)\./.exec(decodeURIComponent(location.hash)); if (m) { var v = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g, "+").replace(/_/g, "/")), function (c) { return c.charCodeAt(0); }))); if (v[1]) who.textContent = "For " + String(v[1]).slice(0, 40); var c = [0, ["#300818", "#1f0610", "#0e0208"], ["#0a1636", "#070e24", "#030612"], ["#082619", "#061911", "#020b07"], ["#1f0a33", "#140722", "#080211"]][v[2]]; if (c) { ["--d1", "--d2", "--night"].forEach(function (k, i) { d.documentElement.style.setProperty(k, c[i]); }); var pic = d.getElementById("pic"); pic.style.opacity = 0; pic.onload = function () { pic.style.opacity = 1; }; /*pic*/pic.src = "/still-" + v[2] + ".webp"; } } } catch (_) {}
   /* a link that brings something else: what it is, the program will say in a moment */
   if (/^#(make|sign=|beat=|order=)/.test(location.hash)) box.classList.add("news");
 

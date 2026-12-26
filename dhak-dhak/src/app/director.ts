@@ -9,7 +9,7 @@ import { wallAt } from "../scenes/dance";
 import type { Count } from "../scenes/count";
 import type { Write } from "../scenes/write";
 import { buzz } from "../lib/haptic";
-import { save } from "../lib/store";
+import { load, save } from "../lib/store";
 import type { Errand } from "./errand";
 import { pulse } from "../home/pulse";
 import type { Gallery } from "../home/gallery";
@@ -106,7 +106,7 @@ function cue(id: Id, a: number, b: number) {
 
 let job: Errand | null = null;
 export async function start(canvas: HTMLCanvasElement, errand: Errand | null = null) {
-  job = errand; const F = window.__first, host = document.getElementById("yt"); if (host) music.prepare(host); whenAway((gone) => { sleep(gone); music.away(gone); }); mute(quiet.value); quiet.subscribe((q) => { mute(q); if (mode.value !== "first") { if (q) music.stop(); else music.start(); } });
+  job = errand; music.master(load("dd-loud", 70) / 70); const F = window.__first, host = document.getElementById("yt"); if (host) music.prepare(host); whenAway((gone) => { sleep(gone); music.away(gone); }); mute(quiet.value); quiet.subscribe((q) => { mute(q); if (mode.value !== "first") { if (q) music.stop(); else music.start(); } });
   // the finger that starts everything also allows the sound
   let tapped = false; F.on = (what, k) => { if (what === "touch") { unlock(); if (!tapped) { tapped = true; if (!quiet.value) { music.level(.03, .1); music.start(); } } } else heard(() => play(what, k)); }; if (F.touched) F.on("touch", 1);
   if (tooHeavy()) flat.value = true; else try { const g = canvas.getContext("webgl2", { antialias: false, alpha: false, stencil: false, depth: false, powerPreference: "high-performance" }); if (!g) throw 0; stage = new Stage(canvas); } catch { flat.value = true; }

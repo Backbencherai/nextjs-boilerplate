@@ -1,5 +1,5 @@
 @font-face{font-family:Kalam;src:url(/fonts/kalam.woff2) format("woff2");font-display:swap}
-:root{--gold:#efc27a;--pale:#ffe6b8;--pearl:#f6e9d8;--soft:#d9c0ac;--red:#a80f20;--night:#0d0203;--show:"Rozha One",serif;--text:Anek,system-ui,sans-serif;--hand:Kalam,cursive;--safe-t:env(safe-area-inset-top);--safe-b:env(safe-area-inset-bottom);--out:cubic-bezier(.2,.8,.2,1)}
+:root{--gold:#efc27a;--pale:#ffe6b8;--pearl:#f6e9d8;--soft:#d9c0ac;--red:#a80f20;--d0:#4a0d16;--d1:#2b0508;--d2:#1d0408;--night:#0d0203;--v1:#2a0a0d8c;--v2:#1c0508a6;--v3:#1204078c;--v4:#0d0203e6;--n0:#0d020300;--show:"Rozha One",serif;--text:Anek,system-ui,sans-serif;--hand:Kalam,cursive;--safe-t:env(safe-area-inset-top);--safe-b:env(safe-area-inset-bottom);--out:cubic-bezier(.2,.8,.2,1)}
 #ui{position:fixed;inset:0;pointer-events:none;z-index:10}#ui>*{pointer-events:auto}
 #yt{position:fixed;left:-400px;top:0;width:256px;height:144px;opacity:0;pointer-events:none!important}
 p,h1,h2,h3{margin:0}.i{display:block;flex:none}

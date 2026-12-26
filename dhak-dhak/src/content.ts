@@ -12,7 +12,7 @@ export const reel: Card[] = [
   { title: "Again?", note: "", under: "it never gets old" },
 ];
 /** what the machine in chamber four writes. Short lines: they have to fit on the paper */
-export const letter = {
+export const letter: { hello: string; text: string[]; word: string; times: number; end: string[]; sign: string; photo: string } = {
   hello: "Dewuu,", text: ["I asked this machine to write", "something clever for you. It only", "knows one word. So here it is:"], word: "Dewanshi", times: 3, end: ["It writes that all day,", "and all night. So do I."], sign: "Adarsh", photo: "014",
 };
 /** the four garba photos the mirrors turn into in chamber three */
@@ -41,7 +41,7 @@ export const first = [{ at: 1.5, for: 2.9, text: "That was the first dhak." }, {
 export const second = [{ at: .9, for: 2.7, text: "And that was the second one." }, { at: 4.6, for: 3.4, text: "Every heartbeat makes two sounds." }, { at: 8.5, for: 2.5, text: "The first one is me." }, { at: 11.4, for: 6, text: "The second one is you." }];
 
 /** six letters, each for its own moment. photo: what falls out of the envelope */
-export type Letter = { when: string; text: string[]; photo: string };
+export type Letter = { when: string; text: string[]; /** may be empty */ photo: string; /** the one that was written by hand for this heart */ own?: boolean };
 export const letters: Letter[] = [
   { when: "you miss me", photo: "hands", text: ["Put your hand on your chest and count to ten.", "I'm doing it too, somewhere, probably right now.", "That was about twelve beats. In twelve beats I think of you at least twice, so if you're reading this I'm already late.", "Call me. Even if it's only to listen to each other breathe."] },
   { when: "you can't sleep", photo: "016", text: ["Close one eye. Now the other one. Good.", "In for four beats, out for six. I'll count.", "One. Nobody needs anything from you until morning.", "Two. You did enough today.", "Three. I'm right here.", "Four. You're not reading any more, are you?", "Good night, {pet}."] },

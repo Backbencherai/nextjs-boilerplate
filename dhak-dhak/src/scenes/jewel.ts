@@ -1,4 +1,5 @@
 import { PerspectiveCamera, Scene, Vector3, type Texture } from "three";
+import { now as enamel } from "../enamel";
 import { studio } from "../engine/env";
 import { jewel, Light } from "../engine/jewel";
 import { Rig } from "../engine/rig";
@@ -28,7 +29,7 @@ export class Jewel implements World {
 
   /** the heart itself */ readonly body; readonly window = pane(-.03, HOLE[1], DOOR * 1.04); readonly env;
   constructor(readonly stage: Stage, o: { heart: Model; words?: Texture; lid?: Texture }) {
-    this.rig = new Rig(o.heart); this.light = new Light(stage); this.env = studio(stage.gl, stage.hdr); this.light.u.uEnv.value = this.env.texture; this.light.u.uEnvK.value = .44; this.light.u.uKeyCol.value.multiplyScalar(.72); this.light.u.uEnamel.value.set(.68, .0105, .024);
+    this.rig = new Rig(o.heart); this.light = new Light(stage); this.env = studio(stage.gl, stage.hdr); this.light.u.uEnv.value = this.env.texture; this.light.u.uEnvK.value = .44; this.light.u.uKeyCol.value.multiplyScalar(.72); this.light.u.uEnamel.value.set(...enamel.it.rgb);
     if (o.words) { this.light.u.uWords.value = o.words; this.light.u.uWordsOn.value = 1; } if (o.lid) this.light.u.uPrint.value = o.lid; this.scene.add((this.body = jewel(this.rig, this.light))); this.light.shadow(1024, 2.6); this.motes = new Motes(this.light.u.uLens, { dust: 190, sparks: 480 }); this.back = new Back(this.light.u.uEye); this.scene.add(this.motes.mesh, this.back.mesh, this.window.mesh); this.window.mesh.visible = false; this.flights = this.rig.parts.map((p, i) => this.plan(p, i)); this.lidAt = this.rig.parts.findIndex((p) => p.tag === "lid");
   }
   private plan(p: Part, i: number): Flight {

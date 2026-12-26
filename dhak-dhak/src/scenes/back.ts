@@ -1,4 +1,5 @@
 import { DoubleSide, GLSL3, Mesh, NoBlending, RawShaderMaterial, Vector3 } from "three";
+import { now as enamel } from "../enamel";
 import { HEAD, NOISE } from "../engine/glsl";
 import { Screen } from "../engine/post";
 
@@ -20,7 +21,7 @@ void main() {
 export class Back {
   readonly mesh: Mesh; readonly u;
   constructor(eye: { value: Vector3 }) {
-    this.u = { uEye: eye, uWarm: { value: new Vector3(.20, .010, .012) }, uDeep: { value: new Vector3(.0030, .0012, .0018) }, uMid: { value: new Vector3() }, uBeam: { value: .035 }, uGlow: { value: .10 }, uTime: { value: 0 } };
+    this.u = { uEye: eye, uWarm: { value: new Vector3(...enamel.it.warm) }, uDeep: { value: new Vector3(...enamel.it.deep) }, uMid: { value: new Vector3() }, uBeam: { value: .035 }, uGlow: { value: .10 }, uTime: { value: 0 } };
     this.mesh = new Mesh(Screen.triangle(), new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: VS, fragmentShader: FS, uniforms: this.u, depthWrite: false, depthTest: true, side: DoubleSide, blending: NoBlending })); this.mesh.frustumCulled = false; this.mesh.renderOrder = 20;
   }
 }
