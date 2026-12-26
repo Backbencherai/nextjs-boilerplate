@@ -41,6 +41,8 @@ export const middle = "And right in the middle: us.";
 export const first = [{ at: 1.5, for: 2.9, text: "That was the first dhak." }, { at: 4.9, for: 3.2, text: "The next one is 0.3 seconds away." }, { at: 8.6, for: 4.4, text: "I stopped time in between, so I can show you what's inside." }];
 /** the second one */
 export const second = [{ at: .9, for: 2.7, text: "And that was the second one." }, { at: 4.6, for: 3.4, text: "Every heartbeat makes two sounds." }, { at: 8.5, for: 2.5, text: "The first one is me." }, { at: 11.4, for: 6, text: "The second one is you." }];
+/** the last picture is a door, and behind it is that evening */
+export const evening = { at: 18.1, for: 4.6, text: "If time ever stops again, let it stop here." };
 
 /** six letters, each for its own moment. photo: what falls out of the envelope */
 export type Letter = { when: string; text: string[]; /** may be empty */ photo: string; /** the one that was written by hand for this heart */ own?: boolean };

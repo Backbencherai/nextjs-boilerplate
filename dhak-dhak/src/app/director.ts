@@ -1,9 +1,10 @@
 import { effect, signal } from "@preact/signals";
-import { first as FIRST, middle as MIDDLE, second as SECOND } from "../content";
+import { evening as EVENING, first as FIRST, middle as MIDDLE, second as SECOND } from "../content";
 import { Stage, type World } from "../engine/stage";
 import { Film, LEGS, TOTAL, warm, type Id } from "../film/film";
-import { HURRY, LAST, ORBIT, type Heart } from "../film/heart";
+import { HOME, HURRY, IN, ORBIT, type Heart } from "../film/heart";
 import { Set, type Name } from "../film/load";
+import type { Night } from "../scenes/night";
 import { cardAt } from "../scenes/laugh";
 import { wallAt } from "../scenes/dance";
 import type { Count } from "../scenes/count";
@@ -76,7 +77,7 @@ function scene(dt: number): World | null {
     if (s > ORBIT || (hurry >= 0 && s > hurry + HURRY)) { beatSay.value = null; f.start(); by = hurry >= 0 ? 1 : 0; mode.value = "film"; music.level(.34, 5); } return h.j;
   }
   if (mode.value === "film") { by = Math.min(1, by + dt * (f.moved.value ? 1 : .22)); f.tick(dt, by < .99 ? 0 : 1); clock = f.clock; if (f.over) { rest2 += dt; if (rest2 > 1.25) second(); } else rest2 = 0; return f.view(T); }
-  if (mode.value === "last") { const s1 = s; s += dt; const bpm = 72; tick += dt * .25; h.last(s, T, pulse(s, bpm) * .9, tick0 + s * .25); line(SECOND, s, true); for (const [at, name, k] of LASTS) if (s1 < at && s >= at) play(name, k); const L = 60 / bpm, i = Math.floor(s / L); if (i !== Math.floor(s1 / L) && i > 0 && s < 4.2) { play("beat", .55); shake([20, 90, 14]); } if (s >= LAST && gallery.value) landed(true); return h.j; }
+  if (mode.value === "last") { const s1 = s; s += dt; const bpm = 72; tick += dt * .25; h.last(s, T, pulse(s, bpm) * .9, tick0 + s * .25, gallery.value?.leaning); line(h.night ? SAID : SECOND, s, true); for (const [at, name, k] of h.night ? NIGHTS : LASTS) if (s1 < at && s >= at) play(name, k); const L = 60 / bpm, i = Math.floor(s / L); if (i !== Math.floor(s1 / L) && i > 0 && s < 4.2) { play("beat", .55); shake([20, 90, 14]); } if (s >= h.ends && gallery.value) landed(true); return h.j; }
   return show?.(T, dt) ?? gallery.value?.play(T, dt, calm.value) ?? null;
 }
 /* the heart puts itself together: seconds since the first piece came flying, or -1 while the drawing is not finished, or 99 */
@@ -92,11 +93,13 @@ function making(dt: number, hold: number): World | null {
 /** the same way without depth: one picture after another */
 function pages() { hudOn.value = true; mode.value = "film"; music.level(.34, 4); }
 let rest = 0, rest2 = 0, spun = 0; const LASTS: [number, string, number][] = [[1.4, "fly", .7], [4.0, "wires", 1], [8.4, "pour", 1]];
+/** with an evening behind the last picture there is one more sentence, and she hears its lamps go on */
+const SAID = [...SECOND.slice(0, 3), { ...SECOND[3], for: IN[0] - SECOND[3].at }, EVENING], NIGHTS: typeof LASTS = [...LASTS, [IN[0] + .3, "fly", .8], [IN[0] + 1.1, "mirrors", .8], [HOME[0] + .5, "sigh", .7], [HOME[1] - .1, "lid", .5]]; let tonight: Night | null = null;
 
 /** the first beat */
 function begin() { rest = 0; s = 0; hurry = -1; tick0 = tick; spin0 = spinOf(T, .1 + .9 * .7); frozen.value = false; beatSay.value = null; hudOn.value = true; mode.value = "burst"; play("dhak"); shake([260, 40, 60, 60, 40, 90, 24, 130, 12]); music.level(.09, 1); }
 /** the second one */
-function second() { s = 0; rest2 = 0; tick0 = heart.j.now.tick; clock = .3; beatSay.value = null; mode.value = "last"; hudOn.value = false; play("dhuk"); shake([180, 50, 120]); music.level(.85, .8); }
+function second() { heart.night = calm.value ? null : tonight; s = 0; rest2 = 0; tick0 = heart.j.now.tick; clock = .3; beatSay.value = null; mode.value = "last"; hudOn.value = false; play("dhuk"); shake([180, 50, 120]); music.level(.85, .8); }
 /** the film is over, or she wants to go straight to what is behind it */
 export function landed(softly = false) { if (mode.value === "home") return; made = 99; once = false; gallery.value?.enter(softly); awake(false); save("dd-been", 1); beatSay.value = null; hudOn.value = false; mode.value = "home"; music.level(.5, 2.5); const j = job; job = null; if (j?.run) setTimeout(j.run, 500); }
 export function skip() { if (mode.value === "home" || (mode.value === "first" && !once)) return; hushAll(); void change(() => landed(), .35, 1.1); }
@@ -146,6 +149,7 @@ export async function start(canvas: HTMLCanvasElement, errand: Errand | null = n
     const g = await set.gallery(); g.turned = () => { if (mode.value === "home") { play("wave", .5); shake(6); } }; gallery.value = g; plate.value = await set.plate();
     const only = import.meta.env.DEV ? new URLSearchParams(location.search).get("legs")?.split(",").map(Number) : null;
     for (const [i, l] of LEGS.entries()) { if (f.acts[i] || (only && !only.includes(i))) continue; try { const a = await set.acts[l.id as Name](); a.play(0, 0); await breath(); await warm(stage, a); f.acts[i] = a; } catch (e) { console.error(l.id, e); } await breath(60); }
+    try { const n = await set.night(); if (n) { await breath(); await warm(stage, heart.j); tonight = n; } } catch (e) { console.error("night", e); }
     settled.value = true; if (import.meta.env.DEV) console.log("all built after", Math.round(performance.now() - t0), "ms");
   })();
   setHands({ drag: (dx, dy) => gallery.value?.drag(dx, dy), drop: (vx) => gallery.value?.drop(vx), wheel: (d) => { const g = gallery.value; if (g && Math.abs(d) > .02 && T - spun > .55) { spun = T; g.step(Math.sign(d)); } } });

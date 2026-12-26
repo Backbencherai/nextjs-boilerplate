@@ -9,6 +9,7 @@ import { Count } from "../scenes/count";
 import { Dance } from "../scenes/dance";
 import { four } from "../scenes/four";
 import { Jewel } from "../scenes/jewel";
+import { Night } from "../scenes/night";
 import { Portrait } from "../scenes/portrait";
 import { Heart } from "./heart";
 import { Laugh } from "../scenes/laugh";
@@ -33,6 +34,8 @@ export class Set {
   private photo = (n: string): Promise<Texture | undefined> => tex(`/photos/${n}.webp`, { color: false, sharp: 4 }).catch(() => undefined);
   heart = once(async () => { const dark = file("/art/heart.shade").then(async (b) => new Uint8Array(await b.arrayBuffer())).catch(() => undefined), [heart, words, lid] = await Promise.all([dark.then((d) => make("heart", d)), this.words(), this.photo("lid")]); return new Jewel(this.stage, { heart, words, lid }); });
   all = once(async () => { const [j, frame, photo, wire, when] = await Promise.all([this.heart(), make("frame"), this.photo(LAST.photo), this.flat(LAST.wire), this.flat(LAST.when)]), parts = deep(LAST.photo), behind = parts ? await this.photo(`${LAST.photo}-d`) : undefined; return new Heart(j, new Portrait(j.light, { frame, photo, deep: behind, parts, wire, when, heart: LAST.heart })); });
+  /** the evening behind the last picture: only our own heart has one */
+  night = once(async () => { const h = await this.all(), P = h.portrait, photo = P.u.uPhoto.value, behind = P.u.uDeep.value, parts = deep(LAST.photo); if (!P.on || !photo || !behind || parts < 5) return null; const place = await tex(`/photos/${LAST.photo}-n.webp`, { color: false, mips: false }).catch(() => null); if (!place) return null; const n = new Night(h.j.light, { photo, deep: behind, parts, place, size: P.pic, eye: 6.2 }); h.j.scene.add(n.group); return n; });
   /** the frame at home, with everything that hangs in it */
   gallery = once(async () => { const [h, m] = await Promise.all([this.all(), make("long")]); return new Gallery(h, new Portrait(h.j.light, { frame: m, pic: LONG }), photos); });
   /** the gold plate for two names */

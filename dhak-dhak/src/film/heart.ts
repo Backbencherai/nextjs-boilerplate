@@ -1,6 +1,7 @@
 import { Vector3, type PerspectiveCamera } from "three";
 import type { Look } from "../engine/stage";
 import { HOLE, Jewel, MAKE } from "../scenes/jewel";
+import { Night, TWO, type Stand } from "../scenes/night";
 import type { Portrait } from "../scenes/portrait";
 import { clamp, mix, smooth } from "../shape/kit";
 import { PIC } from "../shape/frame";
@@ -11,6 +12,8 @@ import { ease, knock, track } from "./track";
 /* Everything the heart does. It waits, it is held, it beats once and flies apart, time stands still, she goes in through
    the little photo, and at the end all pieces come home and it beats for the second time. */
 export const OUT = 1.10, ORBIT = 15.5, HURRY = 1.5, LAST = 17.5;
+/** the last picture is a door: when she goes in, when she comes out again, and when all of it is over */
+export const IN = [14.3, 18.5], HOME = [22.9, 26.0], ENDS = 27;
 const LOOK: Look = { exposure: 1.12, glow: .12, cut: 1.6, vignette: .5, grain: .026, fade: 1, fadeColor: [1, .95, .90], tint: [1, 1, 1], rush: 0, mid: [.5, .5], warp: 0, blur: true };
 const TAU = Math.PI * 2;
 /** on a wide screen the words have the left side for themselves */
@@ -20,7 +23,11 @@ export class Heart {
   constructor(readonly j: Jewel, readonly portrait: Portrait) { j.scene.add(portrait.group); }
   private get aspect() { return this.j.stage.aspect; }
   private look(o: Partial<Look> = {}) { this.j.look = { ...LOOK, ...o }; }
-  private reset(t: number) { const n = this.j.now; Object.assign(n, { time: t, hold: 0, out: 0, open: 0, beat: 0, spin: 0, lid: 0, door: 0, sway: 1, heat: 0, still: 0, make: 99, kick: 0, drop: 0 }); this.j.window.mesh.visible = false; this.j.scale(1); this.portrait.group.visible = false; if (!this.j.body.visible) { this.j.body.visible = true; this.j.light.u.uShadeOn.value = 1; this.bare(); } return n; }
+  private reset(t: number) { const n = this.j.now; Object.assign(n, { time: t, hold: 0, out: 0, open: 0, beat: 0, spin: 0, lid: 0, door: 0, sway: 1, heat: 0, still: 0, make: 99, kick: 0, drop: 0 }); this.j.window.mesh.visible = false; this.j.scale(1); this.portrait.group.visible = false; this.leave(); if (!this.j.body.visible) { this.j.body.visible = true; this.j.light.u.uShadeOn.value = 1; this.bare(); } return n; }
+  /** the evening behind the last picture. Hearts of other people do not have one */
+  night: Night | null = null; get ends() { return this.night && this.portrait.on ? ENDS : LAST; } private stands: Stand | null = null;
+  /** nothing of that evening stays behind, wherever she was in it */
+  leave() { this.portrait.picture.visible = true; this.portrait.u.uGlass.value = 1; this.j.motes.u.uDust.value = 1; this.j.light.u.uGain.value = 1; if (this.night) this.night.group.visible = false; }
   /** something else hung in this room: put it away */
   bare: () => void = () => {};
   /** where the camera stands when time has stopped and she can scroll */
@@ -80,14 +87,22 @@ export class Heart {
   })();
 
   /** s seconds after the second beat: the heart goes home into the picture, wires grow out of it, colour follows */
-  last(s: number, t: number, beat: number, tick: number) {
+  last(s: number, t: number, beat: number, tick: number, lean: readonly number[] = [0, 0]) {
     const n = this.reset(t), a = this.aspect, h = tallness(a), P = this.portrait, u = P.u, first = Jewel.first(a);
-    const go = ease.both((s - 1.5) / 2.6), D = 6.2, tilt = Math.sin(t * .35) * .05, w = PIC.w + .30, H = PIC.h + .46, fov = Math.max(fit(w, D, a, 10), (Math.atan(H / 2 / D / mix(.93, .70, h)) * 360) / Math.PI), top = mix(.0, .27, h);
-    P.group.visible = P.on && s > 1.4; P.group.position.set(0, 0, mix(-7, 0, ease.out((s - 1.4) / 2.7, 3))); P.group.rotation.set(Math.cos(t * .29) * .025, tilt, 0); P.group.updateMatrixWorld(true); P.side(new Vector3(0, 0, D), t); u.uTime.value = t; u.uSeen.value = smooth(1.5, 3.4, s);
+    const N = P.on ? this.night : null, far = N ? smooth(12.8, IN[0] - .3, s) * (1 - smooth(HOME[1] + .1, ENDS, s)) : 0, go = ease.both((s - 1.5) / 2.6), D = 6.2, tilt = Math.sin(t * .35) * .05 * (1 - far), w = PIC.w + .30, H = PIC.h + .46, fov = Math.max(fit(w, D, a, 10), (Math.atan(H / 2 / D / mix(.93, .70, h)) * 360) / Math.PI), top = mix(.0, .27, h);
+    P.group.visible = P.on && s > 1.4; P.group.position.set(0, 0, mix(-7, 0, ease.out((s - 1.4) / 2.7, 3))); P.group.rotation.set(Math.cos(t * .29) * .025 * (1 - far), tilt, 0); P.group.updateMatrixWorld(true); P.side(new Vector3(0, 0, D), t, false, 1 - far); u.uGlass.value = 1 - far; u.uTime.value = t; u.uSeen.value = smooth(1.5, 3.4, s);
     // the heart becomes small and lands where her hand is
     const at = P.heart(), k = mix(1, .055, go), end = smooth(3.9, 4.35, s); n.sway = 1 - go; n.beat = beat; n.tick = tick; n.heat = .10 * beat + .8 * go; this.j.scale(P.on ? Math.max(1e-4, k * (1 - end)) : 1, P.on ? at.multiplyScalar(go).add(new Vector3(0, 0, .10 * Math.sin(go * Math.PI) * 6 + .06 * go)) : undefined); this.j.update(); if (P.on) this.j.motes.u.uClear.value.set(0, 0, .5, 1.7 * smooth(1.5, 3.2, s));
-    u.uBeat.value = smooth(3.4, 4.2, s) * (.55 + .9 * beat) * (1 - .75 * smooth(9, 13, s)); u.uGrow.value = ease.both((s - 4.0) / 7.2) * .5 + clamp((s - 4.0) / 6.8) * .5; u.uFill.value = ease.both((s - 8.4) / 4.6); u.uGone.value = smooth(11.2, LAST - 2.2, s);
+    u.uBeat.value = smooth(3.4, 4.2, s) * (.55 + .9 * beat) * (1 - .75 * smooth(9, 13, s)); u.uGrow.value = ease.both((s - 4.0) / 7.2) * .5 + clamp((s - 4.0) / 6.8) * .5; u.uFill.value = ease.both((s - 8.4) / 4.6); u.uGone.value = smooth(11.2, N ? IN[0] - .5 : LAST - 2.2, s); if (s > 4.6 && P.on) { this.j.body.visible = false; this.j.light.u.uShadeOn.value = 0; }
     const m = P.on ? go : 0; this.j.shoot({ at: new Vector3(0, mix(first.at.y, 0, m), mix(first.at.z, D, m)), to: new Vector3(0, mix(first.to.y, 0, m), 0), fov: mix(first.fov, fov, m), shiftX: END(a), shiftY: mix(first.shiftY!, top, m), sharp: mix(first.sharp!, D, m), lens: mix(1.5, .8, m) });
-    const flash = Math.exp(-s / .11); this.look({ exposure: LOOK.exposure * (1 + .9 * Math.exp(-s / .35)), fade: 1 - .55 * flash, glow: .12 + .10 * Math.exp(-s / .5) + .06 * smooth(4, 6, s) * (1 - smooth(12, 14, s)) });
+    const flash = Math.exp(-s / .11); this.look({ exposure: LOOK.exposure * (1 + .9 * Math.exp(-s / .35)), fade: 1 - .55 * flash, glow: .12 + .10 * Math.exp(-s / .5) + .06 * smooth(4, 6, s) * (1 - smooth(12, 14, s)) }); if (N && s > IN[0] - .3 && s < HOME[1] + .1) this.evening(N, s, t, fov, top, lean);
+  }
+  /** through the frame into that evening, a while with the two, and back */
+  private evening(N: Night, s: number, t: number, fov: number, top: number, lean: readonly number[]) {
+    const P = this.portrait, a = this.aspect, D = 6.2; let q = this.stands; if (!q || q.aspect !== a) { q = this.stands = Night.stand(a, P.pic, D, END(a)); N.lay(q); }
+    // the place opens while she still stands in front of it: from there nobody can see that. Then every second brings her closer by the same share
+    const open = smooth(IN[0] - .2, IN[0] + .7, s) * (1 - smooth(HOME[1] - .7, HOME[1], s)), k = ease.both((s - IN[0]) / (IN[1] - IN[0])) * (1 - ease.both((s - HOME[0]) / (HOME[1] - HOME[0]))), A = TWO * open, z = (D + A) * Math.pow((q.z + A) / (D + A) > 0 ? (q.z + A) / (D + A) : 1, k) - A, sway = smooth(.35, 1, k), tan = mix(Math.tan((fov * Math.PI) / 360), q.tan, k);
+    const x = (Math.sin((s - IN[1]) * .55) * .34 + lean[0] * .42) * sway, y = q.y * k + (Math.sin((s - IN[1]) * .41 + 1) * .07 - lean[1] * .16) * sway; this.j.shoot({ at: new Vector3(x, y, z), to: new Vector3(x * .06, mix(0, q.y, k), -A - .001), fov: (Math.atan(tan) * 360) / Math.PI, shiftX: q.side, shiftY: mix(top, 0, k), sharp: z + A, lens: mix(Math.min(.8, .34 / Math.max(.01, A)), 1.45, smooth(.74, 1, k)), near: .02 }); this.j.light.u.uLens.value.z = mix(1, .35, smooth(.0, .2, k)); // while the frame goes by it stays crisp; when she is there the lens opens
+    P.picture.visible = false; N.show(P.group.matrixWorld, this.j.cam.position, t, { open, on: smooth(IN[0] + .7, IN[1] + .5, s) * 1.25 * (1 - smooth(HOME[1] - 1.7, HOME[1] - .05, s)), seen: 1 - smooth(HOME[1] - 1.1, HOME[1] - .2, s), px: 1 / this.j.stage.height, way: k }); this.j.motes.u.uDust.value = 1 - smooth(.1, .5, k); this.j.light.u.uGain.value = mix(1, .38, smooth(.3, .62, k)); this.look({ glow: mix(.12, .20, k), vignette: mix(.5, .62, k) });
   }
 }
