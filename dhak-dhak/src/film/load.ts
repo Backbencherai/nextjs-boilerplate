@@ -24,7 +24,7 @@ import { LONG } from "../shape/frame";
 
 /* Everything the film needs, one piece after the other. Each piece is only made once, however often it is asked for. */
 const once = <T>(f: () => Promise<T>) => { let p: Promise<T> | null = null; return () => (p ??= f()); };
-export const fonts = once(async () => { await Promise.all([["Rozha One", "rozha"], ["Kalam", "kalam"]].map(async ([n, u]) => { try { const f = new FontFace(n, await (await file(`/fonts/${u}.woff2`)).arrayBuffer()); document.fonts.add(await f.load()); } catch { /* another font is used */ } })); });
+export const fonts = once(async () => { await Promise.all([["Rozha One", "rozha"], ["Kalam", "kalam"]].map(async ([n, u]) => { try { if ((await document.fonts.load(`400 40px "${n}"`)).length) return; const f = new FontFace(n, await (await file(`/fonts/${u}.woff2`)).arrayBuffer()); document.fonts.add(await f.load()); } catch { /* another font is used */ } })); });
 export type Name = "vein" | "count" | "laugh" | "lung" | "dance" | "write" | "aorta";
 export class Set {
   constructor(private stage: Stage) {}

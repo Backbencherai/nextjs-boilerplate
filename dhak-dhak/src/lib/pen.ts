@@ -5,7 +5,10 @@ import font from "./allure.json";
 type P = [number, number];
 type Glyph = [number, number[][]];
 const G = font as unknown as Record<string, Glyph>, NO = G["?"];
-const GAP = .37, plain = (c: string) => G[c] ?? G[c.normalize("NFD").replace(/[\u0300-\u036f]/g, "")] ?? null;
+// what the font has no letter for, but every phone writes by itself
+G["'"] ??= [78, [[50, 284, 9, -16, -10, -17, -30, -44]]]; G["\u2026"] ??= [G["."][0] * 3, [0, 1, 2].flatMap((i) => G["."][1].map((l) => [l[0] + i * G["."][0], ...l.slice(1)]))];
+const SAME: Record<string, string> = { "\u2019": "'", "\u2018": "'", "\u02bc": "'", "\u201a": ",", "\u2014": "\u2013", "\u2011": "-", "\u201e": "\u201c" };
+const GAP = .37, plain = (a: string) => { const c = SAME[a] ?? a; return G[c] ?? G[c.normalize("NFD").replace(/[\u0300-\u036f]/g, "")] ?? null; };
 /** can this text be written with the pen at all? */
 export const writable = (s: string) => [...s].every((c) => /\s/.test(c) || !!plain(c));
 const open = (g: Glyph) => g[1].map((l) => { const o: P[] = []; let x = 0, y = 0; for (let i = 0; i < l.length; i += 2) { x += l[i]; y += l[i + 1]; o.push([x / 500, y / 500]); } return o; });
@@ -30,7 +33,7 @@ export type Way = { /** when each point is reached (0 to 1) */ t: number[]; p: P
 export function ink(all: P[][], pen: { thin: number; thick: number }) {
   const P: number[] = [], S: number[] = [], F: number[] = [], way: Way = { t: [], p: [], up: [] }; let time = 0, last: P | null = null; const FAST = 2.6;
   for (const s of all) {
-    const z = .30 + .70 * (sizes.get(s) ?? 1), o = { thin: pen.thin * z, thick: pen.thick * z };
+    const z = .46 + .54 * (sizes.get(s) ?? 1), o = { thin: pen.thin * z, thick: pen.thick * z };
     if (last) { const d = Math.hypot(s[0][0] - last[0], s[0][1] - last[1]); for (let k = 1; k <= 4; k++) { way.t.push(time + ((d / FAST) + .004) * (k / 4)); way.p.push([last[0] + (s[0][0] - last[0]) * (k / 4), last[1] + (s[0][1] - last[1]) * (k / 4)]); way.up.push(k < 4 && d > .004); } time += d / FAST + .004; }
     const n = s.length, len = [0]; for (let i = 1; i < n; i++) len.push(len[i - 1] + Math.hypot(s[i][0] - s[i - 1][0], s[i][1] - s[i - 1][1])); const L = len[n - 1] || 1e-3; let w0 = o.thin; const at: number[] = [];
     for (let i = 0; i < n; i++) {

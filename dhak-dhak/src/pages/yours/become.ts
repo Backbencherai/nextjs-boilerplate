@@ -12,6 +12,8 @@ import { REASONS } from "./words";
 export let guest: Made | null = null;
 /** what the pen can write of a name; it only knows our letters */
 export const penned = (name: string, or: string) => (writable(name) ? name : or);
+/** a sentence without what the pen cannot write (little pictures); a sentence in other letters it cannot write at all */
+export const told = (text: string, or = "") => { const t = [...text].filter((c) => writable(c)).join("").replace(/\s+/g, " ").trim(), n = (s: string) => [...s].filter((c) => /[\p{L}\p{N}]/u.test(c)).length; return t && n(t) >= n(text) * .7 ? t : or; };
 export const short = (name: string) => (name.length > 11 ? name.split(/\s+/)[0] : name);
 /** nobody gets a heart with fewer than three moments in it */
 const SPARE: [string, string][] = [["The two of us", "Look at these two. No idea how lucky."], ["22,000 times", "One for every word on the drum."], ["Right now", "You're reading this. I hope you're smiling."]];
@@ -30,7 +32,7 @@ export function become(made: Made) {
   Object.assign(LAST, { photo: id, wire: "wire", when: "when", heart: [...MID] });
   reel.splice(0, reel.length, { title: "Take\none", note: "", under: `${short(s.b)} and ${short(s.a)}\nin a few moments` }, ...all.map((f) => (f.pic ? { photo: f.id, note: f.text || f.title } : { title: fold(f.title), note: "", under: fold(f.text, 24) })), { title: "Again?", note: "", under: "it never gets old" });
   const four = [...seen, ...said].map((f) => f.id); wall.splice(0, wall.length, ...[0, 1, 2, 3].map((i) => four[i] ?? "both"));
-  Object.assign(letter, machine(s.a, s.b, s.before || why.before, s.after || why.after), { photo: (seen[1] ?? seen[0])?.id ?? "both" });
+  Object.assign(letter, machine(s.a, s.b, told(s.before, why.before), told(s.after, why.after)), { photo: (seen[1] ?? seen[0])?.id ?? "both" });
   letters.forEach((l, i) => (l.photo = seen.length ? seen[i % seen.length].id : "")); if (s.letter) letters.unshift({ when: "", own: true, text: s.letter.split(/\n+/).map((q) => q.trim()).filter(Boolean), photo: first?.id ?? "both" });
   says.into[1] = { ...says.into[1], text: "I kept us in the middle." }; says.dance[0] = { ...says.dance[0], text: "In here the music never stops.", sub: "Nobody wants to go home." };
 }

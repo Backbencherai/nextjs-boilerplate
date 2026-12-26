@@ -1,7 +1,7 @@
 import { PAD, type Ink, type Sig, type Who } from "../../lib/ink";
 
 /* What is cut into the plate. Red says how deep, green says when it was cut (in fortieths of a minute's part), so that new lines can glow. */
-type G = CanvasRenderingContext2D; export const W = 1024, H = 1453, FIELD = { x: 112, w: 800, y: 470, h: 730 }, TOP: Record<Who, number> = { a: 6, b: 390 }, LINE: Record<Who, number> = { a: 804, b: 1188 };
+type G = CanvasRenderingContext2D; export const W = 1024, H = 1453, FIELD = { x: 112, w: 800, y: 470, h: 730 }, TOP: Record<Who, number> = { a: 0, b: 384 }, LINE: Record<Who, number> = { a: 804, b: 1188 };
 const HAND = 'Kalam, "Segoe Print", cursive', TEXT = 'Anek, system-ui, sans-serif', SHOW = '"Rozha One", Georgia, serif';
 /** words whose edges are soft, so that light finds a slope there */
 function cut(g: G, draw: (how: "stroke" | "fill") => void, soft = 5) { g.save(); g.globalCompositeOperation = "lighten"; g.lineJoin = g.lineCap = "round"; for (let i = 5; i > 0; i--) { g.lineWidth = (soft * 2 * i) / 6; g.strokeStyle = `rgb(${Math.round(110 * (1 - i / 6))},0,0)`; draw("stroke"); } g.fillStyle = "#f00"; draw("fill"); g.restore(); }
@@ -20,8 +20,8 @@ export function words(g: G, o: Words) {
 const tone = (deep: number, at: number) => `rgb(${Math.round(255 * deep)},${at},0)`, STEPS = 7, SOFT = .0075;
 /** one piece of a line, w pixels is the width of the whole field. at: 1 to 255, when it was written */
 function piece(g: G, path: () => void, wide: number, at: number) { for (let i = STEPS; i > 0; i--) { g.strokeStyle = tone(1 - (i - 1) / STEPS, at); g.lineWidth = (wide * 1.35 + SOFT) * (i / STEPS); path(); } }
-/** where a name begins and how wide it is, on the picture of the two names */
-export const spot = (w: Who) => ({ x: FIELD.x, y: TOP[w], w: FIELD.w });
+/** where a name begins and how wide it is, on the picture of the two names. Even the widest stroke at the very edge touches none of the words */
+export const spot = (w: Who) => ({ x: FIELD.x + 16, y: TOP[w] + 14, w: FIELD.w - 32 });
 export function clear(g: G) { g.globalCompositeOperation = "source-over"; g.fillStyle = "#000"; g.fillRect(0, 0, W, FIELD.h); }
 /** cuts the points from..to of one line (three numbers for every point) */
 export function run(g: G, who: Who, s: number[], from: number, to: number, at: number) {

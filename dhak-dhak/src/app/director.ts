@@ -17,13 +17,13 @@ import type { Golden } from "../home/plate";
 import { FlatPlate } from "../flat/plate";
 import { setHands } from "./touch";
 import * as music from "./music";
-import { awake, lost, remembers, reopen, stoodAt, tooHeavy, watch, whenAway } from "./phone";
+import { awake, lost, reopen, stoodAt, tooHeavy, watch, whenAway } from "./phone";
 import { heard, hushAll, mute, play, sleep, unlock } from "./sound";
 import { calm, go, mode, mouse, page, quiet, shiver } from "./state";
 import { touch } from "./touch";
 
 /* Brings everything together: the first page, the first beat, the way through the heart, the second beat, and what stays. */
-type First = { /** how far it is wound */ h: number; /** how much it swells right now */ b: number; state: "wait" | "almost" | "yes" | "gone" | "torn"; touched: boolean; /** she wants to go where a link leads, without the film */ straight: boolean; ready: boolean; on: ((what: string, k: number) => void) | null; begun: Promise<void>; live(): void; away(): void; tell(line: string, o?: { to?: string; now?: boolean; torn?: boolean }): void };
+type First = { /** how far it is wound */ h: number; /** how much it swells right now */ b: number; state: "wait" | "almost" | "yes" | "gone" | "torn"; touched: boolean; /** she wants to go where a link leads, without the film */ straight: boolean; ready: boolean; on: ((what: string, k: number) => void) | null; begun: Promise<void>; live(): void; away(): void; tell(line: string, o?: { to?: string; now?: boolean; torn?: boolean; who?: string }): void };
 declare global { interface Window { __first: First } }
 
 export let stage: Stage, heart: Heart;
@@ -115,10 +115,10 @@ export async function start(canvas: HTMLCanvasElement, errand: Errand | null = n
   let tapped = false; F.on = (what, k) => { if (what === "touch") { unlock(); if (!tapped) { tapped = true; if (!quiet.value) { music.level(.03, .1); music.start(); } } } else heard(() => play(what, k)); }; if (F.touched) F.on("touch", 1);
   if (tooHeavy() || (import.meta.env.DEV && /[?&]flat\b/.test(location.search))) flat.value = true; else try { const g = canvas.getContext("webgl2", { antialias: false, alpha: false, stencil: false, depth: false, powerPreference: "high-performance" }); if (!g) throw 0; stage = new Stage(canvas); } catch { flat.value = true; }
   effect(() => awake(mode.value !== "first" && mode.value !== "home"));
-  if (flat.value) { document.documentElement.classList.add("flat"); plate.value = new FlatPlate(); if (import.meta.env.DEV) Object.assign(window, { __dd: { mode, page, music, flat, plate, calm, quiet, landed, go, again } }); F.live(); await F.begun; F.away(); if (F.straight) landed(); else pages(); return; }
+  if (flat.value) { document.documentElement.classList.add("flat"); plate.value = new FlatPlate(); if (import.meta.env.DEV) Object.assign(window, { __dd: { mode, page, music, flat, plate, calm, quiet, landed, go, again } }); const p = stoodAt(); if (p) F.tell("", { now: true }); F.live(); await F.begun; F.away(); if (p ? p.pos < 0 : F.straight) landed(); else pages(); return; }
   stage.resize(innerWidth, innerHeight); const place = stoodAt(), f = new Film(stage), set = new Set(stage), t0 = performance.now(); f.cue = cue; film.value = f;
   addEventListener("resize", () => { stage.resize(innerWidth, innerHeight); });
-  watch(canvas, () => reopen(remembers && mode.value === "film" ? f.pos : mode.value === "home" ? -1 : 0));
+  const m = () => mode.value; watch(canvas, () => reopen(m() === "first" ? place?.pos ?? null : m() === "burst" ? 0 : m() === "film" ? f.pos : m() === "last" ? TOTAL - .3 : -1)); if (place) F.tell("", { now: true });
   if (import.meta.env.DEV) Object.assign(window, { __dd: { stage, film: f, mode, page, music, calm, quiet, covered, settled, flat, change, skip, landed, gallery, plate, go, onward, set, get heart() { return heart; }, clock: () => [T, s, tick], step(dt: number) { T += dt; stage.time.value = T; const w = scene(dt); if (w) stage.draw(w, 1); }, sim(n: number, dt = .04) { for (let i = 0; i < n; i++) { T += dt; stage.time.value = T; scene(dt); } }, stop: () => (halt = true), run: () => (halt = false), begin, second, at(m: string, v: number) { if (m === "film") { beatSay.value = null; mode.value = "film"; f.jump(v); by = 0; } if (m === "burst") { begin(); s = v; } if (m === "last") { second(); s = v; } } } });
 
   heart = await set.all(); f.acts[0] = heart.into; f.acts[LEGS.length - 1] = heart.back; heart.wait(0, 0, 0, 0); await warm(stage, heart.j); heart.wait(0, 0, 0, 0); heart.portrait.group.visible = true; stage.draw(heart.j);

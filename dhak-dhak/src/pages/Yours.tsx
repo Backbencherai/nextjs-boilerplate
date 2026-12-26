@@ -10,7 +10,7 @@ import { Slot } from "../flat/Flat";
 import { Bench } from "../home/bench";
 import { copyText, shareLink } from "../lib/share";
 import { Live, useShow } from "./parts";
-import { look as watch, short } from "./yours/become";
+import { look as watch, short, told } from "./yours/become";
 import { Crop } from "./yours/Crop";
 import { built, dropBuilt, finish, keepBuilt, keepTable, photosIn, reason, sheet, small, start, table, type Draft, type Piece } from "./yours/draft";
 import { engraved, lid, plate } from "./yours/paint";
@@ -84,6 +84,7 @@ export function YoursPage() {
           {step === 3 && <>
             <h2>The words</h2><p>In the last chamber a machine writes this by itself, letter by letter.</p>
             <div class="yr-p"><p>{short(b) || "Priya"},</p><Grow value={d.before} most={MOST.before} name="What it writes before the name" set={(v) => set({ before: v }, "before")} /><p class="nm">{[0, 1, 2].map((k) => <span key={k}>{short(b) || "Priya"}</span>)}</p><Grow value={d.after} most={MOST.after} name="What it writes after the name" set={(v) => set({ after: v }, "after")} /><p class="sig">{a || "Rohan"}</p></div>
+            {((d.before.trim() && !told(d.before)) || (d.after.trim() && !told(d.after))) && <p role="status" class="yr-lat">The golden pen only knows Latin letters. It will use words of its own there. The letter below can be in any language.</p>}
             <p>And this is the long letter. It waits in an envelope at the end.</p>
             <div class="yr-p"><p>Dear {b || "Priya"},</p><Grow value={d.letter} most={MOST.letter} name="Your letter" set={(v) => set({ letter: v }, "letter")} /><p class="sig">{a || "Rohan"}</p></div>
           </>}

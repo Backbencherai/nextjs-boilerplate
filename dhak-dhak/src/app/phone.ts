@@ -41,8 +41,8 @@ export const lost = signal(false);
 
 /** where she stood when the picture got lost, if that was a moment ago */
 export function stoodAt(): Place | null { const p = get<Place>("place"); set("place", null); return p && Date.now() - p.at < 3600e3 ? p : null; }
-/** open it again, at this place. pos: how far she was, -1: at home */
-export function reopen(pos: number) { set("place", { pos, at: Date.now() }); location.reload(); }
+/** open it again, at this place. pos: how far she was, -1: at home, null: nothing has begun yet */
+export function reopen(pos: number | null) { set("place", pos === null ? null : { pos, at: Date.now() }); location.reload(); }
 /** the picture got lost again and again: this phone cannot carry it */
 export function tooHeavy() { return (get<number[]>("lost") ?? []).filter((t) => Date.now() - t < 180e3).length > 2; }
 

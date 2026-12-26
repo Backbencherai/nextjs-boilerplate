@@ -7,7 +7,6 @@ import { I } from "../app/icons";
 import { Pic, thumb } from "../app/Pic";
 import { play } from "../app/sound";
 import { calm, quiet } from "../app/state";
-import { now as enamel } from "../enamel";
 import { Line, Words } from "../film/Screen";
 import { LANGUAGES } from "../lib/languages";
 import { photos, ratio } from "../photos";
@@ -15,8 +14,8 @@ import "../styles/flat.css";
 
 /* For phones that cannot draw in three dimensions: the same heart, the same way through it and the same pages, made of pictures, light and words. */
 
-/** the heart from the first page. n: which enamel */
-export const still = (n = enamel.i) => (n === enamel.i ? (document.getElementById("pic") as HTMLImageElement | null)?.src || "/still.webp" : n ? `/still-${n}.webp` : "/still.webp");
+/** the heart from the first page, in the colour that this heart has */
+export const still = () => (document.getElementById("pic") as HTMLImageElement).src;
 /** the golden frame, without depth */
 export function Frame({ r = .7048, children, class: cls = "" }: { r?: number; children?: ComponentChildren; class?: string }) {
   const el = useRef<HTMLDivElement>(null); useLayoutEffect(() => { const f = el.current!, box = f.parentElement!, fit = () => { const w = Math.min(box.clientWidth * .92, (box.clientHeight - 30) * .97 * r); if (w > 20) { f.style.width = `${w}px`; f.style.height = `${w / r}px`; } }; fit(); const o = new ResizeObserver(fit); o.observe(box); return () => o.disconnect(); }, [r]);
