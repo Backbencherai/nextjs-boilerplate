@@ -1,6 +1,6 @@
 import { Vector3, type PerspectiveCamera } from "three";
 import type { Look } from "../engine/stage";
-import { HOLE, Jewel } from "../scenes/jewel";
+import { HOLE, Jewel, MAKE } from "../scenes/jewel";
 import type { Portrait } from "../scenes/portrait";
 import { clamp, mix, smooth } from "../shape/kit";
 import { PIC } from "../shape/frame";
@@ -20,12 +20,21 @@ export class Heart {
   constructor(readonly j: Jewel, readonly portrait: Portrait) { j.scene.add(portrait.group); }
   private get aspect() { return this.j.stage.aspect; }
   private look(o: Partial<Look> = {}) { this.j.look = { ...LOOK, ...o }; }
-  private reset(t: number) { const n = this.j.now; Object.assign(n, { time: t, hold: 0, out: 0, open: 0, beat: 0, spin: 0, lid: 0, door: 0, sway: 1, heat: 0, still: 0 }); this.j.window.mesh.visible = false; this.j.scale(1); this.portrait.group.visible = false; if (!this.j.body.visible) { this.j.body.visible = true; this.j.light.u.uShadeOn.value = 1; this.bare(); } return n; }
+  private reset(t: number) { const n = this.j.now; Object.assign(n, { time: t, hold: 0, out: 0, open: 0, beat: 0, spin: 0, lid: 0, door: 0, sway: 1, heat: 0, still: 0, make: 99, kick: 0, drop: 0 }); this.j.window.mesh.visible = false; this.j.scale(1); this.portrait.group.visible = false; if (!this.j.body.visible) { this.j.body.visible = true; this.j.light.u.uShadeOn.value = 1; this.bare(); } return n; }
   /** something else hung in this room: put it away */
   bare: () => void = () => {};
   /** where the camera stands when time has stopped and she can scroll */
   private front(): View { const h = tallness(this.aspect); return { at: new Vector3(0, .10, mix(5.9, 6.4, h)), to: new Vector3(0, .04, 0), fov: mix(42, 50, h), shiftY: lift(this.aspect), sharp: mix(5.5, 6.0, h), lens: 1.0 }; }
 
+  /** the chain has caught it: it swings, less and less */
+  static caught(s: number): [number, number] { const q = s - MAKE.taut; return q > 0 ? [.030 * Math.exp(-q * 1.25) * Math.sin(q * 4.6), -.075 * Math.exp(-q * 4.2) * Math.sin(q * 13)] : [0, 0]; }
+  private madeFor = -1; private made = track([[0, 0], [1, 0]]);
+  /** s seconds after the first piece came flying: the heart puts itself together, and she sees it from close by */
+  make(s: number, t: number, hold = 0, beat = 0, wound = 0) {
+    const n = this.reset(t), a = this.aspect, h = tallness(a), first = Jewel.first(a), q = Math.max(0, s - 1.2); n.make = s; n.hold = hold; n.beat = beat; n.sway = smooth(MAKE.taut, MAKE.ready + 1.4, s) * (1 - .9 * hold); [n.kick, n.drop] = Heart.caught(s); n.door = 1 - ease.both((s - 1.7) / 1.0); n.tick = this.tick = 1.1 * (1 - Math.exp(-q * .55)) + .10 * q + wound; n.heat = .10 * beat + .30 * smooth(MAKE.melt, MAKE.melt + 1, s) * (1 - smooth(MAKE.ready - .6, MAKE.ready + .8, s)); this.j.update();
+    if (a !== this.madeFor) { this.madeFor = a; const z = first.at.z, y = first.at.y, f = first.fov, near = mix(1, 1.22, h); this.made = track([[-.1, 0, z, y, f, first.shiftY!, 1.5], [0, 0, z, y, f, first.shiftY!, 1.5], [1.35, -.62, 3.9 * near, .42, 40, mix(.02, .14, h), 2.3], [2.70, .10, 3.15 * near, .10, 40, mix(.07, .14, h), 2.2], [3.60, .46, 4.5 * near, .62, mix(39, 42, h), mix(.20, .14, h), 1.7], [4.85, .24, 6.9, .30, mix(31, 40, h), mix(.17, .18, h), 1.5], [MAKE.ready - .15, 0, z, y, f, first.shiftY!, 1.5], [MAKE.end, 0, z, y, f, first.shiftY!, 1.5]]); }
+    const [w, R, y, wide, up, lens] = this.made(s), fov = wide * (1 - .055 * ease.both(hold)), x = SIDE(a) * smooth(.4, 1.6, s) * (1 - smooth(4.6, MAKE.ready - .3, s)) * .55; this.j.shoot({ at: new Vector3(Math.sin(w) * R, y, Math.cos(w) * R), to: new Vector3(0, mix(.0, first.to.y, smooth(4, 6.5, s)), 0), fov, shiftX: x, shiftY: up, sharp: R - .30 - .25 * smooth(4, 6, s), lens }); this.look({ warp: .035 * hold * hold, glow: .12 + .10 * hold * hold + .10 * smooth(MAKE.melt, MAKE.melt + .8, s) * (1 - smooth(MAKE.ready - .6, MAKE.ready + .4, s)) }); return { w, R, fov, x, y: up };
+  }
   /** it hangs on its chain. tick: how far the clockwork has run, beat: how much it swells */
   wait(t: number, hold: number, beat: number, tick: number, o: { heat?: number; side?: number } = {}) {
     const n = this.reset(t); n.hold = hold; n.beat = beat; n.tick = tick; n.heat = (o.heat ?? 0) + .10 * beat; n.sway = 1 - .9 * hold; n.spin = o.side ?? 0; this.j.update(); const v = Jewel.first(this.aspect); v.fov *= 1 - .055 * ease.both(hold); this.j.shoot(v); this.look({ warp: .035 * hold * hold, glow: .12 + .10 * hold * hold });

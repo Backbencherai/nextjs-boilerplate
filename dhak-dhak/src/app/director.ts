@@ -1,5 +1,5 @@
 import { effect, signal } from "@preact/signals";
-import { first as FIRST, second as SECOND } from "../content";
+import { first as FIRST, middle as MIDDLE, second as SECOND } from "../content";
 import { Stage, type World } from "../engine/stage";
 import { Film, LEGS, TOTAL, warm, type Id } from "../film/film";
 import { HURRY, LAST, ORBIT, type Heart } from "../film/heart";
@@ -14,6 +14,7 @@ import type { Errand } from "./errand";
 import { pulse } from "../home/pulse";
 import type { Gallery } from "../home/gallery";
 import type { Golden } from "../home/plate";
+import { MAKE } from "../scenes/jewel";
 import { FlatPlate } from "../flat/plate";
 import { setHands } from "./touch";
 import * as music from "./music";
@@ -23,7 +24,7 @@ import { calm, go, mode, mouse, page, quiet, shiver } from "./state";
 import { touch } from "./touch";
 
 /* Brings everything together: the first page, the first beat, the way through the heart, the second beat, and what stays. */
-type First = { /** how far it is wound */ h: number; /** how much it swells right now */ b: number; state: "wait" | "almost" | "yes" | "gone" | "torn"; touched: boolean; /** she wants to go where a link leads, without the film */ straight: boolean; ready: boolean; on: ((what: string, k: number) => void) | null; begun: Promise<void>; live(): void; away(): void; tell(line: string, o?: { to?: string; now?: boolean; torn?: boolean; who?: string }): void };
+type First = { drawn: boolean; held: boolean; fast: boolean; flat: boolean; grow(k: number): void; open(): void; paper(w: number, R: number, f: number, x: number, y: number, o: number): void; say(t: string): void; made(): void; /** how far it is wound */ h: number; /** how much it swells right now */ b: number; state: "make" | "wait" | "almost" | "yes" | "gone" | "torn"; touched: boolean; /** she wants to go where a link leads, without the film */ straight: boolean; ready: boolean; on: ((what: string, k: number) => void) | null; begun: Promise<void>; live(flat?: boolean): void; away(): void; tell(line: string, o?: { to?: string; now?: boolean; torn?: boolean; who?: string }): void };
 declare global { interface Window { __first: First } }
 
 export let stage: Stage, heart: Heart;
@@ -66,7 +67,10 @@ const line = (list: { at: number; for: number; text: string }[], t: number, big 
 /** one picture. Returns what has to be drawn */
 function scene(dt: number): World | null {
   const F = window.__first, h = heart, f = film.value!;
-  if (mode.value === "first") { const hold = F.state === "wait" ? F.h : Math.max(.3, 1 - (rest += dt) * 1.6); tick += dt * (.02 + 1.5 * F.h * F.h); h.wait(T, hold, F.b, tick); return h.j; }
+  if (mode.value === "first") {
+    const hold = F.state === "wait" ? F.h : F.state === "make" || once ? 0 : Math.max(.3, 1 - (rest += dt) * 1.6); if (made < 99) return making(dt, hold);
+    tick += dt * (.02 + 1.5 * F.h * F.h); h.wait(T, hold, F.b, tick); return h.j;
+  }
   if (mode.value === "burst") {
     const s1 = s; s += dt; clock = Math.min(.012, s * .012); h.burst(s, T, tick0, spin0, hurry); line(FIRST, s); if (s1 < 3 && s >= 3) play("still"); if (s1 < 11 && s >= 11) play("still"); if (!frozen.value && s > 1.5) frozen.value = true;
     if (s > ORBIT || (hurry >= 0 && s > hurry + HURRY)) { beatSay.value = null; f.start(); by = hurry >= 0 ? 1 : 0; mode.value = "film"; music.level(.34, 5); } return h.j;
@@ -74,6 +78,16 @@ function scene(dt: number): World | null {
   if (mode.value === "film") { by = Math.min(1, by + dt * (f.moved.value ? 1 : .22)); f.tick(dt, by < .99 ? 0 : 1); clock = f.clock; if (f.over) { rest2 += dt; if (rest2 > 1.25) second(); } else rest2 = 0; return f.view(T); }
   if (mode.value === "last") { const s1 = s; s += dt; const bpm = 72; tick += dt * .25; h.last(s, T, pulse(s, bpm) * .9, tick0 + s * .25); line(SECOND, s, true); for (const [at, name, k] of LASTS) if (s1 < at && s >= at) play(name, k); const L = 60 / bpm, i = Math.floor(s / L); if (i !== Math.floor(s1 / L) && i > 0 && s < 4.2) { play("beat", .55); shake([20, 90, 14]); } if (s >= LAST && gallery.value) landed(true); return h.j; }
   return show?.(T, dt) ?? gallery.value?.play(T, dt, calm.value) ?? null;
+}
+/* the heart puts itself together: seconds since the first piece came flying, or -1 while the drawing is not finished, or 99 */
+let made = -1, quick = 1, wound = 0, once = false;
+const KNOCKS: [number, string, number][] = [[.05, "fly", .5], [2.95, "lid", .7], [4.2, "gather", .8], [4.92, "lock", .9], [5.0, "pour", .7], [5.3, "wave", .5], [6.62, "ding", .5]];
+function making(dt: number, hold: number): World | null {
+  const F = window.__first, h = heart; if (made < 0) { if (!F.drawn) return null; made = 0; F.open(); }
+  const was = made; quick += ((F.held ? 2.7 : 1) - quick) * Math.min(1, dt * 6); made += dt * (made > MAKE.ready ? 1 : quick); if (made > MAKE.ready) wound += dt * 1.5 * F.h * F.h;
+  for (const [at, name, k] of KNOCKS) if (was < at && made >= at) heard(() => play(name, k)); for (const at of h.j.lands) if (was < at && made >= at) heard(() => play("stick", .5)); if (was < MAKE.shut && made >= MAKE.shut) shake([22, 30, 12]); if (was < MAKE.taut && made >= MAKE.taut) shake(18);
+  const v = h.make(made, T, hold, F.b, wound); if (!once) { const H = innerHeight, W = innerWidth; F.paper(v.w, v.R, H / 2 / Math.tan((v.fov * Math.PI) / 360), W * .5 * (1 + v.x), H * .5 * (1 - v.y), 1 - Math.min(1, Math.max(0, (made - .10) / .85))); if (was < 2.05 && made >= 2.05) F.say(""); if (was < 3.1 && made >= 3.1) F.say(MIDDLE); if (was < 4.9 && made >= 4.9) F.say(""); if (was < MAKE.ready && made >= MAKE.ready) F.made(); }
+  if (made >= MAKE.end) { made = 99; tick = h.tick; } if (once && made > MAKE.ready + .5) { once = false; made = 99; tick = h.tick; rest = 1; begin(); } return h.j;
 }
 /** the same way without depth: one picture after another */
 function pages() { hudOn.value = true; mode.value = "film"; music.level(.34, 4); }
@@ -84,10 +98,10 @@ function begin() { rest = 0; s = 0; hurry = -1; tick0 = tick; spin0 = spinOf(T, 
 /** the second one */
 function second() { s = 0; rest2 = 0; tick0 = heart.j.now.tick; clock = .3; beatSay.value = null; mode.value = "last"; hudOn.value = false; play("dhuk"); shake([180, 50, 120]); music.level(.85, .8); }
 /** the film is over, or she wants to go straight to what is behind it */
-export function landed(softly = false) { if (mode.value === "home") return; gallery.value?.enter(softly); awake(false); save("dd-been", 1); beatSay.value = null; hudOn.value = false; mode.value = "home"; music.level(.5, 2.5); const j = job; job = null; if (j?.run) setTimeout(j.run, 500); }
-export function skip() { if (mode.value === "home" || mode.value === "first") return; hushAll(); void change(() => landed(), .35, 1.1); }
+export function landed(softly = false) { if (mode.value === "home") return; made = 99; once = false; gallery.value?.enter(softly); awake(false); save("dd-been", 1); beatSay.value = null; hudOn.value = false; mode.value = "home"; music.level(.5, 2.5); const j = job; job = null; if (j?.run) setTimeout(j.run, 500); }
+export function skip() { if (mode.value === "home" || (mode.value === "first" && !once)) return; hushAll(); void change(() => landed(), .35, 1.1); }
 /** once more from the beginning */
-export function again() { void change(() => { page.value = null; tick = 0; if (flat.value) { pages(); return; } T = 40 + Math.random() * 60; film.value!.start(); begin(); mute(quiet.value); }, .5, .12); }
+export function again() { void change(() => { page.value = null; tick = 0; if (flat.value) { pages(); return; } T = 40 + Math.random() * 60; film.value!.start(); mute(quiet.value); if (calm.value) { begin(); return; } made = 0; quick = 1; wound = 0; once = true; beatSay.value = null; hudOn.value = true; mode.value = "first"; }, .5, .4); }
 /** she does not want to wait until the picture has gone around */
 export function onward() { if (mode.value === "burst" && s > 1.3 && hurry < 0) hurry = s; }
 /** on a page that shows something of its own, the picture is only as bright as this */
@@ -115,17 +129,17 @@ export async function start(canvas: HTMLCanvasElement, errand: Errand | null = n
   let tapped = false; F.on = (what, k) => { if (what === "touch") { unlock(); if (!tapped) { tapped = true; if (!quiet.value) { music.level(.03, .1); music.start(); } } } else heard(() => play(what, k)); }; if (F.touched) F.on("touch", 1);
   if (tooHeavy() || (import.meta.env.DEV && /[?&]flat\b/.test(location.search))) flat.value = true; else try { const g = canvas.getContext("webgl2", { antialias: false, alpha: false, stencil: false, depth: false, powerPreference: "high-performance" }); if (!g) throw 0; stage = new Stage(canvas); } catch { flat.value = true; }
   effect(() => awake(mode.value !== "first" && mode.value !== "home"));
-  if (flat.value) { document.documentElement.classList.add("flat"); plate.value = new FlatPlate(); if (import.meta.env.DEV) Object.assign(window, { __dd: { mode, page, music, flat, plate, calm, quiet, landed, go, again } }); const p = stoodAt(); if (p) F.tell("", { now: true }); F.live(); await F.begun; F.away(); if (p ? p.pos < 0 : F.straight) landed(); else pages(); return; }
-  stage.resize(innerWidth, innerHeight); const place = stoodAt(), f = new Film(stage), set = new Set(stage), t0 = performance.now(); f.cue = cue; film.value = f;
+  if (flat.value) { document.documentElement.classList.add("flat"); plate.value = new FlatPlate(); if (import.meta.env.DEV) Object.assign(window, { __dd: { mode, page, music, flat, plate, calm, quiet, landed, go, again } }); const p = stoodAt(); if (p) F.tell("", { now: true }); F.live(true); await F.begun; F.away(); if (p ? p.pos < 0 : F.straight) landed(); else pages(); return; }
+  F.grow(.45); stage.resize(innerWidth, innerHeight); const place = stoodAt(), f = new Film(stage), set = new Set(stage), t0 = performance.now(); f.cue = cue; film.value = f;
   addEventListener("resize", () => { stage.resize(innerWidth, innerHeight); });
   const m = () => mode.value; watch(canvas, () => reopen(m() === "first" ? place?.pos ?? null : m() === "burst" ? 0 : m() === "film" ? f.pos : m() === "last" ? TOTAL - .3 : -1)); if (place) F.tell("", { now: true });
   if (import.meta.env.DEV) Object.assign(window, { __dd: { stage, film: f, mode, page, music, calm, quiet, covered, settled, flat, change, skip, landed, gallery, plate, go, onward, set, get heart() { return heart; }, clock: () => [T, s, tick], step(dt: number) { T += dt; stage.time.value = T; const w = scene(dt); if (w) stage.draw(w, 1); }, sim(n: number, dt = .04) { for (let i = 0; i < n; i++) { T += dt; stage.time.value = T; scene(dt); } }, stop: () => (halt = true), run: () => (halt = false), begin, second, at(m: string, v: number) { if (m === "film") { beatSay.value = null; mode.value = "film"; f.jump(v); by = 0; } if (m === "burst") { begin(); s = v; } if (m === "last") { second(); s = v; } } } });
 
-  heart = await set.all(); f.acts[0] = heart.into; f.acts[LEGS.length - 1] = heart.back; heart.wait(0, 0, 0, 0); await warm(stage, heart.j); heart.wait(0, 0, 0, 0); heart.portrait.group.visible = true; stage.draw(heart.j);
+  heart = await set.all(); F.grow(.8); f.acts[0] = heart.into; f.acts[LEGS.length - 1] = heart.back; heart.wait(0, 0, 0, 0); await warm(stage, heart.j); heart.wait(0, 0, 0, 0); heart.portrait.group.visible = true; stage.draw(heart.j); if (F.fast || place || F.straight || calm.value) made = 99;
   let last = performance.now(), halt = false; const frame = (now: number) => {
     requestAnimationFrame(frame); const ms = now - last; last = now; if (halt || document.hidden || lost.value) return; const dt = Math.min(.08, Math.max(0, ms / 1000));
     veil += Math.max(-dt * speed, Math.min(dt * speed, to - veil)); if (mode.value === "home" && covered.value) return; T += dt * (calm.value && mode.value === "home" ? .5 : 1); stage.time.value = T; const w = scene(dt); if (!w) return; stage.pace(ms); stage.draw(w, veil * veil * (3 - 2 * veil)); f.tidy();
-  }; requestAnimationFrame(frame); touch(document.getElementById("ui")!, canvas); await breath(60); F.live(); if (import.meta.env.DEV) console.log("alive after", Math.round(performance.now() - t0), "ms");
+  }; requestAnimationFrame(frame); touch(document.getElementById("ui")!, canvas); await breath(60); F.live(); if (made > 0) { F.open(); F.made(); } if (import.meta.env.DEV) console.log("alive after", Math.round(performance.now() - t0), "ms");
 
   // everything else gets ready in the order in which it is needed
   void (async () => {

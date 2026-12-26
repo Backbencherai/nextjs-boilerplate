@@ -35,6 +35,8 @@ export const says: Record<"into" | "vein" | "count" | "laugh" | "lung" | "dance"
 };
 /** the rooms of the heart */
 export const rooms: Partial<Record<keyof typeof says, [string, string]>> = { count: ["I", "It counts"], laugh: ["II", "It laughs"], dance: ["III", "It dances"], write: ["IV", "It writes"] };
+/** while the heart puts itself together, when the little picture has found its place */
+export const middle = "And right in the middle: us.";
 /** the first beat. at and for in seconds after it */
 export const first = [{ at: 1.5, for: 2.9, text: "That was the first dhak." }, { at: 4.9, for: 3.2, text: "The next one is 0.3 seconds away." }, { at: 8.6, for: 4.4, text: "I stopped time in between, so I can show you what's inside." }];
 /** the second one */

@@ -20,17 +20,23 @@ import { ease } from "../film/track";
 const around = (axis: V3, a: number, p: V3): M => { const m = turn(axis, a), q = go(m, p); m[9] = p[0] - q[0]; m[10] = p[1] - q[1]; m[11] = p[2] - q[2]; return m; };
 type Flight = { /** where it goes */ d: V3; axis: V3; a: number; /** when it leaves (0 to 1) */ late: number; /** petals open first */ hinge?: V3 };
 
+/** how a part comes to its place when the heart puts itself together: when, how long, from where, how it tumbles, around the heart how far, and the last bit along its axle */
+type Come = { at: number; for: number; from: V3; axis: V3; a: number; swirl: number; slide: V3; hinge?: V3 };
+/** the moments of it, in seconds: the petals close, enamel runs over them, pearls, the chain catches it, and she may touch it */
+export const MAKE = { bloom: 2.75, close: 4.15, shut: 5.0, melt: 4.75, pearls: 5.25, taut: 6.62, ready: 7.0, end: 9.5 };
+
+const CRUMBS = new Set(["pearl", "stone", "bolt", "cog", "coil"]);
 /* The heart on its chain, and the moment in which it opens and everything inside hangs in the air. */
 export class Jewel implements World {
   readonly scene = new Scene(); readonly cam = new PerspectiveCamera(30, 1, .04, 60); look: Partial<Look> = { exposure: 1.12, glow: .12, cut: 1.6, vignette: .5, grain: .026 };
-  readonly light: Light; readonly rig: Rig; readonly motes: Motes; readonly back: Back; private flights: Flight[];
+  readonly light: Light; readonly rig: Rig; readonly motes: Motes; readonly back: Back; private flights: Flight[]; private ways: Come[];
   /** hold: how far it is wound; out: 0 closed, 1 everywhere; beat: how much it swells right now; tick: how far the clockwork has turned; lid: the little photo swings open; sway: how much it swings on its chain */
-  now = { time: 0, hold: 0, out: 0, open: 0, beat: 0, tick: 0, spin: 0, lid: 0, door: 0, sway: 1, heat: 0, still: 0 };
+  now = { time: 0, hold: 0, out: 0, open: 0, beat: 0, tick: 0, spin: 0, lid: 0, door: 0, sway: 1, heat: 0, still: 0, /** seconds since the first piece came flying (99: everything is in its place) */ make: 99, /** it swings on its chain, and it hangs a little lower */ kick: 0, drop: 0 };
 
   /** the heart itself */ readonly body; readonly window = pane(-.03, HOLE[1], DOOR * 1.04); readonly env;
   constructor(readonly stage: Stage, o: { heart: Model; words?: Texture; lid?: Texture }) {
     this.rig = new Rig(o.heart); this.light = new Light(stage); this.env = studio(stage.gl, stage.hdr); this.light.u.uEnv.value = this.env.texture; this.light.u.uEnvK.value = .44; this.light.u.uKeyCol.value.multiplyScalar(.72); this.light.u.uEnamel.value.set(...enamel.it.rgb);
-    if (o.words) { this.light.u.uWords.value = o.words; this.light.u.uWordsOn.value = 1; } if (o.lid) this.light.u.uPrint.value = o.lid; this.scene.add((this.body = jewel(this.rig, this.light))); this.light.shadow(1024, 2.6); this.motes = new Motes(this.light.u.uLens, { dust: 190, sparks: 480 }); this.back = new Back(this.light.u.uEye); this.scene.add(this.motes.mesh, this.back.mesh, this.window.mesh); this.window.mesh.visible = false; this.flights = this.rig.parts.map((p, i) => this.plan(p, i)); this.lidAt = this.rig.parts.findIndex((p) => p.tag === "lid");
+    if (o.words) { this.light.u.uWords.value = o.words; this.light.u.uWordsOn.value = 1; } if (o.lid) this.light.u.uPrint.value = o.lid; this.scene.add((this.body = jewel(this.rig, this.light))); this.light.shadow(1024, 2.6); this.motes = new Motes(this.light.u.uLens, { dust: 190, sparks: 480 }); this.back = new Back(this.light.u.uEye); this.scene.add(this.motes.mesh, this.back.mesh, this.window.mesh); this.window.mesh.visible = false; this.flights = this.rig.parts.map((p, i) => this.plan(p, i)); this.ways = this.arrive(); this.lidAt = this.rig.parts.findIndex((p) => p.tag === "lid");
   }
   private plan(p: Part, i: number): Flight {
     const r = dice(i * 7919 + 11), ball = (): V3 => unit([r() - .5, r() - .5, r() - .5]), tumble = (a: number) => ({ axis: ball(), a: (r() - .5) * 2 * a });
@@ -50,6 +56,33 @@ export class Jewel implements World {
         const z = p.mid[2] - .02, s = z >= 0 ? 1 : -1; return { d: [p.mid[0] * (.62 + .4 * r()), p.mid[1] * (.62 + .4 * r()), s * (.22 + Math.abs(z) * 6.6) + (r() - .5) * .12], axis: unit([r() - .5, r() - .5, .5]), a: (r() - .5) * .9, late: .06 + r() * .08 }; }
     }
   }
+  /** who comes when: first the plate, then the wheels from the inside to the outside, screws at the end; the picture; petals like a flower; crown and chain */
+  private arrive(): Come[] {
+    const inner = new Set(["plate", "ring", "wheel", "bridge", "anchor", "balance", "hair", "jewel", "screw"]), P = this.rig.parts, rank = P.map((p, i) => ({ i, k: (p.tag === "plate" ? -9 : p.tag === "ring" ? -8 : p.tag === "screw" || p.tag === "jewel" ? 1 + p.mid[2] : Math.abs(p.mid[2] - .01)) })).filter(({ i }) => inner.has(P[i].tag)).sort((a, b) => a.k - b.k).map((q) => q.i), place = new Map(rank.map((i, n) => [i, n / (rank.length - 1)]));
+    return P.map((p, i) => {
+      const r = dice(i * 6271 + 5), ball = (): V3 => unit([r() - .5, r() - .5, r() - .5]), far = (q: number): V3 => { const f = r() * TAU, w = 1.1 + 2.6 * r(); return [Math.cos(f) * w * q, Math.sin(f) * w * q * 1.1, mix(-2.5, 7.8, r()) * q]; };
+      if (place.has(i)) { const k = place.get(i)!, small = p.tag === "screw" || p.tag === "jewel", s = p.mid[2] < -.02 ? -1 : 1; return { at: .10 + 2.35 * k ** .85, for: small ? .75 : 1.25 + .2 * r(), from: far(p.tag === "plate" ? .7 : 1), axis: small ? [0, 0, 1] : unit([r() - .5, r() - .5, .35]), a: small ? 14 * s : (r() > .5 ? 1 : -1) * (2.4 + 2.6 * r()), swirl: (r() - .3) * 2.4, slide: [0, 0, p.tag === "plate" ? 0 : s * (.13 + 1.1 * Math.abs(p.mid[2]))] }; }
+      switch (p.tag) {
+        case "petal": { const w = petalWay(p.n), order = p.n % 2 ? .5 + p.n * .04 : p.n * .05; return { at: MAKE.bloom - .85 + order * .55, for: 1.45, from: [w[0] * 5.5 + (r() - .5) * 2, -2.2 + r() * 1.5, w[2] * 5 + 1.5], axis: unit([r() - .5, 1, r() - .5]), a: (p.n % 2 ? 1 : -1) * 3.4, swirl: 1.7, slide: [0, 0, 0], hinge: unit(cross([0, 1, 0], w)) }; }
+        case "blade": return { at: .75 + p.n * .05, for: 1.05, from: [Math.cos(p.n * .571) * 3.2, Math.sin(p.n * .571) * 3.2, 3], axis: [0, 0, 1], a: 5, swirl: 0, slide: [0, 0, .28] };
+        case "collar": return { at: 1.35, for: 1.05, from: [.6, 1.6, 6], axis: [.2, 1, 0], a: 6, swirl: 0, slide: [0, 0, .30] };
+        case "lid": return { at: 1.65, for: 1.5, from: [-3.6, 1.7, 1.9], axis: [.12, 1, .05], a: TAU * 1.5, swirl: 0, slide: [0, 0, .42] };
+        case "crown": return { at: 5.0, for: .85, from: [0, 3.2, .4], axis: [0, 1, 0], a: 11, swirl: 0, slide: [0, .26, 0] };
+        case "bail": return { at: 5.35, for: .62, from: [.2, 3, .3], axis: [0, 1, 0], a: 7, swirl: 0, slide: [0, .18, 0] };
+        case "tip": return { at: 5.05, for: .8, from: [0, -3, .4], axis: [0, 1, 0], a: -9, swirl: 0, slide: [0, -.20, 0] };
+        case "link": return { at: 5.62 + p.n * .046, for: .42, from: [(r() - .5) * .9, 2.8, (r() - .5) * .9], axis: ball(), a: 4, swirl: 0, slide: [0, .05, 0] };
+        default: return { at: .02 + 1.9 * r(), for: 1.15 + .9 * r(), from: far(1), axis: ball(), a: 5 + 6 * r(), swirl: (r() - .35) * 3, slide: [0, 0, 0] };
+      }
+    });
+  }
+  /** when something heavy arrives, for the sound of it */
+  get lands() { return this.rig.parts.flatMap((p, i) => ["plate", "ring", "wheel", "bridge", "balance"].includes(p.tag) ? [this.ways[i].at + this.ways[i].for * .96] : []); }
+  /** where a part is on its way, and how hot it still is from landing */
+  private coming(i: number, m: M, t: number): M {
+    const c = this.ways[i], e = clamp((t - c.at) / c.for); if (e >= 1 && !c.hinge) return m; const p = this.rig.parts[i], k = (1 - clamp(e / .80)) ** 2.3, s = 1 - ease.both((e - .60) / .40);
+    if (c.hinge) { const w = 1.10 * (1 - ease.both((t - MAKE.close - (p.n % 5) * .035) / (MAKE.shut - MAKE.close - .14))); if (w > 0) m = after(around(c.hinge, w, TIP), m); }
+    if (k > 0) m = after(around(c.axis, c.a * k, p.mid), m); if (s > 0) m = after(place(c.slide[0] * s, c.slide[1] * s, c.slide[2] * s), m); return k > 0 ? after(turn([0, 1, 0], c.swirl * k), after(place(c.from[0] * k, c.from[1] * k, c.from[2] * k), m)) : m;
+  }
   /** a tall screen has room above and below, a wide one at the sides */
   private room: V3 = [1, 1, 1]; get space(): V3 { return this.room; } private small = 1; private put: V3 = [0, 0, 0]; private at: V3 = [0, 0, 0]; private lidAt = -1;
   /** the whole heart, smaller and somewhere else */
@@ -65,19 +98,20 @@ export class Jewel implements World {
       const w = .012 * n.beat + .055 * n.hold * n.hold + n.open + 1.02 * smooth(0, .5, gone); if (w) m = after(around(f.hinge, w, TIP), m);
     }
     if (gone > 0) m = after(place(f.d[0] * gone * this.room[0], f.d[1] * gone * this.room[1], f.d[2] * gone * this.room[2]), after(around(f.axis, f.a * gone, p.mid), m));
-    return after(hang, m);
+    if (n.make < 9) m = this.coming(i, m, n.make); return after(hang, m);
   }
   update() {
     const n = this.now, t = n.time, L = this.light, tall = clamp((1.25 - this.stage.aspect) / .7); this.room = [mix(1.12, .80, tall), mix(.86, 1.34, tall), mix(1.05, .92, tall)]; L.u.uDoor.value.set(DOOR, -WIDE * n.door, HOLE[0], HOLE[1]); L.u.uPhotoK.value = 1 / (this.look.exposure ?? 1);
     const beat = 1 + .028 * n.beat, shake = n.hold * n.hold * .0045;
-    const free = 1 - smooth(0, .12, n.out), swing = Math.sin(t * .83) * .010 * n.sway * free, turned = (Math.sin(t * .27) * .23 + Math.sin(t * .11 + 1) * .08) * n.sway * free + n.spin;
+    const free = 1 - smooth(0, .12, n.out), swing = Math.sin(t * .83) * .010 * n.sway * free + n.kick, turned = (Math.sin(t * .27) * .23 + Math.sin(t * .11 + 1) * .08) * n.sway * free + n.spin;
     // it hangs from a point high above; the chain only swings, the heart also turns
-    const pivot: V3 = [0, 9, 0], sway = around([0, 0, 1], swing, pivot), quiver = place(Math.sin(t * 91) * shake, Math.sin(t * 77 + 1) * shake, 0), k = this.small, far: M = [k, 0, 0, 0, k, 0, 0, 0, k, ...this.put], body = after(far, after(sway, after(quiver, after(turn([0, 1, 0], turned), [beat, 0, 0, 0, beat, 0, 0, 0, beat, 0, CLEFT[1] * (1 - beat) * .4, 0] as M)))), chain = k === 1 ? sway : after(far, sway);
-    const heat = n.heat + n.hold ** 2 * 1.9; this.rig.parts.forEach((p, i) => {
-      const top = p.tag === "link" || p.tag === "bail"; const m = this.pose(i, top ? chain : body); if (i === this.lidAt) { const q = go(m, p.mid); this.at = [q[0], q[1], q[2]]; } this.rig.set(i, m); this.rig.more(i, p.tag === "petal" || top || p.tag === "crown" || p.tag === "tip" ? (p.tag === "petal" ? n.heat * .25 + n.hold ** 2 * .10 : n.heat * .1) : heat, 1, 1 - smooth(.02, .4, n.out));
+    const pivot: V3 = [0, 9, 0], sway = around([0, 0, 1], swing, pivot), quiver = place(Math.sin(t * 91) * shake, Math.sin(t * 77 + 1) * shake + n.drop, 0), k = this.small, far: M = [k, 0, 0, 0, k, 0, 0, 0, k, ...this.put], body = after(far, after(sway, after(quiver, after(turn([0, 1, 0], turned), [beat, 0, 0, 0, beat, 0, 0, 0, beat, 0, CLEFT[1] * (1 - beat) * .4, 0] as M)))), chain = k === 1 ? sway : after(far, sway);
+    const heat = n.heat + n.hold ** 2 * 1.9, made = n.make < 9, shut = made ? smooth(MAKE.close + .2, MAKE.shut, n.make) : 1, landed = (i: number) => { const c = this.ways[i], q = n.make - c.at - c.for * .97; return q > 0 && q < 1 ? .30 * Math.exp(-q * 6) : 0; };
+    L.u.uString.value.set(n.make - MAKE.pearls, made ? 1 : 0); L.u.uMelt.value.set(made ? mix(-1.45, 1.9, ease.both((n.make - MAKE.melt) / 2.5)) : 9, made ? 1 - smooth(MAKE.ready - .3, MAKE.ready + 1.2, n.make) : 0); this.rig.parts.forEach((p, i) => {
+      const top = p.tag === "link" || p.tag === "bail"; const m = this.pose(i, top ? chain : body); if (i === this.lidAt) { const q = go(m, p.mid); this.at = [q[0], q[1], q[2]]; } this.rig.set(i, m); this.rig.more(i, p.tag === "petal" || top || p.tag === "crown" || p.tag === "tip" ? (p.tag === "petal" ? n.heat * .25 + n.hold ** 2 * .10 : n.heat * .1) : heat + (made ? landed(i) : 0), made && CRUMBS.has(p.tag) && p.mid[2] > 0 ? 1 - smooth(.62, .86, (n.make - this.ways[i].at) / this.ways[i].for) * (1 - shut) : 1, made ? shut : 1 - smooth(.02, .4, n.out));
     });
-    this.rig.done(); const u = this.motes.u; u.uTime.value = t; u.uOut.value = n.out > 0 ? ease.out(Math.min(1, n.out), 1.2) + Math.max(0, n.out - 1) : 0; u.uPx.value = 1 / this.stage.height; u.uWide.value = .0185; u.uClear.value.set(...this.at, n.out > .3 && n.lid < .5 ? .36 : 0);
-    L.u.uShadeK.value = mix(1, .36, clamp(n.out)); this.back.u.uTime.value = t; L.turnEnv(Math.sin(t * .19) * .35 + .1);
+    this.rig.done(); const u = this.motes.u; u.uTime.value = t; u.uOut.value = n.out > 0 ? ease.out(Math.min(1, n.out), 1.2) + Math.max(0, n.out - 1) : made ? .95 * (1 - ease.both(n.make / 4.4)) : 0; u.uPx.value = 1 / this.stage.height; u.uWide.value = .0185; u.uClear.value.set(...this.at, (n.out > .3 && n.lid < .5) || (made && n.make > 2.2) ? .36 : 0);
+    L.u.uShadeK.value = made ? mix(.36, 1, shut) : mix(1, .36, clamp(n.out)); this.back.u.uTime.value = t; this.back.u.uGlow.value = made ? mix(.045, .10, smooth(MAKE.melt, MAKE.melt + 1.8, n.make)) : .10; L.turnEnv(Math.sin(t * .19) * .35 + .1 + (made ? 2.4 * (1 - ease.both((n.make - 5.2) / 2.6)) : 0));
   }
   shoot(s: Shot & { sharp?: number; lens?: number; near?: number }) { this.stage.shoot(this.cam, s); this.light.u.uLens.value.set(s.sharp ?? s.at.distanceTo(s.to), s.lens ?? 1.1, 1, 0); }
   /** the camera of the first page: always from the same distance, so that the still picture fits exactly */

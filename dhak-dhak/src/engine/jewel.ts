@@ -12,13 +12,20 @@ uniform highp sampler2D uRig; uniform mat4 modelMatrix, viewMatrix, projectionMa
 vec4 r0, r1, r2, rx;
 vec3 posed(vec3 p) { return vec3(dot(r0, vec4(p, 1.)), dot(r1, vec4(p, 1.)), dot(r2, vec4(p, 1.))); }
 vec3 posedDir(vec3 d) { return vec3(dot(r0.xyz, d), dot(r1.xyz, d), dot(r2.xyz, d)); }
+/* the pearls of the seams come flying one after the other, as if somebody pulled them in on a string. uString: seconds since the first one, and whether they still come */
+uniform vec2 uString;
+vec3 bead(vec3 p) {
+  if (uString.y < .5 || aG.x > 9.5 || int(aX.x + .5) != 8) return p;
+  vec3 c = p - aN.xyz * .021; float late = fract(aG.x * .618) * .30 + (c.y + 1.08) * .66, d = max(0., late - uString.x) * 2.7; vec3 w = normalize(vec3(c.x, 0., c.z) + 1e-4);
+  return c + (p - c) * (1. - smoothstep(1.5, 2.7, d)) + w * d + vec3(-w.z, 0., w.x) * d * d * .16 + vec3(0., d * d * .20, 0.);
+}
 void rig() { int g = int(aG.x + .5); r0 = texelFetch(uRig, ivec2(0, g), 0); r1 = texelFetch(uRig, ivec2(1, g), 0); r2 = texelFetch(uRig, ivec2(2, g), 0); rx = texelFetch(uRig, ivec2(3, g), 0); }
 `;
 const VS = /* glsl */ `${HEAD}${RIG}
 uniform mat4 uSun; uniform vec3 uEye; uniform vec4 uFlip;
 out vec3 vP, vN, vL; out vec2 vU; flat out vec3 vX, vY, vZ; flat out int vK; out float vAo; out vec4 vS; flat out vec4 vR;
 void main() {
-  rig(); vec4 w = modelMatrix * vec4(posed(position * rx.y), 1.); mat3 m = mat3(modelMatrix);
+  rig(); vec4 w = modelMatrix * vec4(posed(bead(position) * rx.y), 1.); mat3 m = mat3(modelMatrix);
   vP = w.xyz; vN = m * posedDir(aN.xyz); vX = normalize(m * vec3(r0.x, r1.x, r2.x)); vY = normalize(m * vec3(r0.y, r1.y, r2.y)); vZ = normalize(m * vec3(r0.z, r1.z, r2.z));
   vL = position; vU = aU; vK = int(aX.x + .5); vAo = mix(aX.z, aX.y, rx.z) / 255.; vS = uSun * w; vR = rx; if (uFlip.y > .5) w.y = 2. * uFlip.x - w.y; gl_Position = projectionMatrix * viewMatrix * w;
 }`;
@@ -26,7 +33,7 @@ void main() {
 /** what every kind of surface looks like. ${"`"}Mat${"`"}: colour of its mirror, roughness, colour of its body, a layer of glass on top, a brushed direction */
 export const MATS = /* glsl */ `
 struct Mat { vec3 f0; float rough; vec3 body; float coat, coatRough; vec3 n, t; float brush; vec3 glow, inside; };
-uniform vec3 uEnamel; uniform vec4 uDoor; uniform sampler2D uWords, uPrint; uniform float uWordsOn, uPhotoK; uniform vec4 uWordsAt, uPick; uniform float uNow;
+uniform vec3 uEnamel; uniform vec4 uDoor; uniform sampler2D uWords, uPrint; uniform float uWordsOn, uPhotoK; uniform vec4 uWordsAt, uPick; uniform float uNow; uniform vec2 uMelt;
 const vec3 GOLD = vec3(1., .635, .275), ROSE = vec3(.98, .55, .40), STEEL = vec3(.70, .685, .67);
 /* a groove cut into metal: slope is how it leans at this point, px how wide one dot of the screen is compared with the groove */
 /* the depth of an engraved letter: the picture knows how far it is to the edge of the letter. xy: how it leans, z: how much one is inside */
@@ -60,6 +67,9 @@ Mat surface(int k, vec3 n, vec3 v, vec3 p, vec3 l, vec2 uv, vec3 X, vec3 Y, vec3
     float r = length(uv), q = r * 58., i = floor(q), th = atan(uv.y, uv.x), w = 26., ph = th * w + 3.14159 * mod(i, 2.); q += .62 * cos(ph) * smoothstep(.02, .10, r); float e = fract(q) - .5, a = seen(max(length(dFdx(uv)), length(dFdy(uv))) * 58. * 1.15); vec2 er = uv / max(r, 1e-4), et = vec2(-er.y, er.x);
     vec2 g = er * 1. + et * (-.62 * w * sin(ph) / max(r * 58., 3.)) * smoothstep(.02, .10, r); mat3 f = frame(n, p, uv); vec3 cut = normalize(n - (f * vec3(g, 0.)) * e * .62 * a); float cosv = sat(dot(n, v));
     float deepness = .62 + .55 / (.45 + cosv); m.f0 = pow(uEnamel, vec3(deepness)) * mix(1., .90 + .22 * (1. - 2. * abs(e)), a); m.rough = mix(.40, .24, a); m.n = cut; m.coat = 1.; m.coatRough = .035; m.body = uEnamel * uEnamel * .16; m.t = X;
+    // the glass is only poured now: above it the bare gold with its engraving, at its edge it is still liquid
+    float up = uMelt.x - l.y + .055 * sin(atan(l.x, l.z) * 5. + l.y * 4.) + .05 * (noise(l.xy * 9. + l.z * 5.) - .5);
+    if (up < 1.2) { float full = smoothstep(0., .022, up), hot = exp(-max(up, 0.) * 5.2) * full, edge = exp(-sq((up - .012) / .020)); m.f0 = mix(GOLD * (.80 + .20 * (1. - 2. * abs(e)) * a), m.f0, full); m.rough = mix(.25, m.rough, full); m.body *= full; m.coat *= full; m.n = normalize(mix(normalize(n - (f * vec3(g, 0.)) * e * .95 * a), m.n, full)); m.glow = ((vec3(1., .13, .012) + uEnamel * 1.6) * (.9 * hot + 1.9 * hot * hot) + vec3(1., .52, .16) * 3.4 * edge) * uMelt.y; }
   } else if (k == ${10}) { // gold with words cut into it
     m.rough = .24; float g = noise1(uv.y * 300.) - .5; m.t = normalize(cross(n, Y)); m.brush = .6; mat3 f = frame(n, p, uv); m.n = normalize(n + f[1] * g * .10 * seen(px * 150.));
     if (uWordsOn > .5) { vec2 at = uv * uWordsAt.xy + uWordsAt.zw; vec3 e = letter(at); if (uPick.z > 0.) { vec2 d = abs(at - uPick.xy) * vec2(6., 78.); m.glow = vec3(2.9, .56, .10) * e.z * uPick.z * (1. - smoothstep(.94, 1., max(d.x, d.y))); } m.n = normalize(m.n - (f[0] * e.x + f[1] * e.y)); m.f0 = mix(m.f0, vec3(.030, .010, .008), e.z); m.body = vec3(.022, .0012, .0016) * e.z; m.brush *= 1. - e.z; }
@@ -125,14 +135,14 @@ void main() {
 const FS_SHADE = /* glsl */ `${HEAD}
 out vec4 o; void main() { o = vec4(1.); }`;
 const VS_SHADE = /* glsl */ `${HEAD}${RIG}
-void main() { rig(); gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(posed(position * rx.y), 1.); }`;
+void main() { rig(); gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(posed(bead(position) * rx.y), 1.); }`;
 
 /** the light of one scene: what is reflected, one lamp, one shadow. Shared by everything that stands in it */
 export class Light {
   readonly u = {
     uEnv: { value: null as Texture | null }, uEnvTurn: { value: new Matrix3() }, uEnvK: { value: 1 }, uKeyAt: { value: new Vector3(-2.4, 3.6, 3.4) }, uKeyCol: { value: new Vector3(2.6, 2.3, 1.95) }, uBounce: { value: new Vector3(.22, .07, .035) },
     uShade: { value: null as Texture | null }, uShadeOn: { value: 0 }, /** how dark a shadow is: what floats far away throws a soft one */ uShadeK: { value: 1 }, uShadePx: { value: 1 / 1024 }, uSun: { value: new Matrix4() }, uEye: { value: new Vector3() }, uLens: { value: new Vector4(5, 0, 1, 0) }, uGain: { value: 1 },
-    uEnamel: { value: new Vector3(.86, .035, .055) }, uWords: { value: null as Texture | null }, uWordsOn: { value: 0 }, uWordsAt: { value: new Vector4(.9, .45, .5, .5) }, /** seconds since somebody began to write */ uNow: { value: 0 }, /** one of the words glows: its middle, and how much */ uPick: { value: new Vector4() }, uPrint: { value: null as Texture | null }, uPhotoK: { value: 1 }, uDoor: { value: new Vector4() },
+    uEnamel: { value: new Vector3(.86, .035, .055) }, uWords: { value: null as Texture | null }, uWordsOn: { value: 0 }, uWordsAt: { value: new Vector4(.9, .45, .5, .5) }, /** seconds since somebody began to write */ uNow: { value: 0 }, /** how high the enamel stands on the petals, and how hot it is */ uMelt: { value: new Vector2(9, 0) }, uString: { value: new Vector2(9, 0) }, /** one of the words glows: its middle, and how much */ uPick: { value: new Vector4() }, uPrint: { value: null as Texture | null }, uPhotoK: { value: 1 }, uDoor: { value: new Vector4() },
   };
   private map?: WebGLRenderTarget; private cam = new OrthographicCamera(); private scene = new Scene(); readonly casts: Mesh[] = [];
   constructor(private stage: Stage) { this.scene.matrixWorldAutoUpdate = false; const t = new DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1, RGBAFormat); t.needsUpdate = true; this.u.uWords.value = t; this.u.uPrint.value = t; }
