@@ -25,7 +25,7 @@ export type Say = { /** part of this piece of the way, 0 to 1 */ from: number; t
 export const says: Record<"into" | "vein" | "count" | "laugh" | "lung" | "dance" | "write" | "aorta" | "back", Say[]> = {
   into: [{ from: .03, to: .20, text: "{n} parts. None of them work without you." }, { from: .27, to: .45, text: "17 October. I kept it in the middle.", sub: "Behind it is a door." }],
   vein: [{ from: .16, to: .72, text: "Every way in here leads to you." }],
-  count: [{ from: .19, to: .40, text: "22,000 times I love you.", sub: "In 117 languages, all on one drum." }, { from: .50, to: .78, text: "At 72 beats a minute that takes 5 hours and 5 minutes.", sub: "I'd do it again tomorrow." }],
+  count: [{ from: .19, to: .36, text: "22,000 times I love you.", sub: "In 117 languages, all on one drum." }, { from: .52, to: .78, text: "At 72 beats a minute that takes 5 hours and 5 minutes.", sub: "I'd do it again tomorrow." }],
   laugh: [{ from: .05, to: .155, text: "This part has watched us a thousand times.", sub: "It still laughs at the same places." }],
   lung: [{ from: .12, to: .46, text: "Breathe in." }, { from: .54, to: .88, text: "Breathe out.", sub: "Blue turns red again. You do that to my days." }],
   dance: [{ from: .06, to: .22, text: "In here it is always the last night of garba.", sub: "Nobody has gone home yet." }, { from: .26, to: .40, text: "1,260 mirrors. Ask any of them who I'm looking at." }],
@@ -35,8 +35,8 @@ export const says: Record<"into" | "vein" | "count" | "laugh" | "lung" | "dance"
 };
 /** what a finger can do on the way. It is only said until she has done it. low: below, where no sentence stands */
 export const tips: Partial<Record<keyof typeof says, { from: number; to: number; text: string; low?: boolean }[]>> = {
-  vein: [{ from: .12, to: .84, text: "Touch the glass" }], count: [{ from: .19, to: .76, text: "Touch a word on the drum" }], laugh: [{ from: .20, to: .74, text: "Tap for the next one", low: true }], lung: [{ from: .10, to: .84, text: "Touch the glass" }],
-  dance: [{ from: .06, to: .23, text: "Tap, and they turn faster" }, { from: .45, to: .84, text: "Touch the mirrors", low: true }], write: [{ from: .13, to: .80, text: "Touch the paper, leave a heart", low: true }],
+  vein: [{ from: .12, to: .84, text: "Touch the glass" }], count: [{ from: .375, to: .51, text: "Touch a word on the drum", low: true }, { from: .55, to: .76, text: "Touch a word on the drum" }], laugh: [{ from: .20, to: .74, text: "Tap for the next one", low: true }], lung: [{ from: .10, to: .84, text: "Touch the glass" }],
+  dance: [{ from: .06, to: .23, text: "Tap, and they turn faster" }, { from: .45, to: .84, text: "Touch the mirrors", low: true }], write: [{ from: .32, to: .66, text: "Touch the paper, leave a heart", low: true }],
 };
 /** and before that, while everything hangs in the air */
 export const inAir: { text: string; low?: boolean } = { text: "Touch a piece, turn the heart" };

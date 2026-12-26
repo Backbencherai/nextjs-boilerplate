@@ -29,7 +29,7 @@ export class Heart {
   night: Night | null = null; get ends() { return this.night && this.portrait.on ? ENDS : LAST; } private stands: Stand | null = null;
   /** nothing of that evening stays behind, wherever she was in it */
   leave() { this.portrait.picture.visible = true; this.portrait.u.uGlass.value = 1; this.j.motes.u.uDust.value = 1; this.j.light.u.uGain.value = 1; if (this.night) this.night.group.visible = false; }
-  /** something else hung in this room: put it away */
+  /** something else hung in this room, the wide frame for example: put it away */
   bare: () => void = () => {};
   /** where the camera stands when time has stopped and she can scroll */
   private front(): View { const h = tallness(this.aspect); return { at: new Vector3(0, .10, mix(5.9, 6.4, h)), to: new Vector3(0, .04, 0), fov: mix(42, 50, h), shiftY: lift(this.aspect), sharp: mix(5.5, 6.0, h), lens: 1.0 }; }
@@ -94,7 +94,7 @@ export class Heart {
   /** s seconds after the second beat: the heart goes home into the picture, wires grow out of it, colour follows */
   last(s: number, t: number, beat: number, tick: number, lean: readonly number[] = [0, 0]) {
     const n = this.reset(t), a = this.aspect, h = tallness(a), P = this.portrait, u = P.u, first = Jewel.first(a);
-    const N = P.on ? this.night : null, far = N ? smooth(12.8, IN[0] - .3, s) * (1 - smooth(HOME[1] + .1, ENDS, s)) : 0, go = ease.both((s - 1.5) / 2.6), D = 6.2, tilt = Math.sin(t * .35) * .05 * (1 - far), w = PIC.w + .30, H = PIC.h + .46, fov = Math.max(fit(w, D, a, 10), (Math.atan(H / 2 / D / mix(.93, .70, h)) * 360) / Math.PI), top = mix(.0, .27, h);
+    const N = P.on ? this.night : null, far = N ? smooth(12.8, IN[0] - .3, s) * (1 - smooth(HOME[1] + .1, ENDS, s)) : 0, go = ease.both((s - 1.5) / 2.6), D = 6.2, tilt = Math.sin(t * .35) * .05 * (1 - far), w = PIC.w + .30, H = PIC.h + .46, fov = Math.max(fit(w, D, a, 10), (Math.atan(H / 2 / D / mix(.93, .70, h)) * 360) / Math.PI), /** on a phone it hangs below the two buttons at the top */ top = h * Math.min(.27, 1 - 128 / this.j.stage.cssH - (PIC.h + .19) / 2 / D / Math.tan((fov * Math.PI) / 360));
     P.group.visible = P.on && s > 1.4; P.group.position.set(0, 0, mix(-7, 0, ease.out((s - 1.4) / 2.7, 3))); P.group.rotation.set(Math.cos(t * .29) * .025 * (1 - far), tilt, 0); P.group.updateMatrixWorld(true); P.side(new Vector3(0, 0, D), t, false, 1 - far); u.uGlass.value = 1 - far; u.uTime.value = t; u.uSeen.value = smooth(1.5, 3.4, s);
     // the heart becomes small and lands where her hand is
     const at = P.heart(), k = mix(1, .055, go), end = smooth(3.9, 4.35, s); n.sway = 1 - go; n.beat = beat; n.tick = tick; n.heat = .10 * beat + .8 * go; this.j.scale(P.on ? Math.max(1e-4, k * (1 - end)) : 1, P.on ? at.multiplyScalar(go).add(new Vector3(0, 0, .10 * Math.sin(go * Math.PI) * 6 + .06 * go)) : undefined); this.j.update(); if (P.on) this.j.motes.u.uClear.value.set(0, 0, .5, 1.7 * smooth(1.5, 3.2, s));

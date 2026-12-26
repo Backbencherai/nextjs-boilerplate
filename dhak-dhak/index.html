@@ -43,7 +43,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .fi.hold .fi-go{transform:scale(.97)}.fi.hold .fi-go b{color:#fff;text-shadow:0 0 10px #4a0009,0 0 3px #4a0009}
 .fi-go:focus-visible,.fi-to:focus-visible{outline:2px solid #ffe3ad;outline-offset:4px}
 .fi-to{min-height:48px;padding:0 20px;font:600 17px/1.2 Anek,system-ui,sans-serif;color:#ffdca4;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}
-.fi.yes .fi-for,.fi.yes h1 .b,.fi.yes .fi-go,.fi.yes .fi-to,.fi.torn .fi-go{opacity:0;pointer-events:none}.fi.yes .fi-s{font-size:22px}
+.fi.yes .fi-for,.fi.yes h1 .b,.fi.yes .fi-go,.fi.yes .fi-to,.fi.torn .fi-go{opacity:0;pointer-events:none}.fi.yes .fi-s{font-size:22px}.fi.soon h1{visibility:hidden}
 .fi.news .fi-s,.fi.news .fi-for{opacity:0}
 .fi.off{opacity:0;pointer-events:none;transition:opacity .34s}.fi.off .fi-sub{opacity:0}.fi.off h1 .a{transform:scale(2.600)}.fi.gone{display:none}
 @media (min-aspect-ratio:8/10){.fi{--u:26.880vh;--my:45vh}.fi-for{left:max(40px,env(safe-area-inset-left));top:34px;font-size:19px}
@@ -103,7 +103,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
     tell: function (a, o) { SAY = a; line.textContent = a; box.classList.remove("news"); if (!o) return; if (o.who) who.textContent = "For " + o.who; if (o.torn) { box.classList.add("torn", "made"); go.disabled = true; F.state = "torn"; return; } if (o.now) { straight(); return; }
       if (o.to && (F.state === "wait" || F.state === "make")) { var t = d.createElement("button"); t.type = "button"; t.className = "fi-to"; t.textContent = o.to; ["pointerdown", "pointerup"].forEach(function (k) { t.addEventListener(k, function (e) { e.stopPropagation(); }); }); t.addEventListener("click", function () { if (F.state !== "wait") return; touch(); straight(); }); go.after(t); } } };
   if (news || calm) { box.classList.add("still", "hush"); }
-  function straight() { F.straight = true; F.state = "gone"; box.classList.add("yes", "made"); line.textContent = "One moment."; done(); }
+  function straight() { F.straight = true; F.state = "gone"; box.classList.add("yes", "made", "soon"); line.textContent = "One moment."; done(); }
   function touch() { try { var A = W.AudioContext || W.webkitAudioContext; if (!W.__audio && A) W.__audio = new A(); W.__audio && W.__audio.resume(); } catch (_) {} F.touched = true; if (F.on) F.on("touch", 1); }
   function buzz(p) { try { if (F.touched && shiver && !calm && navigator.vibrate) navigator.vibrate(p); } catch (_) {} }
   var held = false, auto = false, t0 = 0, last = 0, beat = 0, click = 0, stop = false, tries = 0;
