@@ -30,7 +30,7 @@ export async function warm(stage: Stage, w: World) {
 export class Film {
   pos = 0; i = 0; p = 0; private goal = 0; private speed = 0; private rest = 0; private wait = 0; private drift = 0; held = false;
   readonly acts: (Act | null)[] = LEGS.map(() => null);
-  readonly say = signal<(Say & { key: string }) | null>(null); readonly chapter = signal<Id>("into"); readonly paused = signal(false); readonly waiting = signal(false); readonly moved = signal(false);
+  readonly say = signal<(Say & { key: string }) | null>(null); readonly chapter = signal<Id>("into"); readonly paused = signal(false); readonly waiting = signal(false); readonly moved = signal(false); /** she has just come in */ readonly fresh = signal(true);
   /** sounds: this moment has just been passed */
   cue: (id: Id, from: number, to: number) => void = () => {};
   private portal?: WebGLRenderTarget;
@@ -53,7 +53,7 @@ export class Film {
     const go = !this.paused.value && !this.held && by > 0 && this.rest > this.wait ? by : 0; this.drift += (go - this.drift) * (1 - Math.exp(-dt * 1.5)); this.goal += leg.pace * this.drift * dt;
     const limit = this.limit; this.waiting.value = this.goal > limit && limit < TOTAL; this.goal = clamp(this.goal, 0, limit); const gap = this.goal - this.pos, step = gap * (1 - Math.exp(-dt * 7.5)), most = 3.1 * dt; this.pos += clamp(step, -most, most); if (Math.abs(this.goal - this.pos) < 1e-4) this.pos = this.goal;
     const i = this.i, p = this.p; this.place(); if (this.pos > from && this.pos - from < .6) { if (this.i === i) this.cue(LEGS[i].id, p, this.p); else { this.cue(LEGS[i].id, p, 1.001); this.cue(LEGS[this.i].id, -.001, this.p); } }
-    const id = LEGS[this.i].id; if (this.chapter.value !== id) this.chapter.value = id; const s = says[id].find((q) => this.p >= q.from && this.p < q.to), key = s ? `${id}${s.from}` : ""; if ((this.say.value?.key ?? "") !== key) this.say.value = s ? { ...s, key } : null;
+    const id = LEGS[this.i].id; if (this.chapter.value !== id) this.chapter.value = id; const fresh = this.p < .175; if (this.fresh.value !== fresh) this.fresh.value = fresh; const s = says[id].find((q) => this.p >= q.from && this.p < q.to), key = s ? `${id}${s.from}` : ""; if ((this.say.value?.key ?? "") !== key) this.say.value = s ? { ...s, key } : null;
   }
   /** what has to be drawn, together with the world behind the next door */
   view(t: number): World {

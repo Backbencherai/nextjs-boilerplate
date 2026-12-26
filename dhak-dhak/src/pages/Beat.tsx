@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import { heart } from "../app/director";
+import { flat, heart } from "../app/director";
 import { I } from "../app/icons";
 import { play } from "../app/sound";
 import { calm, mouse, say, shiver } from "../app/state";
 import { Vector3 } from "three";
+import { still } from "../flat/Flat";
 import { into, Seat } from "../home/place";
 import { swell, trace } from "../home/pulse";
 import { buzz } from "../lib/haptic";
@@ -22,7 +23,7 @@ const about = (b: number) => (b > 104 ? "That's fast. What are you thinking abou
 /** The heart, beating. She can hold it in her hand, find her own pulse, and send it to the other phone. */
 export function BeatPage({ got }: { got?: Sent }) {
   const me = holder.value ?? (got ? other(got.who) : "b"), n = names(), kept = useRef<Sent | null>(got ?? load<Sent | null>("dd-pulse", null)), [view, setView] = useState<View>(got ? "got" : "mine"), [mood, setMood] = useState(1), [sent, setSent] = useState<Sent | null>(got ?? null), [part, setPart] = useState(0), [on, setOn] = useState(false), [note, setNote] = useState(""), [taps, setTaps] = useState<number[]>([]), [both, setBoth] = useState([72, 72]), [met, setMet] = useState(false);
-  const room = useRef({ x: 0, y: 0, w: innerWidth, h: innerHeight * .5 }).current, seat = useRef(new Seat()).current, lines = useRef(new Lines(["#efc27a"])).current, pair = useRef(new Lines(["#efc27a", "#ff8a78"])).current, L = useRef({ bpm: got?.bpm ?? 72, phase: .92, two: .4, hold: 0, press: false, side: 0, v: 0, x: 0, tick: 0, s: 0, view: view as View, met: false, rate: got?.bpm ?? 72 }).current, finger = useRef<Finger | null>(null), cam = useRef<Eye | null>(null), turn = useRef(0);
+  const room = useRef({ x: 0, y: 0, w: innerWidth, h: innerHeight * .5 }).current, seat = useRef(new Seat()).current, lines = useRef(new Lines(["#efc27a"])).current, pair = useRef(new Lines(["#efc27a", "#ff8a78"])).current, L = useRef({ bpm: got?.bpm ?? 72, phase: .92, two: .4, hold: 0, press: false, side: 0, v: 0, x: 0, tick: 0, s: 0, view: view as View, met: false, rate: got?.bpm ?? 72 }).current, finger = useRef<Finger | null>(null), cam = useRef<Eye | null>(null), turn = useRef(0), pic = useRef<HTMLDivElement>(null);
   L.view = view;
   const knock = (bpm: number, k: number, feel: boolean) => { play("beat", k); if (feel && shiver.value) { const gap = Math.max(60, Math.min(230, (60000 / bpm) * .36)); buzz([30, gap - 30, 18]); } };
   useShow(() => ({ show: (t, dt) => {
@@ -32,7 +33,7 @@ export function BeatPage({ got }: { got?: Sent }) {
     else if (L.view === "look") { const f = finger.current; for (let i = 0; i < steps; i++) lines.add(0, f?.on ? f.now * .8 : 0); } else for (let i = 1; i <= steps; i++) lines.add(0, trace((a + ((L.phase - a) * i) / steps) % 1));
     const quietly = L.view === "look" || L.view === "tap"; if (Math.floor(a) !== Math.floor(L.phase) && !quietly) knock(now, L.press ? 1 : .55, L.press || L.met);
     L.hold += ((L.press ? 1 : 0) - L.hold) * (1 - Math.exp(-dt * 7)); if (!L.press) { L.v *= Math.exp(-dt * 1.4); L.v -= Math.sin(L.side) * dt * 2.2; } L.side += L.v * dt; L.tick += dt * .06 * (now / 72);
-    const round = 60 / now, b = quietly ? 0 : swell((L.phase % 1) * round, round); heart.wait(t, .12 + .5 * L.hold, b * (calm.value ? .5 : 1), L.tick, { heat: .18 * L.hold + (L.met ? .16 : 0), side: L.side + (calm.value ? 0 : Math.sin(t * .3) * .16 * (1 - L.hold)) }); const D = 8.6, v = into(heart.j.stage, seat.at(room, heart.j.stage, dt), 2.34, 2.62, D, .02); heart.j.shoot({ at: new Vector3(0, .02, D), to: new Vector3(0, .02, 0), fov: v.fov * (1 - .05 * L.hold), shiftX: v.shiftX, shiftY: v.shiftY, sharp: D - .55, lens: 1.5 }); return heart.j;
+    const round = 60 / now, b = quietly ? 0 : swell((L.phase % 1) * round, round); if (flat.value) { pic.current?.style.setProperty("--b", (b * (.7 + L.hold)).toFixed(3)); return null; } heart.wait(t, .12 + .5 * L.hold, b * (calm.value ? .5 : 1), L.tick, { heat: .18 * L.hold + (L.met ? .16 : 0), side: L.side + (calm.value ? 0 : Math.sin(t * .3) * .16 * (1 - L.hold)) }); const D = 8.6, v = into(heart.j.stage, seat.at(room, heart.j.stage, dt), 2.34, 2.62, D, .02); heart.j.shoot({ at: new Vector3(0, .02, D), to: new Vector3(0, .02, 0), fov: v.fov * (1 - .05 * L.hold), shiftX: v.shiftX, shiftY: v.shiftY, sharp: D - .55, lens: 1.5 }); return heart.j;
   } }));
   // both hearts: where they started, where they meet
   const both0 = useRef([72, 72]), mid = () => (both0.current[0] + both0.current[1]) / 2, near = () => { const x = Math.min(1, Math.max(0, (L.s - 1.6) / 9)); return x * x * (3 - 2 * x); };
@@ -51,7 +52,7 @@ export function BeatPage({ got }: { got?: Sent }) {
   const down = (e: PointerEvent) => { if (e.button > 0) return; try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); } catch { /* fine */ } L.press = true; L.x = e.clientX; L.v = 0; buzz(12); }, move = (e: PointerEvent) => { if (!L.press) return; const d = ((e.clientX - L.x) / Math.max(200, room.w)) * 3.4; L.x = e.clientX; L.side += d; L.v = L.v * .7 + d * 60 * .3; }, up = () => { L.press = false; };
   const seen = sent ?? kept.current, mineNow = view === "mine", from = got && sent === got;
   return (
-    <Live name="Feel it" room={room} class={`bt on-${view}`} over={<button type="button" class="bt-h" aria-label="Hold the heart" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onContextMenu={(e) => e.preventDefault()} onKeyDown={(e) => { if (e.key === " ") { e.preventDefault(); L.press = true; } }} onKeyUp={up} onBlur={up} />}>
+    <Live name="Feel it" room={room} class={`bt on-${view}`} over={<>{flat.value && <div class="fh" ref={pic}><img src={still()} alt="" /></div>}<button type="button" class="bt-h" aria-label="Hold the heart" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onContextMenu={(e) => e.preventDefault()} onKeyDown={(e) => { if (e.key === " ") { e.preventDefault(); L.press = true; } }} onKeyUp={up} onBlur={up} /></>}>
       {(mineNow || view === "got") && <><p class="bt-n"><b>{mineNow ? MOODS[mood].bpm : sent!.bpm}</b><span>beats a minute</span></p><p class="bt-t" key={mineNow ? mood : "got"}>{mineNow ? MOODS[mood].text : from ? `This is ${n[got.who]}'s heart, ${when(got.at)}. Hold it.` : about(sent!.bpm)}</p></>}
       {view === "one" ? <><Trace of={pair} label="Two hearts, coming closer to each other" /><p class="bt-two"><span>{n.a} <b>{both[0]}</b></span><span><b>{both[1]}</b> {n.b}</span></p>{met ? <h2>There. One heart.</h2> : <p class="bt-t">When two people in love sit close, their hearts slowly start to beat together. Watch.</p>}</> : view !== "how" && view !== "tap" && <Trace of={lines} label="The line of a heartbeat" />}
       {mineNow && <><div class="seg" role="radiogroup" aria-label="Whose heartbeat">{MOODS.map((m, i) => <button type="button" role="radio" key={m.name} aria-checked={mood === i} class={mood === i ? "on" : ""} onClick={() => { play("tap"); setMood(i); set(m.bpm); }}>{m.name}</button>)}</div><button type="button" class="go wide" onClick={measure}><I n="finger" s={21} />Now measure yours</button>{seen && <button type="button" class="ln" onClick={() => { play("tap"); setSent(seen); set(seen.bpm); setView("got"); }}>{seen.who === me ? `Yours was ${seen.bpm} ${when(seen.at)}` : `${n[seen.who]}'s was ${seen.bpm} ${when(seen.at)}`}</button>}</>}

@@ -17,7 +17,7 @@ html{height:100%;background:var(--night,#0d0203);-webkit-text-size-adjust:100%;t
 body{margin:0;height:100%;background:var(--night,#0d0203);color:#f6e9d8;overflow:hidden;font:400 17px/1.45 Anek,system-ui,sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
-.fi{position:fixed;inset:0;z-index:60;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:pointer;--h:0;--u:min(41vw,28.500vh);--my:38vh;transition:opacity .5s}
+.fi{position:fixed;inset:0;z-index:60;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:pointer;--h:0;--u:min(41vw,25.250vh);--my:38vh;transition:opacity .5s}
 .fi-bg,.fi-pic{transition:opacity .9s}
 .fi-bg{position:absolute;inset:0;background:radial-gradient(circle at 50% var(--my),var(--d1,#2b0508),var(--d2,#1c0405) 38%,var(--night,#0d0203) 78%)}
 .fi-pic{position:absolute;left:50%;top:var(--my);width:calc(var(--u)*3);height:calc(var(--u)*3.950);margin:calc(var(--u)*-2.280) 0 0 calc(var(--u)*-1.500);transform:scale(calc(1 + var(--h)*.03));-webkit-mask:radial-gradient(ellipse 50% 50% at 50% 57%,#000 74%,#0000 100%),linear-gradient(90deg,#0000 44%,#000 47% 53%,#0000 56%) 0 0/100% 58% no-repeat;mask:radial-gradient(ellipse 50% 50% at 50% 57%,#000 74%,#0000 100%),linear-gradient(90deg,#0000 44%,#000 47% 53%,#0000 56%) 0 0/100% 58% no-repeat}
@@ -25,12 +25,12 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .fi.live .fi-bg,.fi.live .fi-pic{opacity:0}
 .fi-for{position:absolute;left:max(24px,env(safe-area-inset-left));top:max(22px,calc(env(safe-area-inset-top) + 12px));margin:0;max-width:56vw;font:500 17px/1.3 Anek,system-ui,sans-serif;color:#f6e9d8;transition:opacity .5s}
 .fi-in{position:absolute;left:0;right:0;top:calc(var(--my) + var(--u)*1.560);bottom:max(22px,calc(env(safe-area-inset-bottom) + 14px));display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;padding:0 20px;text-align:center}
-.fi h1{margin:0;font:400 min(17.800vw,8.800vh)/1 "Rozha One",serif;display:flex;gap:.26em;letter-spacing:-.01em}
+.fi h1{margin:0;font:400 min(17.800vw,7.800vh)/1 "Rozha One",serif;display:flex;gap:.26em;letter-spacing:-.01em}
 .fi h1 span{color:transparent;-webkit-text-stroke:1.100px #e7b469b8;transition:opacity .5s,transform .7s cubic-bezier(.6,0,.9,.4)}
 .fi h1 .a{background:linear-gradient(0deg,#c9812e,#ffdf9f 60%,#fff3d6) 0 100%/100% calc(var(--h)*96%) no-repeat;-webkit-background-clip:text;background-clip:text;-webkit-text-stroke-color:#f3c57d}
 .fi h1 .b{-webkit-text-stroke-color:#e7b46980}
 .fi-s{margin:0;font:400 18px/1.35 Anek,system-ui,sans-serif;color:#f6e9d8;text-wrap:balance;transition:opacity .4s}
-.fi-go{position:relative;min-height:56px;padding:0 30px;border-radius:99px;font:600 18px/1 Anek,system-ui,sans-serif;color:#fff1da;background:linear-gradient(180deg,#a80f20,#6d0713);box-shadow:inset 0 0 0 1.500px #eabf78,inset 0 10px 18px -10px #ff9c8f80,0 8px 30px #0008;transition:opacity .4s,transform .2s;overflow:hidden;touch-action:none}
+.fi-go{position:relative;min-height:56px;padding:0 30px;border-radius:99px;font:600 18px/1 Anek,system-ui,sans-serif;color:#fff1da;background:linear-gradient(180deg,var(--red,#a80f20),color-mix(in srgb,var(--red,#a80f20) 62%,#000));box-shadow:inset 0 0 0 1.500px #eabf78,inset 0 10px 18px -10px #ff9c8f80,0 8px 30px #0008;transition:opacity .4s,transform .2s;overflow:hidden;touch-action:none}
 .fi-go::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#f0c078,#ffe3ad);transform-origin:0 50%;transform:scaleX(var(--h));opacity:.92}
 .fi-go b{position:relative;font-weight:600;mix-blend-mode:normal}
 .fi.hold .fi-go{transform:scale(.97)}.fi.hold .fi-go b{color:#fff;text-shadow:0 0 10px #4a0009,0 0 3px #4a0009}
@@ -67,11 +67,11 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
   var d = document, W = window, box = d.getElementById("fi"), line = d.getElementById("line"), word = d.getElementById("word"), go = d.getElementById("go"), who = d.getElementById("for"), S = box.style;
   var calm = null, shiver = true; try { calm = JSON.parse(localStorage.getItem("dd-calm") || "null"); shiver = JSON.parse(localStorage.getItem("dd-shiver") || "true"); } catch (_) {} if (calm === null) calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   /* the picture has to lie exactly where the real heart will hang in a moment */
-  function size() { var w = box.clientWidth, h = box.clientHeight, wide = w / h > .8; S.setProperty("--u", h / (2 * (wide ? 1.86 : Math.max(1.22 * h / w, 1.75))) + "px"); S.setProperty("--my", h * .5 * (1 - (wide ? .10 : .24)) + "px"); } size(); addEventListener("resize", size);
+  function size() { var w = box.clientWidth, h = box.clientHeight, wide = w / h > .8; S.setProperty("--u", h / (2 * (wide ? 1.86 : Math.max(1.22 * h / w, 1.98))) + "px"); S.setProperty("--my", h * .5 * (1 - (wide ? .10 : .24)) + "px"); } size(); addEventListener("resize", size);
   /* a heart that came with a link: her name stands at the beginning */
-  try { var m = /^#u=([\w-]+)\./.exec(decodeURIComponent(location.hash)); if (m) { var v = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g, "+").replace(/_/g, "/")), function (c) { return c.charCodeAt(0); }))); if (v[1]) who.textContent = "For " + String(v[1]).slice(0, 40); var c = [0, ["#300818", "#1f0610", "#0e0208"], ["#0a1636", "#070e24", "#030612"], ["#082619", "#061911", "#020b07"], ["#1f0a33", "#140722", "#080211"]][v[2]]; if (c) { ["--d1", "--d2", "--night"].forEach(function (k, i) { d.documentElement.style.setProperty(k, c[i]); }); var pic = d.getElementById("pic"); pic.style.opacity = 0; pic.onload = function () { pic.style.opacity = 1; }; /*pic*/pic.src = "/still-" + v[2] + ".webp"; } } } catch (_) {}
+  try { var m = /^#u=([\w-]+)\./.exec(decodeURIComponent(location.hash)); if (m) { var v = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g, "+").replace(/_/g, "/")), function (c) { return c.charCodeAt(0); }))); if (v[1]) who.textContent = "For " + String(v[1]).slice(0, 40); var c = [0, ["#300818", "#1f0610", "#0e0208", "#c02a5c"], ["#0a1636", "#070e24", "#030612", "#1c46b4"], ["#082619", "#061911", "#020b07", "#0f7a4c"], ["#1f0a33", "#140722", "#080211", "#6d2bae"]][v[2]]; if (c) { ["--d1", "--d2", "--night", "--red"].forEach(function (k, i) { d.documentElement.style.setProperty(k, c[i]); }); var pic = d.getElementById("pic"); pic.style.opacity = 0; pic.onload = function () { pic.style.opacity = 1; }; /*pic*/pic.src = "/still-" + v[2] + ".webp"; } } } catch (_) {}
   /* a link that brings something else: what it is, the program will say in a moment */
-  if (/^#(make|sign=|beat=|order=)/.test(location.hash)) box.classList.add("news");
+  if (/^#(make|sign=|beat=|order=|u=[^.]+\.[^.]+\.)/.test(location.hash)) box.classList.add("news");
 
   var SAY = line.textContent, done, F = W.__first = { h: 0, b: 0, state: "wait", touched: false, straight: false, ready: false, on: null, begun: new Promise(function (r) { done = r; }),
     /** the real heart hangs there now */ live: function () { F.ready = true; box.classList.add("live"); if (F.state === "almost") yes(); },

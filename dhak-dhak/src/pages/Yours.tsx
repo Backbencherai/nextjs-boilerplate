@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { Code, CODE_MOST } from "../app/Code";
-import { gallery, heart } from "../app/director";
+import { flat, gallery, heart } from "../app/director";
 import { I } from "../app/icons";
 import { play } from "../app/sound";
 import { calm, device } from "../app/state";
 import { ENAMELS, now as mine, tint } from "../enamel";
+import { FlatBench } from "../flat/bench";
+import { Slot } from "../flat/Flat";
 import { Bench } from "../home/bench";
 import { copyText, shareLink } from "../lib/share";
 import { Live, useShow } from "./parts";
@@ -34,10 +36,10 @@ function Grow({ value, most, name, set }: { value: string; most: number; name: s
 
 export function YoursPage() {
   const [d, setD] = useState<Draft>(table), [step, setStep] = useState(0), [i, setI] = useState(0), [crop, setCrop] = useState(""), [note, setNote] = useState(""), [code, setCode] = useState(""), [list, setList] = useState(built), [qr, setQr] = useState(false), [fresh, setFresh] = useState(false);
-  const room = useRef({ x: 0, y: 0, w: innerWidth, h: innerHeight * .36 }).current, B = useRef<Bench | null>(null), pick = useRef<HTMLInputElement>(null), top = useRef<HTMLElement>(null), now = useRef(d), at = useRef({ step: 0, i: -1 }).current, x = useRef<number | null>(null), [ready, setReady] = useState(false);
+  const room = useRef({ x: 0, y: 0, w: innerWidth, h: innerHeight * .36 }).current, B = useRef<Bench | FlatBench | null>(null), pick = useRef<HTMLInputElement>(null), top = useRef<HTMLElement>(null), now = useRef(d), at = useRef({ step: 0, i: -1 }).current, x = useRef<number | null>(null), [ready, setReady] = useState(false);
   const a = d.a.trim(), b = d.b.trim(), ok = !!(a && b), f = d.moments[i], pics = photosIn(d), first = d.moments.find((q) => q.src)?.src ?? ""; now.current = d;
   const set = (part: Partial<Draft>, own?: string) => setD((q) => ({ ...q, ...part, own: own && !q.own.includes(own) ? [...q.own, own] : q.own })), piece = (part: Partial<Piece>, own?: string) => set({ moments: d.moments.map((q, k) => (k === i ? { ...q, ...part } : q)) }, own);
-  useShow(() => { const m = (B.current = new Bench(heart)); m.look = now.current.look; setReady(true); return { show: (t, dt) => m.play(t, dt, room, calm.value, gallery.value?.leaning), end: () => { m.close(); B.current = null; } }; });
+  useShow(() => { const m = (B.current = flat.value ? new FlatBench(now.current.look) : new Bench(heart)); m.look = now.current.look; setReady(true); return { show: (t, dt) => m.play(t, dt, room, calm.value, gallery.value?.leaning), end: () => { m.close(); B.current = null; } }; });
   useEffect(() => { const t = setTimeout(() => keepTable(d), 250); return () => clearTimeout(t); }, [d]); useEffect(() => () => keepTable(now.current), []);
   useEffect(() => tint(d.look), [d.look]); useEffect(() => () => tint(mine.i), []);
   // what is seen above: with two names the heart opens, then it is painted, then the frame comes down
@@ -57,7 +59,7 @@ export function YoursPage() {
 
   return (
     <>
-      <Live name="Make yours" room={room} class={`yr s${step}`} over={<div class="bt-h" {...turn} />}>
+      <Live name="Make yours" room={room} class={`yr s${step}`} over={flat.value ? <Slot of={(B.current as FlatBench | null)?.el ?? null} /> : <div class="bt-h" {...turn} />}>
         <nav class="yr-w" aria-label="Steps" ref={top}>{STEPS.map((s, k) => <button key={s} type="button" class={k === step ? "on" : k < step ? "past" : ""} aria-current={k === step ? "step" : undefined} onClick={() => k !== step && to(k)}><i />{s}</button>)}</nav>
         <div class="yr-s" key={step}>
           {step === 0 && <>

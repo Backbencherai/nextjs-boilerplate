@@ -13,7 +13,8 @@ import { load, save } from "../lib/store";
 import type { Errand } from "./errand";
 import { pulse } from "../home/pulse";
 import type { Gallery } from "../home/gallery";
-import type { Plate } from "../home/plate";
+import type { Golden } from "../home/plate";
+import { FlatPlate } from "../flat/plate";
 import { setHands } from "./touch";
 import * as music from "./music";
 import { awake, lost, remembers, reopen, stoodAt, tooHeavy, watch, whenAway } from "./phone";
@@ -30,7 +31,7 @@ export const film = signal<Film | null>(null);
 /** the golden frame at home */
 export const gallery = signal<Gallery | null>(null);
 /** the gold plate for two names */
-export const plate = signal<Plate | null>(null);
+export const plate = signal<Golden | null>(null);
 /** what is said during the two beats */
 export const beatSay = signal<{ text: string; key: string; big?: boolean } | null>(null);
 /** this device cannot draw all of this: then it is a book with pictures */
@@ -44,6 +45,7 @@ export const hudOn = signal(false);
 export const settled = signal(false);
 /** the clock between the two beats, for everybody who wants to show it */
 export let clock = 0;
+export const setClock = (v: number) => { clock = v; };
 
 const until = (f: () => boolean) => new Promise<void>((r) => { const look = () => { if (f()) r(); else requestAnimationFrame(look); }; look(); }), breath = (ms = 30) => new Promise<void>((r) => setTimeout(r, ms));
 const shake = (p: number | number[]) => { if (shiver.value && !calm.value) buzz(p); };
@@ -54,7 +56,7 @@ let show: Show | null = null, over: (() => void) | null = null, veil = 1, to = 1
 /** end: puts back what the page has borrowed */
 export const setShow = (f: Show | null, end?: () => void) => { over?.(); over = end ?? null; show = f; };
 /** goes dark for a moment and comes back as something else */
-export async function change(between: () => void, out = .3, back = .5) { const me = ++turning; to = 0; speed = 1 / out; if (covered.value) veil = 0; await until(() => veil <= .001 || me !== turning); if (me !== turning) return; between(); to = 1; speed = 1 / back; }
+export async function change(between: () => void, out = .3, back = .5) { if (flat.value) { between(); return; } const me = ++turning; to = 0; speed = 1 / out; if (covered.value) veil = 0; await until(() => veil <= .001 || me !== turning); if (me !== turning) return; between(); to = 1; speed = 1 / back; }
 let speed = 3;
 
 let T = 0, tick = 0, s = 0, tick0 = 0, spin0 = 0, hurry = -1, by = 0;
@@ -73,6 +75,8 @@ function scene(dt: number): World | null {
   if (mode.value === "last") { const s1 = s; s += dt; const bpm = 72; tick += dt * .25; h.last(s, T, pulse(s, bpm) * .9, tick0 + s * .25); line(SECOND, s, true); for (const [at, name, k] of LASTS) if (s1 < at && s >= at) play(name, k); const L = 60 / bpm, i = Math.floor(s / L); if (i !== Math.floor(s1 / L) && i > 0 && s < 4.2) { play("beat", .55); shake([20, 90, 14]); } if (s >= LAST && gallery.value) landed(true); return h.j; }
   return show?.(T, dt) ?? gallery.value?.play(T, dt, calm.value) ?? null;
 }
+/** the same way without depth: one picture after another */
+function pages() { hudOn.value = true; mode.value = "film"; music.level(.34, 4); }
 let rest = 0, rest2 = 0, spun = 0; const LASTS: [number, string, number][] = [[1.4, "fly", .7], [4.0, "wires", 1], [8.4, "pour", 1]];
 
 /** the first beat */
@@ -83,7 +87,7 @@ function second() { s = 0; rest2 = 0; tick0 = heart.j.now.tick; clock = .3; beat
 export function landed(softly = false) { if (mode.value === "home") return; gallery.value?.enter(softly); awake(false); save("dd-been", 1); beatSay.value = null; hudOn.value = false; mode.value = "home"; music.level(.5, 2.5); const j = job; job = null; if (j?.run) setTimeout(j.run, 500); }
 export function skip() { if (mode.value === "home" || mode.value === "first") return; hushAll(); void change(() => landed(), .35, 1.1); }
 /** once more from the beginning */
-export function again() { void change(() => { page.value = null; tick = 0; T = 40 + Math.random() * 60; film.value!.start(); begin(); mute(quiet.value); }, .5, .12); }
+export function again() { void change(() => { page.value = null; tick = 0; if (flat.value) { pages(); return; } T = 40 + Math.random() * 60; film.value!.start(); begin(); mute(quiet.value); }, .5, .12); }
 /** she does not want to wait until the picture has gone around */
 export function onward() { if (mode.value === "burst" && s > 1.3 && hurry < 0) hurry = s; }
 /** on a page that shows something of its own, the picture is only as bright as this */
@@ -109,11 +113,12 @@ export async function start(canvas: HTMLCanvasElement, errand: Errand | null = n
   job = errand; music.master(load("dd-loud", 70) / 70); const F = window.__first, host = document.getElementById("yt"); if (host) music.prepare(host); whenAway((gone) => { sleep(gone); music.away(gone); }); mute(quiet.value); quiet.subscribe((q) => { mute(q); if (mode.value !== "first") { if (q) music.stop(); else music.start(); } });
   // the finger that starts everything also allows the sound
   let tapped = false; F.on = (what, k) => { if (what === "touch") { unlock(); if (!tapped) { tapped = true; if (!quiet.value) { music.level(.03, .1); music.start(); } } } else heard(() => play(what, k)); }; if (F.touched) F.on("touch", 1);
-  if (tooHeavy()) flat.value = true; else try { const g = canvas.getContext("webgl2", { antialias: false, alpha: false, stencil: false, depth: false, powerPreference: "high-performance" }); if (!g) throw 0; stage = new Stage(canvas); } catch { flat.value = true; }
-  if (flat.value) { document.documentElement.classList.add("flat"); if (import.meta.env.DEV) Object.assign(window, { __dd: { mode, page, music, flat } }); F.live(); await F.begun; music.level(.5, 3); F.away(); mode.value = "home"; const j = job; job = null; if (j?.run) setTimeout(j.run, 300); return; }
+  if (tooHeavy() || (import.meta.env.DEV && /[?&]flat\b/.test(location.search))) flat.value = true; else try { const g = canvas.getContext("webgl2", { antialias: false, alpha: false, stencil: false, depth: false, powerPreference: "high-performance" }); if (!g) throw 0; stage = new Stage(canvas); } catch { flat.value = true; }
+  effect(() => awake(mode.value !== "first" && mode.value !== "home"));
+  if (flat.value) { document.documentElement.classList.add("flat"); plate.value = new FlatPlate(); if (import.meta.env.DEV) Object.assign(window, { __dd: { mode, page, music, flat, plate, calm, quiet, landed, go, again } }); F.live(); await F.begun; F.away(); if (F.straight) landed(); else pages(); return; }
   stage.resize(innerWidth, innerHeight); const place = stoodAt(), f = new Film(stage), set = new Set(stage), t0 = performance.now(); f.cue = cue; film.value = f;
   addEventListener("resize", () => { stage.resize(innerWidth, innerHeight); });
-  effect(() => awake(mode.value !== "first" && mode.value !== "home")); watch(canvas, () => reopen(remembers && mode.value === "film" ? f.pos : mode.value === "home" ? -1 : 0));
+  watch(canvas, () => reopen(remembers && mode.value === "film" ? f.pos : mode.value === "home" ? -1 : 0));
   if (import.meta.env.DEV) Object.assign(window, { __dd: { stage, film: f, mode, page, music, calm, quiet, covered, settled, flat, change, skip, landed, gallery, plate, go, onward, set, get heart() { return heart; }, clock: () => [T, s, tick], step(dt: number) { T += dt; stage.time.value = T; const w = scene(dt); if (w) stage.draw(w, 1); }, sim(n: number, dt = .04) { for (let i = 0; i < n; i++) { T += dt; stage.time.value = T; scene(dt); } }, stop: () => (halt = true), run: () => (halt = false), begin, second, at(m: string, v: number) { if (m === "film") { beatSay.value = null; mode.value = "film"; f.jump(v); by = 0; } if (m === "burst") { begin(); s = v; } if (m === "last") { second(); s = v; } } } });
 
   heart = await set.all(); f.acts[0] = heart.into; f.acts[LEGS.length - 1] = heart.back; heart.wait(0, 0, 0, 0); await warm(stage, heart.j); heart.wait(0, 0, 0, 0); heart.portrait.group.visible = true; stage.draw(heart.j);

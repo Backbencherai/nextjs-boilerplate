@@ -24,7 +24,7 @@ export function MenuPage() {
         </div>
         <div>
           <Switch on={!quiet.value} set={(v) => { quiet.value = !v; }}>Sound and music</Switch>
-          <label class="mn-v"><span>How loud the music is</span><input class="rng" type="range" min="0" max="100" value={loud} disabled={quiet.value} onInput={(e) => { const v = Number(e.currentTarget.value); set(v); save("dd-loud", v); music.master(v / 70); }} style={{ "--v": `${loud}%` }} /></label>
+          <label class="mn-v"><span>Music volume</span><input class="rng" type="range" min="0" max="100" value={loud} disabled={quiet.value} onInput={(e) => { const v = Number(e.currentTarget.value); set(v); save("dd-loud", v); music.master(v / 70); }} style={{ "--v": `${loud}%` }} /></label>
           {device === "phone" && <Switch on={shiver.value} set={(v) => { shiver.value = v; if (v) buzz([30, 90, 18]); }} hint="The phone beats along in your hand">Heartbeat you can feel</Switch>}
           <Switch on={calm.value} set={(v) => { calm.value = v; }}>Less movement</Switch>
           <button type="button" class="mn-r" onClick={() => { if (!sure) { ask(true); play("no"); return; } void wipe().then(() => location.reload()); }}><span>{sure ? "Press again to erase names, photos and orders" : `Erase what this ${device} remembers`}</span><I n="trash" s={21} /></button>

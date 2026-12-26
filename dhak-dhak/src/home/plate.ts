@@ -15,7 +15,9 @@ import { into, Seat } from "./place";
 
 /* A plate of real gold hangs in the frame instead of a photo, and two people write their names into it. */
 const D = 6.2, UP = .075, LIFE = 40, X = (px: number) => (px / W - .5) * PIC.w, Y = (py: number) => (.5 - py / H) * PIC.h;
-export class Plate {
+/** what the page asks of a plate, however it is drawn */
+export interface Golden { zoom: number; who: Who; open(o: Words): void; text(o: Words): void; close(): void; names(list: Partial<Record<Who, Sig>>, text: Record<Who, string>, fresh?: Who[]): number; write(who: Who, s: number[], from: number): void; again(draw: () => void): void; gleam(): void; find(cx: number, cy: number, who: Who): [number, number]; play(t: number, dt: number, room: Place, calm: boolean, lean?: readonly number[]): World | null }
+export class Plate implements Golden {
   private rig: Rig; private mesh: Mesh; private sparks = new Sparks(); private g1: CanvasRenderingContext2D; private g2: CanvasRenderingContext2D; private t1: CanvasTexture; private t2: CanvasTexture; private old: { w: Texture | null; p: Texture | null; on: number; at: number[] } | null = null;
   private seat = new Seat(); private near = 0; private T = 0; private born = 0; private now = 0; private runs: { who: Who; sig: Sig; text: string; from: number; at: number; len: number }[] = []; private shine = 9;
   /** 1: she is writing, and the place for her name is as large as the screen allows */

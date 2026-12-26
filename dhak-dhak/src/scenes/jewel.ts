@@ -82,7 +82,7 @@ export class Jewel implements World {
   shoot(s: Shot & { sharp?: number; lens?: number; near?: number }) { this.stage.shoot(this.cam, s); this.light.u.uLens.value.set(s.sharp ?? s.at.distanceTo(s.to), s.lens ?? 1.1, 1, 0); }
   /** the camera of the first page: always from the same distance, so that the still picture fits exactly */
   static first(aspect: number) {
-    const wide = aspect > .8, half = wide ? 1.86 : Math.max(1.22 / aspect, 1.75), D = 8.6; return { at: new Vector3(0, .02, D), to: new Vector3(0, .02, 0), fov: (Math.atan(half / D) * 360) / Math.PI, shiftY: wide ? .10 : .24, sharp: D - .55, lens: 1.5 };
+    const wide = aspect > .8, half = wide ? 1.86 : Math.max(1.22 / aspect, 1.98), D = 8.6; return { at: new Vector3(0, .02, D), to: new Vector3(0, .02, 0), fov: (Math.atan(half / D) * 360) / Math.PI, shiftY: wide ? .10 : .24, sharp: D - .55, lens: 1.5 };
   }
   before() { this.light.before(this.cam.position); }
   dispose() { this.rig.dispose(); this.light.dispose(); this.env.dispose(); }

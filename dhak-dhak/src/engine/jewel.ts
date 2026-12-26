@@ -50,7 +50,7 @@ Mat surface(int k, vec3 n, vec3 v, vec3 p, vec3 l, vec2 uv, vec3 X, vec3 Y, vec3
     m.f0 = vec3(.80, .52, .315) * .60; vec2 q = l.xy / .062, best = vec2(9.); for (int j = 1; j >= -1; j--) for (int i = 1; i >= -1; i--) { vec2 c = floor(q) + vec2(i, j) + .5; vec2 d = q - c - vec2(mod(c.y, 2.) * .5 - .25, 0.); if (dot(d, d) < .52) best = d; }
     float a = seen(px / .062 * 2.); m.t = normalize(-best.y * X + best.x * Y + 1e-4 * X); m.brush = .8 * a; m.rough = .3; m.n = normalize(n + (best.x * X + best.y * Y) * .10 * a); m.f0 *= .8 + .2 * smoothstep(.75, .55, length(best));
   } else if (k == ${5}) { // waves from Geneva
-    vec2 d = vec2(.94, .34); float s = dot(l.xy, d) / .052, e = fract(s) - .5, a = seen(px / .052 * 1.5); m.f0 = STEEL * vec3(.80, .74, .70); m.n = normalize(n + (d.x * X + d.y * Y) * e * .30 * a); m.t = normalize(-d.y * X + d.x * Y); m.brush = .7; m.rough = .22; m.f0 *= mix(1., .82 + .18 * smoothstep(.5, .42, abs(e)), a);
+    vec2 d = vec2(.94, .34); float s = dot(l.xy, d) / .052, e = fract(s) - .5, a = seen(px / .052 * 1.5); /* every band was cut in little arcs, so the light wanders across it when it moves */ float g = .5 + .5 * cos(3.9 * e + dot(v, X) * 5. + dot(v, Y) * 3.4 + .5); m.f0 = vec3(1.06, .82, .56); m.n = normalize(n + (d.x * X + d.y * Y) * e * .60 * a); m.t = normalize(-d.y * X + d.x * Y); m.brush = .45; m.rough = .15; m.f0 *= mix(.95, (.42 + 1.05 * g) * (.66 + .34 * smoothstep(.5, .40, abs(e))), a);
   } else if (k == ${6}) { // steel that was blue when it left the fire
     float e = 1. - sat(dot(n, v)); m.f0 = mix(vec3(.035, .085, .46), vec3(.20, .08, .42), e * e); m.rough = .12;
   } else if (k == ${7}) { m.f0 = vec3(.05); m.rough = .08; m.coat = 1.; m.inside = vec3(.85, .035, .11); m.body = vec3(.30, .006, .03); }

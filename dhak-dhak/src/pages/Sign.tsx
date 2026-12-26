@@ -1,11 +1,13 @@
 import { useRef, useState } from "preact/hooks";
 import { Code, CODE_MOST } from "../app/Code";
-import { gallery, plate, stage } from "../app/director";
+import { flat, gallery, plate, stage } from "../app/director";
 import { I } from "../app/icons";
 import { play } from "../app/sound";
 import { calm, device, mouse, say } from "../app/state";
 import { plateWords } from "../content";
-import type { Plate } from "../home/plate";
+import { Slot } from "../flat/Flat";
+import type { FlatPlate } from "../flat/plate";
+import type { Golden } from "../home/plate";
 import { buzz } from "../lib/haptic";
 import { inkLength, PAD, type Ink, type Signs, type Who } from "../lib/ink";
 import { canSendPictures, download, sendPicture } from "../lib/savepic";
@@ -19,7 +21,7 @@ type View = "who" | "write" | "send" | "done";
 export function SignPage() {
   const n = names(), from = useRef<Came>(came.value ?? { signs: kept.value, fresh: [], me: holder.value, owe: false }).current, [signs, setSigns] = useState<Signs>(from.signs), me = from.me, missing: Who | null = both(signs) ? null : signs.a ? "b" : signs.b ? "a" : null, none = !signs.a && !signs.b;
   const [turn, setTurn] = useState<Who>(missing ?? me ?? "b"), [view, setView] = useState<View>(both(signs) ? "done" : none || me === missing ? "who" : "send"), [owe, setOwe] = useState(from.owe), [code, setCode] = useState(false), [has, setHas] = useState<"nothing" | "some" | "enough">("nothing"), room = useRef({ x: 0, y: 0, w: innerWidth, h: innerHeight * .5 }).current;
-  const P = useRef<Plate | null>(null), ink = useRef<Ink>([]), typed = useRef(false), pen = useRef({ on: false, x: 0, y: 0, t: 0, w: 0 }).current, L = useRef({ signs, turn, view, T: 0 }).current; Object.assign(L, { signs, turn, view });
+  const P = useRef<Golden | null>(null), ink = useRef<Ink>([]), typed = useRef(false), pen = useRef({ on: false, x: 0, y: 0, t: 0, w: 0 }).current, L = useRef({ signs, turn, view, T: 0 }).current; Object.assign(L, { signs, turn, view });
   const text = (s: Signs) => ({ title: plateWords.title, under: plateWords.under, names: n, date: both(s) ? dayOf(s) : plateWords.before });
   useShow(() => {
     const p = plate.value; if (!p) return null; P.current = p; p.open(text(L.signs)); const come = calm.value ? [] : from.fresh.filter((w) => from.signs[w]), wait = p.names(L.signs, n, come); came.value = null; if (come.length) setTimeout(() => { p.gleam(); play("chime", 5); }, wait * 1000); p.zoom = 0;
@@ -46,10 +48,10 @@ export function SignPage() {
   const again = () => { play("tap"); const left: Signs = { ...signs, [mine]: undefined }; setSigns(left); L.signs = left; setTurn(mine); L.turn = mine; setOwe(false); redo(left); begin(); }, here = () => { if (!missing) return; setTurn(missing); begin(); };
   const url = signLink(signs), codes = !!url && url.length < CODE_MOST, shown = code && codes;
   const send = async () => { if (!url) return; play("tap"); const r = await shareLink(both(signs) ? "Both our names are in it now. Look:" : `${n[mine]} has written into the gold plate in our heart. It needs your name too:`, url); if (r !== "none") say(r === "shared" ? "It is on its way." : `Copied. Paste it in your chat with ${to}.`); }, copy = async () => { if (!url) return; play("tap"); say((await copyText(url)) ? "The link is copied." : "Could not copy it here. Use the code instead."); };
-  const photo = () => { const p = P.current; if (!p) return Promise.resolve(null); const all = { x: 60, y: 40, w: 1080, h: 1420 }, was = { ...room }; let k = 0; return stage.still(() => p.play(L.T, 0, k++ ? was : all, true), 1200, 1500); };
+  const photo = () => { const p = P.current; if (!p) return Promise.resolve(null); if (flat.value) return (p as FlatPlate).picture(); const all = { x: 60, y: 40, w: 1080, h: 1420 }, was = { ...room }; let k = 0; return stage.still(() => p.play(L.T, 0, k++ ? was : all, true)!, 1200, 1500); };
   const keep = async (how: "save" | "send") => { play("shutter"); const b = await photo(); if (!b) { say("That did not work, sorry."); return; } if (how === "save") { download(b, "our-names-in-gold.jpg"); say("Saved to your pictures."); } else if ((await sendPicture(b, "our-names-in-gold.jpg")) === "saved") say("Saved to your pictures."); };
   return (
-    <Live name="Our names" room={room} class={`sg on-${view}${view === "write" ? " dim" : ""}`} over={view === "write" && <div class="sg-w" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} role="img" aria-label={`A place in the gold for ${n[turn]}`} />}>
+    <Live name="Our names" room={room} class={`sg on-${view}${view === "write" ? " dim" : ""}`} over={<>{flat.value && <Slot of={(plate.value as FlatPlate).el} />}{view === "write" && <div class="sg-w" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} role="img" aria-label={`A place in the gold for ${n[turn]}`} />}</>}>
       {view === "who" && <>
         {missing ? <><h2>{n[other(missing)]} is in it. Now you, {n[missing]}.</h2><p>Your name goes right below, and then it's complete.</p></> : <><h2>{mouse ? "Who is sitting here?" : "Who is holding this phone?"}</h2><p>Write your own name. The other one gets written on the other phone.</p><div class="seg" role="radiogroup" aria-label="Who is writing">{(["b", "a"] as const).map((w) => <button key={w} type="button" role="radio" aria-checked={turn === w} class={turn === w ? "on" : ""} onClick={() => { play("tap"); setTurn(w); }}>{n[w]}</button>)}</div></>}
         <button type="button" class="go wide" onClick={begin}><I n="pen" s={20} />Write it into the gold</button></>}

@@ -13,7 +13,7 @@ const PATH = Array.from({ length: 501 }, (_, i) => `${i ? "L" : "M"}${i * 2} ${Y
 
 export const Words = ({ text }: { text: string }) => <>{text.split(" ").map((w, i) => <span key={i} style={{ "--i": i }}>{w} </span>)}</>;
 
-function Line() {
+export function Line() {
   const bar = useRef<HTMLDivElement>(null), num = useRef<HTMLSpanElement>(null);
   useEffect(() => { let on = true, was = -1; const go = () => { if (!on) return; requestAnimationFrame(go); if (clock === was) return; was = clock; const x = A + (B - A) * Math.min(1, clock / GAP), b = bar.current; if (b) { b.style.setProperty("--x", `${x / 10}%`); b.style.setProperty("--y", `${(Y(x) / 40) * 100}%`); } if (num.current) num.current.textContent = clock.toFixed(3); }; go(); return () => { on = false; }; }, []);
   return <>
@@ -28,7 +28,7 @@ export function FilmScreen() {
     <div class={`fm ${m}`} data-film="1">
       <Line />
       <div class="fm-top"><button type="button" onClick={() => (quiet.value = !quiet.value)} aria-label={quiet.value ? "Sound on" : "Sound off"}><I n={quiet.value ? "mute" : "sound"} /></button><button type="button" class="t" onClick={skip}>Skip</button></div>
-      <p class={`fm-room${room ? " on" : ""}`} aria-hidden={!room}>{room && <><b>{room[0]}</b><span>{room[1]}</span></>}</p>
+      <p class={`fm-room${room && f.fresh.value ? " on" : ""}`} aria-hidden={!room}>{room && <><b>{room[0]}</b><span>{room[1]}</span></>}</p>
       <div class={`fm-say${b?.big ? " big" : ""}${text ? " on" : ""}`} role="status" key={key}>{text && <p><Words text={text} /></p>}{s?.sub && <small>{s.sub}</small>}</div>
       <p class={`fm-hint${hint ? " on" : ""}`}><i /><span>Scroll, and time moves again</span></p>
       {m === "film" && f.waiting.value && <p class="fm-wait">Winding up the next room</p>}{lost.value && <p class="fm-wait">The lights went out for a moment</p>}

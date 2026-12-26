@@ -37,6 +37,6 @@ export function name(g: G, who: Who, sig: Pick<Sig, "ink" | "typed">, text: stri
 /** a name in handwriting, for somebody who would rather not draw */
 function typed(g: G, who: Who, text: string, from: number, part: number, at: number) {
   const f = spot(who), h = f.w / PAD; g.save(); g.beginPath(); g.rect(f.x + f.w * from, f.y - 40, f.w * (part - from) + 1, h + 80); g.clip(); g.translate(f.x + f.w / 2, f.y + h * .70); g.rotate(-.07); g.textAlign = "center"; g.textBaseline = "alphabetic"; g.globalCompositeOperation = "lighten"; g.lineJoin = g.lineCap = "round"; let px = f.w * .25; g.font = `400 ${px}px ${HAND}`; const w = g.measureText(text).width; if (w > f.w * .86) g.font = `400 ${(px *= (f.w * .86) / w)}px ${HAND}`; const half = Math.min(w, f.w * .86) / 2;
-  for (let i = STEPS; i > 0; i--) { g.strokeStyle = tone(1 - (i - 1) / STEPS, at); g.lineWidth = 11 * (i / STEPS); g.strokeText(text, 0, 0); g.beginPath(); g.moveTo(-half * .8, px * .28); g.bezierCurveTo(-half * .2, px * .14, half * .5, px * .13, half * 1.04, px * .2); g.stroke(); } g.restore();
+  for (let i = STEPS; i > 0; i--) { g.strokeStyle = tone(1 - (i - 1) / STEPS, at); g.lineWidth = 11 * (i / STEPS); g.strokeText(text, 0, 0); g.beginPath(); g.moveTo(-half * .8, px * .28); g.bezierCurveTo(-half * .2, px * .14, half * .5, px * .13, half * 1.04, px * .2); g.stroke(); } g.fillStyle = tone(1, at); g.fillText(text, 0, 0); g.restore();
 }
 export type { Ink };

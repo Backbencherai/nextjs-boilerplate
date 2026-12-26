@@ -26,7 +26,10 @@ export function useDialog<T extends HTMLElement>() {
 }
 /** what is drawn while this page is open; end: puts everything back */
 export function useShow(make: () => { show: Show; end?: () => void } | null) {
-  useEffect(() => { if (flat.value) return; let gone = false; void change(() => { const m = gone ? null : make(); if (m) setShow(m.show, m.end); }, .22, .5); return () => { gone = true; void change(() => setShow(null), .2, .5); }; }, []);
+  useEffect(() => {
+    // without depth nobody draws, but the page still needs its clock
+    if (flat.value) { const m = make(); if (!m) return; let on = true, last = performance.now(), T = 1; const tick = (now: number) => { if (!on) return; requestAnimationFrame(tick); const dt = Math.min(.08, Math.max(0, (now - last) / 1000)); last = now; if (!document.hidden) m.show((T += dt), dt); }; requestAnimationFrame(tick); return () => { on = false; m.end?.(); }; }
+    let gone = false; void change(() => { const m = gone ? null : make(); if (m) setShow(m.show, m.end); }, .22, .5); return () => { gone = true; void change(() => setShow(null), .2, .5); }; }, []);
 }
 /** a page with something real in it: the picture has its own place, and everything else stands next to it */
 export function Live({ name, side, room, children, over, class: cls = "" }: { name: string; side?: ComponentChildren; /** where on the page the picture is */ room: Place; children: ComponentChildren; /** what lies in the place of the picture */ over?: ComponentChildren; class?: string }) {
