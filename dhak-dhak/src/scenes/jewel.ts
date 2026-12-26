@@ -14,6 +14,8 @@ import type { Model } from "../shape/pack";
 import { Back } from "./back";
 import { pane } from "./room";
 import { Motes } from "./motes";
+import { Sparks } from "./sparks";
+import { cores, look, nearest } from "../film/finger";
 import { ease } from "../film/track";
 
 /** turns something around a point of the room */
@@ -36,7 +38,20 @@ export class Jewel implements World {
   /** the heart itself */ readonly body; readonly window = pane(-.03, HOLE[1], DOOR * 1.04); readonly env;
   constructor(readonly stage: Stage, o: { heart: Model; words?: Texture; lid?: Texture }) {
     this.rig = new Rig(o.heart); this.light = new Light(stage); this.env = studio(stage.gl, stage.hdr); this.light.u.uEnv.value = this.env.texture; this.light.u.uEnvK.value = .44; this.light.u.uKeyCol.value.multiplyScalar(.72); this.light.u.uEnamel.value.set(...enamel.it.rgb);
-    if (o.words) { this.light.u.uWords.value = o.words; this.light.u.uWordsOn.value = 1; } if (o.lid) this.light.u.uPrint.value = o.lid; this.scene.add((this.body = jewel(this.rig, this.light))); this.light.shadow(1024, 2.6); this.motes = new Motes(this.light.u.uLens, { dust: 190, sparks: 480 }); this.back = new Back(this.light.u.uEye); this.scene.add(this.motes.mesh, this.back.mesh, this.window.mesh); this.window.mesh.visible = false; this.flights = this.rig.parts.map((p, i) => this.plan(p, i)); this.ways = this.arrive(); this.lidAt = this.rig.parts.findIndex((p) => p.tag === "lid");
+    if (o.words) { this.light.u.uWords.value = o.words; this.light.u.uWordsOn.value = 1; } if (o.lid) this.light.u.uPrint.value = o.lid; this.scene.add((this.body = jewel(this.rig, this.light))); this.light.shadow(1024, 2.6); this.motes = new Motes(this.light.u.uLens, { dust: 190, sparks: 480 }); this.back = new Back(this.light.u.uEye); this.scene.add(this.motes.mesh, this.back.mesh, this.window.mesh, this.sparks.mesh); this.window.mesh.visible = false; this.flights = this.rig.parts.map((p, i) => this.plan(p, i)); this.ways = this.arrive(); this.lidAt = this.rig.parts.findIndex((p) => p.tag === "lid");
+  }
+  /* A piece that hangs in the air can be touched: it turns around itself, rings, and pushes the others a little, like a stone in water. */
+  private hits: { i: number; t: number; at: V3; axis: V3; d: V3; n: number }[] = []; private core: V3[] = []; readonly sparks = new Sparks(130, 3.4, false);
+  touch(x: number, y: number) {
+    const t = this.now.time, c = this.cam; if (this.now.out < .3) return false; if (!this.core.length) this.core = cores(this.rig.parts); const i = nearest(this.rig, this.core, c, x, y, (p) => p.tag !== "blade" && p.tag !== "collar"); if (i < 0) return false;
+    const e = c.matrixWorld.elements, a = Math.random() * TAU, C = Math.cos(a), S = Math.sin(a), at = this.rig.at(i, this.core[i]), r = this.rig.parts[i].size, d = unit([at[0] - c.position.x, at[1] - c.position.y, at[2] - c.position.z]);
+    this.hits = [...this.hits.slice(-6), { i, t, at, axis: unit([e[0] * C + e[4] * S, e[1] * C + e[5] * S, e[2] * C + e[6] * S]), d, n: r > .3 ? 1 : 3 }]; const w = look(c, x, y), far = Math.hypot(at[0] - w.at[0], at[1] - w.at[1], at[2] - w.at[2]) - Math.min(.5, r * .5); if (this.rig.parts[i].tag !== "lid") this.sparks.fly(w.at[0] + w.d[0] * far, w.at[1] + w.d[1] * far, w.at[2] + w.d[2] * far, t, 42); return true;
+  }
+  private struck(i: number, m: M): M {
+    const c = go(m, this.core[i]); for (const h of this.hits) {
+      const q = this.now.time - h.t; if (q < 0 || q > 4.5) continue; if (h.i === i) { const s = .45 * Math.sin(Math.PI * clamp(q / 2.6) ** .55) * (1 - clamp(q / 2.6)); m = after(place(h.d[0] * s, h.d[1] * s, h.d[2] * s), after(around(h.axis, TAU * h.n * ease.out(q / 3.2, 3), c), m)); continue; }
+      const v: V3 = [c[0] - h.at[0], c[1] - h.at[1], c[2] - h.at[2]], l = Math.hypot(...v), w = q * 6.5 - l * 3.6; if (l > 2.8 || w <= 0 || w > 18) continue; const s = (.12 * Math.exp(-l * .9 - w * .26) * Math.sin(w)) / (l || 1); m = after(place(v[0] * s, v[1] * s, v[2] * s), after(around(h.axis, s * l * 3, c), m));
+    } return m;
   }
   private plan(p: Part, i: number): Flight {
     const r = dice(i * 7919 + 11), ball = (): V3 => unit([r() - .5, r() - .5, r() - .5]), tumble = (a: number) => ({ axis: ball(), a: (r() - .5) * 2 * a });
@@ -98,7 +113,7 @@ export class Jewel implements World {
       const w = .012 * n.beat + .055 * n.hold * n.hold + n.open + 1.02 * smooth(0, .5, gone); if (w) m = after(around(f.hinge, w, TIP), m);
     }
     if (gone > 0) m = after(place(f.d[0] * gone * this.room[0], f.d[1] * gone * this.room[1], f.d[2] * gone * this.room[2]), after(around(f.axis, f.a * gone, p.mid), m));
-    if (n.make < 9) m = this.coming(i, m, n.make); return after(hang, m);
+    if (n.make < 9) m = this.coming(i, m, n.make); else if (this.hits.length && n.out > .1) m = this.struck(i, m); return after(hang, m);
   }
   update() {
     const n = this.now, t = n.time, L = this.light, tall = clamp((1.25 - this.stage.aspect) / .7); this.room = [mix(1.12, .80, tall), mix(.86, 1.34, tall), mix(1.05, .92, tall)]; L.u.uDoor.value.set(DOOR, -WIDE * n.door, HOLE[0], HOLE[1]); L.u.uPhotoK.value = 1 / (this.look.exposure ?? 1);
@@ -106,9 +121,10 @@ export class Jewel implements World {
     const free = 1 - smooth(0, .12, n.out), swing = Math.sin(t * .83) * .010 * n.sway * free + n.kick, turned = (Math.sin(t * .27) * .23 + Math.sin(t * .11 + 1) * .08) * n.sway * free + n.spin;
     // it hangs from a point high above; the chain only swings, the heart also turns
     const pivot: V3 = [0, 9, 0], sway = around([0, 0, 1], swing, pivot), quiver = place(Math.sin(t * 91) * shake, Math.sin(t * 77 + 1) * shake + n.drop, 0), k = this.small, far: M = [k, 0, 0, 0, k, 0, 0, 0, k, ...this.put], body = after(far, after(sway, after(quiver, after(turn([0, 1, 0], turned), [beat, 0, 0, 0, beat, 0, 0, 0, beat, 0, CLEFT[1] * (1 - beat) * .4, 0] as M)))), chain = k === 1 ? sway : after(far, sway);
+    if (this.hits.length) this.hits = this.hits.filter((h) => t >= h.t && t - h.t < 4.5); const glad = (i: number) => this.hits.reduce((a, h) => a + (h.i === i ? .62 * Math.min(1, .16 / this.rig.parts[i].size) * Math.exp(-(t - h.t) * 2.2) : 0), 0); this.sparks.mesh.visible = this.hits.some((h) => t - h.t < 1.1); this.sparks.u.uTime.value = t; this.sparks.u.uPx.value = 1 / this.stage.height;
     const heat = n.heat + n.hold ** 2 * 1.9, made = n.make < 9, shut = made ? smooth(MAKE.close + .2, MAKE.shut, n.make) : 1, landed = (i: number) => { const c = this.ways[i], q = n.make - c.at - c.for * .97; return q > 0 && q < 1 ? .30 * Math.exp(-q * 6) : 0; };
     L.u.uString.value.set(n.make - MAKE.pearls, made ? 1 : 0); L.u.uMelt.value.set(made ? mix(-1.45, 1.9, ease.both((n.make - MAKE.melt) / 2.5)) : 9, made ? 1 - smooth(MAKE.ready - .3, MAKE.ready + 1.2, n.make) : 0); this.rig.parts.forEach((p, i) => {
-      const top = p.tag === "link" || p.tag === "bail"; const m = this.pose(i, top ? chain : body); if (i === this.lidAt) { const q = go(m, p.mid); this.at = [q[0], q[1], q[2]]; } this.rig.set(i, m); this.rig.more(i, p.tag === "petal" || top || p.tag === "crown" || p.tag === "tip" ? (p.tag === "petal" ? n.heat * .25 + n.hold ** 2 * .10 : n.heat * .1) : heat + (made ? landed(i) : 0), made && CRUMBS.has(p.tag) && p.mid[2] > 0 ? 1 - smooth(.62, .86, (n.make - this.ways[i].at) / this.ways[i].for) * (1 - shut) : 1, made ? shut : 1 - smooth(.02, .4, n.out));
+      const top = p.tag === "link" || p.tag === "bail"; const m = this.pose(i, top ? chain : body); if (i === this.lidAt) { const q = go(m, p.mid); this.at = [q[0], q[1], q[2]]; } this.rig.set(i, m); this.rig.more(i, p.tag === "petal" || top || p.tag === "crown" || p.tag === "tip" ? (p.tag === "petal" ? n.heat * .25 + n.hold ** 2 * .10 : n.heat * .1) : heat + (made ? landed(i) : this.hits.length ? glad(i) : 0), made && CRUMBS.has(p.tag) && p.mid[2] > 0 ? 1 - smooth(.62, .86, (n.make - this.ways[i].at) / this.ways[i].for) * (1 - shut) : 1, made ? shut : 1 - smooth(.02, .4, n.out));
     });
     this.rig.done(); const u = this.motes.u; u.uTime.value = t; u.uOut.value = n.out > 0 ? ease.out(Math.min(1, n.out), 1.2) + Math.max(0, n.out - 1) : made ? .95 * (1 - ease.both(n.make / 4.4)) : 0; u.uPx.value = 1 / this.stage.height; u.uWide.value = .0185; u.uClear.value.set(...this.at, (n.out > .3 && n.lid < .5) || (made && n.make > 2.2) ? .36 : 0);
     L.u.uShadeK.value = made ? mix(.36, 1, shut) : mix(1, .36, clamp(n.out)); this.back.u.uTime.value = t; this.back.u.uGlow.value = made ? mix(.045, .10, smooth(MAKE.melt, MAKE.melt + 1.8, n.make)) : .10; L.turnEnv(Math.sin(t * .19) * .35 + .1 + (made ? 2.4 * (1 - ease.both((n.make - 5.2) / 2.6)) : 0));

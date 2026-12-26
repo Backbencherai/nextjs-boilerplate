@@ -2,6 +2,7 @@ import { Vector3 } from "three";
 import { Rig } from "../engine/rig";
 import type { Stage } from "../engine/stage";
 import { aside, clamp, fit, lift, tallness, type View } from "../film/act";
+import type { Answer } from "../film/finger";
 import { ease, track } from "../film/track";
 import { after, mix, place, turn } from "../shape/kit";
 import type { Model } from "../shape/pack";
@@ -23,6 +24,8 @@ export class Laugh extends Room {
     const n = this.now, a = this.stage.aspect; n.time = t; n.at = cardAt(p); n.crank = ((p - FROM) / (TO - FROM)) * LAST; n.door = ease.both((p - .82) / .11);
     const [x, y, z, tx, ty, tz, wide, far, least] = this.path(p); return { at: new Vector3(x, y, z), to: new Vector3(tx, ty, tz), fov: fit(wide, far, a, least), shiftX: aside(p, a), shiftY: lift(a) };
   }
+  /** one card further. Time is what turns them, so time goes on by exactly one card */
+  tap(_: number, __: number, p: number): Answer | null { return p > TO ? null : { push: p < FROM ? .5 : ((TO - FROM) / LAST) * 6.5, play: [["pluck", .8]] }; }
   private made = -1; private way: (p: number) => number[] = () => [];
   private path(p: number) {
     const a = this.stage.aspect; if (a !== this.made) { this.made = a; const d = mix(1.46, 1.66, tallness(a)); this.way = track([[-.1, 0, -.02, 4.7, 0, -.02, 1, 0, 1, 60], [0, 0, -.02, 4.3, 0, -.02, 0, 0, 1, 60], [.11, .10, .05, 2.35, 0, -.16, 0, .7, 2.4, 46], [.19, .05, -.10, d, 0, -.13, 0, .71, d, 46], [.76, -.05, -.10, d, 0, -.13, 0, .71, d, 46], [.86, .95, .10, .9, .5, -.05, -2.0, .2, 1, 56], [.94, .45, .02, -1.9, .1, -.02, -4.4, .1, 1, 58], [1, 0, -.02, -3.93, 0, -.02, -8, 0, 1, 60], [1.1, 0, -.02, -5.2, 0, -.02, -9, 0, 1, 60]]); }

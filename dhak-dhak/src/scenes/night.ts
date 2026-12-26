@@ -14,6 +14,9 @@ export const TWO = 5, GARDEN = 7;
 const RECT = [-2.5 / 1.08 + .5, -1.1 / 1.533 + .5, 1.7 / 1.08 + .5, 1.15 / 1.533 + .5] as const, CUT = 337 / 1012;
 
 const SPACE = /* glsl */ `
+uniform vec4 uTouch[3]; uniform float uAspect;
+/* she has touched the screen: a ring of light runs through all lamps */
+float glad(vec2 at, float now) { float g = 0.; for (int i = 0; i < 3; i++) { float q = now - uTouch[i].z, r = length((at - uTouch[i].xy) * vec2(uAspect, 1.)); if (q > 0. && q < 5.) g += exp(-sq((r - q * 1.05) / (.13 + .13 * q))) * exp(-q * .75) + .7 * exp(-r * r * 26. - q * 2.6); } return g; }
 uniform vec3 uFrom, uFar; uniform vec2 uHalf; uniform sampler2D uDeep; uniform float uParts; uniform vec3 uFoot;
 /* the photo ends at their knees: down there the evening is dark */
 float foot(float y) { return 1. - uFoot.x * smoothstep(uFoot.y, uFoot.z, y); }
@@ -25,10 +28,10 @@ float within(vec2 p) { vec2 q = step(vec2(0.), p) * step(p, vec2(1.)); return q.
 bool wall(vec3 d) { if (uFrom.z <= 0.) return false; if (d.z > -1e-5) return true; vec2 w = abs(uFrom.xy - d.xy * (uFrom.z / d.z)) - uHalf; return max(w.x, w.y) > 0.; }`;
 
 const VS = /* glsl */ `${HEAD}
-in vec3 position; uniform mat4 viewMatrix, projectionMatrix; uniform mat3 uTurn; out vec3 vD;
-void main() { vec4 v = inverse(projectionMatrix) * vec4(position.xy, 1., 1.); vD = uTurn * (transpose(mat3(viewMatrix)) * (v.xyz / v.w)); gl_Position = vec4(position.xy, .9999, 1.); }`;
+in vec3 position; uniform mat4 viewMatrix, projectionMatrix; uniform mat3 uTurn; out vec3 vD; out vec2 vAt;
+void main() { vec4 v = inverse(projectionMatrix) * vec4(position.xy, 1., 1.); vD = uTurn * (transpose(mat3(viewMatrix)) * (v.xyz / v.w)); vAt = position.xy; gl_Position = vec4(position.xy, .9999, 1.); }`;
 const FS = /* glsl */ `${HEAD}
-in vec3 vD; out vec4 o; uniform sampler2D uPhoto, uPlace; uniform vec4 uRect; uniform float uTime, uPhotoK, uCut, uOn; ${LENS}${CURVE}${SPACE}
+in vec3 vD; in vec2 vAt; out vec4 o; uniform sampler2D uPhoto, uPlace; uniform vec4 uRect; uniform float uTime, uPhotoK, uCut, uOn; ${LENS}${CURVE}${SPACE}
 void main() {
   vec3 d = vD; float ta, tb; vec2 p = meet(d, uFar.x, ta), q = meet(d, uFar.y, tb), r = clamp(q, 0., 1.); vec3 us = texture(uPhoto, clamp(p, 0., 1.)).rgb, own = texture(uPhoto, r).rgb; if (wall(d)) discard;
   float two = smoothstep(.04, .96, part(1., p).r) * within(p);
@@ -38,7 +41,7 @@ void main() {
   float l = mix(textureLod(uPlace, m, 0.).r, part(3., r).r, mine), h = mine > .5 ? part(4., r).r : textureLod(uPlace, m + vec2(.5, 0.), 0.).r, w; h = (floor(h * 12.) + .5) / 12.; w = .5 + .5 * sin(uTime * (1.1 + 1.7 * fract(h * 7.3)) + h * 61.);
   l *= 1. - two; far = mix(far, far * vec3(.98, .84, .60), .62 * l * (1. - w)); l *= w * w * w; float white = smoothstep(.86, 1., dot(far, vec3(.3, .59, .11))) * (1. - two);
   vec3 c = uncurve(linear(mix(far, us, two))) * uPhotoK * (1. + 1.7 * l) + vec3(1., .58, .20) * l * .55; // up to here it is the photo
-  c += vec3(1., .54, .18) * (l * 1.9 + white * .55) * uOn; c *= mix(1., mix(.72, .30, smoothstep(.35, 1.75, length((q - vec2(.5, .62)) * vec2(1., .9)))), uOn * (1. - two)); c = mix(vec3(.0040, .0012, .0014), c, foot(p.y)); o = vec4(c, blur(length(d) * mix(tb, ta, two)));
+  c += vec3(1., .54, .18) * (l * 1.9 + white * .55 + glad(vAt, uTime) * (max(l, 0.) * 5. + white * 2.2 + (1. - two) * .012)) * uOn; c *= mix(1., mix(.72, .30, smoothstep(.35, 1.75, length((q - vec2(.5, .62)) * vec2(1., .9)))), uOn * (1. - two)); c = mix(vec3(.0040, .0012, .0014), c, foot(p.y)); o = vec4(c, blur(length(d) * mix(tb, ta, two)));
 }`;
 
 /* strings of lights: every lamp, every piece of wire between two of them, and gold dust in the air */
@@ -57,6 +60,7 @@ void main() {
     if (kind > 1.5) { col = vec3(1., .72, .36) * (.25 + 1.6 * tw * tw * tw) * smoothstep(.2, .9, uOn) * smoothstep(.25, .9, dist); } else { float on = uOn - aB.y; col = mix(vec3(1., .47, .13), vec3(1., .62, .27), aB.w) * (1.9 + 1.2 * tw) * smoothstep(0., .05, on) * (1. + 2.2 * exp(-max(on, 0.) * 26.)); }
     k *= smoothstep(.04, .5, dist); v.xy += position * R * grow; vP = position * grow; R *= grow;
   }
+  if (kind < 1.5) { vec4 w = projectionMatrix * v; col *= 1. + 2.6 * glad(w.xy / max(w.w, .01), uTime); }
   vec3 d = p - uFrom; float ta; vec2 m = meet(d, uFar.x, ta); float front = step(1., ta); // nothing that floats in front of the two may cover them
   if (front > .5) { vec2 q = R * ta * uFar.z / (uFar.z + uFar.x) / (2. * uHalf) * .9; float hit = part(2., m).r * within(m); hit = max(hit, part(2., m + vec2(q.x, 0.)).r * within(m + vec2(q.x, 0.))); hit = max(hit, part(2., m - vec2(q.x, 0.)).r * within(m - vec2(q.x, 0.))); hit = max(hit, part(2., m - vec2(0., q.y)).r * within(m - vec2(0., q.y))); hit = max(hit, part(2., m + vec2(0., q.y)).r * within(m + vec2(0., q.y))); k *= 1. - smoothstep(.02, .30, hit); }
   vQ = p; vC = col * k * uSeen * foot(m.y); vK = vec2(front, soft); gl_Position = max(vC.r, max(vC.g, vC.b)) < .0006 ? vec4(2., 2., 2., 1.) : projectionMatrix * v; vQ += transpose(mat3(modelMatrix)) * transpose(mat3(viewMatrix)) * vec3(v.xy - (viewMatrix * modelMatrix * vec4(p, 1.)).xy, 0.);
@@ -75,7 +79,7 @@ export class Night {
   readonly group = new Group(); readonly u; private strings: Mesh; private far: [InstancedBufferAttribute, InstancedBufferAttribute, InstancedBufferAttribute]; private count = 0; private laid = 0; private tall = 0; static readonly MOST = 760;
   constructor(light: Light, o: { photo: Texture; deep: Texture; parts: number; place: Texture; size: Size; eye: number }) {
     const { u } = light, g = new InstancedBufferGeometry(), make = () => { const a = new InstancedBufferAttribute(new Float32Array(Night.MOST * 4), 4); a.setUsage(DynamicDrawUsage); return a; };
-    this.u = { uLens: u.uLens, uPhotoK: u.uPhotoK, uFrom: { value: new Vector3(0, 0, o.eye) }, uFar: { value: new Vector3(0, .16, o.eye) }, uHalf: { value: new Vector2(o.size.w / 2, o.size.h / 2) }, uTurn: { value: new Matrix3() }, uDeep: { value: o.deep }, uParts: { value: o.parts }, uPhoto: { value: o.photo }, uPlace: { value: o.place }, uRect: { value: new Vector4(...RECT) }, uCut: { value: CUT }, uTime: { value: 0 }, uOn: { value: 0 }, uPx: { value: .001 }, uWide: { value: .021 }, uSeen: { value: 1 }, uFoot: { value: new Vector3(0, .1, 0) } };
+    this.u = { uLens: u.uLens, uPhotoK: u.uPhotoK, uFrom: { value: new Vector3(0, 0, o.eye) }, uFar: { value: new Vector3(0, .16, o.eye) }, uHalf: { value: new Vector2(o.size.w / 2, o.size.h / 2) }, uTurn: { value: new Matrix3() }, uDeep: { value: o.deep }, uParts: { value: o.parts }, uPhoto: { value: o.photo }, uPlace: { value: o.place }, uRect: { value: new Vector4(...RECT) }, uCut: { value: CUT }, uTime: { value: 0 }, uOn: { value: 0 }, uPx: { value: .001 }, uWide: { value: .021 }, uSeen: { value: 1 }, uFoot: { value: new Vector3(0, .1, 0) }, uTouch: { value: [0, 1, 2].map(() => new Vector4(0, 0, -99, 0)) }, uAspect: { value: 1 } };
     const place = new Mesh(Screen.triangle(), new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: VS, fragmentShader: FS, uniforms: this.u, blending: NoBlending })); place.frustumCulled = false; place.renderOrder = 10;
     g.setAttribute("position", new BufferAttribute(new Float32Array([-1, -1, 1, -1, 1, 1, -1, 1]), 2)); g.setIndex([0, 1, 2, 0, 2, 3]); this.far = [make(), make(), make()]; ["aA", "aB", "aC"].forEach((n, i) => g.setAttribute(n, this.far[i])); g.instanceCount = 0; g.boundingSphere = new Sphere(new Vector3(), 1e4);
     this.strings = new Mesh(g, new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: VS_STRING, fragmentShader: FS_STRING, uniforms: this.u, depthWrite: false, transparent: true, blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor })); this.strings.frustumCulled = false; this.strings.renderOrder = 40; this.group.add(place, this.strings); this.group.visible = false;
@@ -96,7 +100,8 @@ export class Night {
     for (let i = 0; i < 70; i++) { const c = 1.3 + r() * 5, p = at([(r() - .5) * 2.4, (r() - .5) * 2.1, c]); put([...p, 2], [.0042 + r() * .0045, r(), r(), .9 * c * s.tan], [0, 0, 0, 0]); }
     this.count = n; for (const a of this.far) a.needsUpdate = true; (this.strings.geometry as InstancedBufferGeometry).instanceCount = n;
   }
-  private inv = new Matrix4();
+  private inv = new Matrix4(); private next = 0;
+  tap(x: number, y: number, t: number, aspect: number) { this.u.uAspect.value = aspect; this.u.uTouch.value[this.next++ % 3].set(x, y, t, 0); }
   /** frame: where the picture hangs. open: 0 the photo lies flat behind the glass, 1 it is a place. on: how many of the lights burn */
   show(frame: Matrix4, eye: Vector3, t: number, o: { open: number; on: number; seen: number; px: number; /** how far she has come in: at their feet it gets dark */ way: number }) {
     const { u } = this, i = this.inv.copy(frame).invert(); u.uTurn.value.setFromMatrix4(i); u.uFrom.value.copy(eye).applyMatrix4(i); u.uFar.value.set(TWO * o.open, mix(.16, GARDEN, o.open), u.uFar.value.z); u.uTime.value = t; u.uOn.value = o.on; const f = smooth(.06, .48, o.way); u.uFoot.value.set(smooth(0, .05, o.way), mix(.07, mix(.21, .34, this.tall), f), mix(.003, mix(.015, .10, this.tall), f)); u.uSeen.value = o.seen; u.uPx.value = o.px; this.group.matrixAutoUpdate = false; this.group.matrix.copy(frame); this.group.matrixWorldNeedsUpdate = true; this.group.visible = true; this.strings.visible = o.on > 0 && o.seen > 0 && this.count > 0;

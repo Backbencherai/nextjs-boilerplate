@@ -33,6 +33,13 @@ export const says: Record<"into" | "vein" | "count" | "laugh" | "lung" | "dance"
   aorta: [{ from: .16, to: .78, text: "And then all of it goes everywhere. Every second." }],
   back: [{ from: .10, to: .46, text: "Now time may move again." }, { from: .55, to: .90, text: "All of that was in one heartbeat.", sub: "I have about 100,000 of them a day." }],
 };
+/** what a finger can do on the way. It is only said until she has done it. low: below, where no sentence stands */
+export const tips: Partial<Record<keyof typeof says, { from: number; to: number; text: string; low?: boolean }[]>> = {
+  vein: [{ from: .12, to: .84, text: "Touch the glass" }], count: [{ from: .19, to: .76, text: "Touch a word on the drum" }], laugh: [{ from: .20, to: .74, text: "Tap for the next one", low: true }], lung: [{ from: .10, to: .84, text: "Touch the glass" }],
+  dance: [{ from: .06, to: .23, text: "Tap, and they turn faster" }, { from: .45, to: .84, text: "Touch the mirrors", low: true }], write: [{ from: .13, to: .80, text: "Touch the paper, leave a heart", low: true }],
+};
+/** and before that, while everything hangs in the air */
+export const inAir: { text: string; low?: boolean } = { text: "Touch a piece, turn the heart" };
 /** the rooms of the heart */
 export const rooms: Partial<Record<keyof typeof says, [string, string]>> = { count: ["I", "It counts"], laugh: ["II", "It laughs"], dance: ["III", "It dances"], write: ["IV", "It writes"] };
 /** while the heart puts itself together, when the little picture has found its place */

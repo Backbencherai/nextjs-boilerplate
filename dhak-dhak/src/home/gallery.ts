@@ -3,7 +3,7 @@ import { Vector3, type Texture } from "three";
 import type { World } from "../engine/stage";
 import { tex } from "../engine/tex";
 import type { Heart } from "../film/heart";
-import { ease } from "../film/track";
+import { ease, knock } from "../film/track";
 import { deep, type Photo } from "../photos";
 import type { Portrait } from "../scenes/portrait";
 import { clamp, mix } from "../shape/kit";
@@ -34,6 +34,9 @@ export class Gallery {
   private eye = new Vector3(0, 0, D);
   /** how the phone is held, for others who want to know */
   get leaning(): readonly number[] { return this.lean; }
+  private beaten = -9;
+  /** she has touched the photo: it beats once, and its lamps are glad */
+  beat() { this.beaten = this.T; this.rest = 0; }
   /** from the mouse or from how the phone is held, -1 to 1 */
   tilt(x: number, y: number) { this.lean = [clamp(x, -1, 1), clamp(y, -1, 1)]; }
   private show() { this.n = Math.round(this.at); const i = this.mod(this.n); if (this.index.value !== i) { this.index.value = i; this.turned(i); } this.get(i); this.get(this.mod(i + 1)); this.get(this.mod(i - 1)); for (const [k, p] of this.pics) if (k && p.t && Math.min(this.mod(k - i), this.mod(i - k)) > 4) { p.t.dispose(); p.d?.dispose(); this.pics.delete(k); } }
@@ -45,7 +48,7 @@ export class Gallery {
     // how large it may be, and where its middle is
     const H = stage.cssH, W = stage.cssW, R = this.room, ppu = Math.max(20, Math.min(R.w / 1.76, R.h / 2.56)), kl = clamp(Math.min(R.w / 2.18, R.h / 1.60) / ppu, .4, 1.5), k = shot.long ? kl : 1, fov = (Math.atan(H / ppu / 2 / D) * 360) / Math.PI, sx = ((R.x + R.w / 2) / W) * 2 - 1, sy = 1 - ((R.y + R.h / 2) / H) * 2 - (MID * k * ppu * 2) / H;
     this.blend = Math.min(1, this.blend + dt / 1.25); const b = ease.both(this.blend), g = P.group; j.shoot({ at: new Vector3(0, 0, D), to: new Vector3(0, 0, 0), fov: mix(this.from.fov, fov, b), shiftX: mix(this.from.x, sx, b), shiftY: mix(this.from.y, sy, b), sharp: D, lens: .8 });
-    const slow = calm ? 0 : 1; /* in the middle of a turn it steps back, so that it never needs more room */ g.position.set(0, 0, -(shot.long ? 1.09 : .88) * k * Math.abs(Math.sin(a * Math.PI))); g.scale.setScalar(k); g.rotation.set(Math.cos(t * .29) * .025 * slow + this.pull[1], Math.sin(t * .35) * .05 * slow - a * Math.PI + this.pull[0], clamp(this.v * .010, -.05, .05) * slow); g.updateMatrixWorld(true); P.air(pic.d ?? null, deep(shot.id), ease.both((t - (pic.dSince ?? 0)) / 1.2)); P.side(this.eye, t, calm);
+    const slow = calm ? 0 : 1; /* in the middle of a turn it steps back, so that it never needs more room */ g.position.set(0, 0, -(shot.long ? 1.09 : .88) * k * Math.abs(Math.sin(a * Math.PI))); const q = t - this.beaten, hop = q >= 0 && q < 2.5 && !calm ? knock(q) + .7 * knock(q - .26) : 0; P.u.uGlad.value = q >= 0 && q < 4 ? Math.exp(-q * 1.3) : 0; g.scale.setScalar(k * (1 + .020 * hop)); g.rotation.set(Math.cos(t * .29) * .025 * slow + this.pull[1], Math.sin(t * .35) * .05 * slow - a * Math.PI + this.pull[0], clamp(this.v * .010, -.05, .05) * slow); g.updateMatrixWorld(true); P.air(pic.d ?? null, deep(shot.id), ease.both((t - (pic.dSince ?? 0)) / 1.2)); P.side(this.eye, t, calm);
     Object.assign(j.now, { time: t, out: 0 }); const m = j.motes.u; m.uTime.value = t; m.uOut.value = 0; m.uPx.value = 1 / stage.height; m.uClear.value.set(0, 0, .5, 1.7); j.back.u.uTime.value = t; j.light.turnEnv(Math.sin(t * .19) * .35 + .1); j.light.u.uPhotoK.value = 1 / 1.12; j.look = { exposure: 1.12, glow: .12, cut: 1.6, vignette: .5, grain: .026, fade: 1, fadeColor: [1, .95, .9], warp: 0, rush: 0 }; return this.world;
   }
 }

@@ -2,6 +2,7 @@ import { Vector3, type PerspectiveCamera } from "three";
 import type { Shot, World } from "../engine/stage";
 import { clamp, mix, smooth } from "../shape/kit";
 import type { pane } from "../scenes/room";
+import type { Answer } from "./finger";
 
 export type View = Shot & { /** what is sharp */ sharp?: number; lens?: number };
 /* One piece of the journey. p goes from 0 (she comes in through a door) to 1 (she leaves through the next one), t are real seconds. */
@@ -11,6 +12,10 @@ export interface Act extends World {
   /** from here on the next world is seen through the door */
   readonly opens: number;
   play(p: number, t: number): void;
+  /** how far away it is sharp */
+  readonly sharp: number;
+  /** a finger has touched it. x and y from -1 to 1 */
+  tap?(x: number, y: number, p: number, t: number): Answer | null;
   /** it is seen from the world before, through its door. k: how much larger everything is here */
   through(from: PerspectiveCamera, door: Vector3, k: number, t: number): void;
 }

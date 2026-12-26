@@ -7,6 +7,7 @@ import { clamp, mix, smooth } from "../shape/kit";
 import { PIC } from "../shape/frame";
 import { DOOR } from "../shape/locket";
 import { fit, follow, lift, tallness, type Act, type View } from "./act";
+import type { Answer } from "./finger";
 import { ease, knock, track } from "./track";
 
 /* Everything the heart does. It waits, it is held, it beats once and flies apart, time stands still, she goes in through
@@ -46,11 +47,15 @@ export class Heart {
   wait(t: number, hold: number, beat: number, tick: number, o: { heat?: number; side?: number } = {}) {
     const n = this.reset(t); n.hold = hold; n.beat = beat; n.tick = tick; n.heat = (o.heat ?? 0) + .10 * beat; n.sway = 1 - .9 * hold; n.spin = o.side ?? 0; this.j.update(); const v = Jewel.first(this.aspect); v.fov *= 1 - .055 * ease.both(hold); this.j.shoot(v); this.look({ warp: .035 * hold * hold, glow: .12 + .10 * hold * hold });
   }
+  /** while time stands still she can turn it with a finger */
+  yaw = 0;
+  /** a piece in the air answers with the next note of our tune */
+  touch(x: number, y: number): Answer | null { return this.j.touch(x, y) ? { play: [["pluck", 1.1], ["digit", .6]] } : null; }
   /** s seconds after the first beat: everything flies apart, then time stands still and she goes once around it. hurry: the second in which she wanted to go on */
   burst(s: number, t: number, tick: number, turned: number, hurry = -1) {
     const n = this.reset(t), a = this.aspect, h = tallness(a), first = Jewel.first(a), last = this.front(); n.sway = 0; n.spin = turned * Math.exp(-s * 2.2); n.out = Math.min(OUT, .985 * (1 - Math.exp(-s / .34)) + .0125 * s); n.still = smooth(.1, 1.2, s); n.tick = tick + .75 * (1 - Math.exp(-s / .35)) + .035 * s; n.heat = .5 * Math.exp(-s / .5); n.open = .05 * Math.exp(-s / .1); this.j.update();
-    const way = (s: number) => ease.both((s - .9) / (ORBIT - 1.4)) * TAU, w = hurry < 0 ? way(s) : mix(way(hurry), way(hurry) > 2.8 ? TAU : 0, ease.both((s - hurry) / HURRY)), inn = ease.out(s / 1.5, 4), R = mix(first.at.z, mix(last.at.z, mix(5.0, 5.7, h), Math.sin(w * .5) ** 2), inn), y = mix(first.at.y, .10 + .95 * Math.sin(w * .5) * Math.sin(w), inn);
-    const v: View = { at: new Vector3(Math.sin(w) * R, y, Math.cos(w) * R), to: new Vector3(0, mix(first.to.y, .04, inn), 0), fov: mix(first.fov, last.fov, inn), shiftX: SIDE(a) * smooth(1, 2.7, s), shiftY: mix(first.shiftY!, last.shiftY!, inn), roll: .05 * Math.sin(w) * inn, sharp: R - .35, lens: mix(1.5, 1.0, inn) }; this.j.shoot(v);
+    const way = (s: number) => ease.both((s - .9) / (ORBIT - 1.4)) * TAU, q = ease.both((s - hurry) / HURRY), w = hurry < 0 ? way(s) : mix(way(hurry), way(hurry) > 2.8 ? TAU : 0, q), yaw = this.yaw - TAU * Math.round(this.yaw / TAU), all = way(hurry) + yaw, W = hurry < 0 ? w + yaw * (1 - ease.both((s - ORBIT + 2.1) / 2)) : mix(all, TAU * Math.round(all / TAU), q), inn = ease.out(s / 1.5, 4), R = mix(first.at.z, mix(last.at.z, mix(5.0, 5.7, h), Math.sin(w * .5) ** 2), inn), y = mix(first.at.y, .10 + .95 * Math.sin(w * .5) * Math.sin(w), inn);
+    const v: View = { at: new Vector3(Math.sin(W) * R, y, Math.cos(W) * R), to: new Vector3(0, mix(first.to.y, .04, inn), 0), fov: mix(first.fov, last.fov, inn), shiftX: SIDE(a) * smooth(1, 2.7, s), shiftY: mix(first.shiftY!, last.shiftY!, inn), roll: .05 * Math.sin(w) * inn, sharp: R - .35, lens: mix(1.5, 1.0, inn) }; this.j.shoot(v);
     this.tick = n.tick; this.left = n.out; const flash = Math.exp(-s / .085); this.look({ exposure: LOOK.exposure * (1 + 1.7 * Math.exp(-s / .22)), fade: 1 - .92 * flash, warp: .30 * Math.exp(-s / .22), rush: .16 * Math.exp(-s / .16), glow: .12 + .3 * Math.exp(-s / .3) });
   }
 
@@ -58,7 +63,7 @@ export class Heart {
   readonly into = (() => {
     const self = this, exit = new Vector3(0, HOLE[1], 0); let made = -1, way = track([[0, 0], [1, 0]]);
     const act: Act = {
-      get scene() { return self.j.scene; }, get cam() { return self.j.cam; }, get look() { return self.j.look; }, before() { self.j.before(); }, entry: new Vector3(), exit, get window() { return self.j.window; }, opens: .60,
+      get scene() { return self.j.scene; }, get cam() { return self.j.cam; }, get look() { return self.j.look; }, before() { self.j.before(); }, entry: new Vector3(), exit, get window() { return self.j.window; }, opens: .60, get sharp() { return self.j.light.u.uLens.value.x; }, tap: (x, y) => self.touch(x, y),
       play(p, t) {
         const n = self.reset(t), a = self.aspect; n.sway = 0; n.out = mix(self.left, OUT, smooth(0, .3, p)); n.still = 1; n.tick = self.tick + p * .35; n.lid = ease.both((p - .44) / .22); n.door = ease.both((p - .60) / .20); n.heat = 0; self.j.update();
         const gone = 1 + (OUT - 1); exit.z = .012 + .1 * gone * self.j.space[2]; self.j.window.mesh.position.z = exit.z - .010;
@@ -77,7 +82,7 @@ export class Heart {
     const self = this, entry = new Vector3(0, .02, 7.0); let made = -1, way = track([[0, 0], [1, 0]]);
     const set = (p: number, t: number) => { const n = self.reset(t), e = ease.both((p - .16) / .66); n.sway = smooth(.84, 1, p); n.out = OUT * (1 - e); n.still = 1 - smooth(.8, 1, p); n.tick = self.tick - p * 1.4; n.spin = -TAU * (1 - ease.out((p - .05) / .85, 2)); n.heat = .35 * smooth(.6, .82, p) * (1 - smooth(.84, 1, p)); n.beat = .8 * knock((p - .825) * 9); self.j.update(); self.look({ glow: .12 + .12 * n.heat }); };
     const act: Act = {
-      get scene() { return self.j.scene; }, get cam() { return self.j.cam; }, get look() { return self.j.look; }, before() { self.j.before(); }, entry, exit: new Vector3(), get window() { return self.j.window; }, opens: 2,
+      get scene() { return self.j.scene; }, get cam() { return self.j.cam; }, get look() { return self.j.look; }, before() { self.j.before(); }, entry, exit: new Vector3(), get window() { return self.j.window; }, opens: 2, get sharp() { return self.j.light.u.uLens.value.x; }, tap: (x, y) => self.touch(x, y),
       play(p, t) {
         const a = self.aspect, f = Jewel.first(a); set(p, t); if (a !== made) { made = a; const l = lift(a); way = track([[-.1, 0, .02, 7.7, 0, .02, 60, l, 7], [0, 0, .02, 7.0, 0, .02, 60, l, 6.5], [.30, .75, .40, 5.3, 0, .0, 54, l, 5.0], [.62, -.35, .10, 6.6, 0, .0, mix(40, 46, tallness(a)), l, 6.2], [.92, 0, f.at.y, f.at.z, 0, f.to.y, f.fov, f.shiftY!, f.sharp!], [1, 0, f.at.y, f.at.z, 0, f.to.y, f.fov, f.shiftY!, f.sharp!]]); }
         const [x, y, z, tx, ty, fov, s, sharp] = way(p); self.j.shoot({ at: new Vector3(x, y, z), to: new Vector3(tx, ty, z > 6.9 ? z - 4 : mix(z - 4, 0, smooth(.0, .2, p))), fov, shiftX: END(a) * smooth(.0, .22, p), shiftY: s, sharp, lens: mix(1, 1.5, smooth(.5, .92, p)) });
@@ -102,7 +107,7 @@ export class Heart {
     const P = this.portrait, a = this.aspect, D = 6.2; let q = this.stands; if (!q || q.aspect !== a) { q = this.stands = Night.stand(a, P.pic, D, END(a)); N.lay(q); }
     // the place opens while she still stands in front of it: from there nobody can see that. Then every second brings her closer by the same share
     const open = smooth(IN[0] - .2, IN[0] + .7, s) * (1 - smooth(HOME[1] - .7, HOME[1], s)), k = ease.both((s - IN[0]) / (IN[1] - IN[0])) * (1 - ease.both((s - HOME[0]) / (HOME[1] - HOME[0]))), A = TWO * open, z = (D + A) * Math.pow((q.z + A) / (D + A) > 0 ? (q.z + A) / (D + A) : 1, k) - A, sway = smooth(.35, 1, k), tan = mix(Math.tan((fov * Math.PI) / 360), q.tan, k);
-    const x = (Math.sin((s - IN[1]) * .55) * .34 + lean[0] * .42) * sway, y = q.y * k + (Math.sin((s - IN[1]) * .41 + 1) * .07 - lean[1] * .16) * sway; this.j.shoot({ at: new Vector3(x, y, z), to: new Vector3(x * .06, mix(0, q.y, k), -A - .001), fov: (Math.atan(tan) * 360) / Math.PI, shiftX: q.side, shiftY: mix(top, 0, k), sharp: z + A, lens: mix(Math.min(.8, .34 / Math.max(.01, A)), 1.45, smooth(.74, 1, k)), near: .02 }); this.j.light.u.uLens.value.z = mix(1, .35, smooth(.0, .2, k)); // while the frame goes by it stays crisp; when she is there the lens opens
+    const x = (Math.sin(t * .55) * .30 + lean[0] * .46) * sway, y = q.y * k + (Math.sin(t * .41 + 1) * .07 - lean[1] * .16) * sway; this.j.shoot({ at: new Vector3(x, y, z), to: new Vector3(x * .06, mix(0, q.y, k), -A - .001), fov: (Math.atan(tan) * 360) / Math.PI, shiftX: q.side, shiftY: mix(top, 0, k), sharp: z + A, lens: mix(Math.min(.8, .34 / Math.max(.01, A)), 1.45, smooth(.74, 1, k)), near: .02 }); this.j.light.u.uLens.value.z = mix(1, .35, smooth(.0, .2, k)); // while the frame goes by it stays crisp; when she is there the lens opens
     P.picture.visible = false; N.show(P.group.matrixWorld, this.j.cam.position, t, { open, on: smooth(IN[0] + .7, IN[1] + .5, s) * 1.25 * (1 - smooth(HOME[1] - 1.7, HOME[1] - .05, s)), seen: 1 - smooth(HOME[1] - 1.1, HOME[1] - .2, s), px: 1 / this.j.stage.height, way: k }); this.j.motes.u.uDust.value = 1 - smooth(.1, .5, k); this.j.light.u.uGain.value = mix(1, .38, smooth(.3, .62, k)); this.look({ glow: mix(.12, .20, k), vignette: mix(.5, .62, k) });
   }
 }

@@ -69,6 +69,7 @@ export abstract class Room implements Act {
   }
   /** puts everything where it belongs at this moment, and tells from where it is seen */
   protected abstract moment(p: number, t: number): View;
+  get sharp() { return this.light.u.uLens.value.x; }
   play(p: number, t: number) { const v = this.moment(p, t); this.update(); this.shoot(v); }
   through(from: PerspectiveCamera, door: Vector3, k: number, t: number) { const v = this.moment(0, t); this.update(); follow(this.cam, from, door, ENTRY, k); this.light.u.uLens.value.set((v.sharp ?? v.at.distanceTo(v.to)) + from.position.distanceTo(door) * k, v.lens ?? .9, 1, 0); }
   shoot(s: View) { this.stage.shoot(this.cam, s); this.light.u.uLens.value.set(s.sharp ?? s.at.distanceTo(s.to), s.lens ?? .9, 1, 0); }

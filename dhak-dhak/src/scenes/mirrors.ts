@@ -10,7 +10,7 @@ import { KURTA, PAIRS, SKIRT, widthAt } from "../shape/dancers";
 export const COLS = 30, ROWS = 42, WALL = { w: 1.0, h: 1.4, x: 0, y: -.44, z: .52 };
 const VS = /* glsl */ `${HEAD}
 in vec3 position; in vec3 aN; in vec2 aU; in vec4 aHome; in vec4 aWall; in vec4 aR;
-uniform highp sampler2D uRig; uniform mat4 viewMatrix, projectionMatrix, uSun; uniform vec4 uBoard; uniform vec3 uBoardAt; uniform float uFly, uTurn, uGate, uTime, uTile, uFinal; out vec3 vP, vN; out vec2 vU; out vec4 vS; flat out vec4 vW; flat out float vK; flat out vec3 vR;
+uniform highp sampler2D uRig; uniform mat4 viewMatrix, projectionMatrix, uSun; uniform vec4 uBoard; uniform vec3 uBoardAt; uniform float uFly, uTurn, uGate, uTime, uTile, uFinal; uniform vec4 uTap[3]; out vec3 vP, vN; out vec2 vU; out vec4 vS; flat out vec4 vW; flat out float vK; flat out vec3 vR;
 mat3 spin(vec3 a, float t) { float c = cos(t), s = sin(t), q = 1. - c; return mat3(q * a.x * a.x + c, q * a.x * a.y + s * a.z, q * a.x * a.z - s * a.y, q * a.x * a.y - s * a.z, q * a.y * a.y + c, q * a.y * a.z + s * a.x, q * a.x * a.z + s * a.y, q * a.y * a.z - s * a.x, q * a.z * a.z + c); }
 float soft(float x) { x = clamp(x, 0., 1.); return x * x * (3. - 2. * x); }
 void main() {
@@ -28,6 +28,9 @@ void main() {
   vec3 mid = vec3(cos(aHome.y * 1. + uTurn + 2.2) * (1.0 + .3 * aR.z), .15 + .95 * aR.y, sin(aHome.y + uTurn + 2.2) * .8 + .35), p = mix(mix(h, mid, f), mix(mid, w, f), f);
   mat3 roll = spin(normalize(aR.zxy - .5), (1. - f) * f * 16. * (aR.w + .4)); vec3 nx = normalize(mix(hx, vec3(1., 0., 0.), f)), nz = normalize(mix(hz, vec3(0., 0., 1.), f) + 1e-4), ny = normalize(cross(nz, nx)); nx = cross(ny, nz); mat3 b = roll * mat3(nx, ny, nz);
   if (t > 0.) { vec3 tx = vec3(cos(ga), -sin(ga), 0.), ty = vec3(0., 0., -1.); vec3 gm = mix(w, gp, .5) * vec3(1.5, 1.5, 1.) + vec3(0., 0., .5); p = mix(mix(p, gm, t), mix(gm, gp, t), t); mat3 q = spin(vec3(.3, .9, .2), t * (1. - t) * 14. * (aR.x + .3)); b = q * mat3(normalize(mix(b[0], tx, t)), normalize(mix(b[1], ty, t)), normalize(mix(b[2], gn, t) + 1e-4)); }
+  // touched: rings run through the wall, and every mirror nods when one passes
+  vec2 nod = vec2(0.); float up = 0.; for (int i = 0; i < 3; i++) { float q = uTime - uTap[i].z; if (q < 0. || q > 4.) continue; vec2 e = aWall.xy * uBoard.xy - uTap[i].xy; float r = length(e), k = (r - q * .95) / .115; k = exp(-k * k) * exp(-q * 1.25) * uTap[i].w + .5 * exp(-r * r * 90. - q * 4.); nod += e / max(r, .02) * k; up += k; }
+  float bow = length(nod); if (bow > .002) { b = spin(vec3(-nod.y, nod.x, 0.) / bow, bow * 1.15 * f * (1. - t)) * b; p.z += up * .055 * f * (1. - t); }
   // turned over once for every photo, in a wave from one corner to the other
   float wave = (aWall.x + .5) * .55 + (.5 - aWall.y) * .45, flip = 0., on = 0.; for (int i = 0; i < 4; i++) { float e = soft((uFinal - float(i)) * 2.1 - wave * 1.1); flip += e; on = e > .5 ? float(i + 1) : on; }
   float side = mod(flip, 2.); b = b * spin(vec3(0., 1., 0.), flip * 3.14159); size = mix(size, uTile * mix(.955, 1.004, smoothstep(.0, .06, abs(fract(flip) - .5) - .44)), f) * mix(1., 1.35, t);
@@ -63,7 +66,7 @@ export class Mirrors {
     // the sloped edge, so that every one of them catches the light four times
     for (const s of [1, -1]) for (let k = 0; k < 4; k++) { const a = (k / 4) * TAU, cs = Math.round(Math.cos(a)), sn = Math.round(Math.sin(a)), rot = (x: number, y: number) => [x * cs - y * sn, x * sn + y * cs], i0 = rot(-e + d, -e + d), i1 = rot(e - d, -e + d), o0 = rot(-e, -e), o1 = rot(e, -e), m = rot(0, -.62), q = [[...o0, 0], [...o1, 0], [...i1, s * t], [...i0, s * t]], uv = [o0, o1, i1, i0].map(([x, y]) => [x + .5, y + .5]); if (s > 0) quad(q, [...m, .78], uv); else quad([q[1], q[0], q[3], q[2]], [...m, -.78], [uv[1], uv[0], uv[3], uv[2]]); }
     const g = new InstancedBufferGeometry(); g.setAttribute("position", new BufferAttribute(new Float32Array(P), 3)); g.setAttribute("aN", new BufferAttribute(new Float32Array(N), 3)); g.setAttribute("aU", new BufferAttribute(new Float32Array(U), 2)); g.setIndex(F); g.setAttribute("aHome", new InstancedBufferAttribute(H, 4)); g.setAttribute("aWall", new InstancedBufferAttribute(W, 4)); g.setAttribute("aR", new InstancedBufferAttribute(R, 4)); g.instanceCount = n; g.boundingSphere = new Sphere(new Vector3(), 1e4);
-    this.u = { ...light.u, uRig: { value: rig.tex }, uPhotos: { value: photos }, uBoard: { value: new Vector4(WALL.w, WALL.h, 0, 0) }, uBoardAt: { value: new Vector3(WALL.x, WALL.y, WALL.z) }, uFly: { value: 0 }, uTurn: { value: 0 }, uGate: { value: 0 }, uTime: { value: 0 }, uTile: { value: WALL.w / COLS }, uFinal: { value: 0 } };
+    this.u = { ...light.u, uRig: { value: rig.tex }, uPhotos: { value: photos }, uBoard: { value: new Vector4(WALL.w, WALL.h, 0, 0) }, uBoardAt: { value: new Vector3(WALL.x, WALL.y, WALL.z) }, uFly: { value: 0 }, uTurn: { value: 0 }, uGate: { value: 0 }, uTime: { value: 0 }, uTile: { value: WALL.w / COLS }, uFinal: { value: 0 }, /** where it was touched, and when */ uTap: { value: [0, 1, 2].map(() => new Vector4(0, 0, -99, 0)) } };
     this.mesh = new Mesh(g, new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: VS, fragmentShader: FS, uniforms: this.u, side: DoubleSide, blending: NoBlending })); this.mesh.frustumCulled = false;
   }
 }

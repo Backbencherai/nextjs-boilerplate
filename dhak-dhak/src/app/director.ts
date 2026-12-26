@@ -3,6 +3,7 @@ import { evening as EVENING, first as FIRST, middle as MIDDLE, second as SECOND 
 import { Stage, type World } from "../engine/stage";
 import { Film, LEGS, TOTAL, warm, type Id } from "../film/film";
 import { HOME, HURRY, IN, ORBIT, type Heart } from "../film/heart";
+import { peek, type Answer } from "../film/finger";
 import { Set, type Name } from "../film/load";
 import type { Night } from "../scenes/night";
 import { cardAt } from "../scenes/laugh";
@@ -16,6 +17,7 @@ import { pulse } from "../home/pulse";
 import type { Gallery } from "../home/gallery";
 import type { Golden } from "../home/plate";
 import { MAKE } from "../scenes/jewel";
+import { smooth } from "../shape/kit";
 import { FlatPlate } from "../flat/plate";
 import { setHands } from "./touch";
 import * as music from "./music";
@@ -43,6 +45,8 @@ export const covered = signal(false);
 /** time stands still, and she may go on */
 export const frozen = signal(false);
 export const hudOn = signal(false);
+/** she has already played with what hangs in the air */
+export const played = signal(false);
 /** everything is built */
 export const settled = signal(false);
 /** the clock between the two beats, for everybody who wants to show it */
@@ -64,6 +68,10 @@ let speed = 3;
 let T = 0, tick = 0, s = 0, tick0 = 0, spin0 = 0, hurry = -1, by = 0;
 const spinOf = (t: number, sway: number) => (Math.sin(t * .27) * .23 + Math.sin(t * .11 + 1) * .08) * sway;
 
+/** where the mouse is, or how the phone is held compared with a moment ago; and the same, softly */
+const raw = [0, 0], lean = [0, 0]; let poked = -99, whirl = 0;
+/** while she plays with it, time waits for her */
+const patient = () => smooth(.6, 2.0, T - poked);
 const line = (list: { at: number; for: number; text: string }[], t: number, big = false) => { const q = list.find((x) => t >= x.at && t < x.at + x.for), key = q ? `${big}${q.at}` : ""; if ((beatSay.value?.key ?? "") !== key) beatSay.value = q ? { text: q.text, key, big } : null; };
 /** one picture. Returns what has to be drawn */
 function scene(dt: number): World | null {
@@ -73,11 +81,11 @@ function scene(dt: number): World | null {
     tick += dt * (.02 + 1.5 * F.h * F.h); h.wait(T, hold, F.b, tick); return h.j;
   }
   if (mode.value === "burst") {
-    const s1 = s; s += dt; clock = Math.min(.012, s * .012); h.burst(s, T, tick0, spin0, hurry); line(FIRST, s); if (s1 < 3 && s >= 3) play("still"); if (s1 < 11 && s >= 11) play("still"); if (!frozen.value && s > 1.5) frozen.value = true;
+    const s1 = s; s += dt * (hurry < 0 && s > 2 ? patient() : 1); h.yaw += whirl * dt; whirl *= Math.exp(-dt / .6); clock = Math.min(.012, s * .012); h.burst(s, T, tick0, spin0, hurry); peek(h.j.cam, lean, smooth(1.2, 2.6, s), h.j.light.u.uLens.value.x); line(FIRST, s); if (s1 < 3 && s >= 3) play("still"); if (s1 < 11 && s >= 11) play("still"); if (!frozen.value && s > 1.5) frozen.value = true;
     if (s > ORBIT || (hurry >= 0 && s > hurry + HURRY)) { beatSay.value = null; f.start(); by = hurry >= 0 ? 1 : 0; mode.value = "film"; music.level(.34, 5); } return h.j;
   }
   if (mode.value === "film") { by = Math.min(1, by + dt * (f.moved.value ? 1 : .22)); f.tick(dt, by < .99 ? 0 : 1); clock = f.clock; if (f.over) { rest2 += dt; if (rest2 > 1.25) second(); } else rest2 = 0; return f.view(T); }
-  if (mode.value === "last") { const s1 = s; s += dt; const bpm = 72; tick += dt * .25; h.last(s, T, pulse(s, bpm) * .9, tick0 + s * .25, gallery.value?.leaning); line(h.night ? SAID : SECOND, s, true); for (const [at, name, k] of h.night ? NIGHTS : LASTS) if (s1 < at && s >= at) play(name, k); const L = 60 / bpm, i = Math.floor(s / L); if (i !== Math.floor(s1 / L) && i > 0 && s < 4.2) { play("beat", .55); shake([20, 90, 14]); } if (s >= h.ends && gallery.value) landed(true); return h.j; }
+  if (mode.value === "last") { const s1 = s; s += dt * (h.night && s > IN[1] - .3 && s < HOME[0] ? patient() : 1); const bpm = 72; tick += dt * .25; h.last(s, T, pulse(s, bpm) * .9, tick0 + s * .25, lean); line(h.night ? SAID : SECOND, s, true); for (const [at, name, k] of h.night ? NIGHTS : LASTS) if (s1 < at && s >= at) play(name, k); const L = 60 / bpm, i = Math.floor(s / L); if (i !== Math.floor(s1 / L) && i > 0 && s < 4.2) { play("beat", .55); shake([20, 90, 14]); } if (s >= h.ends && gallery.value) landed(true); return h.j; }
   return show?.(T, dt) ?? gallery.value?.play(T, dt, calm.value) ?? null;
 }
 /* the heart puts itself together: seconds since the first piece came flying, or -1 while the drawing is not finished, or 99 */
@@ -97,14 +105,26 @@ let rest = 0, rest2 = 0, spun = 0; const LASTS: [number, string, number][] = [[1
 const SAID = [...SECOND.slice(0, 3), { ...SECOND[3], for: IN[0] - SECOND[3].at }, EVENING], NIGHTS: typeof LASTS = [...LASTS, [IN[0] + .3, "fly", .8], [IN[0] + 1.1, "mirrors", .8], [HOME[0] + .5, "sigh", .7], [HOME[1] - .1, "lid", .5]]; let tonight: Night | null = null;
 
 /** the first beat */
-function begin() { rest = 0; s = 0; hurry = -1; tick0 = tick; spin0 = spinOf(T, .1 + .9 * .7); frozen.value = false; beatSay.value = null; hudOn.value = true; mode.value = "burst"; play("dhak"); shake([260, 40, 60, 60, 40, 90, 24, 130, 12]); music.level(.09, 1); }
+function begin() { rest = 0; s = 0; hurry = -1; tick0 = tick; spin0 = spinOf(T, .1 + .9 * .7); frozen.value = false; played.value = false; poked = -99; whirl = 0; heart.yaw = 0; beatSay.value = null; hudOn.value = true; mode.value = "burst"; play("dhak"); shake([260, 40, 60, 60, 40, 90, 24, 130, 12]); music.level(.09, 1); }
 /** the second one */
-function second() { heart.night = calm.value ? null : tonight; s = 0; rest2 = 0; tick0 = heart.j.now.tick; clock = .3; beatSay.value = null; mode.value = "last"; hudOn.value = false; play("dhuk"); shake([180, 50, 120]); music.level(.85, .8); }
+function second() { heart.night = calm.value ? null : tonight; s = 0; rest2 = 0; poked = -99; tick0 = heart.j.now.tick; clock = .3; beatSay.value = null; mode.value = "last"; hudOn.value = false; play("dhuk"); shake([180, 50, 120]); music.level(.85, .8); }
 /** the film is over, or she wants to go straight to what is behind it */
 export function landed(softly = false) { if (mode.value === "home") return; made = 99; once = false; gallery.value?.enter(softly); awake(false); save("dd-been", 1); beatSay.value = null; hudOn.value = false; mode.value = "home"; music.level(.5, 2.5); const j = job; job = null; if (j?.run) setTimeout(j.run, 500); }
 export function skip() { if (mode.value === "home" || (mode.value === "first" && !once)) return; hushAll(); void change(() => landed(), .35, 1.1); }
 /** once more from the beginning */
 export function again() { void change(() => { page.value = null; tick = 0; if (flat.value) { pages(); return; } T = 40 + Math.random() * 60; film.value!.start(); mute(quiet.value); if (calm.value) { begin(); return; } made = 0; quick = 1; wound = 0; once = true; beatSay.value = null; hudOn.value = true; mode.value = "first"; }, .5, .4); }
+/** a finger has touched the picture (0 to 1 from the upper left corner): whatever is there answers */
+export function poke(x: number, y: number) {
+  if (flat.value || lost.value) return; const X = x * 2 - 1, Y = 1 - y * 2, m = mode.value; let r: Answer | null = null;
+  if (m === "film") r = film.value!.tap(X, Y); else if (m === "burst" && s > 1.2 && hurry < 0) { r = heart.touch(X, Y); if (r) played.value = true; } else if (m === "last" && heart.night && s > IN[0] + 1.6 && s < HOME[0] + 1) { heart.night.tap(X, Y, T, stage.aspect); r = { play: [["pluck", 1], ["mirrors", .35]] }; }
+  if (!r) return; poked = T; for (const [n, k, w] of r.play ?? []) play(n, k, w); shake(9);
+}
+const TURN = 3.1;
+/** she turns the heart that hangs in the air. d in widths of the phone */
+export function turn(d: number) { if (s < 1.2 || hurry >= 0 || s > ORBIT - 2.1) return; poked = T; whirl = 0; heart.yaw -= d * TURN; played.value = true; }
+export function letGo(v: number) { if (hurry < 0 && s < ORBIT - 2.1) whirl = Math.max(-6, Math.min(6, -v * TURN * .7)); }
+/** at home the photo has a heart too */
+const kiss = () => { if (page.value || flat.value) return; gallery.value?.beat(); play("beat", .85); play("pluck", .7, .05); shake([20, 90, 14]); };
 /** she does not want to wait until the picture has gone around */
 export function onward() { if (mode.value === "burst" && s > 1.3 && hurry < 0) hurry = s; }
 /** on a page that shows something of its own, the picture is only as bright as this */
@@ -133,15 +153,15 @@ export async function start(canvas: HTMLCanvasElement, errand: Errand | null = n
   if (tooHeavy() || (import.meta.env.DEV && /[?&]flat\b/.test(location.search))) flat.value = true; else try { const g = canvas.getContext("webgl2", { antialias: false, alpha: false, stencil: false, depth: false, powerPreference: "high-performance" }); if (!g) throw 0; stage = new Stage(canvas); } catch { flat.value = true; }
   effect(() => awake(mode.value !== "first" && mode.value !== "home"));
   if (flat.value) { document.documentElement.classList.add("flat"); plate.value = new FlatPlate(); if (import.meta.env.DEV) Object.assign(window, { __dd: { mode, page, music, flat, plate, calm, quiet, landed, go, again } }); const p = stoodAt(); if (p) F.tell("", { now: true }); F.live(true); await F.begun; F.away(); if (p ? p.pos < 0 : F.straight) landed(); else pages(); return; }
-  F.grow(.45); stage.resize(innerWidth, innerHeight); const place = stoodAt(), f = new Film(stage), set = new Set(stage), t0 = performance.now(); f.cue = cue; film.value = f;
+  F.grow(.45); stage.resize(innerWidth, innerHeight); const place = stoodAt(), f = new Film(stage), set = new Set(stage), t0 = performance.now(); f.cue = cue; f.lean = lean; film.value = f;
   addEventListener("resize", () => { stage.resize(innerWidth, innerHeight); });
   const m = () => mode.value; watch(canvas, () => reopen(m() === "first" ? place?.pos ?? null : m() === "burst" ? 0 : m() === "film" ? f.pos : m() === "last" ? TOTAL - .3 : -1)); if (place) F.tell("", { now: true });
-  if (import.meta.env.DEV) Object.assign(window, { __dd: { stage, film: f, mode, page, music, calm, quiet, covered, settled, flat, change, skip, landed, gallery, plate, go, onward, set, get heart() { return heart; }, clock: () => [T, s, tick], step(dt: number) { T += dt; stage.time.value = T; const w = scene(dt); if (w) stage.draw(w, 1); }, sim(n: number, dt = .04) { for (let i = 0; i < n; i++) { T += dt; stage.time.value = T; scene(dt); } }, stop: () => (halt = true), run: () => (halt = false), begin, second, at(m: string, v: number) { if (m === "film") { beatSay.value = null; mode.value = "film"; f.jump(v); by = 0; } if (m === "burst") { begin(); s = v; } if (m === "last") { second(); s = v; } } } });
+  if (import.meta.env.DEV) Object.assign(window, { __dd: { stage, film: f, mode, page, music, calm, quiet, covered, settled, flat, raw, lean, poke, turn, letGo, change, skip, landed, gallery, plate, go, onward, set, get heart() { return heart; }, clock: () => [T, s, tick], step(dt: number) { T += dt; stage.time.value = T; const w = scene(dt); if (w) stage.draw(w, 1); }, sim(n: number, dt = .04) { for (let i = 0; i < n; i++) { T += dt; stage.time.value = T; scene(dt); } }, stop: () => (halt = true), run: () => (halt = false), begin, second, at(m: string, v: number) { if (m === "film") { beatSay.value = null; mode.value = "film"; f.jump(v); by = 0; } if (m === "burst") { begin(); s = v; } if (m === "last") { second(); s = v; } } } });
 
   heart = await set.all(); F.grow(.8); f.acts[0] = heart.into; f.acts[LEGS.length - 1] = heart.back; heart.wait(0, 0, 0, 0); await warm(stage, heart.j); heart.wait(0, 0, 0, 0); heart.portrait.group.visible = true; stage.draw(heart.j); if (F.fast || place || F.straight || calm.value) made = 99;
   let last = performance.now(), halt = false; const frame = (now: number) => {
     requestAnimationFrame(frame); const ms = now - last; last = now; if (halt || document.hidden || lost.value) return; const dt = Math.min(.08, Math.max(0, ms / 1000));
-    veil += Math.max(-dt * speed, Math.min(dt * speed, to - veil)); if (mode.value === "home" && covered.value) return; T += dt * (calm.value && mode.value === "home" ? .5 : 1); stage.time.value = T; const w = scene(dt); if (!w) return; stage.pace(ms); stage.draw(w, veil * veil * (3 - 2 * veil)); f.tidy();
+    veil += Math.max(-dt * speed, Math.min(dt * speed, to - veil)); if (mode.value === "home" && covered.value) return; T += dt * (calm.value && mode.value === "home" ? .5 : 1); stage.time.value = T; for (const k of [0, 1]) lean[k] += ((calm.value ? 0 : raw[k]) - lean[k]) * (1 - Math.exp(-dt * 3.4)); const w = scene(dt); if (!w) return; stage.pace(ms); stage.draw(w, veil * veil * (3 - 2 * veil)); f.tidy();
   }; requestAnimationFrame(frame); touch(document.getElementById("ui")!, canvas); await breath(60); F.live(); if (made > 0) { F.open(); F.made(); } if (import.meta.env.DEV) console.log("alive after", Math.round(performance.now() - t0), "ms");
 
   // everything else gets ready in the order in which it is needed
@@ -152,8 +172,10 @@ export async function start(canvas: HTMLCanvasElement, errand: Errand | null = n
     try { const n = await set.night(); if (n) { await breath(); await warm(stage, heart.j); tonight = n; } } catch (e) { console.error("night", e); }
     settled.value = true; if (import.meta.env.DEV) console.log("all built after", Math.round(performance.now() - t0), "ms");
   })();
-  setHands({ drag: (dx, dy) => gallery.value?.drag(dx, dy), drop: (vx) => gallery.value?.drop(vx), wheel: (d) => { const g = gallery.value; if (g && Math.abs(d) > .02 && T - spun > .55) { spun = T; g.step(Math.sign(d)); } } });
-  if (mouse) addEventListener("pointermove", (e) => gallery.value?.tilt((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1), { passive: true }); else addEventListener("deviceorientation", (e) => { if (e.gamma === null || e.beta === null) return; const g = e.gamma / 32, b = (e.beta - 48) / 32; gallery.value?.tilt(g, b); });
+  setHands({ drag: (dx, dy) => gallery.value?.drag(dx, dy), drop: (vx, _, far) => { gallery.value?.drop(vx); if (!far) kiss(); }, wheel: (d) => { const g = gallery.value; if (g && Math.abs(d) > .02 && T - spun > .55) { spun = T; g.step(Math.sign(d)); } } });
+  // the way she holds the phone is the middle, wherever that is: in a chair, or lying in bed
+  const aim = (x: number, y: number) => { raw[0] = Math.max(-1, Math.min(1, x)); raw[1] = Math.max(-1, Math.min(1, y)); gallery.value?.tilt(raw[0], raw[1]); }; let g0 = NaN, b0 = 0; const lie = (a: number) => (a > 180 ? a - 360 : a < -180 ? a + 360 : a);
+  if (mouse) addEventListener("pointermove", (e) => aim((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1), { passive: true }); else addEventListener("deviceorientation", (e) => { if (e.gamma === null || e.beta === null) return; if (Number.isNaN(g0)) { g0 = e.gamma; b0 = e.beta; } const x = lie(e.gamma - g0), y = lie(e.beta - b0); g0 += x * .006; b0 += y * .006; aim(x / 24, y / 24); });
   if (place) { await until(() => settled.value); F.away(); F.state = "gone"; if (place.pos < 0) landed(); else { heart.tick = 1; hudOn.value = true; f.jump(place.pos); by = 1; mode.value = "film"; } return; }
   await F.begun; if (F.straight) await until(() => !!gallery.value); F.away(); if (F.straight) landed(); else begin();
 }
