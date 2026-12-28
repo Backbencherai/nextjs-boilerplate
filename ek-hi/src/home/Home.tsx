@@ -48,7 +48,7 @@ export function HomeScreen() {
   return (
     <div class={`hm${open ? " away" : ""}`} data-air="1" inert={open}>
       <Inks /><div class="hm-mist" />
-      <div class={`hm-top${h.ivory.value ? " lt" : ""}`} ref={top}>
+      <div class={`hm-top${h.ivory.value ? " hm-lt" : ""}`} ref={top}>
         <Bar />
         <div class={`hm-say say${told ? " told" : ""}`} role="status" key={told?.key ?? 0}><p dir="auto"><Words text={told?.text ?? hello()} /></p><small dir="auto">{told ? told.sub : line}</small></div>
       </div>

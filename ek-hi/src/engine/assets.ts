@@ -39,10 +39,6 @@ export async function url(path: string) {
   return u;
 }
 
-export async function json<T>(path: string): Promise<T> {
-  return JSON.parse(await (await file(path)).text());
-}
-
 const OPTIONS = { premultiplyAlpha: "none", colorSpaceConversion: "none" } as const;
 /** older iPhones do not turn a picture over while they decode it. Asked once, with a picture of two dots */
 let turns: Promise<boolean> | null = null;
@@ -72,33 +68,4 @@ export async function bitmap(path: string, flip = true, w = 0): Promise<ImageBit
   if (flip) { g.translate(0, c.height); g.scale(1, -1); }
   g.drawImage(d, 0, 0, c.width, c.height); if ("close" in d) d.close();
   return Object.assign(c, { close() { c.width = c.height = 0; } }) as unknown as ImageBitmap;
-}
-
-export type Shape = { P: Float32Array; N: Int8Array; U?: Float32Array; L?: Uint16Array; M?: Uint8Array; G?: Uint16Array; /** colour, light of the lamps, light of the film: four bytes each */ C?: Uint8Array; A?: Uint8Array; B?: Uint8Array; F: Uint16Array | Uint32Array; count: number };
-
-const half = (h: number) => {
-  const s = h & 0x8000 ? -1 : 1, e = (h >> 10) & 31, m = h & 1023;
-  return e === 0 ? s * m * 2 ** -24 : e === 31 ? 0 : s * (1 + m / 1024) * 2 ** (e - 15);
-};
-
-/** the shapes of a room, as written by studio/pack3d.py */
-export async function shapes(path: string): Promise<Record<string, Shape>> {
-  const buf = await (await file(path)).arrayBuffer();
-  const n = new DataView(buf).getUint32(0, true);
-  const head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))) as Record<string, { count: number; lo: number[]; span: number[]; P: number; N: number; U?: number; L?: number; M?: number; G?: number; C?: number; A?: number; B?: number; F: number; tris: number; wide: boolean }>;
-  const at = 4 + n;
-  const out: Record<string, Shape> = {};
-  for (const [name, h] of Object.entries(head)) {
-    const q = new Uint16Array(buf.slice(at + h.P, at + h.P + h.count * 6));
-    const P = new Float32Array(h.count * 3);
-    for (let i = 0; i < P.length; i++) P[i] = h.lo[i % 3] + (q[i] / 65535) * h.span[i % 3];
-    const s: Shape = { P, N: new Int8Array(buf.slice(at + h.N, at + h.N + h.count * 3)), count: h.count, F: h.wide ? new Uint32Array(buf.slice(at + h.F, at + h.F + h.tris * 12)) : new Uint16Array(buf.slice(at + h.F, at + h.F + h.tris * 6)) };
-    if (h.U !== undefined) s.U = Float32Array.from(new Uint16Array(buf.slice(at + h.U, at + h.U + h.count * 4)), half);
-    if (h.L !== undefined) s.L = new Uint16Array(buf.slice(at + h.L, at + h.L + h.count * 4));
-    if (h.M !== undefined) s.M = new Uint8Array(buf.slice(at + h.M, at + h.M + h.count));
-    if (h.G !== undefined) s.G = new Uint16Array(buf.slice(at + h.G, at + h.G + h.count * 2));
-    for (const k of ["C", "A", "B"] as const) if (h[k] !== undefined) s[k] = new Uint8Array(buf.slice(at + h[k]!, at + h[k]! + h.count * 4));
-    out[name] = s;
-  }
-  return out;
 }

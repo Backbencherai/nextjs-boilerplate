@@ -1,19 +1,19 @@
-// Builds the whole palace into ONE file: npm run build:single
+// Builds the whole desert into ONE file: npm run build:single
 //
-// The page can be used while it is still arriving. First comes the meadow with its one balloon and the fonts of the first
+// The page can be used while it is still arriving. First comes the one small tile on the salt with the fonts of the first
 // page, then the styles and the program, and after that every picture, one after another, in the order in which the story
 // needs them (scripts/order.json). Each one is a piece of text inside a <script type="text/pack">; as soon as the browser
 // has read one, whoever waits for it gets it.
 //
-//   node scripts/pack.mjs [--debug] [--out file.html]      --debug leaves window.__hm in, for tests
+//   node scripts/pack.mjs [--debug] [--out file.html]      --debug leaves window.__eh in, for tests
 import { build } from "vite";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), ".."), pub = join(root, "public"), debug = process.argv.includes("--debug");
-const at = process.argv.indexOf("--out"), out = at > 0 ? process.argv[at + 1] : join(root, "hawai-mahal.html");
-const MIME = { ".webp": "image/webp", ".woff2": "font/woff2", ".bin": "application/octet-stream", ".mp3": "audio/mpeg" };
+const at = process.argv.indexOf("--out"), out = at > 0 ? process.argv[at + 1] : join(root, "ek-hi.html");
+const MIME = { ".webp": "image/webp", ".woff2": "font/woff2", ".mp3": "audio/mpeg" };
 const b64 = (path) => readFileSync(join(pub, path)).toString("base64"), uri = (path) => `data:${MIME[extname(path)]};base64,${b64(path)}`;
 const kb = (n) => `${Math.round(n / 1024)} KB`;
 
@@ -34,7 +34,8 @@ let html = readFileSync(join(root, "index.html"), "utf8");
 const known = [...html.matchAll(/@font-face\{font-family:([^;]+);[^}]*src:url\(([^)]+)\)/g)].map((m) => m[2]);
 const styles = css.replace(/@font-face\s*\{[^}]*\}/g, (rule) => (known.some((f) => rule.includes(f)) ? "" : rule)).replace(/url\((["']?)(\/fonts\/[^)"']+)\1\)/g, (_, q, path) => `url(${uri(path)})`);
 
-const order = JSON.parse(readFileSync(join(root, "scripts/order.json"), "utf8")), FIRST = "/photos/058.webp"; if (existsSync(join(pub, "music.mp3"))) order.splice(order.indexOf(FIRST), 0, "/music.mp3");
+// OPENS: everything before it is needed for the first 22,000 tiles. A song of one's own comes right behind that
+const order = JSON.parse(readFileSync(join(root, "scripts/order.json"), "utf8")), OPENS = "/sky/day.webp"; if (existsSync(join(pub, "music.mp3"))) order.splice(order.indexOf(OPENS), 0, "/music.mp3");
 const missing = order.filter((p) => !existsSync(join(pub, p))); if (missing.length) throw new Error(`not there: ${missing.join(", ")}`);
 if (new Set(order).size !== order.length) throw new Error("something is in the order twice");
 const left = ["art", "sky", "photos"].flatMap((d) => readdirSync(join(pub, d)).map((f) => `/${d}/${f}`)).filter((p) => !order.includes(p));
@@ -50,9 +51,9 @@ end:function(){over=true;wait.forEach(function(r){r(null)});wait.clear();documen
 })();`;
 
 const cut = (from, to) => { if (!html.includes(from)) throw new Error(`index.html has changed: ${from.slice(0, 60)}`); html = html.replace(from, () => to); }, piece = (p) => `<script type="text/pack" data-path="${p}">${b64(p)}</script><script>__pack.next()</script>`;
-html = html.replace(/url\((\/fonts\/[^)]+)\)/g, (_, p) => `url(${uri(p)})`); cut('srcset="/first-wide.webp"', `srcset="${uri("/first-wide.webp")}"`); for (const p of ["/first-tall.webp", "/first-balloon.webp"]) cut(`src="${p}"`, `src="${uri(p)}"`);
+html = html.replace(/url\((\/fonts\/[^)]+)\)/g, (_, p) => `url(${uri(p)})`); for (const p of ["/first-far.webp", "/first-near.webp"]) cut(`src="${p}"`, `src="${uri(p)}"`);
 cut('<script type="module" src="/src/main.tsx"></script>', `<script>${keeper}</script>\n<style>${styles}</style>\n<script>${js}</script>\n${order.map(piece).join("\n")}\n<script>__pack.end()</script>`);
 const rest = html.replace(/data:[^)"']+|<script type="text\/pack"[\s\S]*?<\/script>/g, "").match(/(?:src|srcset|href)="\/[^"]+"|url\(["']?\/[^)]+\)/g); if (rest) throw new Error(`still points outside: ${rest.join(" ")}`);
 writeFileSync(out, html);
 const where = (p) => html.indexOf(`data-path="${p}"`);
-console.log(`${out}: ${kb(html.length)} (first page after ${kb(html.indexOf("(function(){\nvar text"))}, program after ${kb(where(order[0]))}, the palace can fly after ${kb(where(FIRST))}, ${order.length} files)`);
+console.log(`${out}: ${kb(html.length)} (first page after ${kb(html.indexOf("(function(){\nvar text"))}, program after ${kb(where(order[0]))}, the first tile can fall after ${kb(where(OPENS))}, ${order.length} files)`);
