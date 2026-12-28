@@ -1,4 +1,4 @@
-import { HomeScreen } from "../home/Home";
+import { FlatHome, HomeScreen } from "../home/Home";
 import { AirScreen, Veil } from "../story/Screen";
 import { flat, home, way } from "./director";
 import { BoothPage } from "../pages/Booth";
@@ -26,5 +26,5 @@ function Open({ p }: { p: Page }) {
 
 export function App() {
   const m = mode.value, p = page.value, t = toast.value;
-  return <><div id="yt" aria-hidden="true" />{(m === "open" || m === "fly") && way.value && <AirScreen />}{m === "home" && !flat.value && home.value && <HomeScreen />}{m === "home" && p && <Open p={p} />}{t && <p class="ts" role="status" key={t.id}>{t.text}</p>}<Veil /></>;
+  return <><div id="yt" aria-hidden="true" />{(m === "open" || m === "fly") && way.value && <AirScreen />}{m === "home" && (flat.value ? <FlatHome /> : home.value && <HomeScreen />)}{m === "home" && p && <Open p={p} />}{t && <p class="ts" role="status" key={t.id}>{t.text}</p>}<Veil /></>;
 }

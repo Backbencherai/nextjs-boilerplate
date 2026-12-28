@@ -39,7 +39,7 @@ vec3 latex(vec3 base,vec3 N,vec3 V,float sun,vec3 Lp,vec3 Ln,float full,float sh
   return c*mix(.55,1.,full);}
 `;
 /** a few words on the side that looks at the eye. n: its skin, seen from the front; which of the sixteen; k: how clearly */
-export const INKED = /* glsl */ `uniform sampler2D uTongue;vec3 inked(vec3 c,vec3 base,vec2 n,float which,float k,vec3 lit){vec2 q=vec2(asin(clamp(n.x,-1.,1.))*.50,n.y*.62-.03);if(max(abs(q.x),abs(q.y))>.48)return c;float i=floor(which*16.);vec2 u=(vec2(mod(i,4.),3.-floor(i/4.))+q+.5)/4.;float a=texture(uTongue,u).r;a=smoothstep(.34,.62,a)*k;float pale=smoothstep(.52,.70,dot(base,vec3(.3,.6,.1)));return mix(c,mix(vec3(1.,.985,.96),vec3(.60,.05,.12),pale)*(.60+.42*lit),a*.94);}`;
+export const INKED = /* glsl */ `uniform sampler2D uTongue;vec3 inked(vec3 c,vec3 base,vec2 n,float which,float k,vec3 lit){vec2 q=vec2(asin(clamp(n.x,-1.,1.))*.50,n.y*.62-.03);if(max(abs(q.x),abs(q.y))>.48)return c;float i=floor(which*16.);vec2 u=(vec2(mod(i,4.),3.-floor(i/4.))+q+.5)/4.;float a=texture(uTongue,u).r;a=smoothstep(.34,.62,a)*k;float pale=smoothstep(.52,.70,dot(base,vec3(.3,.6,.1)));return mix(c,mix(vec3(1.,.985,.96)*(.55+1.55*lit),vec3(.60,.05,.12)*(.60+.42*lit),pale),a*.94);}`;
 const VERT = `${HEAD}
 in vec2 position;in vec4 aA,aB;in vec3 aLp,aLn,aMp,aMn;in vec4 aC;in float aS;
 uniform mat4 projectionMatrix,viewMatrix;uniform vec3 cameraPosition,uFoot,uSunDir,uWind;uniform float uTime,uHeart,uGone,uRise,uSize,uSway,uPx,uFill,uSplit;uniform vec3 uTouch[3];uniform vec4 uPop[8];

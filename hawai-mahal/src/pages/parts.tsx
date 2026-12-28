@@ -6,6 +6,7 @@ import { I } from "../app/icons";
 import { play } from "../app/sound";
 import { back } from "../app/state";
 import { url } from "../engine/assets";
+import { moodNow } from "../home/home";
 import { stampPath } from "./stamp";
 
 /* A room of the palace: an arcade with the real sky behind it, a painted wall below, and an enamel plate at the door. */
@@ -34,7 +35,7 @@ export function useArt(list: Record<string, () => Promise<string>>, key = "") {
 }
 /** true where the panel stands beside the wall instead of below it */
 export function useWide() { const q = "(min-aspect-ratio:9/10) and (min-width:760px)", [w, set] = useState(() => matchMedia(q).matches); useEffect(() => { const m = matchMedia(q), f = () => set(m.matches); m.addEventListener("change", f); return () => m.removeEventListener("change", f); }, []); return w; }
-const mood = () => home.value?.mood() ?? "day";
+const mood = () => home.value?.mood() ?? moodNow();
 /** how the sky looks right now, as a picture */
 export const skyNow = () => strip(mood());
 export function Head({ name, side }: { name: string; side?: ComponentChildren }) {

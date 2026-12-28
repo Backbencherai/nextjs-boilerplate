@@ -17,3 +17,5 @@
 @media (min-width:740px){.bells{max-width:840px;padding:19px 26px 16px}.bells>div:last-child{grid-template-columns:repeat(8,1fr)}.sk{padding:0 13px 14px 21px}.bl span{width:58px;height:58px}.bl b{font-size:13px;padding:5px 9px 4px}.hm-low{padding-bottom:20px}.spk .msg small{font-size:14px}}
 @media (min-aspect-ratio:9/10){.spk.on{width:min(420px,40vw)}}
 @media (max-height:460px){.sk{display:none}.bl span{width:40px;height:40px}.bells{padding:10px 20px 9px}.hm-low{padding-bottom:8px}}
+/* without 3D: a picture of the palace, swaying a little */
+.fl{position:fixed;inset:0;background:var(--sky,linear-gradient(#3f7fd0,#bcdcf3)) 50% 40%/cover;transition:background-image .6s}.fl img{position:absolute;left:50%;top:76px;height:calc(100% - var(--low,250px) - 80px);max-width:88vw;object-fit:contain;translate:-50% 0;transform-origin:50% 20%;animation:fl 7s ease-in-out infinite alternate}.fl.night img{filter:brightness(.62) saturate(.85)}.fl.sunset img,.fl.sunrise img{filter:sepia(.18) brightness(.95)}@keyframes fl{from{transform:rotate(-1.3deg) translateY(5px)}to{transform:rotate(1.3deg) translateY(-5px)}}

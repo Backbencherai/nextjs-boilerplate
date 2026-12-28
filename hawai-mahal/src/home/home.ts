@@ -20,10 +20,15 @@ export const today = () => { const d = new Date(), a = Date.UTC(SINCE[0], SINCE[
 export const newYear = (d = new Date()) => (d.getMonth() === 11 && d.getDate() === 31 && d.getHours() >= 17 ? d.getFullYear() + 1 : d.getMonth() === 0 && d.getDate() === 1 ? d.getFullYear() : 0);
 const COL = ["#E4173A", "#F7468A", "#FFAA1F", "#FF6B5E", "#FF86B4"], FACE: Partial<Record<Name, number>> = { day: -16, sunset: 34, sunrise: -12, night: -8 };
 
+/** the hour she has chosen, or null: her own clock */
+export const chosen = signal<number | null>(null);
+/** the name of the sky one sees at her hour */
+export function moodNow(): Name { const [a, b, k] = moment(chosen.value ?? clock()); return k > .5 ? b : a; }
+
 /** what is taken at the top, at the bottom, on the left and on the right, in pixels */
 export type Free4 = [number, number, number, number];
 export class Home {
-  /** the hour she has chosen, or null: her own clock */ readonly hour = signal<number | null>(null); /** a few words back */ readonly told = signal<{ text: string; sub?: string; key: number } | null>(null); count = MANY;
+  readonly hour = chosen; /** a few words back */ readonly told = signal<{ text: string; sub?: string; key: number } | null>(null); count = MANY;
   /** what the page leaves free, in pixels from the top and from the bottom */ free: Free4 = [70, 250, 0, 0]; /** the same while a page with a window is open */ over: Free4 | null = null; private fr: Free4 = [70, 250, 0, 0]; private h = clock(); private az = 0; private azV = 0; private el = 0; private held = false; private touched = -99; private t = 0; private hush = 0; private n = 0; private door = 0; private open = 0; private up: { b: Free; s: Thread; t: number; x: number; z: number; k: number }[] = []; private party = 0; private base = MANY; private lastTap = -99;
   constructor(private air: Air, private fly: Flight) {}
   enter(t: number) { this.t = this.touched = t; this.az = 0; this.azV = .10; this.el = 0; this.h = this.hour.value ?? clock(); this.base = this.count = today(); this.open = this.door = 0; this.fr = [...(this.over ?? this.free)]; }
@@ -50,7 +55,7 @@ export class Home {
     this.dark = n.a === n.b ? (n.a === "night" ? 1 : 0) : (n.a === "night" ? 1 - k : 0) + (n.b === "night" ? k : 0); n.moon = this.dark; n.sunny = 1;
   }
   /** the name of the sky one sees at her hour, for pictures of it */
-  mood(): Name { const [a, b, k] = moment(this.hour.value ?? clock()), m = k > .5 ? b : a; return this.air.sky.has(m) ? m : "day"; }
+  mood(): Name { const m = moodNow(); return this.air.sky.has(m) ? m : "day"; }
   at(t: number, dt: number): Now {
     const A = this.air, n = still(), f = this.fly, S = A.stage; this.t = t; this.light(n, dt); n.heart = 1; n.wind = .42 + .10 * Math.sin(t * .23);
     // a finger turns her around the palace; afterwards it drifts by itself

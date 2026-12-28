@@ -9,6 +9,7 @@ import { buzz } from "../lib/haptic";
 import { canSendPictures, download, sendPicture } from "../lib/savepic";
 import { hung, photo, ratio } from "../photos";
 import { Balloon, Room, skyNow, useArt, useDialog } from "./parts";
+import { guest } from "./yours/become";
 
 const WOOD = ["w", "t", "g", "b"], PARTY = ["#E4173A", "#FF86B4", "#FFAA1F", "#F7468A", "#12A39C", "#FF7322", "#2F86E4", "#F23A5C"];
 /** pictures in rows of the same height, as wide as the wall: of all ways to break the row the most even one */
@@ -41,7 +42,7 @@ export function PhotosPage({ n }: { n?: number }) {
   useLayoutEffect(() => { const look = () => setW(box.current!.clientWidth); look(); const o = new ResizeObserver(look); o.observe(box.current!); return () => o.disconnect(); }, []);
   const small = W < 640, gap = small ? 14 : 34, edge = small ? 11 : 15, want = small ? 226 : Math.min(330, Math.max(250, W * .25)), most = small ? 380 : 440; let i = 0;
   return <><div inert={n !== undefined}><Room name="Photos" hue="pink" class="ph">
-    <p class="ph-h">{us.her && us.from ? "Every single picture has both of us in it. That was the only rule." : ""}</p>
+    <p class="ph-h">{guest ? `Everything from the way up hangs here now, ${us.pet}.` : "Every single picture has both of us in it. That was the only rule."}</p>
     <div class="ph-w" ref={box}>{W > 0 && walls.map(([t, ids]) => <section key={t}>{t && <h2 class="en pq"><s />{t}<s /></h2>}{rows(ids, W, want, gap, edge, most).map((r, k) => <div class="ph-r" key={k} style={{ gap: `${gap}px` }}>{r.ids.map((id) => { const m = i++; return <button type="button" key={id} class="hg" style={{ width: `${r.h * ratio(id) + edge * 2}px`, "--t": `${[-.7, .5, -.35, .8, .3, -.55][m % 6]}deg` }} aria-label={`Look at: ${photo(id).note}`} onClick={() => { play("tap"); buzz(8); go({ id: "photos", n: m }); }}><svg class="hg-t" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M50 8L6 100M50 8L94 100" vector-effect="non-scaling-stroke" /></svg><i /><span class={`fr ${WOOD[m % 4]}`} style={{ height: `${r.h + edge * 2}px`, "--e": `${edge}px` }}><Pic id={id} h={small ? 620 : 900} /></span><em class="nt">{photo(id).note}</em></button>; })}</div>)}</section>)}</div>
     <p class="ph-h">There's still a lot of wall left.</p>
   </Room></div>{n !== undefined && <Carried all={all} n={Math.min(n, all.length - 1)} />}</>;

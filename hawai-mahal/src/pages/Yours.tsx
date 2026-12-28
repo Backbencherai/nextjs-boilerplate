@@ -6,9 +6,9 @@ import { I } from "../app/icons";
 import { play } from "../app/sound";
 import { device, say } from "../app/state";
 import { Bench, type What } from "../home/bench";
+import { url } from "../engine/assets";
 import { copyText, shareLink } from "../lib/share";
-import { still } from "../story/air";
-import { Window } from "./parts";
+import { Balloon, Window } from "./parts";
 import { look as watch, short } from "./yours/become";
 import { Crop } from "./yours/Crop";
 import { built, dropBuilt, finish, keepBuilt, keepTable, photosIn, reason, small, start, table, type Draft, type Piece } from "./yours/draft";
@@ -25,6 +25,11 @@ const Dot = ({ c, children }: { c?: string; children?: string }) => <svg viewBox
 const Mini = ({ k }: { k: number }) => { const w = WALLS[k], p = w.paint, wall = p.wall ?? "#e88f80", door = p.door ?? "#157f86", L = { fill: "none", stroke: "#14306e", "stroke-width": 1.7, "stroke-linejoin": "round", "stroke-linecap": "round" } as const; return <svg viewBox="0 0 48 44" aria-hidden="true"><path d="M5 22h38v17H5z" fill={wall} /><path d="M15 22c0-6.500 9-7 9-13 0 6 9 6.500 9 13z" fill={p.dome ?? "#fff1e4"} /><path d="M6.500 22c0-3.500 3.500-4 3.500-7 0 3 3.500 3.500 3.500 7zM34.500 22c0-3.500 3.500-4 3.500-7 0 3 3.500 3.500 3.500 7z" fill={p.dome ?? "#fff1e4"} /><path d="M19.500 39v-7a4.500 4.500 0 019 0v7z" fill={door} /><path d="M9 27h4v5H9zM35 27h4v5h-4z" fill="#ffe9a8" /><path d="M24 9V5.500M15 22c0-6.500 9-7 9-13 0 6 9 6.500 9 13M6.500 22c0-3.500 3.500-4 3.500-7 0 3 3.500 3.500 3.500 7M34.500 22c0-3.500 3.500-4 3.500-7 0 3 3.500 3.500 3.500 7M5 22h38v17H5zM19.500 39v-7a4.500 4.500 0 019 0v7M3 39h42" {...L} /></svg>; };
 /** seven balloons on one knot */
 const Few = ({ k }: { k: number }) => { const m = MIXES[k].mix, at = [[24, 8.500], [14.500, 12], [33.500, 12], [19, 19], [29, 19], [10, 21], [38, 21]]; return <svg viewBox="0 0 48 44" aria-hidden="true">{at.map(([x, y]) => <path key={`${x}`} d={`M${x} ${y + 6}Q${(x + 24) / 2} ${y + 18} 24 42`} fill="none" stroke="#14306e" stroke-opacity=".45" stroke-width=".9" />)}{at.map(([x, y], i) => { const c = m[i % m.length][0]; return <g key={i}><ellipse cx={x} cy={y} rx="6.200" ry="7.300" fill={c} stroke="#14306e" stroke-opacity=".28" stroke-width=".8" /><ellipse cx={x - 2} cy={y - 2.700} rx="1.300" ry="2" fill="#fff" fill-opacity=".75" transform={`rotate(24 ${x - 2} ${y - 2.700})`} /></g>; })}</svg>; };
+/** what the window shows where there is no 3D */
+function Flat({ d, step, f, first }: { d: Draft; step: number; f: Piece; first: string }) {
+  const [src, set] = useState(""), card = step === 2 ? f.src : step === 3 ? first : ""; useEffect(() => { void url("/art/house.webp").then(set); }, []);
+  return <div class="yr-w">{step === 0 ? <div><span class="en">{d.a.trim() || "Rohan"}</span><span class="en">{d.b.trim() || "Priya"}</span></div> : card ? <figure><img src={card} alt="" />{step === 2 && <figcaption class="nt">{f.text}</figcaption>}</figure> : step === 2 ? <span class="wd-f"><Balloon c="#E4173A" h={330} /><b>{f.title}</b></span> : src && <img src={src} alt="" />}</div>;
+}
 /** a text field that is as high as its text */
 function Grow({ value, most, name, set }: { value: string; most: number; name: string; set: (v: string) => void }) {
   const el = useRef<HTMLTextAreaElement>(null); useEffect(() => { const t = el.current; if (!t) return; const fit = () => { t.style.height = "0"; t.style.height = `${t.scrollHeight}px`; }; fit(); addEventListener("resize", fit); return () => removeEventListener("resize", fit); }, [value]);
@@ -37,7 +42,7 @@ export function YoursPage() {
   const a = d.a.trim(), b = d.b.trim(), ok = !!(a && b), f = d.moments[i], pics = photosIn(d), first = d.moments.find((q) => q.src)?.src ?? "", tune = tuneOf(d.tune), her = short(b); now.current = d;
   const set = (part: Partial<Draft>, own?: string) => setD((q) => ({ ...q, ...part, own: own && !q.own.includes(own) ? [...q.own, own] : q.own })), piece = (part: Partial<Piece>, own?: string) => set({ moments: d.moments.map((q, k) => (k === i ? { ...q, ...part } : q)) }, own);
   const free = () => { const m = B.current, q = box.current; if (m) m.free = [q[0], q[1] + (m.what === "open" ? 58 : 0), q[2], q[3]]; };
-  const make = () => { if (flat.value || !home.value || !way.value) return { show: still, look: () => {} }; const m = (B.current = new Bench(air, way.value.flight, home.value)), hour = home.value.hour.value; m.name(now.current.a, now.current.b); setReady(true); return { show: (t: number, dt: number) => m.at(t, dt), look: (q: [number, number, number, number]) => { box.current = q; free(); }, end: () => { B.current = null; if (m.close()) camera.again(); if (home.value) home.value.hour.value = hour; } }; };
+  const make = () => { if (flat.value || !home.value || !way.value) return null; const m = (B.current = new Bench(air, way.value.flight, home.value)), hour = home.value.hour.value; m.name(now.current.a, now.current.b); setReady(true); return { show: (t: number, dt: number) => m.at(t, dt), look: (q: [number, number, number, number]) => { box.current = q; free(); }, end: () => { B.current = null; if (m.close()) camera.again(); if (home.value) home.value.hour.value = hour; } }; };
   useEffect(() => { const t = setTimeout(() => keepTable(d), 250); return () => clearTimeout(t); }, [d]); useEffect(() => () => { keepTable(now.current); }, []);
   // what is seen above: the door with their names, the palace, a photo in the sky, somebody behind the door
   useEffect(() => { const m = B.current; if (!m) return; m.what = WHAT[step]; free(); if (step !== 2) { m.clear(); seen.i = -1; } const h = home.value; if (h) h.hour.value = step === 4 ? 18.1 : 13; }, [ready, step]);
@@ -58,7 +63,7 @@ export function YoursPage() {
   const turn = { onPointerDown: (e: PointerEvent) => { try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); } catch { /* fine */ } x.current = spot(e); if (step === 1 || step === 4) home.value?.hold(true); }, onPointerMove: (e: PointerEvent) => { const p = x.current; if (!p) return; B.current?.turn((e.clientX - p[0]) / Math.min(innerWidth, innerHeight), (e.clientY - p[1]) / innerHeight); x.current = spot(e); }, onPointerUp: drop, onPointerCancel: drop };
 
   return <>
-    <Window name="Make yours" hue={WALLS[d.wall].hue} class={`yr s${step}`} make={make} over={<><div class="yr-t" {...turn} />{step === 3 && <p class="nt yr-o" key={d.last}>{d.last.trim() || REASONS[d.why].last}</p>}</>}>
+    <Window name="Make yours" hue={WALLS[d.wall].hue} class={`yr yr-s${step}`} make={make} over={<>{flat.value ? <Flat d={d} step={step} f={f} first={first} /> : <div class="yr-t" {...turn} />}{step === 3 && <p class="nt yr-o" key={d.last}>{d.last.trim() || REASONS[d.why].last}</p>}</>}>
       <nav class="stp5" aria-label="Steps" ref={top}>{STEPS.map((s, k) => <button key={s} type="button" class={k === step ? "now" : k < step ? "past" : ""} aria-current={k === step ? "step" : undefined} onClick={() => k !== step && to(k)}><Dot />{s}</button>)}</nav>
       <div class="yr-s" key={step}>
         {step === 0 && <>

@@ -25,12 +25,14 @@ export const number = (s: number) => (s < AT.stream ? 1 : Math.max(1, Math.round
 
 export class Opening {
   /** the one that passes so close that nothing else can be seen */ private big: Near = near({ r: 1.15, c: "#E1122F", fill: 1, ink: 1, on: false }); private eye: Shot = { at: new Vector3(), to: new Vector3(), fov: 40 };
+  private where = { k: 0, up: 0 };
   readonly one: Near = near({ r: BIG, c: "#E1122F", ink: 0, fill: .1 }); private crumbs = new Crumbs(); private clouds: Puff[] = []; private thread: Thread = { a: new Vector3(), b: new Vector3(), sag: 0, w: .0011, c: [.92, .88, .80] }; readonly end = AT.end;
   constructor(private air: Air) { air.nears.list.push(this.one, this.big); air.scene.add(this.crumbs.mesh); let q = 3; const r = () => { q = (q * 16807) % 2147483647; return q / 2147483647; }; for (let i = 0; i < 46; i++) this.clouds.push({ x: (r() * 2 - 1) * 24, y: r() * 60, z: -20 + r() * 42, s: 10 + r() * 16, k: [0, 1, 2, 3][Math.floor(r() * 4)], a: 1, flip: r() < .5, near: 7 }); }
   /** before: how much breath is in it (0 to 1), and how hard somebody is blowing right now */
-  wait(fill: number, blow: number, t: number): Now {
-    const n = still(), b = this.one; n.a = n.b = "first"; n.mist = 1; n.palace = n.bunch = false; n.wind = .10; n.sunny = 0; n.drop = 0; n.build = 0; n.soft = .024; n.view = { ...FIRST }; const f = .13 + .87 * fill; b.on = true; b.fill = f; b.ink = smooth(.25, .8, f); b.r = BIG;
-    const w = .012 * blow * Math.sin(t * 47), soft = 1 - .7 * f; b.up.set(Math.sin(t * .9) * .05 * soft + w, 1, .10 * soft + w * .5); b.at.copy(SPOT); b.at.x += b.up.x * .8 * BIG; b.at.y += .010 * Math.sin(t * 1.1) * f; b.turn = .06 * Math.sin(t * .7); return n;
+  wait(fill: number, blow: number, t: number, to?: { k: number; up: number }): Now {
+    if (to) { const q = this.where, k = q.k ? .09 : 1; q.k += (to.k - q.k) * k; q.up += (to.up - q.up) * k; }
+    const n = still(), b = this.one; n.a = n.b = "first"; n.mist = 1; n.palace = n.bunch = false; n.wind = .10; n.sunny = 0; n.drop = 0; n.build = 0; n.soft = .024; n.view = { ...FIRST }; const f = .13 + .87 * fill; b.on = true; b.fill = f; b.ink = smooth(.25, .8, f); b.r = BIG * (this.where.k || 1);
+    const w = .012 * blow * Math.sin(t * 47), soft = 1 - .7 * f; b.up.set(Math.sin(t * .9) * .05 * soft + w, 1, .10 * soft + w * .5); b.at.copy(SPOT); b.at.x += b.up.x * .8 * b.r; b.at.y += .010 * Math.sin(t * 1.1) * f + this.where.up; b.turn = .06 * Math.sin(t * .7); return n;
   }
   play(s: number, t: number, dt: number): Now {
     const n = still(), b = this.one, A = this.air, L = A.puffs?.list; void dt; A.stream.mesh.visible = false; if (A.loose) A.loose.list.length = 0; A.threads.list.length = 0; this.crumbs.set(s - AT.tear); if (L) L.length = 0;

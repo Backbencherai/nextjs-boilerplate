@@ -17,7 +17,7 @@ import { calm, go, mode, mouse, page, quiet, shiver } from "./state";
 import { touch } from "./touch";
 
 /* Brings everything together: the first balloon, the beginning, the flight, and the palace she comes home to. */
-type First = { /** how much breath is in the balloon */ h: number; /** how hard somebody blows right now */ b: number; state: "make" | "wait" | "full" | "gone" | "torn"; touched: boolean; /** she wants to go where a link leads, without the flight */ straight: boolean; on: ((what: string, k: number) => void) | null; begun: Promise<void>; live(flat?: boolean): void; away(): void; tell(line: string, o?: { to?: string; now?: boolean; torn?: boolean; who?: string }): void };
+type First = { /** how much breath is in the balloon */ h: number; /** how big it is, and how much higher it hangs so that it never touches the words */ place: { k: number; up: number }; /** how hard somebody blows right now */ b: number; state: "make" | "wait" | "full" | "gone" | "torn"; touched: boolean; /** she wants to go where a link leads, without the flight */ straight: boolean; on: ((what: string, k: number) => void) | null; begun: Promise<void>; live(flat?: boolean): void; away(): void; tell(line: string, o?: { to?: string; now?: boolean; torn?: boolean; who?: string }): void };
 declare global { interface Window { __first: First } }
 
 export let stage: Stage, air: Air;
@@ -57,7 +57,7 @@ const cue = (id: Leg, a: number, b: number) => { for (const [at, n, k, z] of id 
 /** one picture: what has to be seen now */
 function scene(dt: number): Now | null {
   const F = window.__first, m = mode.value;
-  if (m === "first") return start0.wait(F.h, F.b, T);
+  if (m === "first") return start0.wait(F.h, F.b, T, F.place);
   if (m === "open") {
     // the first balloon waits for the others
     const was = s; if (s < .45 || there) { s += dt; if (late.value) late.value = false; } else if (!late.value) late.value = true;
