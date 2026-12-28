@@ -4,7 +4,7 @@ import { count, late, said, sign, skip, veil, way } from "../app/director";
 import { lost } from "../app/phone";
 import { mode, quiet } from "../app/state";
 import { AT } from "./opening";
-import { START, TOTAL } from "./flight";
+import { LEGS, START, TOTAL } from "./flight";
 
 /* What stands on the picture while she flies: how many balloons there are, a sentence in the mist, and the sign of the house. */
 export const Words = ({ text }: { text: string }) => <>{text.split(" ").map((w, i) => <span key={i} style={{ "--i": i }}>{w} </span>)}</>;
@@ -37,7 +37,7 @@ export function AirScreen() {
   const polite = useManners(mode.value === "fly"); const w = way.value!, m = mode.value, fly = m === "fly", told = fly ? w.told.value : null, s = told ?? (fly ? w.say.value : said.value), wait = m === "open" && late.value ? "The other 21,999 are on their way." : null, tip = fly && !told ? w.tip.value : null, was = useRef(""), n = count.value, big = m === "open" && n > 1 && n < 22000 || (m === "open" && said.value?.key === String(2.7)), hint = fly && w.i === 0 && !w.moved.value && w.p < .05, house = sign.value, text = wait ?? s?.text ?? "", key = wait ? "wait" : s?.key ?? "none";
   if (tip) was.current = tip; void AT;
   return (
-    <div class={`ar ${m}${text ? " words" : ""}${house ? " house" : ""}`} data-air="1" ref={polite}>
+    <div class={`ar ${m}${text ? " words" : ""}${house ? " house" : ""}${fly ? ` l-${LEGS[w.i].id}` : ""}`} data-air="1" ref={polite}>
       <div class="ar-mist" />
       <header class="hd"><Plate n={n} big={big} /><span class="hd-b"><Loud /><button type="button" class="rd t" onClick={skip}>Skip</button></span></header>
       {house && <Sign />}

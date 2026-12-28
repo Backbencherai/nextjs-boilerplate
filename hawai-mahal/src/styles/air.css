@@ -35,4 +35,6 @@
 .house .ar-low{justify-content:flex-end;padding-bottom:64px;align-items:center;width:47%;padding-left:5vw;padding-right:0;text-align:center}
 .open .num.big,.open.words .num.big{transform:translate(calc(6.5vw - 30px),calc(50vh + 58px)) scale(2.3);transform-origin:0 0}.th{left:30px;right:30px;bottom:24px}}
 @media (max-height:460px) and (min-aspect-ratio:9/10){.house .ar-low{padding-bottom:46px}.house .hint i{display:none}.sg{bottom:56px}}
+/* beside the swing there is only a narrow piece of sky, left of its ropes */
+@media (max-height:460px) and (min-aspect-ratio:9/10){.l-swing .say p,.l-swing .say small{max-width:6.1em}}
 @media (max-height:460px){.say p,.open .say p{font-size:27px}.sg .en{padding:20px 20px 22px}.sg p{font-size:44px}.sg h1{font-size:22px}.sg em{font-size:13px;bottom:-12px;padding:5px 11px 4px}.sg span{margin-top:5px;font-size:13px}}

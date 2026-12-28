@@ -6,15 +6,15 @@ import { U } from "../sky/mood";
 const quad = (g: InstancedBufferGeometry) => { g.setAttribute("position", new BufferAttribute(new Float32Array([-1, -1, 1, -1, 1, 1, -1, 1]), 2)); g.setIndex([0, 1, 2, 0, 2, 3]); g.boundingSphere = new Sphere(new Vector3(), 1); };
 /** rain that the wind blows past */
 export class Rain {
-  readonly mesh: Mesh; readonly u = { uHow: { value: 0 }, uSlant: { value: .35 }, uShine: { value: 0 }, uAt: { value: new Vector3() } };
+  readonly mesh: Mesh; readonly u = { uHow: { value: 0 }, uSlant: { value: .35 }, uShine: { value: 0 }, uAt: { value: new Vector3() }, uDry: { value: 0 } };
   constructor(n = 1100) {
     const g = new InstancedBufferGeometry(), rnd = random(4); quad(g); g.setAttribute("aS", new InstancedBufferAttribute(Float32Array.from({ length: n * 4 }, rnd), 4)); g.instanceCount = n;
     this.mesh = new Mesh(g, new RawShaderMaterial({ glslVersion: GLSL3, transparent: true, depthWrite: false, uniforms: { ...U, ...this.u }, vertexShader: `${HEAD}
-in vec2 position;in vec4 aS;uniform mat4 projectionMatrix,viewMatrix,inverseView;uniform float uTime,uHow,uSlant;uniform vec3 uAt;out vec2 vQ;out float vA;
+in vec2 position;in vec4 aS;uniform mat4 projectionMatrix,viewMatrix,inverseView;uniform float uTime,uHow,uSlant,uDry;uniform vec3 uAt;out vec2 vQ;out float vA;
 void main(){if(aS.w>uHow){vQ=vec2(0.);vA=0.;gl_Position=vec4(2.);return;}float z=mix(1.6,20.,aS.z*aS.z),v=15.;vec3 p=vec3((fract(aS.x+uTime*uSlant*v/(z*2.2+4.))-.5)*(z*2.2+4.),(.5-fract(aS.y+uTime*v/(z*1.6+7.)))*(z*1.6+7.),-z);
-  vec4 c=vec4(p,1.);vec2 d=normalize(vec2(uSlant,-1.));float l=.34+.22*aS.x;c.xy+=d*position.y*l+vec2(d.y,-d.x)*position.x*(.0035+z*.00055);vQ=position;vA=(.42-.012*z)*smoothstep(1.4,2.6,z);gl_Position=projectionMatrix*c;}`, fragmentShader: `${HEAD}in vec2 vQ;in float vA;out vec4 o;uniform vec3 uFlash;uniform float uShine;void main(){float a=vA*(1.-vQ.x*vQ.x)*smoothstep(1.,.2,abs(vQ.y));o=vec4(vec3(.70,.78,.88)+uFlash*.4+vec3(.30,.16,.0)*uShine,a);}` })); this.mesh.frustumCulled = false; this.mesh.renderOrder = 8;
+  vec4 c=vec4(p,1.);vec2 d=normalize(vec2(uSlant,-1.));float l=.34+.22*aS.x;c.xy+=d*position.y*l+vec2(d.y,-d.x)*position.x*(.0035+z*.00055);vQ=position;vA=(.42-.012*z)*smoothstep(1.4,2.6,z);gl_Position=projectionMatrix*c;vA*=1.-uDry*(1.-smoothstep(.80,1.05,abs(gl_Position.x/gl_Position.w)));}`, fragmentShader: `${HEAD}in vec2 vQ;in float vA;out vec4 o;uniform vec3 uFlash;uniform float uShine;void main(){float a=vA*(1.-vQ.x*vQ.x)*smoothstep(1.,.2,abs(vQ.y));o=vec4(vec3(.70,.78,.88)+uFlash*.4+vec3(.30,.16,.0)*uShine,a);}` })); this.mesh.frustumCulled = false; this.mesh.renderOrder = 8;
   }
-  set(how: number, slant: number) { this.u.uHow.value = how; this.u.uSlant.value = slant; this.mesh.visible = how > .001; }
+  set(how: number, slant: number, dry = 0) { this.u.uHow.value = how; this.u.uDry.value = dry; this.u.uSlant.value = slant; this.mesh.visible = how > .001; }
 }
 
 /** fireworks. Every burst has its own place, moment and colour */

@@ -2,7 +2,8 @@ import { Matrix4, Quaternion, Vector3, type Texture } from "three";
 import { few, mixed, rgb, type Mix } from "../bunch/colours";
 import type { Free, Thread } from "../bunch/loose";
 import { between, type Air, type Now, type View } from "../story/air";
-import { framedBy, Paper, sizeOf, skin, tallOf } from "../story/paper";
+import { Doorway } from "../story/doorway";
+import { framedBy, Paper, sizeOf, skin } from "../story/paper";
 import { plate, type Flight } from "../story/flight";
 import { clamp } from "../story/track";
 import type { Free4, Home } from "./home";
@@ -19,12 +20,12 @@ const VIEW: Record<Exclude<What, "house">, Frame> = {
 type Slot = { paper: Paper; map: Texture; y: number; v: number; go: boolean; s: number; b: Free[]; l: Thread[] };
 
 export class Bench {
-  what: What = "door"; free: Free4 = [70, 420, 0, 0]; private v: View | null = null; private names: Paper[] = []; private back?: Paper; private slots: Slot[] = []; private n = 0; private T = 0; private build = 99; private fill = 1; private kick = 0; private push = 0; private pushV = 0; private door = 0; private worn = false;
+  what: What = "door"; free: Free4 = [70, 420, 0, 0]; private v: View | null = null; private names: Paper[] = []; private back?: Doorway; private slots: Slot[] = []; private n = 0; private T = 0; private build = 99; private fill = 1; private kick = 0; private push = 0; private pushV = 0; private door = 0; private worn = false;
   constructor(private air: Air, private fly: Flight, private home: Home) { home.over = this.free; }
   /** the plates on the door */
   name(a: string, b: string) { const say = [a, b]; if (!this.names.length) for (const i of [0, 1]) { const p = new Paper(.44, .155, skin(plate(say[i])), { round: .022, gloss: .8 }, .3); this.names.push(p); this.air.scene.add(p.mesh); } else this.names.forEach((p, i) => { (p.u.uTex.value as Texture).dispose(); p.u.uTex.value = skin(plate(say[i])); }); }
   /** who stands behind it */
-  behind(c: HTMLCanvasElement) { const q = tallOf(c, 720, .20, .07); if (!this.back) { this.back = new Paper(1.40, 1.40 / q.shape, q.map, { own: 1, gloss: 0 }, .1); this.back.mesh.visible = false; this.air.scene.add(this.back.mesh); } else { (this.back.u.uTex.value as Texture).dispose(); this.back.u.uTex.value = q.map; } }
+  behind(c: HTMLCanvasElement) { if (this.back) this.back.show(c); else { this.back = new Doorway(c, null, 720); this.air.scene.add(this.back.mesh); } }
   /** other colours: the palace builds itself once more with them, and the balloons are blown up again */
   paint(wall: Partial<Record<string, string>>) { this.worn = true; this.air.palace.repaint(wall); this.build = 0; }
   tie(mix: Mix) { this.worn = true; this.air.bunch.repaint(mix); this.fill = .35; }
@@ -44,7 +45,7 @@ export class Bench {
     const A = this.air, n = this.home.at(t, dt), I = A.palace.s.info, to = this.what === "house" ? n.view : this.fit(VIEW[this.what]); this.T += dt; this.home.over = this.free; this.v = this.v && this.T > .1 ? between(this.v, to, 1 - Math.exp(-dt * 3.4)) : { ...to }; n.view = this.v;
     this.build = Math.min(99, this.build + dt * 3.3); n.build = this.build > A.palace.T + 1.5 ? 99 : this.build; this.fill += (1 - this.fill) * (1 - Math.exp(-dt * 4.2)); n.fill = this.fill; this.door += ((this.what === "open" ? 1 : 0) - this.door) * (1 - Math.exp(-dt * 2.2)); n.door = this.door; this.fly.bare();
     // the names hang on the two wings of the door
-    this.names.forEach((p, i) => { const q = A.palace.part(i ? "leafR" : "leafL"); p.mesh.visible = n.build > 50; p.u.uM.value.copy(q); p.u.uM.value.multiply(M.makeTranslation(i ? -.335 : .335, 1.215, .048)); }); if (this.back) { const P = this.back; P.mesh.visible = this.door > .004 && n.build > 50; P.scale = 1.075; P.at.set(0, I.G0 - .08 + (P.h * 1.075) / 2, I.front - .235); P.place(); }
+    this.names.forEach((p, i) => { const q = A.palace.part(i ? "leafR" : "leafL"); p.mesh.visible = n.build > 50; p.u.uM.value.copy(q); p.u.uM.value.multiply(M.makeTranslation(i ? -.335 : .335, 1.215, .048)); }); if (this.back) { const P = this.back; P.mesh.visible = this.door > .004 && n.build > 50; P.stand(I, 1, A.cam.position, dt); }
     this.pushV += (-this.push * 14 - this.pushV * 1.5) * dt + this.kick; this.kick = 0; this.push = clamp(this.push + this.pushV * dt, -1.2, 1.2); const L = A.loose.list, S = A.threads.list, a = AZ * RAD;
     this.slots = this.slots.filter((c) => {
       if (c.go) { c.v += 6 * dt; c.y += c.v * dt; } else { c.v += (-15 * c.y - 6.2 * c.v) * dt; c.y += c.v * dt; } if (c.y > 5) { this.drop(c); return false; }

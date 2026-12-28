@@ -40,12 +40,14 @@ vec3 latex(vec3 base,vec3 N,vec3 V,float sun,vec3 Lp,vec3 Ln,float full,float sh
 `;
 /** a few words on the side that looks at the eye. n: its skin, seen from the front; which of the sixteen; k: how clearly */
 export const INKED = /* glsl */ `uniform sampler2D uTongue;vec3 inked(vec3 c,vec3 base,vec2 n,float which,float k,vec3 lit){vec2 q=vec2(asin(clamp(n.x,-1.,1.))*.50,n.y*.62-.03);if(max(abs(q.x),abs(q.y))>.48)return c;float i=floor(which*16.);vec2 u=(vec2(mod(i,4.),3.-floor(i/4.))+q+.5)/4.;float a=texture(uTongue,u).r;a=smoothstep(.34,.62,a)*k;float pale=smoothstep(.52,.70,dot(base,vec3(.3,.6,.1)));return mix(c,mix(vec3(1.,.985,.96)*(.55+1.55*lit),vec3(.60,.05,.12)*(.60+.42*lit),pale),a*.94);}`;
-const VERT = `${HEAD}
+/** the beat runs through them from the middle outwards; every one of them has its own strength */
+const GLOW = /* glsl */ `uniform vec3 uLit;float beat(float x){float a=fract(x),b=fract(x+.78);return smoothstep(0.,.09,a)*exp(-a*5.5)+.62*smoothstep(0.,.09,b)*exp(-b*6.5);}`;
+const VERT = `${HEAD}${GLOW}
 in vec2 position;in vec4 aA,aB;in vec3 aLp,aLn,aMp,aMn;in vec4 aC;in float aS;
 uniform mat4 projectionMatrix,viewMatrix;uniform vec3 cameraPosition,uFoot,uSunDir,uWind;uniform float uTime,uHeart,uGone,uRise,uSize,uSway,uPx,uFill,uSplit;uniform vec3 uTouch[3];uniform vec4 uPop[8];
-out vec2 vT;out vec3 vX,vY,vZ;flat out vec3 vBase,vLp,vLn;flat out float vSun,vFull,vWhich;out float vD;
+out vec2 vT;out vec3 vX,vY,vZ;flat out vec3 vBase,vLp,vLn;flat out float vSun,vFull,vWhich,vLit;out float vD;
 void main(){
-  vT=vec2(0.);vWhich=aS;vX=vY=vZ=vec3(0.);vBase=vLp=vLn=vec3(0.);vSun=vFull=vD=0.;
+  vT=vec2(0.);vWhich=aS;vLit=0.;vX=vY=vZ=vec3(0.);vBase=vLp=vLn=vec3(0.);vSun=vFull=vD=0.;
   // every one has its own moment to change places
   float h=smoothstep(0.,1.,sat((uHeart*1.7-aS*.7)));vec3 p=mix(aA.xyz,aB.xyz,h);float r=mix(aA.w,aB.w,h)*.5*uSize;
   if(h>0.&&h<1.){float a=sin(h*PI);vec3 q=normalize(p-vec3(0.,6.,0.)+.01);p+=q*a*(1.2+2.6*fract(aS*17.))+vec3(sin(aS*90.),cos(aS*57.),sin(aS*31.))*a*.9;}
@@ -64,13 +66,16 @@ void main(){
   float k=min(${VIEWS - 1}.,floor(acos(c)/PI*${VIEWS}.));vec2 q=position*vec2(1.12,1.64);
   float far=-(viewMatrix*vec4(w,1.)).z;if(far<.2){gl_Position=vec4(2.,2.,2.,1.);return;}
   vec3 at=w+(X*q.x+Y*(q.y-.0))*r;vT=(vec2(mod(k,4.),floor(k/4.))+vec2(q.x/1.296,q.y/1.62)*.5+.5)/4.;
-  vX=X;vY=Y;vZ=V;vBase=aC.rgb;vLp=mix(aLp,aMp,h);vLn=mix(aLn,aMn,h);if(uRise<1.){float t=sat(uRise*1.5-aS*.5),e=(1.-t)*(1.-t);vLp=mix(vLp,vec3(1.),sat(e*3.));vLn=mix(vLn,vec3(.9),sat(e*3.));}vec3 sp=max(uSunDir,0.),sn=max(-uSunDir,0.);vSun=dot(sp*sp,vLp)+dot(sn*sn,vLn);vSun*=vSun;vFull=1.;vD=far;
+  vX=X;vY=Y;vZ=V;vBase=aC.rgb;vLp=mix(aLp,aMp,h);vLn=mix(aLn,aMn,h);if(uRise<1.){float t=sat(uRise*1.5-aS*.5),e=(1.-t)*(1.-t);vLp=mix(vLp,vec3(1.),sat(e*3.));vLn=mix(vLn,vec3(.9),sat(e*3.));}vec3 sp=max(uSunDir,0.),sn=max(-uSunDir,0.);vSun=dot(sp*sp,vLp)+dot(sn*sn,vLn);vSun*=vSun;vFull=1.;vD=far;if(uLit.x>0.)vLit=uLit.x*(.42+.95*fract(aS*61.)*fract(aS*61.))*(.46+1.05*beat(uLit.y-length(p-vec3(0.,6.6,0.))*.026))*(.72+.28*dot(vLp+vLn,vec3(.1667)));
   gl_Position=projectionMatrix*viewMatrix*vec4(at,1.);
 }`;
 const FRAG = `${HEAD}${FILM}${LIGHT}${LATEX}${INKED}
-in vec2 vT;in vec3 vX,vY,vZ;flat in vec3 vBase,vLp,vLn;flat in float vSun,vFull,vWhich;in float vD;out vec4 o;uniform sampler2D uShot;uniform vec3 uLow;uniform float uFoggy,uBias;
+in vec2 vT;in vec3 vX,vY,vZ;flat in vec3 vBase,vLp,vLn;flat in float vSun,vFull,vWhich,vLit;in float vD;out vec4 o;uniform sampler2D uShot;uniform vec3 uLow;uniform float uFoggy,uBias;
 void main(){vec4 t=texture(uShot,vT,uBias);float a=t.a;a=sat((a-.5)/max(fwidth(a),.001)+.5);if(a<.02)discard;vec3 m=t.rgb/max(t.a,.02);vec2 n=(m.xy*2.-1.);float nl=length(n);n*=min(1.,.945/max(nl,.001));float z=sqrt(max(.001,1.-dot(n,n)));vec3 N=normalize(vX*n.x+vY*n.y+vZ*z);
-  vec3 c=latex(vBase,N,normalize(vZ),vSun,vLp,vLn,m.z,1.-.55*smoothstep(8.,40.,vD),1.);if(vD<8.5)c=inked(c,vBase,n,fract(vWhich*53.),smoothstep(8.5,5.5,vD),around(N)*.8*dot(vLp,vec3(.4))+uSunC*vSun*.35);c=film(c);c=mix(c,uLow,uFoggy*sat(vD/60.));o=vec4(c,a);}`;
+  vec3 c=latex(vBase,N,normalize(vZ),vSun,vLp,vLn,m.z,1.-.55*smoothstep(8.,40.,vD),1.);
+  // the little lamp hangs in its neck, and the skin around it shines in its own colour
+  if(vLit>0.){vec3 d=pow(vBase,vec3(1.25));d/=max(.30,max(d.r,max(d.g,d.b)));float low=smoothstep(.95,-.95,n.y);c+=d*vLit*(.26+.62*low)*(.50+.50*z)+vec3(1.,.66,.36)*vLit*.42*exp(-(n.x*n.x+sq(n.y+.55))*8.);}
+  if(vD<8.5)c=inked(c,vBase,n,fract(vWhich*53.),smoothstep(8.5,5.5,vD),around(N)*.8*dot(vLp,vec3(.4))+uSunC*vSun*.35);c=film(c);c=mix(c,uLow,uFoggy*sat(vD/60.));o=vec4(c,a);}`;
 
 export class Bunch {
   readonly mesh: Mesh; readonly group = new Group(); private g: InstancedBufferGeometry; private m: RawShaderMaterial; readonly n: number; readonly strings: Strings; readonly u;

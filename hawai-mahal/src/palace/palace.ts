@@ -4,6 +4,8 @@ import { data, merge, tex } from "../engine/tex";
 import { U } from "../sky/mood";
 import { TURF } from "../story/grass";
 import { shapes, type Piece, type Shapes } from "./load";
+import { Cushions, isCushion } from "./cushions";
+import { Garlands, isFlower } from "./garlands";
 import { Roots } from "./roots";
 
 /* The palace. Its light was painted beforehand, once for the whole sky, once for each sun and once for the lamps; here
@@ -36,6 +38,7 @@ void main(){
 const FRAG = (soft: boolean) => `${HEAD}${FILM}${LIGHT}${TURF}
 in vec3 vN,vW,vV;flat in vec4 vC;${soft ? "in vec4 vL;in float vK;" : "in vec2 vL;"}in float vA;out vec4 o;
 uniform sampler2D uL1,uL2,uGrain;uniform vec4 uTops;uniform float uTopLamp,uInside,uTime,uFoggy,uCut,uBuild;uniform vec3 uLow,uShift;uniform vec4 uNear; // a light that is held close (where, how strong)
+uniform vec3 uHall,uLit; // the light behind the open door: how strong, and where the wall and the floor are; and the light of the balloons
 vec4 three(vec3 p,vec3 w){return texture(uGrain,p.zy)*w.x+texture(uGrain,p.xz)*w.y+texture(uGrain,p.xy)*w.z;}
 void main(){
   vec3 N=normalize(vN),V=normalize(vV);if(!gl_FrontFacing&&vC.a>3.5)N=-N;
@@ -59,7 +62,9 @@ void main(){
   if(kind>.042&&kind<.048)base*=mix(1.,.50+.80*pow(.5+.5*sin(q.y*150.+atan(N.z,N.x)*2.),.7),near)*(.86+.28*g2.x);
   if(kind>4.05){vec4 p=texture(uGrain,g*4.3);float f=.42+.95*smoothstep(.18,.80,p.r*.6+p.g*.4);base*=mix(1.,f,near)*vec3(1.,.90+.16*p.g,1.);}
   vec3 lit=L.x*(uSkyC+uFlash)+L.y*uDayC+L.z*uSetC+L.w*uRiseC+K*uLampC;
+  if(uLit.x>.001)lit+=vec3(1.,.24,.34)*uLit.x*(.34+.42*uLit.z)*sat(.30+.70*N.y)*smoothstep(1.,14.,q.y)*L.x;
   if(kind>.03&&kind<.04)base=turf(uGrain,q.xz)*1.05;
+  ${soft ? "" : "if(uHall.x>.001){float z=uHall.y-q.z;lit+=vec3(3.1,2.15,1.20)*uHall.x*smoothstep(.215,.34,z)*step(z,2.)*step(abs(q.x),.95)*step(q.y,uHall.z+2.7)*step(uHall.z-.1,q.y)*(.55+.45*sat(dot(N,normalize(vec3(0.,uHall.z+1.2,uHall.y-1.5)-q))));}"}
   vec3 c=base*lit;
   if(kind>3.5){float back=pow(sat(dot(-V,uSunDir)),2.)*.8+.12;c+=base*vec3(1.05,1.1,.75)*uSunC*back*sat(L.x*.8)*.35;if(kind>4.05)c*=1.10;}
   else if(kind>2.5){c=base*(lit*.6)+vec3(1.,.66,.30)*(uLampC.r*3.4+uInside*.4);}
@@ -80,7 +85,7 @@ function plan(pieces: Piece[], T: number, side: number) {
     const x = i % W, y = Math.floor(i / W) * 3, put = (r: number, v: number[]) => a.set(v, ((y + r) * W + x) * 4), r0 = rnd(i, 1), r1 = rnd(i, 2), r2 = rnd(i, 3), { mid } = p; const back = mid.z < -.6 ? .4 : 0;
     /* 0 it flies and turns; 1 it slides without turning (big walls); 2 it grows out of its foot */
     let kind = 0, at: number, dur = .95 + r0 * .5, from = [mid.x * .9 + (r0 - .5) * 3, 3.6 + r1 * 3.5, 2.5 + r2 * 4], spin = 2 + r1 * 3; const h = Math.max(0, mid.y);
-    if (p.mat.startsWith("blade") || p.mat === "root") { at = 1e6; dur = .01; } // grass and roots are drawn by somebody else else if (p.part === 5 || p.mat.startsWith("rock") || p.mat === "soil" || p.mat === "grass" || p.mat.startsWith("blade") || (p.mid.y < 0 && p.part === 0)) { at = -9; dur = .01; }     // the earth is already there
+    if (p.mat.startsWith("blade") || p.mat === "root" || isFlower(p) || isCushion(p)) { at = 1e6; dur = .01; } /* somebody else draws grass, roots, garlands and cushions */ else if (p.part === 5 || p.mat.startsWith("rock") || p.mat === "soil" || p.mat === "grass" || p.mat.startsWith("blade") || (p.mid.y < 0 && p.part === 0)) { at = -9; dur = .01; }     // the earth is already there
     else if (p.part === 4) { at = T * .96; dur = .7; kind = 2; }
     else if (p.soft) {
       const vine = p.mat.startsWith("magenta") || ((p.mat.startsWith("leaf") || p.mat === "bark") && mid.x < -1.5 && mid.y < 8), tree = mid.x > 2.1 && mid.y < 6 && (p.mat === "bark" || p.mat.startsWith("leaf"));
@@ -103,14 +108,14 @@ export const HANG = { x: 2.67, y: -1.58, z: -1.59, long: 3.3, turn: (-54 * Math.
 /** nothing hangs between the eye and the swing, nor between the swing and the sky */
 const inTheWay = (x: number, z: number) => { const dx = x - HANG.x, dz = z - HANG.z, c = Math.cos(HANG.turn), s = Math.sin(HANG.turn), along = dx * s + dz * c, side = dx * c - dz * s; return along > -4 && along < 4.6 && Math.abs(side) < 1.15 + .25 * Math.max(0, -along); };
 export class Palace {
-  readonly group = new Group(); readonly u; private parts: Matrix4[] = Array.from({ length: PARTS }, () => new Matrix4()); readonly hard: Mesh; readonly soft: Mesh; readonly roots: Roots; private geos: BufferGeometry[];
+  readonly group = new Group(); readonly u; private parts: Matrix4[] = Array.from({ length: PARTS }, () => new Matrix4()); readonly hard: Mesh; readonly soft: Mesh; readonly roots: Roots; readonly garlands: Garlands; readonly cushions: Cushions; private geos: BufferGeometry[];
   /** seconds the palace needs to build itself */
   readonly T = 7.6;
-  constructor(readonly s: Shapes, light: Texture, lamp: Texture, grain: Texture) {
+  constructor(readonly s: Shapes, light: Texture, lamp: Texture, grain: Texture, flower: Texture) {
     for (const n of ["swing", "garland"]) s.at[n] = [HANG.x, HANG.y, HANG.z]; const rows = Math.ceil(s.pieces.length / W) * 3, t = s.top;
-    this.u = { uPart: { value: this.parts }, uPiece: { value: data(plan(s.pieces, this.T, rows), W, rows, FloatType) }, uPaint: { value: Array.from({ length: 48 }, (_, i) => { const m = s.mats[i]; return m ? new Vector4(...lin(s.paint[m]), KIND[m] ?? 0) : new Vector4(); }) }, uBuild: { value: 99 }, uShift: { value: new Vector3() }, uL1: { value: light }, uL2: { value: lamp }, uGrain: { value: grain }, uTops: { value: new Vector4(t.sky, t.day, t.set, t.rise) }, uTopLamp: { value: t.lamp }, uFoggy: { value: 0 }, uNear: { value: new Vector4() }, uGrow: { value: 1 } };
+    this.u = { uPart: { value: this.parts }, uPiece: { value: data(plan(s.pieces, this.T, rows), W, rows, FloatType) }, uPaint: { value: Array.from({ length: 48 }, (_, i) => { const m = s.mats[i]; return m ? new Vector4(...lin(s.paint[m]), KIND[m] ?? 0) : new Vector4(); }) }, uBuild: { value: 99 }, uShift: { value: new Vector3() }, uL1: { value: light }, uL2: { value: lamp }, uGrain: { value: grain }, uTops: { value: new Vector4(t.sky, t.day, t.set, t.rise) }, uTopLamp: { value: t.lamp }, uFoggy: { value: 0 }, uNear: { value: new Vector4() }, uHall: { value: new Vector3(0, s.info.front, s.info.G0) }, uGrow: { value: 1 } };
     const mat = (soft: boolean, g: BufferGeometry) => new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: VERT(soft), fragmentShader: FRAG(soft), uniforms: { ...U, ...this.u, uLo: { value: new Vector3(...g.userData.lo as [number, number, number]) }, uSpan: { value: new Vector3(...g.userData.span as [number, number, number]) } }, side: soft ? 2 : 0 });
-    this.hard = new Mesh(s.hard, mat(false, s.hard)); this.soft = new Mesh(s.soft, mat(true, s.soft)); this.hard.frustumCulled = this.soft.frustumCulled = false; this.roots = new Roots(s, grain, inTheWay); this.group.add(this.hard, this.soft, this.roots.mesh); this.geos = [s.hard, s.soft, this.roots.mesh.geometry]; this.pose(0, 0, 0); this.paint(coat);
+    this.hard = new Mesh(s.hard, mat(false, s.hard)); this.soft = new Mesh(s.soft, mat(true, s.soft)); this.hard.frustumCulled = this.soft.frustumCulled = false; this.roots = new Roots(s, grain, inTheWay); this.garlands = new Garlands(s, flower, this.u, this.T); this.cushions = new Cushions(s, this.u, this.T); const more = [this.roots.mesh, this.garlands.mesh, this.cushions.mesh]; this.group.add(this.hard, this.soft, ...more); this.geos = [s.hard, s.soft, ...more.map((m) => m.geometry)]; this.pose(0, 0, 0); this.paint(coat);
   }
   /** door: 0 closed to 1 wide open; bell and swing in radians */
   pose(door: number, bell: number, swing: number, twist = 0) {
@@ -122,8 +127,8 @@ export class Palace {
   repaint(p: Partial<Record<string, string>> = coat) { this.paint({ ...this.s.paint, ...p }); }
   paint(p: Partial<Record<string, string>>) { for (const [m, c] of Object.entries(p)) { const i = this.s.mats.indexOf(m); if (i >= 0 && c) { const [r, g, b] = lin(c); (this.u.uPaint.value[i] as Vector4).set(r, g, b, KIND[m] ?? 0); } } }
   static async load(gl: WebGLRenderer, grain: Texture) {
-    const [s, ...l] = await Promise.all([shapes("/art/palace.bin"), ...["sky", "day", "set", "rise", "lamp"].map((k) => tex(`/art/light-${k}.webp`))]) as [Shapes, ...Texture[]];
-    return new Palace(s, merge(gl, l.slice(0, 4), 2048), merge(gl, l.slice(4), 1024), grain);
+    const [s, flower, ...l] = await Promise.all([shapes("/art/palace.bin"), tex("/art/marigold.webp", { mips: true, sharp: 2 }), ...["sky", "day", "set", "rise", "lamp"].map((k) => tex(`/art/light-${k}.webp`))]) as [Shapes, Texture, ...Texture[]];
+    return new Palace(s, merge(gl, l.slice(0, 4), 2048), merge(gl, l.slice(4), 1024), grain, flower);
   }
   dispose() { this.geos.forEach((g) => g.dispose()); }
 }

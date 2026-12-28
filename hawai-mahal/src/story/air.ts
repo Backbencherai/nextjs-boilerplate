@@ -8,7 +8,7 @@ import type { Shot, Stage, World } from "../engine/stage";
 import { tex } from "../engine/tex";
 import { Palace } from "../palace/palace";
 import { Ropes } from "../palace/ropes";
-import { setMood, U, type Name } from "../sky/mood";
+import { lit, setMood, U, type Name } from "../sky/mood";
 import { Puffs } from "../sky/puffs";
 import { Sky } from "../sky/sky";
 import { Garba } from "./garba";
@@ -28,10 +28,10 @@ export type View = { az: number; el: number; x: number; y: number; z: number; /*
 export type Now = {
   a: Name; b: Name; t: number; lamps: number; view: View; /** seconds the palace has been building itself */ build: number; palace: boolean; door: number; bell: number; swing: number; twist: number;
   bunch: boolean; rise: number; heart: number; gone: number; fill: number; show: number; slack: number; ropes: number; wind: number; mist: number; haze: number; foggy: number; dim: number; moon: number; sunny: number; rain: number; bolt: [number, number, number];
-  drop: number; chalk: number; /** a crack around the piece of earth */ crack: number; /** the eye stays this far down, with the ground */ low: number; garba: number; step: number; swarm: number; swarmUp: number; shake: number; deep: number; /** how much the far things melt */ soft: number; /** how bright the clouds are that fly past */ cloud: number; /** how much the eye follows her hand */ peek: number;
+  drop: number; chalk: number; /** a crack around the piece of earth */ crack: number; /** the eye stays this far down, with the ground */ low: number; garba: number; step: number; swarm: number; swarmUp: number; shake: number; deep: number; /** how much the far things melt */ soft: number; /** how bright the clouds are that fly past */ cloud: number; /** how much the eye follows her hand */ peek: number; /** 1: under the roof of the balcony, no drop falls between the eye and the window */ dry: number; /** at night there is a small light in every balloon */ lit: number;
 };
 export const TITLE: View = { az: -7, el: 1.5, x: 0, y: 9.4, z: 0, w: 12.4, h: 33.5, fov: 44, room: 1, roll: 0, fit: 1 };
-export const still = (): Now => ({ a: "day", b: "day", t: 0, lamps: 1, view: { ...TITLE }, build: 99, palace: true, door: 0, bell: 0, swing: 0, twist: 0, bunch: true, rise: 1, heart: 0, gone: 0, fill: 1, show: 1, slack: 0, ropes: 1, wind: .4, mist: 0, haze: 0, foggy: 0, dim: 1, moon: 0, sunny: 1, rain: 0, bolt: [0, 0, 0], drop: 999, chalk: 0, crack: 0, low: 0, garba: 0, step: 0, swarm: 0, swarmUp: 0, shake: 0, deep: .62, soft: 0, cloud: 1, peek: 1 });
+export const still = (): Now => ({ a: "day", b: "day", t: 0, lamps: 1, view: { ...TITLE }, build: 99, palace: true, door: 0, bell: 0, swing: 0, twist: 0, bunch: true, rise: 1, heart: 0, gone: 0, fill: 1, show: 1, slack: 0, ropes: 1, wind: .4, mist: 0, haze: 0, foggy: 0, dim: 1, moon: 0, sunny: 1, rain: 0, bolt: [0, 0, 0], drop: 999, chalk: 0, crack: 0, low: 0, garba: 0, step: 0, swarm: 0, swarmUp: 0, shake: 0, deep: .62, soft: 0, cloud: 1, peek: 1, dry: 0, lit: 0 });
 
 const RAD = Math.PI / 180;
 /** how high the page is, in its own pixels; what the counter takes from above, and the title plate with the words under it from below */
@@ -57,8 +57,9 @@ export class Air implements World {
     this.palace = palace; this.ropes = new Ropes(palace.s.info); this.puffs = new Puffs(gl, puffs); FOOT.set(0, palace.s.info.ring + 2.4, 0); this.bunch = new Bunch(gl, p, FOOT, this.said); this.scene.add(palace.group, this.ropes.mesh, this.island.mesh, this.puffs.mesh, this.bunch.group);
     const size = (w: number, h: number) => { this.bunch.strings.size(w, h); this.threads.u.uView.value = palace.roots.u.uView.value = h; this.fire.u.uPx.value = 1 / h; }; this.stage.sized.push(size); size(this.stage.width, this.stage.height);
   }
-  /** one more hour of the day */
-  async hour(n: Name) { if (!this.sky.has(n)) this.sky.add(n, await tex(`/sky/${n}.webp`, light ? { wide: 2560 } : {})); }
+  private coming: Partial<Record<Name, Promise<void>>> = {};
+  /** one more hour of the day. Whoever asks first brings it, everybody else waits for the same one */
+  hour(n: Name) { return (this.coming[n] ??= tex(`/sky/${n}.webp`, light ? { wide: 2560 } : {}).then((t) => this.sky.add(n, t), (e) => { delete this.coming[n]; throw e; })); }
   /** what comes later on the way */
   async evening() { await this.hour("sunset"); if (this.trail) return; this.trail = new Trail(this.grain, us.sky); this.trail.group.visible = false; this.scene.add(this.trail.group); }
   async storm() { await this.hour("storm"); if (this.bolts) return; this.sky.u.uBolts.value = await tex("/sky/flash.webp"); this.bolts = true; }
@@ -66,15 +67,15 @@ export class Air implements World {
   async later() { await this.evening(); await this.storm(); await this.night(); await this.hour("sunrise"); }
   /** puts all numbers where the shaders look */
   apply(n: Now, dt: number) {
-    const { sky, palace: P } = this, t = this.time; U.uTime.value = t; PAGE.h = this.stage.cssH; PAGE.low = PAGE.h <= 700 ? 266 : 316; this.soft = n.soft; setMood(n.a, n.b, n.t, n.lamps); sky.show(n.a, n.b, n.t); const u = sky.u; u.uMist.value = n.mist; u.uHaze.value = n.haze; u.uDim.value = n.dim; u.uSunny.value = n.sunny; (u.uMoon.value as Vector4).set(-.300, .438, -.847, n.moon); if (this.bolts) u.uBolt.value.set(...n.bolt); const f = n.bolt[0] + n.bolt[1] + n.bolt[2]; U.uFlash.value.set(.60 * f, .72 * f, .95 * f);
+    const { sky, palace: P } = this, t = this.time; U.uTime.value = t; PAGE.h = this.stage.cssH; PAGE.low = PAGE.h <= 700 ? 266 : 316; this.soft = n.soft; setMood(n.a, n.b, n.t, n.lamps); lit(n.lit, t); sky.show(n.a, n.b, n.t); const u = sky.u; u.uMist.value = n.mist; u.uHaze.value = n.haze; u.uDim.value = n.dim; u.uSunny.value = n.sunny; (u.uMoon.value as Vector4).set(-.300, .438, -.847, n.moon); if (this.bolts) u.uBolt.value.set(...n.bolt); const f = n.bolt[0] + n.bolt[1] + n.bolt[2]; U.uFlash.value.set(.60 * f, .72 * f, .95 * f);
     U.uWind.value.set(n.wind, 0, n.wind * .25 * Math.sin(t * .21)); const q = aim(n.view, this.stage.aspect, this.shot); if (n.shake) { const s = n.shake * q.at.distanceTo(q.to) * .012; q.at.x += Math.sin(t * 61) * s; q.at.y += Math.sin(t * 73 + 1) * s; q.to.x += Math.sin(t * 57 + 2) * s; } q.at.y -= n.low; if (n.drop < 90) q.at.y = Math.max(q.at.y, .75 - n.drop); this.peek(q, n.peek); this.stage.shoot(this.cam, q);
     if (P) {
-      const on = n.palace, b = this.bunch; P.group.visible = on; this.ropes.mesh.visible = on && n.ropes > .001; if (on) { P.u.uBuild.value = n.build; P.pose(n.door, n.bell, n.swing, n.twist); P.u.uFoggy.value = P.roots.u.uFoggy.value = n.foggy; this.ropes.u.uSlack.value = n.slack; this.ropes.u.uLong.value = n.ropes; this.ropes.u.uFoggy.value = n.foggy; }
+      const on = n.palace, b = this.bunch; P.group.visible = on; this.ropes.mesh.visible = on && n.ropes > .001; if (on) { P.u.uBuild.value = n.build; P.pose(n.door, n.bell, n.swing, n.twist); P.u.uHall.value.x = n.door; P.u.uFoggy.value = P.roots.u.uFoggy.value = n.foggy; this.ropes.u.uSlack.value = n.slack; this.ropes.u.uLong.value = n.ropes; this.ropes.u.uFoggy.value = n.foggy; }
       b.group.visible = n.bunch; if (n.bunch) { b.u.uRise.value = n.rise; b.u.uHeart.value = n.heart; b.u.uGone.value = n.gone; b.u.uFill.value = n.fill; b.u.uFoggy.value = n.foggy; b.strings.m.uniforms.uShow.value = n.show; b.strings.mesh.visible = n.show > .001; const deep = n.heart > .01 && n.heart < .99 ? 1.2 : n.rise < .99 ? 1.0 : n.gone > .01 ? n.deep + .5 : n.deep; if (Math.abs(deep - this.deep) > .02) { this.deep = deep; b.layers(deep); } }
       this.island.mesh.visible = on && n.build > .4; this.island.u.uMisty.value = n.drop < 90 ? 1 : 0; this.island.u.uFoggy.value = n.foggy; this.puffs.u.uGain.value = n.cloud; this.puffs.update(this.cam);
     }
     if (this.meadow) this.meadow.set(n.drop, n.chalk, n.build, n.crack);
-    this.rain.set(n.rain, .30 + n.wind * .12); if (this.garba) this.garba.set(n.garba, n.step); this.swarm.set(n.swarm, n.swarmUp); this.fire.tidy(t); this.scraps.tidy(t); this.bunch?.tick(dt); if (this.nears) this.nears.update(); if (this.loose) this.loose.update(); this.threads.update();
+    this.rain.set(n.rain, .30 + n.wind * .12, n.dry); if (this.garba) this.garba.set(n.garba, n.step); this.swarm.set(n.swarm, n.swarmUp); this.fire.tidy(t); this.scraps.tidy(t); this.bunch?.tick(dt); if (this.nears) this.nears.update(); if (this.loose) this.loose.update(); this.threads.update();
   }
   /** something of ours without the sky behind it. Two pictures are taken, on white and on black: what differs between them is the background */
   cut(n: Now, what: Object3D[], w: number, h: number): HTMLCanvasElement {

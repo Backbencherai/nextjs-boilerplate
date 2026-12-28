@@ -28,7 +28,7 @@ export function become(made: Made) {
   const list: Photo[] = [...all.map((f) => ({ id: f.id, top: .1, note: f.text || f.title })), { id: "both", top: .1, note: `${s.b} and ${s.a}` }]; replace(list);
   // photos first, then the names, then the words
   const seen = all.filter((f) => f.pic).map((f) => f.id), best = [...seen, "both", ...all.filter((f) => !f.pic).map((f) => f.id)], fill = (l: string[], to: string[]) => l.splice(0, l.length, ...to);
-  fill(heroes, all.map((f) => f.id)); fill(drifting, []); fill(lanterns, best.slice(0, 5)); last.photo = best[0]; Object.assign(wall, { middle: best[0], left: best[1], right: best[2] }); measure();
+  fill(heroes, all.map((f) => f.id)); fill(drifting, []); fill(lanterns, best.slice(0, 5)); last.photo = best[0]; last.deep = false; Object.assign(wall, { middle: best[0], left: best[1], right: best[2] }); measure();
   letters.forEach((l, i) => (l.photo = seen.length ? seen[i % seen.length] : "")); if (s.letter) letters.unshift({ when: "", own: true, text: s.letter.split(/\n+/).map((q) => q.trim()).filter(Boolean), photo: best[0] });
   says.night[0] = { ...says.night[0], text: "Far below, everybody is dancing.", sub: "From up here you can see it: it all turns around you." }; const end = says.heart[says.heart.length - 1]; end.text = s.last || r.last; end.sub = undefined;
 }

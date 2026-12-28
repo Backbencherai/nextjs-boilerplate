@@ -7,11 +7,13 @@ import type { Shot } from "../engine/stage";
 import type { Puff } from "../sky/puffs";
 import { aim, between, still, TITLE, type Air, type Now, type View } from "./air";
 import { Lantern } from "./lantern";
-import { cut, instant, Paper, sizeOf, skin, tall } from "./paper";
+import { Doorway } from "./doorway";
+import { cut, instant, Paper, sizeOf, skin } from "./paper";
 import { clamp, ease, mix, smooth, track } from "./track";
 import { ball, ray, wall, type Answer, type Ray } from "./finger";
 import { LANGUAGES } from "../lib/languages";
 import { decode, file } from "../engine/assets";
+import { tex } from "../engine/tex";
 import { crop, ratio } from "../photos";
 
 /* The flight. Seven pieces of the way, measured in screens: scrolling moves the eye, and the hours of the day with it. */
@@ -34,7 +36,7 @@ const FIRE: [number, number, number][] = [[1, .30, .42], [1, .72, .25], [.45, .8
 const COL = ["#E4173A", "#F7468A", "#FFAA1F", "#FF6B5E", "#2F86E4", "#12A39C", "#FF86B4", "#FFD23F", "#8A63D6"];
 
 export class Flight {
-  readonly cards: Card[] = []; readonly lanterns: Lantern[] = []; private last?: Paper; private plates: Paper[] = []; private frames: Paper[] = []; private clouds: Puff[] = []; /** everything that hangs in the air is there */ ready = false;
+  readonly cards: Card[] = []; readonly lanterns: Lantern[] = []; private last?: Doorway; private plates: Paper[] = []; private frames: Paper[] = []; private clouds: Puff[] = []; /** everything that hangs in the air is there */ ready = false;
   /** where photos are on the screen right now, from -1 to 1: nothing may lie on them */ readonly areas: number[][] = []; private eye = new Lens(); private there = new Lens();
   /** pushes from a finger, fading */ bell = 0; bellV = 0; push = 0; pushV = 0; lamps = 1; lampsTo = 1; /** how many balloons there are */ count = MANY; more = 0; private paths: ((t: number) => View)[] = []; private tmp: Shot = { at: new Vector3(), to: new Vector3(), fov: 40 }; private word = 0; private shine: number[][] = [];
   constructor(readonly air: Air) {
@@ -59,7 +61,7 @@ export class Flight {
     // the room behind the balcony: three frames on its wall
     const z = info.ff - .2 - 1.9 + .035, y = info.F0 + .06 + 1.52; const long = ratio(onTheWall.middle) > 1.1; for (const [id, x, w, a] of [[onTheWall.middle, 0, long ? .92 : .54, long ? 1.597 : .742], [onTheWall.left, -.735, .37, .742], [onTheWall.right, .735, .37, .742]] as [string, number, number, number][]) { const p = new Paper(w, w / a, await framed(id, w, a), { gloss: .5 }, .2); p.at.set(x, y, z); p.place(); p.mesh.visible = false; this.frames.push(p); scene.add(p.mesh); await rest(); } this.far = 5; await A.night(); await rest();
     for (const [i, id] of lanterns.entries()) { const long = ratio(id) > 1.1, w = long ? 1.62 : 1.14, a = long ? 1.4 : .742, l = new Lantern(w, w / a, await cut(id, light ? 420 : 560, a), i * .37 + .1); this.lanterns.push(l); scene.add(l.mesh); await rest(); } this.far = 6; await A.hour("sunrise"); await rest();
-    const q = await tall(last.photo, light ? 720 : 874, .20, .07), p = new Paper(1.40, 1.40 / q.shape, q.map, { own: 1, gloss: 0 }, .1); this.last = p; scene.add(p.mesh); p.mesh.visible = false; this.far = 7; this.ready = true; await rest();
+    const im = await decode(await file(`/photos/${last.photo}.webp`)); this.last = new Doorway(im, last.deep ? await tex(`/photos/${last.photo}-d.webp`) : null, light ? 700 : 874); if ("close" in im) im.close(); scene.add(this.last.mesh); this.far = 7; this.ready = true; await rest();
     if (!light) for (const [i, id] of drifting.entries()) await make(id, [-58, 52, -46, 60, 34, -30, 68, -66, 48, -52, 30, -26, 62, -60, 40][i % 15], 1 + i * 1.55, 10.5 + (i % 4) * 1.3, -1);
   }
   /** a finger has touched the picture (-1 to 1). i, p: where on the way; whatever is there answers */
@@ -98,23 +100,23 @@ export class Flight {
     if (id === "swing") { n.a = n.b = "sunset"; word = Math.max(0, (p - .40) / .30); blow = smooth(.815, .90, p); fade = 1 - smooth(.825, .885, p); cards = 0; clouds = 1 - smooth(.27, .38, p) * (1 - smooth(.90, 1, p)); const here = smooth(.33, .40, p) * (1 - smooth(.87, .92, p)); n.peek = 1 - .72 * here; n.swing *= 1 - .7 * smooth(.50, .60, p) * (1 - smooth(.90, 1, p)); n.twist *= 1 - here; }
     if (id === "storm") {
       const k = smooth(.0, .17, p), hit = (q: number) => { const x = (p - q) * 60; return x < 0 ? 0 : Math.exp(-x * 1.1) * (.55 + .45 * Math.sin(x * 9)); }; n.a = "sunset"; n.b = "storm"; n.t = k; cards = 0; if (p > .88) { n.a = "storm"; n.b = "night"; n.t = smooth(.88, 1, p); }
-      wind = mix(.4, 1.9, smooth(.04, .22, p)) * (1 - .75 * smooth(.76, .96, p)); n.rain = smooth(.10, .22, p) * (1 - smooth(.80, .95, p)); n.bolt = [hit(.165) + .8 * hit(.285), hit(.215) + hit(.355), hit(.265) + .7 * hit(.72)]; n.gone = .05 * smooth(.24, .42, p); n.lamps = 1 + .5 * smooth(.38, .5, p) * (1 - smooth(.70, .8, p)); n.shake = .12 * wind * n.rain;
+      wind = mix(.4, 1.9, smooth(.04, .22, p)) * (1 - .75 * smooth(.76, .96, p)); n.rain = smooth(.10, .22, p) * (1 - smooth(.80, .95, p)); n.dry = smooth(.42, .50, p) * (1 - smooth(.70, .80, p)); n.bolt = [hit(.165) + .8 * hit(.285), hit(.215) + hit(.355), hit(.265) + .7 * hit(.72)]; n.gone = .05 * smooth(.24, .42, p); n.lamps = 1 + .5 * smooth(.38, .5, p) * (1 - smooth(.70, .8, p)); n.shake = .12 * wind * n.rain;
       const lost = Math.round(MANY * .05 * .94 * smooth(.245, .43, p)), again = smooth(.87, .99, p); this.count = MANY + this.more - Math.round(lost * (1 - again)) + (again >= 1 ? 1 : 0); n.fill = 1; if (again > 0) n.gone *= 1 - again; n.swing += Math.sin(t * 2.2) * .10 * n.rain; n.twist += Math.sin(t * 1.3) * .35 * n.rain; n.bell += Math.sin(t * 7) * .25 * n.rain; n.sunny = 1 - k; clouds = 1 - .6 * k;
     }
-    if (id === "night") { n.a = "night"; n.b = "night"; n.moon = 1; n.garba = smooth(0, .10, p) * (1 - smooth(.94, 1, p)); n.step = t * 1.15; n.swarm = smooth(.30, .44, p) * (1 - smooth(.90, 1, p)); n.swarmUp = t * .012; cards = 0; clouds = .55 * (1 - smooth(.02, .14, p)) + .5 * smooth(.32, .42, p); this.count++; if (p > .90) { n.b = "sunrise"; n.t = smooth(.90, 1, p); n.moon = 1 - n.t; } }
+    if (id === "night") { n.a = "night"; n.b = "night"; n.moon = 1; n.lit = .72; n.garba = smooth(0, .10, p) * (1 - smooth(.94, 1, p)); n.step = t * 1.15; n.swarm = smooth(.30, .44, p) * (1 - smooth(.90, 1, p)); n.swarmUp = t * .012; cards = 0; clouds = .55 * (1 - smooth(.02, .14, p)) + .5 * smooth(.32, .42, p); this.count++; if (p > .90) { n.b = "sunrise"; n.t = smooth(.90, 1, p); n.moon = 1 - n.t; n.lit = .72 * n.moon; } }
     if (id === "heart") { n.a = n.b = "sunrise"; n.heart = smooth(0, 1, clamp(p / .30)); n.door = smooth(.60, .80, p); cards = 0; this.count++; n.lamps = 1 - smooth(0, .2, p); }
     n.lamps *= this.lamps; n.wind = wind; this.word += (word - this.word) * Math.min(1, dt * 6 + (Math.abs(word - this.word) > .5 ? 1 : 0)); if (A.trail) {
       // her name stands in the sky exactly between the two ropes, on every screen: nothing may cross it
       const g = A.stage.aspect, a = 54.4 * RAD, e = (g < .9 ? 17.5 : 14.6) * RAD, D = 40, q = aim(LOOK, g, this.tmp), o = q.at, wide = 1.21 * D * Math.cos(e) / q.at.distanceTo(q.to); A.trail.set(W.set(o.x + Math.sin(a) * Math.cos(e) * D, o.y + Math.sin(e) * D, o.z - Math.cos(a) * Math.cos(e) * D), X.set(Math.cos(a), 0, Math.sin(a)), Math.min(wide / A.trail.wide, D * .115), word, fade, dt, blow);
     }
-    this.areas.length = 0; this.hang(cards, t, wind, dt); this.rise(id === "night" ? p : -1, t, n.view); this.sprinkle(clouds, t, id, p); this.frames.forEach((q, i) => { q.mesh.visible = id === "storm" && p > .30 && p < .86 && this.whole(i); const l = .62 + .42 * n.lamps; q.u.uTint.value.set(l * 1.04, l * .97, l * .86); q.u.uOwn.value = .55; }); if (this.last) { const P = this.last, f = A.palace.s.info, k = smooth(.70, .90, id === "heart" ? p : 0), s = mix(1.62, 1.075, k); P.mesh.visible = n.door > .002; const e = mix(1.32, .235, k); P.at.set(0, f.G0 - .02 - .25 * e + P.h * s / 2, f.front - e); P.scale = s; P.place(); if (P.mesh.visible) this.keep(P.at, P.w * s * .40, P.h * s * .5, P.h * s * .30); }
+    this.areas.length = 0; this.hang(cards, t, wind, dt); this.rise(id === "night" ? p : -1, t, n.view); this.sprinkle(clouds, t, id, p); this.frames.forEach((q, i) => { q.mesh.visible = id === "storm" && p > .30 && p < .86 && this.whole(i); const l = .62 + .42 * n.lamps; q.u.uTint.value.set(l * 1.04, l * .97, l * .86); q.u.uOwn.value = .55; }); if (this.last) { const P = this.last, f = A.palace.s.info, k = smooth(.70, .90, id === "heart" ? p : 0); P.mesh.visible = n.door > .002; P.stand(f, k, A.cam.position, dt); if (P.mesh.visible) this.keep(P.at, P.w * P.scale * .40, P.h * P.scale * .5, P.h * P.scale * .30); }
     // lamps, and the light that falls out of the open door
     const G = this.shine; G.length = 0; for (const l of this.lanterns) if (l.mesh.visible) G.push([l.at.x, l.at.y - .1, l.at.z, 1.55 * l.h, .50, .22, .07, .12]); if (id === "heart" && p > .55) { const k = smooth(.57, .66, p) * (1 - smooth(.72, .86, p)); if (k > .01) G.push([0, 1.7, A.palace.s.info.front - .62, 2.1, 1.6 * k, 1.15 * k, .62 * k, 0], [0, 1.6, A.palace.s.info.front - .60, 1.2, 1.2 * k, .95 * k, .6 * k, 0]); } A.glows.fill(G); A.glows.mesh.visible = G.length > 0; for (const q of this.plates) { const s = q.mesh.userData.side as number, m = A.palace.part(s < 0 ? "leafL" : "leafR"); q.mesh.visible = n.build > 50; q.u.uM.value.copy(m).multiply(M.makeTranslation(-s * .335, 1.215, .048)); } return n;
   }
   /** the same palace, when the flight is over: nothing hangs around it, only what a finger has pushed still moves */
   home(n: Now, t: number, dt: number, door: number): Now {
     this.bellV += (-this.bell * 60 - this.bellV * 1.6) * dt; this.bell += this.bellV * dt; this.pushV += (-this.push * 2.6 - this.pushV * .18) * dt; this.push += this.pushV * dt; this.lamps = this.lampsTo = 1; n.bell = this.bell; n.swing = this.push + .07 * Math.sin(t * 1.35); n.twist = .05 * Math.sin(t * .6); n.door = door;
-    const A = this.air, f = A.palace.s.info; for (const c of this.cards) c.paper.mesh.visible = false; for (const l of this.lanterns) l.mesh.visible = false; this.frames.forEach((q, i) => { q.mesh.visible = this.whole(i); q.u.uTint.value.set(1.04, .97, .86); q.u.uOwn.value = .55; }); if (A.trail) A.trail.group.visible = false; const P = this.last; if (P) { P.mesh.visible = door > .002; P.at.set(0, f.G0 - .02 - .06 + P.h * 1.075 / 2, f.front - .235); P.scale = 1.075; P.place(); }
+    const A = this.air, f = A.palace.s.info; for (const c of this.cards) c.paper.mesh.visible = false; for (const l of this.lanterns) l.mesh.visible = false; this.frames.forEach((q, i) => { q.mesh.visible = this.whole(i); q.u.uTint.value.set(1.04, .97, .86); q.u.uOwn.value = .55; }); if (A.trail) A.trail.group.visible = false; const P = this.last; if (P) { P.mesh.visible = door > .002; P.stand(f, 1, A.cam.position, dt); }
     for (const q of this.plates) { const s = q.mesh.userData.side as number, m = A.palace.part(s < 0 ? "leafL" : "leafR"); q.mesh.visible = true; q.u.uM.value.copy(m).multiply(M.makeTranslation(-s * .335, 1.215, .048)); } A.glows.fill([]); A.glows.mesh.visible = false; return n;
   }
   /** the door without names, and nobody behind it: somebody is about to write other names on it */

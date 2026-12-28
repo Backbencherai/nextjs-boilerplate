@@ -35,8 +35,8 @@ export const late = signal(false);
 const breath = (ms = 30) => new Promise<void>((r) => setTimeout(r, ms)), until = (f: () => boolean) => new Promise<void>((r) => { const look = () => { if (f()) r(); else requestAnimationFrame(look); }; look(); });
 const shake = (p: number | number[]) => { if (shiver.value && !calm.value) buzz(p); };
 let turning = 0;
-/** goes white for a moment and comes back as something else */
-export async function change(between: () => void, out = .3, back = .6) { const me = ++turning; veil.value = { on: true, s: out }; await breath(out * 1000 + 30); if (me !== turning) return; between(); await breath(60); if (me === turning) veil.value = { on: false, s: back }; }
+/** goes white for a moment and comes back as something else. first: what has to be there by then, for a few seconds at most */
+export async function change(between: () => void, out = .3, back = .6, first?: Promise<unknown>) { const me = ++turning; veil.value = { on: true, s: out }; await breath(out * 1000 + 30); if (first) await Promise.race([first, breath(5000)]); if (me !== turning) return; between(); await breath(60); if (me === turning) veil.value = { on: false, s: back }; }
 
 let T = 0, s = 0, start0: Opening, fly: Flight, there = false, rest = 0, by = 0, beat = 0;
 const raw = [0, 0], lean = [0, 0];
@@ -89,7 +89,7 @@ function tint() { if (T - paleAt < .12 && T > paleAt) return; paleAt = T; const 
 
 function begin() { rest = 0; s = 0; count.value = 1; said.value = null; sign.value = false; mode.value = "open"; music.level(.10, 1); }
 /** the flight is over, or she wants to go straight home */
-export function landed() { if (mode.value === "home" || flying) return; flying = true; void change(() => { flying = false; start0.leave(); said.value = null; sign.value = false; late.value = false; awake(false); save("hm-been", 1); mode.value = "home"; home.value!.enter(T); music.level(.5, 2.5); const j = job; job = null; if (j?.run) setTimeout(j.run, 700); }, 1.0, 1.4); }
+export function landed() { if (mode.value === "home" || flying) return; flying = true; void change(() => { flying = false; start0.leave(); said.value = null; sign.value = false; late.value = false; awake(false); save("hm-been", 1); mode.value = "home"; home.value!.enter(T); music.level(.5, 2.5); const j = job; job = null; if (j?.run) setTimeout(j.run, 700); }, 1.0, 1.4, home.value!.sky()); }
 let flying = false;
 export function skip() { if (mode.value === "home" || mode.value === "first" || flying) return; if (!there) { wantHome = true; late.value = true; return; } hushAll(); landed(); }
 let wantHome = false;

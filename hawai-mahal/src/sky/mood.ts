@@ -19,8 +19,11 @@ export const MOODS: Record<Name, Mood> = {
 };
 const c3 = () => ({ value: new Color() }), v3 = () => ({ value: new Vector3() });
 /** what the shaders look at */
-export const U = { uSunDir: v3(), uSunC: c3(), uUp: c3(), uSide: c3(), uDown: c3(), uSkyC: c3(), uDayC: c3(), uSetC: c3(), uRiseC: c3(), uLampC: c3(), uFlash: v3(), uGrade: v3(), uEnv: { value: null as Texture | null }, uEnvRow: v3(), uLow: c3(), uGlow: c3(), uStars: { value: 0 }, uInside: { value: 0 }, uTime: { value: 0 }, uWind: { value: new Vector3(.4, 0, .1) } };
+export const U = { uSunDir: v3(), uSunC: c3(), uUp: c3(), uSide: c3(), uDown: c3(), uSkyC: c3(), uDayC: c3(), uSetC: c3(), uRiseC: c3(), uLampC: c3(), uFlash: v3(), uGrade: v3(), uEnv: { value: null as Texture | null }, uEnvRow: v3(), uLow: c3(), uGlow: c3(), uStars: { value: 0 }, uInside: { value: 0 }, /** a small light in every balloon at night: how strong, where in the heartbeat, how high the beat is now */ uLit: v3(), uTime: { value: 0 }, uWind: { value: new Vector3(.4, 0, .1) } };
 export const toward = ([az, el]: [number, number], out = new Vector3()) => { const a = (az * Math.PI) / 180, e = (el * Math.PI) / 180; return out.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)); };
+/** a heart that beats: two strokes, then rest. x: how many beats have gone by */
+export const pulse = (x: number) => { const up = (q: number) => { const k = Math.min(1, q / .09); return k * k * (3 - 2 * k); }, a = x - Math.floor(x), b = (a + .78) % 1; return up(a) * Math.exp(-a * 5.5) + .62 * up(b) * Math.exp(-b * 6.5); };
+export const lit = (k: number, t: number) => { const x = t * .62; U.uLit.value.set(k, x, k > 0 ? pulse(x) : 0); };
 const a3 = new Vector3(), b3 = new Vector3();
 /** between two moments. lamps: more or less light from the lamps than usual */
 export function setMood(a: Name, b: Name = a, t = 0, lamps = 1) {

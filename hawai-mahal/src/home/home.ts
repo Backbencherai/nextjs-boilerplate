@@ -3,7 +3,7 @@ import { Vector3 } from "three";
 import type { Free, Thread } from "../bunch/loose";
 import { few, rgb } from "../bunch/colours";
 import { feast, MANY, SINCE } from "../content";
-import type { Name } from "../sky/mood";
+import { U, type Name } from "../sky/mood";
 import { still, type Air, type Now } from "../story/air";
 import { ray, type Answer } from "../story/finger";
 import type { Flight } from "../story/flight";
@@ -49,10 +49,12 @@ export class Home {
     const r = f.tap(x, y, 6, .5); if (!r) return null; if (r.play?.[0][0] === "knock") { const was = this.open; this.open = was ? 0 : 1; return { play: was ? [["door", .7]] : [["door", 1], ["blue", .5, .8]], told: was ? undefined : { text: "Come in. It was always you." }, shake: 14 }; } return r;
   }
   private dark = 0;
-  /** the sky at her hour */
+  /** the sky of her hour comes before all others, so that she never lands in a wrong one */
+  sky(h = this.hour.value ?? clock()) { const [a, b] = moment(h); return Promise.all([this.air.hour(a), this.air.hour(b)]).catch(() => {}); }
+  /** the sky at her hour. Time stands still until the next sky is there */
   light(n: Now, dt: number) {
-    const A = this.air, goal = this.hour.value ?? clock(); let gap = goal - this.h; if (gap > 12) gap -= 24; if (gap < -12) gap += 24; this.h = (this.h + clamp(gap, -9 * dt, 9 * dt) + 24) % 24; const [a, b, k] = moment(this.h), has = (m: Name): Name => (A.sky.has(m) ? m : "day"); n.a = has(a); n.b = has(b); n.t = n.a === n.b ? 0 : k;
-    this.dark = n.a === n.b ? (n.a === "night" ? 1 : 0) : (n.a === "night" ? 1 - k : 0) + (n.b === "night" ? k : 0); n.moon = this.dark; n.sunny = 1;
+    const A = this.air, goal = this.hour.value ?? clock(); let gap = goal - this.h; if (gap > 12) gap -= 24; if (gap < -12) gap += 24; const h = (this.h + clamp(gap, -9 * dt, 9 * dt) + 24) % 24, [p, q] = moment(h); if (A.sky.has(p) && A.sky.has(q)) this.h = h; else void this.sky(h); const [a, b, k] = moment(this.h), has = (m: Name): Name => (A.sky.has(m) ? m : "day"); n.a = has(a); n.b = has(b); n.t = n.a === n.b ? 0 : k;
+    this.dark = n.a === n.b ? (n.a === "night" ? 1 : 0) : (n.a === "night" ? 1 - k : 0) + (n.b === "night" ? k : 0); n.moon = n.lit = this.dark; n.sunny = 1;
   }
   /** the name of the sky one sees at her hour, for pictures of it */
   mood(): Name { const m = moodNow(); return this.air.sky.has(m) ? m : "day"; }
@@ -61,7 +63,7 @@ export class Home {
     // a finger turns her around the palace; afterwards it drifts by itself
     this.azV *= Math.exp(-dt / .7); if (!this.held) this.az += this.azV * dt; const idle = smooth(3, 7, t - this.touched), far = Math.max(0, Math.abs(this.az) - 62); if (!this.held) { this.az -= Math.sign(this.az) * far * (1 - Math.exp(-dt * 4)); this.az += (13 * Math.sin(t * .09) - this.az) * (1 - Math.exp(-dt * .35)) * idle; this.el += (0 - this.el) * (1 - Math.exp(-dt * .5)) * idle; }
     const face = mix(FACE[n.a] ?? -10, FACE[n.b] ?? -10, n.t), H = S.cssH, W = S.cssW; const want = this.over ?? this.free, slow = 1 - Math.exp(-dt * 4.5); want.forEach((q, i) => { this.fr[i] += (q - this.fr[i]) * slow; }); const [top, low, left, right] = this.fr, lo = -5.1, hi = 26.8, px = Math.max(4, Math.min((H - top - low) / (hi - lo), ((W - left - right) * .95) / 12.9)), mid = (hi + lo) / 2, c = (top + (H - low)) / 2 - H / 2, s0 = -((left + (W - right)) / 2 - W / 2) / px, a0 = ((face + this.az) * Math.PI) / 180, tall = W / H < .9; n.view = { az: face + this.az, el: 1.5 + this.el, x: s0 * Math.cos(a0), y: mid + c / px, z: s0 * Math.sin(a0), w: .1, h: (H / px) * (tall ? .90 : .92), fov: 44, room: 0, roll: 0 };
-    this.open += 0; this.door += (this.open - this.door) * (1 - Math.exp(-dt * 2.6)); const m = f.home(n, t, dt, this.door); m.swarm = this.dark * .75; m.swarmUp = t * .012; m.garba = 0; f.sprinkle(.8 - .35 * this.dark, t);
+    this.open += 0; this.door += (this.open - this.door) * (1 - Math.exp(-dt * 2.6)); const m = f.home(n, t, dt, this.door); if (this.dark > .01) { const k = this.dark * (.75 + .5 * U.uLit.value.z); A.glows.fill([[0, 20.6, 0, 11.5, .42 * k, .085 * k, .17 * k, 0]]); A.glows.mesh.visible = true; } m.swarm = this.dark * .75; m.swarmUp = t * .012; m.garba = 0; f.sprinkle(.8 - .35 * this.dark, t);
     // balloons she has sent up
     const L = A.loose.list, T = A.threads.list; L.length = T.length = 0; this.up = this.up.filter((u) => t - u.t < 16); for (const u of this.up) { const s = t - u.t, g = clamp(s / .5), rise = Math.max(0, s - .35), e = 1 - (1 - g) ** 3; u.b.r = .30 * (e + .14 * Math.sin(g * Math.PI)); u.b.y = u.b.y + (.55 + .5 * smooth(0, 3, rise)) * dt * (rise > 0 ? 1.6 : 0); u.b.x = u.x + .35 * Math.sin(rise * .7 + u.k) * Math.min(1, rise); u.b.z = u.z; u.b.ax = .10 * Math.sin(s * 1.1 + u.k); u.b.az = .10 * Math.cos(s * .9 + u.k); const q = u.b.r * 1.5; u.s.a.set(u.b.x - u.b.ax * q, u.b.y - q, u.b.z - u.b.az * q); u.s.b.set(u.s.a.x - .12 * Math.sin(s * 1.3), u.s.a.y - 1.1, u.s.a.z); L.push(u.b); T.push(u.s); }
     // the last evening of the year, or a day to celebrate: the sky over the clouds is full of it

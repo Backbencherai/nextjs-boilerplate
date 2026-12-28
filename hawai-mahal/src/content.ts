@@ -14,7 +14,7 @@ export const heroes = ["058", "059", "062", "063", "049", "047", "054", "046", "
 export const drifting = ["015", "044", "064", "061", "043", "050", "057", "051", "056", "016", "052", "053", "048", "kiss", "069"];
 export const wall = { middle: "037", left: "016", right: "060" };
 export const lanterns = ["041", "040", "038", "039", "042"];
-export const last = { photo: "014" };
+export const last = { photo: "014", /** the file knows who stands in front, and what lies behind them */ deep: true };
 
 /** the beginning. at and for in seconds after the first balloon is full */
 export const opening = {
