@@ -1,4 +1,4 @@
-import { BufferAttribute, DynamicDrawUsage, GLSL3, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, RawShaderMaterial, Sphere, Vector2, Vector3, Vector4, type Texture } from "three";
+import { BufferAttribute, DynamicDrawUsage, GLSL3, InstancedBufferAttribute, InstancedBufferGeometry, Matrix3, Mesh, RawShaderMaterial, Sphere, Vector2, Vector3, Vector4, type Texture } from "three";
 import { FILM, HEAD, LIGHT } from "../engine/glsl";
 import { lens, LENS } from "../engine/lens";
 import { U } from "../sky/mood";
@@ -28,7 +28,7 @@ export class Tiles {
   /** k: how many units one centimetre is */
   constructor(readonly most: number, k = .01, grain: Texture | null = null) {
     this.A = new InstancedBufferAttribute(new Float32Array(most * 4), 4); this.B = new InstancedBufferAttribute(new Float32Array(most * 4), 4); this.A.setUsage(DynamicDrawUsage); this.B.setUsage(DynamicDrawUsage); this.g.setAttribute("aA", this.A); this.g.setAttribute("aB", this.B);
-    this.u = { uAngles: { value: angles() }, uSize: { value: new Vector4(TILE.t * k, TILE.h * k, TILE.w * k, TILE.d * k) }, uWave: { value: -1 }, uSet: { value: 99 }, uHigh: { value: 1 }, uHole: { value: new Vector2(-9, -9) }, uPat: { value: null as Texture | null }, uPic: { value: null as Texture | null }, uPicBox: { value: new Vector4(0, 0, 1, 1) }, uPicK: { value: 0 }, uGrain: { value: grain }, /** lamps in the tiles: how bright, how many tiles the light lives */ uGlow: { value: new Vector2() }, uRest: { value: T0.rest }, uPale: { value: 0 }, uClear: { value: 0 }, /** words instead of colours: how many of them in a row, how many rows */ uGrid: { value: new Vector2() }, /** where this one is not (counted from 0): somebody else stands there */ uNot: { value: -1 }, /** the one that is meant (counted from 0), the light in it, and what is left of the others */ uStar: { value: new Vector3(-9, 0, 1) } };
+    this.u = { uAngles: { value: angles() }, uSize: { value: new Vector4(TILE.t * k, TILE.h * k, TILE.w * k, TILE.d * k) }, uWave: { value: -1 }, uSet: { value: 99 }, uHigh: { value: 1 }, uHole: { value: new Vector2(-9, -9) }, uPat: { value: null as Texture | null }, uPic: { value: null as Texture | null }, uPicBox: { value: new Vector4(0, 0, 1, 1) }, uPicK: { value: 0 }, /** which piece of the picture: from where, how much (less than nothing: turned round) */ uCut: { value: new Vector4(0, 0, 1, 1) }, /** its colours, mixed anew */ uTone: { value: new Matrix3() }, uTone0: { value: new Vector3() }, uGrain: { value: grain }, /** lamps in the tiles: how bright, how many tiles the light lives */ uGlow: { value: new Vector2() }, uRest: { value: T0.rest }, uPale: { value: 0 }, uClear: { value: 0 }, /** words instead of colours: how many of them in a row, how many rows */ uGrid: { value: new Vector2() }, /** where this one is not (counted from 0): somebody else stands there */ uNot: { value: -1 }, /** the one that is meant (counted from 0), the light in it, and what is left of the others */ uStar: { value: new Vector3(-9, 0, 1) } };
     const all = { ...U, ...shade.u, uLens: lens, ...this.u };
     this.mesh = new Mesh(this.g, new RawShaderMaterial({ glslVersion: GLSL3, uniforms: all, vertexShader: `${HEAD}${MOVE}
 uniform float uRest;uniform vec4 uPicBox;out vec3 vW,vN,vT;out vec2 vF,vPic;flat out vec2 vPat;flat out vec4 vK;out float vAo;flat out vec2 vL;uniform vec3 uStar;flat out float vStar;
@@ -40,7 +40,7 @@ void main(){vStar=1.-smoothstep(0.,1.,abs(float(gl_InstanceID)-uStar.x));float p
   else if(f<.5){float g=max((d-t)*cos(a2)-y*sin(max(0.,th-a2)),.02*h);vAo=max(.10,g/length(vec2(g,(h-y)*1.15)));}else if(f<2.5)vAo=1.-.18*step(.02,th);else vAo=mix(.30,.85,position.y);
   // where this dot of its back will lie in the end: there it belongs in the picture
   vec2 e;vec3 w=place(vec3(f>1.5?-uSize.x*.5+q.x*0.:q.x,f>1.5?uSize.y:q.y,q.z),uRest,e);vPic=(w.xz-uPicBox.xy)/uPicBox.zw*.5+.5;vK=vec4(f,id,th/uRest,p);vL=vec2(t,h);vec4 m=modelMatrix*vec4(r,1.);vW=m.xyz;vN=mat3(modelMatrix)*vN;vT=mat3(modelMatrix)*vT;gl_Position=projectionMatrix*viewMatrix*m;}`, fragmentShader: `${HEAD}${FILM}${LIGHT}${SHADE}${ENAMEL}${LENS}
-in vec3 vW,vN,vT;in vec2 vF,vPic;flat in vec2 vPat;flat in vec4 vK;in float vAo;flat in vec2 vL;out vec4 o;uniform vec3 cameraPosition;uniform sampler2D uPat,uPic,uGrain;uniform float uPicK,uPale,uClear;uniform vec2 uGlow,uGrid;uniform vec3 uStar;flat in float vStar;uniform vec4 uSize;
+in vec3 vW,vN,vT;in vec2 vF,vPic;flat in vec2 vPat;flat in vec4 vK;in float vAo;flat in vec2 vL;out vec4 o;uniform vec3 cameraPosition;uniform sampler2D uPat,uPic,uGrain;uniform float uPicK,uPale,uClear;uniform vec4 uCut;uniform mat3 uTone;uniform vec3 uTone0;uniform vec2 uGlow,uGrid;uniform vec3 uStar;flat in float vStar;uniform vec4 uSize;
 void main(){float f=vK.x;vec3 n=normalize(vN),T=normalize(vT),V=normalize(cameraPosition-vW);vec2 size=f<1.5?vec2(uSize.z,uSize.y):f<2.5?vec2(uSize.x,uSize.z):vec2(uSize.x,uSize.y);
   // round edges: the last bit of every face leans over
   vec2 q=vF*size,e=min(q,size-q),w=fwidth(q);float r=.055*uSize.z,px=max(w.x,w.y),k=smoothstep(r*1.6,r*.4,px);vec2 b=max(1.-e/r,0.);b*=b*sign(q-size*.5);n=normalize(n+(T*b.x+cross(n,T)*b.y)*.85*k);
@@ -48,7 +48,7 @@ void main(){float f=vK.x;vec3 n=normalize(vN),T=normalize(vT),V=normalize(camera
   float sh=shaded(vW,n),ao=vAo;ao=mix(ao,1.,edge*.35*k);vec3 c=enamel(base,n,V,.30,sh,ao,.10);
   if(uGlow.x>0.){float on=smoothstep(.15,.95,vK.z)*(.42+.58*exp(-max(vK.w-2.,0.)*uGlow.y));c+=base*uGlow.x*on*(f<.5?.3:1.)*(.5+.5*ao);}
   c=c*mix(uStar.z,1.,vStar)+base*uStar.y*vStar*(.55+.45*ao);vec3 s=film(c);
-  if(uPicK>0.&&face){vec2 g=vPic;if(all(greaterThan(g,vec2(0.)))&&all(lessThan(g,vec2(1.)))){vec4 im=texture(uPic,vec2(g.x,1.-g.y));float on=im.a*uPicK*(f>1.5?smoothstep(.25,.8,vK.z):smoothstep(.05,.50,vK.z));
+  if(uPicK>0.&&face){vec2 g=vPic;if(all(greaterThan(g,vec2(0.)))&&all(lessThan(g,vec2(1.)))){vec4 im=texture(uPic,uCut.xy+vec2(g.x,1.-g.y)*uCut.zw);im.rgb=clamp(uTone*im.rgb+uTone0,0.,1.);float on=im.a*uPicK*(f>1.5?smoothstep(.25,.8,vK.z):smoothstep(.05,.50,vK.z));
     float full=dot(uSunC,vec3(.4))*max(uSunDir.y,.12)+dot(uUp,vec3(.33)),got=dot(uSunC,vec3(.4))*max(dot(n,uSunDir),0.)*sh+dot(uUp,vec3(.33))*mix(ao,1.,.62);float rel=pow(clamp(got/full,.05,1.35),.55);rel=mix(rel,1.,uClear);vec3 R=reflect(-V,n);float fr=.03+.6*pow(1.-max(dot(n,V),0.),5.);vec3 a=im.rgb*rel*(1.-fr*.6)+film(glance(R)*fr*ao)*.5*(1.-uClear);s=mix(s,a,on);}}
   s=mix(s,vec3(dot(s,vec3(.33))),uPale);o=vec4(s+(hash(gl_FragCoord.xy)-.5)/220.,melt(length(cameraPosition-vW)));}` })); this.mesh.frustumCulled = false;
     this.dark = new Mesh(this.g, new RawShaderMaterial({ glslVersion: GLSL3, uniforms: this.u, vertexShader: `${HEAD}${MOVE}void main(){vec2 d;float tip=0.;vec3 r=place(vec3(position.x*uSize.x,position.y*uSize.y,position.z*uSize.z),lean(uWave-aA.w),d);put(r,tip,aB.z);gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(r,1.);}`, fragmentShader: "precision mediump float;out vec4 o;void main(){o=vec4(1.);}", polygonOffset: true, polygonOffsetFactor: 1.6, polygonOffsetUnits: 4 })); this.dark.frustumCulled = false; shade.scene.add(this.dark);
@@ -57,6 +57,8 @@ void main(){float f=vK.x;vec3 n=normalize(vN),T=normalize(vT),V=normalize(camera
   fill(n: number, f: (i: number) => Tile) { const a = this.A.array as Float32Array, b = this.B.array as Float32Array, m = Math.min(n, this.most); for (let i = 0; i < m; i++) { const t = f(i), j = i * 4; a[j] = t.x; a[j + 1] = t.z; a[j + 2] = t.a; a[j + 3] = t.at; b[j] = t.u; b[j + 1] = t.v; b[j + 2] = ((i * 7919) % 1009) / 1009; b[j + 3] = t.set ?? 0; } this.g.instanceCount = this.count = m; this.A.needsUpdate = this.B.needsUpdate = true; }
   /** all of them somewhere else */
   move(x: number, z: number) { for (const m of [this.mesh, this.dark]) { m.position.set(x, 0, z); m.updateMatrixWorld(true); } }
+  /** nobody needs them any more */
+  drop() { shade.scene.remove(this.dark); this.g.dispose(); (this.mesh.material as RawShaderMaterial).dispose(); (this.dark.material as RawShaderMaterial).dispose(); }
   set visible(v: boolean) { this.mesh.visible = this.dark.visible = v; }
   get visible() { return this.mesh.visible; }
 }

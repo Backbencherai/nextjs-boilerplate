@@ -1,8 +1,8 @@
 import { CUPBOARD } from "../../lib/store";
-import type { Hue } from "../parts";
 
 /* Photos and orders stay on this phone, in its own small cupboard (IndexedDB). */
-export type Shot = { id: string; at: number; text: string; hue: Hue; /** one picture, or three */ pics: Blob[] };
+/** the first letter of the id says whether it stands (t) or lies (w) */
+export type Shot = { id: string; at: number; text: string; how: "paper" | "tiles"; /** one picture, or three */ pics: Blob[] };
 export type What = "poster" | "postcard" | "polaroid";
 /** photo: number of one of our photos, or the id of one that was taken here */
 export type Item = { what: What; look: number; photo: string; size: string; n: number; text: string };
@@ -20,7 +20,7 @@ async function put(store: Store, v: { id: string }) { try { await run(store, "re
 async function drop(store: Store, id: string) { spare[store].delete(id); try { await run(store, "readwrite", (s) => s.delete(id)); } catch { /* it was not there */ } }
 
 export const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-const tell = (what: Store) => dispatchEvent(new Event(`hm:${what}`));
+const tell = (what: Store) => dispatchEvent(new Event(`eh:${what}`));
 export const shots = () => all<Shot>("shots");
 export async function keepShot(s: Shot) { await put("shots", s); tell("shots"); }
 export async function dropShot(id: string) { await drop("shots", id); tell("shots"); }
