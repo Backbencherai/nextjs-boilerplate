@@ -35,7 +35,7 @@ export class Stream {
     const g = this.g, rnd = random(22), cols = mix.map((m) => rgb(m[0])), S = new Float32Array(n * 4), C = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) { const s = [rnd(), rnd(), rnd(), rnd()], k = pick(mix, rnd()), q = cols[s[0] < .09 && (k > 9 || k === 7) ? k % 4 : k], v = .88 + .24 * rnd(); S.set(s, i * 4); C.set([q[0] * v, q[1] * v, q[2] * v], i * 3); }
     g.setAttribute("position", new BufferAttribute(new Float32Array([-1, -1, 1, -1, 1, 1, -1, 1]), 2)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute("aS", new InstancedBufferAttribute(S, 4)); g.setAttribute("aC", new InstancedBufferAttribute(C, 3)); g.instanceCount = n; g.boundingSphere = new Sphere(new Vector3(), 1);
-    this.u = { uTongue: { value: tongue }, uShot: { value: shot }, uFoggy: { value: 1 }, uFar: { value: 46 }, uClear: { value: 1 }, uT: { value: 0 }, uAt: { value: new Vector3() }, uWide: { value: 1 }, uTall: { value: .45 } };
+    this.u = { uTongue: { value: tongue }, uShot: { value: shot }, uFoggy: { value: 1 }, uFar: { value: 74 }, uClear: { value: 1 }, uT: { value: 0 }, uAt: { value: new Vector3() }, uWide: { value: 1 }, uTall: { value: .45 } };
     this.mesh = new Mesh(g, new RawShaderMaterial({ glslVersion: GLSL3, alphaToCoverage: true, side: 2, uniforms: { ...U, ...this.u }, vertexShader: `${HEAD}${FACE}
 in vec2 position;in vec4 aS;in vec3 aC;uniform float uT,uWide,uTall,uTime;uniform vec3 uAt;
 void main(){vBase=aC;

@@ -64,13 +64,13 @@ export async function decode(b: Blob): Promise<ImageBitmap | HTMLImageElement> {
 }
 
 /** a decoded picture, the first row at the bottom (the way textures want it) */
-export async function bitmap(path: string, flip = true): Promise<ImageBitmap> {
+export async function bitmap(path: string, flip = true, w = 0): Promise<ImageBitmap> {
   const b = await file(path);
-  if (await canTurn()) return createImageBitmap(b, { imageOrientation: flip ? "flipY" : "from-image", ...OPTIONS });
+  if (await canTurn()) return createImageBitmap(b, { imageOrientation: flip ? "flipY" : "from-image", ...OPTIONS, ...(w ? { resizeWidth: w, resizeQuality: "high" as const } : {}) });
   const d = await decode(b), c = document.createElement("canvas"), g = c.getContext("2d", { willReadFrequently: true })!;
-  c.width = d.width; c.height = d.height;
+  const k = w ? Math.min(1, w / d.width) : 1; c.width = Math.round(d.width * k); c.height = Math.round(d.height * k);
   if (flip) { g.translate(0, c.height); g.scale(1, -1); }
-  g.drawImage(d, 0, 0); if ("close" in d) d.close();
+  g.drawImage(d, 0, 0, c.width, c.height); if ("close" in d) d.close();
   return Object.assign(c, { close() { c.width = c.height = 0; } }) as unknown as ImageBitmap;
 }
 

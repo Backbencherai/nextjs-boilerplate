@@ -1,25 +1,24 @@
 import { computed, signal } from "@preact/signals";
 import { load, save } from "../lib/store";
-import type { Sent } from "../pages/beat/send";
 
 /** what lies open on top of the picture */
-export type Page = { id: "beat"; /** a pulse that somebody sent */ got?: Sent } | { id: "words"; n?: number } | { id: "letters"; n?: number } | { id: "sign" } | { id: "booth" } | { id: "prints"; photo?: string; /** straight to the orders */ orders?: boolean } | { id: "yours" } | { id: "menu" };
-export type Mode = "first" | "burst" | "film" | "last" | "home";
+export type Page = { id: "photos"; n?: number } | { id: "words"; n?: number } | { id: "letters"; n?: number } | { id: "deed" } | { id: "booth" } | { id: "prints"; photo?: string; /** straight to the orders */ orders?: boolean } | { id: "yours" } | { id: "menu" };
+export type Mode = "first" | "open" | "fly" | "home";
 
 export const mode = signal<Mode>("first");
 export const page = signal<Page | null>(null);
-export const quiet = signal(load("dd-quiet", false));
-/** the phone may tremble with every beat */
-export const shiver = signal(load("dd-shiver", true));
+export const quiet = signal(load("hm-quiet", false));
+/** the phone may tremble a little */
+export const shiver = signal(load("hm-shiver", true));
 /** less movement: from the phone's own settings, or because she wants it */
-export const calm = signal(load("dd-calm", matchMedia("(prefers-reduced-motion: reduce)").matches));
+export const calm = signal(load("hm-calm", matchMedia("(prefers-reduced-motion: reduce)").matches));
 export const mouse = matchMedia("(hover: hover) and (pointer: fine)").matches;
 export const device = mouse ? "computer" : "phone";
 export const tall = signal(innerWidth / innerHeight < .9);
 export const wide = computed(() => !tall.value);
 addEventListener("resize", () => { const t = innerWidth / innerHeight < .9; if (t !== tall.value) tall.value = t; });
-quiet.subscribe((v) => save("dd-quiet", v)); shiver.subscribe((v) => save("dd-shiver", v));
-calm.subscribe((v) => { save("dd-calm", v); document.documentElement.classList.toggle("calm", v); });
+quiet.subscribe((v) => save("hm-quiet", v)); shiver.subscribe((v) => save("hm-shiver", v));
+calm.subscribe((v) => { save("hm-calm", v); document.documentElement.classList.toggle("calm", v); });
 
 /* Every page that opens is a step in the browser's history, so the back button of the phone always goes one step back. */
 const steps: (Page | null)[] = [];

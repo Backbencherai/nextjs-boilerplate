@@ -2,13 +2,15 @@
 export const us = { from: "Adarsh", her: "Dewanshi", pet: "Dewuu" };
 /** how many balloons there were in the beginning: one for every time */
 export const MANY = 22000;
+/** on this day there were so many; since then there is one more every day */
+export const SINCE = [2026, 12, 15] as const;
 /** "Jiya Dhadak Dhadak": /music.mp3 if there is one, otherwise from YouTube, otherwise a small music box */
 export const song = { box: false, file: "/music.mp3", youtube: ["XzYriUsG7Ro", "iasxMdSu7Jo", "lAGux3uoGco", "I6ZHmeT_8rQ"], title: "Jiya Dhadak Dhadak", startAt: 0 };
 
 /** the photos one flies past, in this order; the others drift behind them; on the walls of the balcony room; on the lanterns; and behind the door */
-export const heroes = ["058", "059", "062", "063", "049", "047", "016", "046", "hands"];
-export const drifting = ["060", "044", "064", "061", "043", "050", "057", "051", "056", "054", "052", "053", "048", "kiss", "069"];
-export const wall = { middle: "037", left: "016", right: "015" };
+export const heroes = ["058", "059", "062", "063", "049", "047", "054", "046", "hands"];
+export const drifting = ["015", "044", "064", "061", "043", "050", "057", "051", "056", "016", "052", "053", "048", "kiss", "069"];
+export const wall = { middle: "037", left: "016", right: "060" };
 export const lanterns = ["041", "040", "038", "039", "042"];
 export const LAST = "014";
 

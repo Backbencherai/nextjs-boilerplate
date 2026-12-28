@@ -2,8 +2,8 @@ import { ClampToEdgeWrapping, DataTexture, LinearFilter, LinearMipmapLinearFilte
 import { bitmap } from "./assets";
 
 /** a picture on the chip, the way it is in the file */
-export async function tex(path: string, o: { mips?: boolean; sharp?: number; repeat?: boolean } = {}): Promise<Texture> {
-  const b = await bitmap(path), t = new Texture(b as unknown as HTMLImageElement); t.colorSpace = NoColorSpace; t.flipY = false; t.premultiplyAlpha = false; t.unpackAlignment = 1; t.generateMipmaps = !!o.mips; t.minFilter = o.mips ? LinearMipmapLinearFilter : LinearFilter; t.magFilter = LinearFilter; t.anisotropy = o.sharp ?? 1; t.wrapS = t.wrapT = o.repeat ? RepeatWrapping : ClampToEdgeWrapping; t.needsUpdate = true;
+export async function tex(path: string, o: { mips?: boolean; sharp?: number; repeat?: boolean; /** made smaller to so many dots */ wide?: number } = {}): Promise<Texture> {
+  const b = await bitmap(path, true, o.wide), t = new Texture(b as unknown as HTMLImageElement); t.colorSpace = NoColorSpace; t.flipY = false; t.premultiplyAlpha = false; t.unpackAlignment = 1; t.generateMipmaps = !!o.mips; t.minFilter = o.mips ? LinearMipmapLinearFilter : LinearFilter; t.magFilter = LinearFilter; t.anisotropy = o.sharp ?? 1; t.wrapS = t.wrapT = o.repeat ? RepeatWrapping : ClampToEdgeWrapping; t.needsUpdate = true;
   t.onUpdate = () => { b.close(); t.onUpdate = null; }; return t;
 }
 export function data(a: Float32Array, w: number, h: number, type: import("three").TextureDataType) { const t = new DataTexture(a, w, h, RGBAFormat, type); t.minFilter = t.magFilter = NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; return t; }

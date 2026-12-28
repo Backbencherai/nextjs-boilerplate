@@ -19,6 +19,8 @@ import { Trail } from "./trail";
 import { mix } from "./track";
 import { Fireworks, Glows, Rain } from "./weather";
 import { us } from "../content";
+import { light } from "../engine/light";
+import { Scraps } from "../bunch/pop";
 
 /* Everything that can be seen, in one place. The palace never moves: the ground, the clouds and the eye do.
    What it looks like in a moment is a short list of numbers. */
@@ -42,21 +44,24 @@ export const FOOT = new Vector3(0, 13.73, 0);
 
 export class Air implements World {
   readonly scene = new Scene(); readonly cam = new PerspectiveCamera(44, 1, .1, 700); readonly sky = new Sky(); readonly grain = grain(); readonly shot: Shot = { at: new Vector3(), to: new Vector3(), fov: 44 };
-  palace!: Palace; ropes!: Ropes; bunch!: Bunch; loose!: Loose; stream!: Stream; threads = new Threads(); puffs!: Puffs; nears!: Nears; meadow!: Meadow; /** the grass around the palace */ island!: Grass; trail!: Trail; rain = new Rain(); fire = new Fireworks(); glows = new Glows(); garba!: Garba; swarm = new Swarm();
+  palace!: Palace; ropes!: Ropes; bunch!: Bunch; loose!: Loose; stream!: Stream; threads = new Threads(); puffs!: Puffs; nears!: Nears; meadow!: Meadow; /** the grass around the palace */ island!: Grass; trail!: Trail; rain = new Rain(); fire = new Fireworks(); glows = new Glows(); garba!: Garba; swarm = new Swarm(); scraps = new Scraps();
   /** how she holds the phone, or where the mouse is */ lean: readonly number[] = [0, 0]; time = 0; private bolts = false;
-  constructor(readonly stage: Stage) { this.scene.add(this.sky.mesh, this.threads.mesh, this.rain.mesh, this.fire.mesh, this.glows.mesh, this.swarm.group); this.rain.set(0, 0); this.swarm.set(0, 0); this.glows.mesh.visible = false; this.threads.mesh.visible = false; }
+  constructor(readonly stage: Stage) { this.scene.add(this.sky.mesh, this.threads.mesh, this.rain.mesh, this.fire.mesh, this.glows.mesh, this.swarm.group, this.scraps.mesh); this.rain.set(0, 0); this.swarm.set(0, 0); this.glows.mesh.visible = false; this.threads.mesh.visible = false; }
   /** what the very first balloon needs: the meadow in the morning */
   async first() { const { gl } = this.stage; const [env, trees, tufts] = await Promise.all([tex("/sky/env.webp"), tex("/art/trees.webp", { mips: true }), tex("/art/grass.webp", { mips: true, sharp: 4 }), document.fonts.load("40px Kalam").catch(() => {})]); U.uEnv.value = env; this.meadow = new Meadow(this.sky, this.grain, trees, tufts); this.scene.add(this.meadow.group); this.island = new Grass(tufts, { ...this.meadow.u, uStands: { value: 1 }, uRoom: { value: 0 } }, ring(), { misty: 0, drop: { value: 0 } }); this.nears = new Nears(write(["I love", "you"], "Kalam, cursive")); const shot = photograph(gl), said = (this.said = tongues()); this.stream = new Stream(shot, said); this.loose = new Loose(shot, said, 160); this.scene.add(this.nears.mesh, this.stream.mesh, this.loose.mesh); for (const m of [this.nears.mesh, this.stream.mesh, this.threads.mesh]) m.layers.enable(1), m.layers.disable(0); this.cam.layers.enableAll(); }
   /** the meadow, the palace and all balloons */
   async start(on: (k: number) => void = () => {}) {
-    const { gl } = this.stage; let k = 0; const all = 4, step = <T,>(p: Promise<T>) => p.then((x) => { on(++k / all); return x; }); const [palace, p, puffs, day] = await Promise.all([step(Palace.load(gl, this.grain)), step(packed()), step(tex("/sky/puffs.webp")), step(tex("/sky/day.webp"))]);
-    this.palace = palace; this.ropes = new Ropes(palace.s.info); this.puffs = new Puffs(gl, puffs); this.sky.add("day", day); FOOT.set(0, palace.s.info.ring + 2.4, 0); this.bunch = new Bunch(gl, p, FOOT, this.said); this.scene.add(palace.group, this.ropes.mesh, this.island.mesh, this.puffs.mesh, this.bunch.group);
+    const { gl } = this.stage; let k = 0; const all = 4, step = <T,>(p: Promise<T>) => p.then((x) => { on(++k / all); return x; }); const [palace, p, puffs] = await Promise.all([step(Palace.load(gl, this.grain)), step(packed()), step(tex("/sky/puffs.webp")), step(this.hour("day"))]);
+    this.palace = palace; this.ropes = new Ropes(palace.s.info); this.puffs = new Puffs(gl, puffs); FOOT.set(0, palace.s.info.ring + 2.4, 0); this.bunch = new Bunch(gl, p, FOOT, this.said); this.scene.add(palace.group, this.ropes.mesh, this.island.mesh, this.puffs.mesh, this.bunch.group);
     const size = (w: number, h: number) => { this.bunch.strings.size(w, h); this.threads.u.uView.value = h; this.fire.u.uPx.value = 1 / h; }; this.stage.sized.push(size); size(this.stage.width, this.stage.height);
   }
+  /** one more hour of the day */
+  async hour(n: Name) { if (!this.sky.has(n)) this.sky.add(n, await tex(`/sky/${n}.webp`, light ? { wide: 2560 } : {})); }
   /** what comes later on the way */
-  async later() {
-    for (const n of ["sunset", "storm", "night", "sunrise"] as Name[]) this.sky.add(n, await tex(`/sky/${n}.webp`)); this.sky.u.uBolts.value = await tex("/sky/flash.webp"); this.bolts = true; this.garba = new Garba(this.grain, this.sky.panos.night!); this.trail = new Trail(this.grain, us.her); this.trail.group.visible = false; this.scene.add(this.garba.group, this.trail.group);
-  }
+  async evening() { await this.hour("sunset"); if (this.trail) return; this.trail = new Trail(this.grain, us.her); this.trail.group.visible = false; this.scene.add(this.trail.group); }
+  async storm() { await this.hour("storm"); if (this.bolts) return; this.sky.u.uBolts.value = await tex("/sky/flash.webp"); this.bolts = true; }
+  async night() { await this.hour("night"); if (this.garba) return; this.garba = new Garba(this.grain, this.sky.panos.night!); this.scene.add(this.garba.group); }
+  async later() { await this.evening(); await this.storm(); await this.night(); await this.hour("sunrise"); }
   /** puts all numbers where the shaders look */
   apply(n: Now, dt: number) {
     const { sky, palace: P } = this, t = this.time; U.uTime.value = t; this.soft = n.soft; setMood(n.a, n.b, n.t, n.lamps); sky.show(n.a, n.b, n.t); const u = sky.u; u.uMist.value = n.mist; u.uHaze.value = n.haze; u.uDim.value = n.dim; u.uSunny.value = n.sunny; (u.uMoon.value as Vector4).set(-.300, .438, -.847, n.moon); if (this.bolts) u.uBolt.value.set(...n.bolt); const f = n.bolt[0] + n.bolt[1] + n.bolt[2]; U.uFlash.value.set(.60 * f, .72 * f, .95 * f);
@@ -67,7 +72,7 @@ export class Air implements World {
       this.island.mesh.visible = on && n.build > .4; this.island.u.uMisty.value = n.drop < 90 ? 1 : 0; this.puffs.u.uGain.value = n.cloud; this.puffs.update(this.cam);
     }
     if (this.meadow) this.meadow.set(n.drop, n.chalk, n.build, n.crack);
-    this.rain.set(n.rain, .30 + n.wind * .12); if (this.garba) this.garba.set(n.garba, n.step); this.swarm.set(n.swarm, n.swarmUp); this.fire.tidy(t); if (this.nears) this.nears.update(); if (this.loose) this.loose.update(); this.threads.update(); void dt;
+    this.rain.set(n.rain, .30 + n.wind * .12); if (this.garba) this.garba.set(n.garba, n.step); this.swarm.set(n.swarm, n.swarmUp); this.fire.tidy(t); this.scraps.tidy(t); this.bunch?.tick(dt); if (this.nears) this.nears.update(); if (this.loose) this.loose.update(); this.threads.update();
   }
   private said!: Texture; private focus?: Focus; private soft = 0;
   /** onto the screen */

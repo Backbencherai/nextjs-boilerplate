@@ -4,6 +4,7 @@ import { U } from "../sky/mood";
 import { PARTY, pick, rgb, type Mix } from "./colours";
 import { COUNT, pack, random, type Packed } from "./pack";
 import { balloon } from "./shape";
+import type { Ray } from "../story/finger";
 import Packer from "./worker?worker&inline";
 
 /** packs them in the background; a browser without helpers does it right here */
@@ -56,7 +57,7 @@ void main(){
   // the storm takes some of them
   if(uGone>0.){float t=sat((uGone-aS*.0)*1.+0.-aC.w);if(aC.w<uGone){float g=min((uGone-aC.w)*6.,3.2);w+=vec3(5.5+4.*fract(aS*19.),2.2+3.5*fract(aS*23.),-1.5+5.*(fract(aS*29.)-.5))*g*g*1.4+vec3(sin(g*6.+aS*9.),cos(g*5.+aS*7.),0.)*g*.5;}}
   for(int i=0;i<3;i++){vec3 d=w-uTouch[i];float l=length(d);if(uTouch[i].y>-900.&&l<1.5)w+=d/(l+.001)*(1.5-l)*(1.5-l)*.42;}
-  for(int i=0;i<8;i++)if(uPop[i].w>0.){vec3 d=w-uPop[i].xyz;float l=length(d);if(l<.30)r=0.;w+=d/(l+.05)*exp(-l*2.2)*.22*uPop[i].w;}
+  for(int i=0;i<8;i++)if(uPop[i].w>0.){vec3 d=w-uPop[i].xyz;float l=length(d),k=uPop[i].w;if(l<.17)r*=1.-smoothstep(.0,.35,k);else w-=d/(l+.05)*exp(-l*2.6)*.16*sin(min(1.,k)*PI*.5);}
   if(r<=0.){gl_Position=vec4(2.,2.,2.,1.);return;}
   vec3 A=normalize(vec3(p.x*.55,p.y+2.6,p.z*.55)+(vec3(fract(aS*41.),fract(aS*43.),fract(aS*47.))-.5)*vec3(3.4,1.,3.4)+uWind*uSway*(1.5+sin(uTime*1.3+aS*30.)));
   vec3 V=normalize(cameraPosition-w);float c=clamp(dot(A,V),-1.,1.);vec3 Y=A-V*c;float yl=length(Y);Y=yl>.02?Y/yl:normalize(cross(V,vec3(1.,0.,0.)));vec3 X=cross(Y,V);
@@ -83,7 +84,18 @@ export class Bunch {
     this.m = new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...U, ...this.u }, alphaToCoverage: true, side: 2 }); this.mesh = new Mesh(g, this.m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 1; this.group.add(this.mesh); this.layers(.8);
     this.strings = new Strings(A, B, S, N, this.u); this.group.add(this.strings.mesh);
   }
-  private far: Uint32Array;
+  private far: Uint32Array; private spot = new Vector3();
+  /** the balloon that the ray hits first. heart: 0 or 1, the shape they are in */
+  hit(q: Ray, heart: number, most = 40): { at: Vector3; r: number; c: [number, number, number]; far: number } | null {
+    const A = this.g.getAttribute(heart > .5 ? "aB" : "aA").array as Float32Array, C = this.g.getAttribute("aC").array as Float32Array, f = this.u.uFoot.value, n = this.g.instanceCount, w = U.uWind.value; let best = -1, least = most;
+    for (let i = 0; i < n; i++) { const o = i * 4, hi = A[o + 1] / 12, k = hi * hi * 1.6 + .1, dx = A[o] + f.x + w.x * k - q.at.x, dy = A[o + 1] + f.y - q.at.y, dz = A[o + 2] + f.z + w.z * k - q.at.z, t = dx * q.d.x + dy * q.d.y + dz * q.d.z; if (t < .2 || t > least) continue; const r = A[o + 3] * .5 * 1.06 + .004 * t; if (dx * dx + dy * dy + dz * dz - t * t < r * r) { best = i; least = t; } }
+    if (best < 0) return null; const o = best * 4, hi = A[o + 1] / 12, k = hi * hi * 1.6 + .1; return { at: this.spot.set(A[o] + f.x + w.x * k, A[o + 1] + f.y, A[o + 2] + f.z + w.z * k), r: A[o + 3] * .5, c: [C[o], C[o + 1], C[o + 2]], far: least };
+  }
+  private pops = 0;
+  /** gone; after a moment there is a new one */
+  pop(at: Vector3) { (this.u.uPop.value[this.pops++ % 8] as Vector4).set(at.x, at.y, at.z, 1.9); }
+  /** the others close the gap and make room again */
+  tick(dt: number) { for (const p of this.u.uPop.value as Vector4[]) if (p.w > 0) p.w = Math.max(0, p.w - dt * .8); }
   /** only the outer balloons can be seen: how many metres deep they are drawn */
   layers(depth: number) { let a = 0, b = this.n; const want = depth * 1000; while (a < b) { const m = (a + b) >> 1; if (this.far[m] < want) a = m + 1; else b = m; } this.g.instanceCount = a; return a; }
   repaint(mix: Mix) { const C = this.g.getAttribute("aC") as InstancedBufferAttribute, rnd = random(5), cols = mix.map((m) => rgb(m[0])); for (let k = 0; k < this.n; k++) { const q = cols[pick(mix, rnd())], v = .86 + .26 * rnd(), tint = (rnd() - .5) * .06; rnd(); rnd(); C.setXYZ(k, q[0] * v * (1 + tint), q[1] * v, q[2] * v * (1 - tint)); } C.needsUpdate = true; }
