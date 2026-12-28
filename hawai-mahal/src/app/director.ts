@@ -70,13 +70,17 @@ function scene(dt: number): Now | null {
     if (LEGS[w.i].id === "night" && w.p > .03 && w.p < .36) { beat -= dt; if (beat <= 0) { beat += .29; play("dance", .9 * Math.min(1, (w.p - .03) * 14, (.36 - w.p) * 12)); } } else beat = 0;
     if (w.over) { rest += dt; if (rest > 3.4) landed(); } else rest = 0; return n;
   }
-  const h = home.value!; const n = h.at(T, dt); if (h.count !== count.value) count.value = h.count; return n;
+  const h = home.value!; if (show) return show(T, dt); const n = h.at(T, dt); if (h.count !== count.value) count.value = h.count; return n;
 }
 /** how the air sounds: the wind, the rain, birds in the morning, crickets at night */
 function weather(n: Now) {
   const m = mode.value, up = m === "first" ? 0 : m === "open" ? Math.max(0, Math.min(1, (s - AT.lift) / 2)) : 1, birds = (n.a === "first" || n.a === "dawn" ? 1 - up : 0) + (n.b === "sunrise" ? .5 * (n.a === "sunrise" ? 1 : n.t) : 0), dark = (n.a === "night" ? 1 - (n.a === n.b ? 0 : n.t) : 0) + (n.b === "night" && n.a !== n.b ? n.t : 0), covers = page.value ? .35 : 1;
   winds({ wind: (.12 + .30 * up * (.6 + .5 * n.wind)) * covers, rain: n.rain * covers, birds: birds * covers, night: dark * .7 * covers });
 }
+/** a page with a window draws its own picture into it */
+export type Show = (t: number, dt: number) => Now;
+let show: Show | null = null, shown: (() => void) | undefined;
+export function setShow(s: Show | null, end?: () => void) { shown?.(); shown = end; show = s; }
 let paleAt = 0; const root = document.documentElement;
 /** the colour of the air below, for the mist behind the words */
 function tint() { if (T - paleAt < .12 && T > paleAt) return; paleAt = T; const c = U.uLow.value, k = (v: number) => Math.round(Math.max(0, Math.min(1, v)) * 255); root.style.setProperty("--low", `${k(c.r)} ${k(c.g)} ${k(c.b)}`); root.classList.toggle("pale", c.r * .3 + c.g * .6 + c.b * .1 > .74); }

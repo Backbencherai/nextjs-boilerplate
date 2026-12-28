@@ -1,4 +1,4 @@
-import { PerspectiveCamera, Scene, Vector3, Vector4, type Texture } from "three";
+import { PerspectiveCamera, Scene, Vector3, Vector4, type Texture, type Object3D, WebGLRenderTarget } from "three";
 import { Bunch, packed, photograph } from "../bunch/bunch";
 import { Loose, Stream, Threads } from "../bunch/loose";
 import { Nears, tongues, write } from "../bunch/near";
@@ -73,6 +73,13 @@ export class Air implements World {
     }
     if (this.meadow) this.meadow.set(n.drop, n.chalk, n.build, n.crack);
     this.rain.set(n.rain, .30 + n.wind * .12); if (this.garba) this.garba.set(n.garba, n.step); this.swarm.set(n.swarm, n.swarmUp); this.fire.tidy(t); this.scraps.tidy(t); this.bunch?.tick(dt); if (this.nears) this.nears.update(); if (this.loose) this.loose.update(); this.threads.update();
+  }
+  /** something of ours without the sky behind it. Two pictures are taken, on white and on black: what differs between them is the background */
+  cut(n: Now, what: Object3D[], w: number, h: number): HTMLCanvasElement {
+    const { stage, scene, cam } = this, gl = stage.gl, was = scene.children.map((o) => o.visible), size = w * h * 4, two = [new Uint8Array(size), new Uint8Array(size)], lean = this.lean; this.lean = [0, 0];
+    stage.like(w, h, () => { this.apply(n, 0); for (const o of scene.children) o.visible = what.includes(o); const t = new WebGLRenderTarget(w, h, { samples: 4 }); two.forEach((p, i) => { gl.setClearColor(i ? 0x000000 : 0xffffff, 1); gl.setRenderTarget(t); gl.clear(); gl.render(scene, cam); gl.readRenderTargetPixels(t, 0, 0, w, h, p); }); gl.setRenderTarget(null); gl.setClearColor(0xffffff, 1); t.dispose(); });
+    scene.children.forEach((o, i) => { o.visible = was[i]; }); this.lean = lean; const c = document.createElement("canvas"), g = c.getContext("2d")!, im = g.createImageData(w, h), d = im.data, [W, B] = two; c.width = w; c.height = h;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4, o = ((h - 1 - y) * w + x) * 4, a = 255 - (W[i] - B[i] + W[i + 1] - B[i + 1] + W[i + 2] - B[i + 2]) / 3; if (a < 2) continue; const k = 255 / Math.min(255, a); d[o] = B[i] * k; d[o + 1] = B[i + 1] * k; d[o + 2] = B[i + 2] * k; d[o + 3] = a; } g.putImageData(im, 0, 0); return c;
   }
   private said!: Texture; private focus?: Focus; private soft = 0;
   /** onto the screen */

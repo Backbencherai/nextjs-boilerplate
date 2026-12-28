@@ -36,6 +36,9 @@ export class Stage {
     const a = this.cssW, b = this.cssH; this.fixed = 1; this.cssW = w; this.cssH = h; this.apply(); draw(); const p = new Promise<Blob | null>((r) => this.canvas.toBlob(r, type, fine)); this.fixed = 0; this.cssW = a; this.cssH = b; this.apply(); draw(); return p;
   }
 
+  /** for a moment everything believes that the screen is this large; the page itself does not change */
+  like<T>(w: number, h: number, f: () => T): T { const a = this.cssW, b = this.cssH; this.cssW = w; this.cssH = h; this.sized.forEach((g) => g(w, h)); try { return f(); } finally { this.cssW = a; this.cssH = b; this.sized.forEach((g) => g(this.width, this.height)); } }
+
   private sum = 0; private n = 0; private cap = 9; private rest = 3; private fine = 0; private goal = 1; private even = 0; private lows: number[] = [];
   /** called while there is little to draw: a phone that saves its battery shows 30 pictures a second and not one more */
   idle(ms: number) { if (ms > 200 || this.lows.length > 120) return; const l = this.lows; l.push(ms); if (l.length >= 24 && l.length % 8 === 0) this.goal = [...l].sort((a, b) => a - b)[l.length >> 2] > 30 ? 1.75 : 1; }

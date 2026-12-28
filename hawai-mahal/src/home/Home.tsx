@@ -23,7 +23,7 @@ function Bell({ r, i }: { r: Room; i: number }) {
 }
 export function HomeScreen() {
   const h = home.value!, low = useRef<HTMLDivElement>(null), told = h.told.value, year = newYear(), [hi, say] = useState(true), sun = load("hm-sun", 0);
-  useLayoutEffect(() => { const look = () => { const b = low.current?.offsetHeight; if (b) h.free = [innerWidth / innerHeight < .9 ? 84 : 26, b + 6]; }; look(); const o = new ResizeObserver(look); o.observe(low.current!); addEventListener("resize", look); return () => { o.disconnect(); removeEventListener("resize", look); }; }, []);
+  useLayoutEffect(() => { const look = () => { const b = low.current?.offsetHeight; if (b) h.free = [innerWidth / innerHeight < .9 ? 84 : 22, b + 4, 0, 0]; }; look(); const o = new ResizeObserver(look); o.observe(low.current!); addEventListener("resize", look); return () => { o.disconnect(); removeEventListener("resize", look); }; }, []);
   useEffect(() => { const t = setTimeout(() => say(false), 6500); return () => clearTimeout(t); }, []);
   const name = us.pet || us.her, text = year ? `Happy New Year, ${name}.` : `${greet(clock())}, ${name}.`;
   return (

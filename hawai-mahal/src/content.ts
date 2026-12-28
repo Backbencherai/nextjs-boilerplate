@@ -34,3 +34,21 @@ export const says: Record<Leg, Say[]> = {
 export const tips: Partial<Record<Leg, { from: number; to: number; text: string }[]>> = {
   door: [{ from: .68, to: .92, text: "Ring the bell" }], lift: [{ from: .02, to: .98, text: "Pop one. I have more" }], swing: [{ from: .12, to: .46, text: "Give the swing a push" }], storm: [{ from: .44, to: .66, text: "Touch the lamp" }], night: [{ from: .36, to: .80, text: "Tap the sky" }],
 };
+
+/** six letters, each for its own moment. photo: what falls out of the envelope */
+export type Letter = { when: string; text: string[]; /** may be empty */ photo: string; /** the one that somebody wrote for this palace */ own?: boolean };
+export const letters: Letter[] = [
+  { when: "I'm far away", photo: "037", text: ["Go to the balcony. Any balcony. Look up.", "That piece of sky is over me too. I checked, it's all one piece.", "So we're not far apart. We're just standing at two ends of the same ceiling.", "Now call me. I'm the one waving at the other end."] },
+  { when: "it's 3 in the morning", photo: "016", text: ["Then it's only you, me and the crickets.", "Breathe in, slowly, like you're filling a balloon. Now let it go without popping it.", "Good. That one was for today. The next one is for tomorrow. And the one after that is for nothing at all.", "I'm taking the night shift, {pet}. You can close your eyes now."] },
+  { when: "we had a fight", photo: "060", text: ["Every palace has one door that sticks. So does ours.", "I'm sitting on the other side of it with snacks and one sentence: you talk first.", "I'd rather be wrong next to you than right on my own.", "Take your time. And when you open it, I'll be the one pulling this face."] },
+  { when: "the world is too loud", photo: "049", text: ["Come up. Nobody down there has this address.", "There is no signal in a castle in the air. No messages, no \u201cquick question\u201d, no \u201cwhat will people say\u201d.", "There is one swing, one blanket, and me. I can be quiet for almost four minutes.", "Stay as long as you like. The ground can wait."] },
+  { when: "you think you can't do it", photo: "063", text: ["They told me a palace can't fly. You've seen what I think of that.", "One balloon lifts 14 grams. That is three sheets of paper. It's nothing.", "But 22,000 of them lift a house. So don't look at the house today. Just do one balloon.", "I'll hold the string."] },
+  { when: "you're so happy you could burst", photo: "062", text: ["Please don't. I've seen what happens to balloons.", "Tell me everything. From the beginning, with all the voices. I'll act surprised.", "And then we dance in the kitchen. Garba, or whatever it is that I do.", "This is the view I built the balcony for: you, like this."] },
+];
+
+/** the paper that says whose palace this is */
+export const deed = {
+  title: "Deed of a castle in the air", intro: "This paper says that the palace called Hawai Mahal, somewhere above the clouds, belongs in two equal halves to",
+  terms: ["The address is wherever the two of them are.", "The rent is one \u201cI love you\u201d a day, to be paid by both. A balloon goes up for every single one.", "The swing has two seats. Neither of them may be given away.", "Nobody moves out."],
+  valid: "Valid from the second signature on, for good, and in any weather.",
+};

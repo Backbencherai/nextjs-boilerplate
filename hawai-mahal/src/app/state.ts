@@ -22,7 +22,7 @@ calm.subscribe((v) => { save("hm-calm", v); document.documentElement.classList.t
 
 /* Every page that opens is a step in the browser's history, so the back button of the phone always goes one step back. */
 const steps: (Page | null)[] = [];
-export function go(p: Page) { steps.push(page.value); try { history.pushState({ dd: steps.length }, ""); } catch { /* a page inside a page */ } page.value = p; }
+export function go(p: Page) { steps.push(page.value); try { history.pushState({ hm: steps.length }, ""); } catch { /* a page inside a page */ } page.value = p; }
 /** the same step, another page */
 export function swap(p: Page) { page.value = p; }
 export function back() { if (!steps.length) { page.value = null; return; } const want = steps.length; try { history.back(); } catch { /* then without */ } setTimeout(() => { if (steps.length === want) page.value = steps.pop()!; }, 260); }

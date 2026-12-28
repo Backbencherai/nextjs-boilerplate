@@ -20,11 +20,13 @@ export const today = () => { const d = new Date(), a = Date.UTC(SINCE[0], SINCE[
 export const newYear = (d = new Date()) => (d.getMonth() === 11 && d.getDate() === 31 && d.getHours() >= 17 ? d.getFullYear() + 1 : d.getMonth() === 0 && d.getDate() === 1 ? d.getFullYear() : 0);
 const COL = ["#E4173A", "#F7468A", "#FFAA1F", "#FF6B5E", "#FF86B4"].map(rgb), FACE: Partial<Record<Name, number>> = { day: -16, sunset: 34, sunrise: -12, night: -8 };
 
+/** what is taken at the top, at the bottom, on the left and on the right, in pixels */
+export type Free4 = [number, number, number, number];
 export class Home {
   /** the hour she has chosen, or null: her own clock */ readonly hour = signal<number | null>(null); /** a few words back */ readonly told = signal<{ text: string; sub?: string; key: number } | null>(null); count = MANY;
-  /** what the page leaves free, in pixels from the top and from the bottom */ free: [number, number] = [70, 250]; private h = clock(); private az = 0; private azV = 0; private el = 0; private held = false; private touched = -99; private t = 0; private hush = 0; private n = 0; private door = 0; private open = 0; private up: { b: Free; s: Thread; t: number; x: number; z: number; k: number }[] = []; private party = 0; private base = MANY; private lastTap = -99;
+  /** what the page leaves free, in pixels from the top and from the bottom */ free: Free4 = [70, 250, 0, 0]; /** the same while a page with a window is open */ over: Free4 | null = null; private fr: Free4 = [70, 250, 0, 0]; private h = clock(); private az = 0; private azV = 0; private el = 0; private held = false; private touched = -99; private t = 0; private hush = 0; private n = 0; private door = 0; private open = 0; private up: { b: Free; s: Thread; t: number; x: number; z: number; k: number }[] = []; private party = 0; private base = MANY; private lastTap = -99;
   constructor(private air: Air, private fly: Flight) {}
-  enter(t: number) { this.t = this.touched = t; this.az = 0; this.azV = .10; this.el = 0; this.h = this.hour.value ?? clock(); this.base = this.count = today(); this.open = this.door = 0; }
+  enter(t: number) { this.t = this.touched = t; this.az = 0; this.azV = .10; this.el = 0; this.h = this.hour.value ?? clock(); this.base = this.count = today(); this.open = this.door = 0; this.fr = [...(this.over ?? this.free)]; }
   leave() { this.up.length = 0; this.air.loose.list.length = this.air.threads.list.length = 0; this.told.value = null; }
   hold(on: boolean) { this.held = on; this.touched = this.t; if (on) this.azV = 0; }
   drag(dx: number, dy: number) { const over = Math.max(0, (Math.abs(this.az) - 62) / 14); this.az -= dx * 105 * (Math.sign(-dx) === Math.sign(this.az) ? 1 / (1 + over * over * 9) : 1); this.el = clamp(this.el + dy * 34, -12, 22); this.touched = this.t; }
@@ -42,12 +44,18 @@ export class Home {
     const r = f.tap(x, y, 6, .5); if (!r) return null; if (r.play?.[0][0] === "knock") { const was = this.open; this.open = was ? 0 : 1; return { play: was ? [["door", .7]] : [["door", 1], ["blue", .5, .8]], told: was ? undefined : { text: "Come in. It was always you." }, shake: 14 }; } return r;
   }
   private dark = 0;
+  /** the sky at her hour */
+  light(n: Now, dt: number) {
+    const A = this.air, goal = this.hour.value ?? clock(); let gap = goal - this.h; if (gap > 12) gap -= 24; if (gap < -12) gap += 24; this.h = (this.h + clamp(gap, -9 * dt, 9 * dt) + 24) % 24; const [a, b, k] = moment(this.h), has = (m: Name): Name => (A.sky.has(m) ? m : "day"); n.a = has(a); n.b = has(b); n.t = n.a === n.b ? 0 : k;
+    this.dark = n.a === n.b ? (n.a === "night" ? 1 : 0) : (n.a === "night" ? 1 - k : 0) + (n.b === "night" ? k : 0); n.moon = this.dark; n.sunny = 1;
+  }
+  /** the name of the sky one sees at her hour, for pictures of it */
+  mood(): Name { const [a, b, k] = moment(this.hour.value ?? clock()), m = k > .5 ? b : a; return this.air.sky.has(m) ? m : "day"; }
   at(t: number, dt: number): Now {
-    const A = this.air, n = still(), f = this.fly, S = A.stage; this.t = t; const goal = this.hour.value ?? clock(); let gap = goal - this.h; if (gap > 12) gap -= 24; if (gap < -12) gap += 24; this.h = (this.h + clamp(gap, -9 * dt, 9 * dt) + 24) % 24; const [a, b, k] = moment(this.h), has = (m: Name): Name => (A.sky.has(m) ? m : "day"); n.a = has(a); n.b = has(b); n.t = n.a === n.b ? 0 : k;
-    const night = (n.a === "night" ? 1 - k : 0) + (n.b === "night" && a !== b ? k : n.a === "night" && n.a === n.b ? k : 0); this.dark = n.a === n.b ? (n.a === "night" ? 1 : 0) : night; n.moon = this.dark; n.sunny = 1; n.heart = 1; n.wind = .42 + .10 * Math.sin(t * .23);
+    const A = this.air, n = still(), f = this.fly, S = A.stage; this.t = t; this.light(n, dt); n.heart = 1; n.wind = .42 + .10 * Math.sin(t * .23);
     // a finger turns her around the palace; afterwards it drifts by itself
     this.azV *= Math.exp(-dt / .7); if (!this.held) this.az += this.azV * dt; const idle = smooth(3, 7, t - this.touched), far = Math.max(0, Math.abs(this.az) - 62); if (!this.held) { this.az -= Math.sign(this.az) * far * (1 - Math.exp(-dt * 4)); this.az += (13 * Math.sin(t * .09) - this.az) * (1 - Math.exp(-dt * .35)) * idle; this.el += (0 - this.el) * (1 - Math.exp(-dt * .5)) * idle; }
-    const face = mix(FACE[n.a] ?? -10, FACE[n.b] ?? -10, n.t), H = S.cssH, W = S.cssW, [top, low] = this.free, lo = -2.4, hi = 25.3, px = Math.min((H - top - low) / (hi - lo), (W * .95) / 12.9), mid = (hi + lo) / 2, c = (top + (H - low)) / 2 - H / 2, tall = W / H < .9; n.view = { az: face + this.az, el: 1.5 + this.el, x: 0, y: mid + c / px, z: 0, w: .1, h: (H / px) * (tall ? .90 : .92), fov: 44, room: 0, roll: 0 };
+    const face = mix(FACE[n.a] ?? -10, FACE[n.b] ?? -10, n.t), H = S.cssH, W = S.cssW; const want = this.over ?? this.free, slow = 1 - Math.exp(-dt * 4.5); want.forEach((q, i) => { this.fr[i] += (q - this.fr[i]) * slow; }); const [top, low, left, right] = this.fr, lo = -4.2, hi = 27.0, px = Math.max(4, Math.min((H - top - low) / (hi - lo), ((W - left - right) * .95) / 12.9)), mid = (hi + lo) / 2, c = (top + (H - low)) / 2 - H / 2, s0 = -((left + (W - right)) / 2 - W / 2) / px, a0 = ((face + this.az) * Math.PI) / 180, tall = W / H < .9; n.view = { az: face + this.az, el: 1.5 + this.el, x: s0 * Math.cos(a0), y: mid + c / px, z: s0 * Math.sin(a0), w: .1, h: (H / px) * (tall ? .90 : .92), fov: 44, room: 0, roll: 0 };
     this.open += 0; this.door += (this.open - this.door) * (1 - Math.exp(-dt * 2.6)); const m = f.home(n, t, dt, this.door); m.swarm = this.dark * .75; m.swarmUp = t * .012; m.garba = 0; f.sprinkle(.8 - .35 * this.dark, t);
     // balloons she has sent up
     const L = A.loose.list, T = A.threads.list; L.length = T.length = 0; this.up = this.up.filter((u) => t - u.t < 16); for (const u of this.up) { const s = t - u.t, g = clamp(s / .5), rise = Math.max(0, s - .35), e = 1 - (1 - g) ** 3; u.b.r = .30 * (e + .14 * Math.sin(g * Math.PI)); u.b.y = u.b.y + (.55 + .5 * smooth(0, 3, rise)) * dt * (rise > 0 ? 1.6 : 0); u.b.x = u.x + .35 * Math.sin(rise * .7 + u.k) * Math.min(1, rise); u.b.z = u.z; u.b.ax = .10 * Math.sin(s * 1.1 + u.k); u.b.az = .10 * Math.cos(s * .9 + u.k); const q = u.b.r * 1.5; u.s.a.set(u.b.x - u.b.ax * q, u.b.y - q, u.b.z - u.b.az * q); u.s.b.set(u.s.a.x - .12 * Math.sin(s * 1.3), u.s.a.y - 1.1, u.s.a.z); L.push(u.b); T.push(u.s); }

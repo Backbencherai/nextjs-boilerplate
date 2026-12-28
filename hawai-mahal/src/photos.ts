@@ -25,3 +25,9 @@ export const INSTANT = { tall: .742, long: 1.597 }; export const instant = (id: 
 export function crop(id: string, want: number): [number, number, number, number] { const r = ratio(id), p = photo(id); if (r > want) { const w = want / r; return [(1 - w) / 2, 0, w, 1]; } const h = r / want, free = 1 - h, k = p.top ?? .12; return [0, Math.min(free, k * (free / Math.max(.001, 1 - r))), 1, h]; }
 /** the same for CSS object-position */
 export const place = (id: string, want = 1) => { const [x, y, w, h] = crop(id, want); return `${w < 1 ? ((x / (1 - w)) * 100).toFixed(1) : 50}% ${h < 1 ? ((y / (1 - h)) * 100).toFixed(1) : 50}%`; };
+/** how they hang on the wall. Somebody else's photos simply hang in one row */
+const WALL: [string, string[]][] = [
+  ["Behaving, mostly", ["058", "059", "062", "063", "049", "064", "061", "060", "056", "048", "057", "047"]], ["17 October, garba", ["042", "040", "038", "041", "kiss", "039"]], ["This shoulder is taken", ["014", "015", "016", "046"]],
+  ["Dressed as gods", ["054", "053"]], ["Far, near, nearer", ["037", "hands", "043", "044", "069"]], ["Cut, glued, kept", ["050", "051", "052", "055"]],
+];
+export const hung = (): [string, string[]][] => { const all = WALL.map(([t, l]): [string, string[]] => [t, l.filter(known)]).filter((w) => w[1].length); return all.reduce((a, w) => a + w[1].length, 0) === photos.length ? all : [["", photos.map((p) => p.id)]]; };

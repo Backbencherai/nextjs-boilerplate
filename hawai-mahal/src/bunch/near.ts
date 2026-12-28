@@ -25,21 +25,21 @@ export class Nears {
   readonly list: Near[] = []; readonly mesh: Mesh; private g = new InstancedBufferGeometry(); private m: InstancedBufferAttribute[]; private c: InstancedBufferAttribute; private d: InstancedBufferAttribute; readonly u;
   constructor(ink: CanvasTexture, private most = 24, seg = 56, rings = 60) {
     const b = balloon(seg, rings), g = this.g; for (const k of ["position", "normal"]) g.setAttribute(k, b.getAttribute(k)); g.setIndex(b.index as BufferAttribute); g.boundingSphere = new Sphere(new Vector3(), 1); const at = (k: number) => { const a = new InstancedBufferAttribute(new Float32Array(most * k), k); a.setUsage(DynamicDrawUsage); return a; };
-    this.m = [0, 1, 2, 3].map((i) => { const a = at(4); g.setAttribute(`m${i}`, a); return a; }); this.c = at(4); this.d = at(2); g.setAttribute("aC", this.c); g.setAttribute("aD", this.d); this.u = { uInk: { value: ink }, uFoggy: { value: 0 }, uClear: { value: 1 } };
+    this.m = [0, 1, 2, 3].map((i) => { const a = at(4); g.setAttribute(`m${i}`, a); return a; }); this.c = at(4); this.d = at(2); g.setAttribute("aC", this.c); g.setAttribute("aD", this.d); this.u = { uInk: { value: ink }, uFoggy: { value: 0 }, uClear: { value: 1 }, uWhite: { value: 1 }, uRich: { value: 0 } };
     this.mesh = new Mesh(g, new RawShaderMaterial({ glslVersion: GLSL3, uniforms: { ...U, ...this.u }, vertexShader: `${HEAD}
 in vec3 position,normal;in vec4 m0,m1,m2,m3,aC;in vec2 aD;uniform mat4 projectionMatrix,viewMatrix;uniform vec3 cameraPosition;out vec3 vN,vV,vP;flat out vec4 vC;flat out float vI;out float vThin;
 void main(){float f=aC.w,k=pow(f,.62);vec3 p=position,n=normal;float neck=smoothstep(-.95,-1.36,p.y);
   // little breath: a small soft pear; more breath: a round one
   float low=smoothstep(.55,-1.15,p.y);float w=mix(mix(.30,.13,low),1.,k),h=mix(.42,1.,mix(k,k*k,.35));float wn=mix(w,mix(.62,1.,f),neck);p.xz*=wn;p.y=mix((p.y+1.)*h-1.,p.y,neck);n=normalize(vec3(n.x*h,n.y*w+(1.-k)*low*-.18*length(n.xz),n.z*h));
   mat4 m=mat4(m0,m1,m2,m3);vec4 q=m*vec4(p,1.);vN=mat3(m)*n;vV=cameraPosition-q.xyz;vP=vec3(position.x,position.y,position.z);vC=aC;vI=aD.x;vThin=mix(.0,1.,k)*(1.-.75*neck)*(1.-.35*smoothstep(.93,1.,position.y));gl_Position=projectionMatrix*viewMatrix*q;}`, fragmentShader: `${HEAD}${FILM}${LIGHT}${LATEX}
-in vec3 vN,vV,vP;flat in vec4 vC;flat in float vI;in float vThin;out vec4 o;uniform sampler2D uInk;uniform vec3 uLow;uniform float uFoggy,uClear;
-void main(){vec3 N=normalize(vN),V=normalize(vV);float nv=sat(dot(N,V));vec3 base=mix(vC.rgb*vC.rgb*.55,vC.rgb,vThin);
+in vec3 vN,vV,vP;flat in vec4 vC;flat in float vI;in float vThin;out vec4 o;uniform sampler2D uInk;uniform vec3 uLow;uniform float uFoggy,uClear,uWhite,uRich;
+void main(){vec3 N=normalize(vN),V=normalize(vV);float nv=sat(dot(N,V));vec3 base=mix(vC.rgb*vC.rgb*.55,vC.rgb,vThin);base=mix(base,base*base,uRich);
   vec3 c=latex(base,N,V,1.,vec3(1.),vec3(1.),mix(.55,1.,vThin),uClear,.55);
   // the light that went in on the sunny side leaves on the other one, and the back wall shines through a little
   vec3 dense=pow(base,vec3(1.3));float spot=pow(sat(dot(N,-reflect(uSunDir,V)*.35-uSunDir*.75)),5.);c+=dense*uSunC*spot*.55*vThin;c+=dense*around(-V)*.16*vThin*nv;
   // a second, dimmer mirror image from the inner skin
   vec3 R=reflect(-V,normalize(N*vec3(-1.,-1.,1.)+V*.9));c+=env(R)*.022*vThin*uClear;c*=mix(1.,.86+.14*smoothstep(.0,.35,nv),1.);
-  if(vI>.001&&vP.z>0.){vec2 q=vP.xy*vec2(.60,.60)+vec2(.5,.47);float i=texture(uInk,q).r*step(0.,q.x)*step(q.x,1.)*step(0.,q.y)*step(q.y,1.);i=smoothstep(.35,.65,i)*vI;vec3 w=vec3(1.,.985,.96)*(.62+.45*(around(N)*.8+uSunC*(.55*sat(dot(N,uSunDir))+.16)+uFlash));c=mix(c,w,i*.95);}
+  if(vI>.001&&vP.z>0.){vec2 q=vP.xy*vec2(.60,.60)+vec2(.5,.47);float i=texture(uInk,q).r*step(0.,q.x)*step(q.x,1.)*step(0.,q.y)*step(q.y,1.);i=smoothstep(.35,.65,i)*vI;vec3 w=vec3(1.,.985,.96)*uWhite*(.62+.45*(around(N)*.8+uSunC*(.55*sat(dot(N,uSunDir))+.16)+uFlash));c=mix(c,w,i*.95);}
   c=film(c);o=vec4(mix(c,uLow,uFoggy*sat(length(vV)/60.)),1.);}` })); this.mesh.frustumCulled = false; this.mesh.renderOrder = 1;
   }
   /** a matrix that puts something onto this balloon (its own axis is up) */
