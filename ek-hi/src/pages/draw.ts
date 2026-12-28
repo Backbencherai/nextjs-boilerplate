@@ -1,14 +1,17 @@
-import { file, decode } from "../engine/assets";
-import { HUE, type Hue } from "./parts";
+import { decode, file } from "../engine/assets";
+import { DYE, type Dye } from "../world/cloth";
+import { heart } from "../world/faces";
+export { heart };
 export { stampPath } from "./stamp";
 
-/* What is needed again and again when something is drawn on paper: letters, arches, and the window of the palace. */
+/* What is needed again and again when something is drawn on paper: letters, woven borders, tiles, and the two that lean on
+   each other. */
 export type G = CanvasRenderingContext2D;
 export type Paint = (x: number, y: number, w: number, h: number) => void;
-export const SHOW = "Yatra, Georgia, serif", TEXT = 'Laila, "Noto Sans Devanagari", Georgia, serif', HAND = 'Kalam, "Segoe Print", cursive';
+export const SHOW = "Rozha, Georgia, serif", TEXT = 'Mukta, "Noto Sans Devanagari", system-ui, sans-serif', HAND = 'Hand, "Segoe Print", cursive';
 let fonts: Promise<unknown> | null = null;
 /** letters have to be there before anything is drawn with them */
-export const ready = () => (fonts ??= Promise.all(["400 60px Yatra", "400 60px Kalam", "400 30px Laila", "500 30px Laila", "600 30px Laila"].flatMap((f) => [document.fonts.load(f, "Aa\u201c").catch(() => null), document.fonts.load(f, "हवाई").catch(() => null)])));
+export const ready = () => (fonts ??= Promise.all(["400 60px Rozha", "400 60px Hand", "400 30px Mukta", "500 30px Mukta", "600 30px Mukta", "700 30px Mukta"].flatMap((f) => [document.fonts.load(f, "Aa\u201c").catch(() => null), document.fonts.load(f, "\u090f\u0915").catch(() => null)])));
 export const toBlob = (c: HTMLCanvasElement, q = .93) => new Promise<Blob | null>((r) => c.toBlob(r, "image/jpeg", q));
 export const day = (at: number) => new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 export function paper(w: number, h: number): [HTMLCanvasElement, G] { const c = document.createElement("canvas"); c.width = Math.round(w); c.height = Math.round(h); const g = c.getContext("2d")!; g.imageSmoothingQuality = "high"; g.textAlign = "center"; return [c, g]; }
@@ -22,38 +25,55 @@ export function head(g: G, text: string, w: number, h: number, top: number, face
 }
 /** writes these lines around a middle (y) */
 export function lines(g: G, t: ReturnType<typeof head>, x: number, y: number) { const y0 = y - ((t.l.length - 1) * t.lh) / 2 + t.s * .34; t.l.forEach((l, i) => g.fillText(l, x, y0 + i * t.lh)); }
-
 /** the lines one finds on money: a rose of many waves */
 export function rose(g: G, x: number, y: number, r: number, n: number, k: number, deep: number, colour: string, a = .5, w = 1) { g.save(); g.strokeStyle = colour; g.globalAlpha = a; g.lineWidth = w; for (let j = 0; j < n; j++) { g.beginPath(); for (let i = 0; i <= 360; i++) { const t = (i / 360) * Math.PI * 2, q = r * (1 - deep * .5 + deep * .5 * Math.sin(k * t + (j / n) * Math.PI * 2)) * (.62 + .38 * (j / n)); g[i ? "lineTo" : "moveTo"](x + Math.cos(t) * q, y + Math.sin(t) * q); } g.closePath(); g.stroke(); } g.restore(); }
-/** an arch with small round bites, as everywhere in this house. high: how tall the round part is, in parts of half its width */
-export function arch(g: G, x: number, y: number, w: number, h: number, bites = 7, high = 1.02) { const r = w / 2, top = y + r * (high + .03), n = bites; g.beginPath(); g.moveTo(x, y + h); g.lineTo(x, top); const P = (i: number): [number, number] => { const t = Math.PI - (i / n) * Math.PI; return [x + r + Math.cos(t) * r, top - Math.sin(t) * r * high]; }; for (let i = 0; i < n; i++) { const a = P(i), b = P(i + 1), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], d = [m[0] - (x + r), m[1] - top], l = Math.hypot(d[0], d[1]) || 1, k = Math.hypot(b[0] - a[0], b[1] - a[1]) * .56; g.quadraticCurveTo(m[0] + (d[0] / l) * k, m[1] + (d[1] / l) * k, b[0], b[1]); } g.lineTo(x + w, y + h); g.closePath(); }
-/** a straight window with two small bites in its upper corners */
-export function scoop(g: G, x: number, y: number, w: number, h: number, r: number) { g.beginPath(); g.moveTo(x, y + h); g.lineTo(x, y + r); g.arc(x, y, r, Math.PI / 2, 0, true); g.lineTo(x + w - r, y); g.arc(x + w, y, r, Math.PI, Math.PI / 2, true); g.lineTo(x + w, y + h); g.closePath(); }
 /** letters around a circle. mid: where their middle is; flip: they stand on the inside, below */
 export function round(g: G, text: string, mid: number, R: number, flip = false, wide = 2.4) { const L = [...text], ww = L.map((q) => g.measureText(q).width + wide), s = flip ? -1 : 1, all = ww.reduce((a, q) => a + q, 0); let a = mid - (s * all) / 2 / R; L.forEach((q, i) => { a += (s * ww[i]) / 2 / R; g.save(); g.rotate(a); g.translate(0, -R); if (flip) g.rotate(Math.PI); g.fillText(q, 0, 0); g.restore(); a += (s * ww[i]) / 2 / R; }); }
 
-/* The window of the palace: rendered once in pink, painted over here in any other colour of the house. */
-export const FRAMES = {
-  tall: { w: 1000, h: 1360, hole: [.0850, .1010, .8300, .7640], plate: [.2400, .9015, .5190, .0676] },
-  wide: { w: 1240, h: 966, hole: [.0735, .1800, .8530, .6605], plate: [.2944, .8841, .4104, .0807] },
-} as const;
-export type Shape = keyof typeof FRAMES;
-/** the colours one can paint its wall in */
-export const WALLS: Hue[] = ["teal", "pink", "blue", "gold", "white"];
-const PINK = [239, 149, 131], rgb = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)), done = new Map<string, Promise<HTMLCanvasElement>>();
-export function frame(s: Shape, hue: Hue): Promise<HTMLCanvasElement> {
-  const key = s + hue; let p = done.get(key); if (!p) {
-    p = (async () => { const F = FRAMES[s], [c, g] = paper(F.w, F.h), [b, m] = await Promise.all([decode(await file(`/art/frame-${s}.webp`)), decode(await file(`/art/frame-${s}-m.webp`))]); if (hue !== "pink") { const [mc, mg] = paper(F.w, F.h); mg.drawImage(m, 0, 0, F.w, F.h); const M = mg.getImageData(0, 0, F.w, F.h).data; g.drawImage(b, 0, 0, F.w, F.h); const d = g.getImageData(0, 0, F.w, F.h), D = d.data, k = rgb(HUE[hue]).map((v, i) => v / PINK[i] - 1); for (let i = 0; i < D.length; i += 4) { const a = M[i] / 255; if (a > .01) for (let q = 0; q < 3; q++) D[i + q] *= 1 + k[q] * a; } g.putImageData(d, 0, 0); mc.width = 0; } else g.drawImage(b, 0, 0, F.w, F.h); for (const q of [b, m]) if ("close" in q) q.close(); return c; })();
-    done.set(key, p); p.catch(() => done.delete(key));
-  } return p;
+/* Woven out of small tiles, all around something. */
+export type Yarn = [Dye, Dye, Dye, Dye];
+let lit: HTMLCanvasElement | null = null;
+/** the light on one small tile that lies there: dark where the one before rests on it, bright along its upper edge */
+const light = () => { if (lit) return lit; const [c, k] = paper(32, 32); let G = k.createLinearGradient(0, 0, 32, 0); for (const [a, q] of [[0, "rgba(28,0,12,.55)"], [.13, "rgba(28,0,12,.20)"], [.42, "rgba(28,0,12,0)"], [.62, "rgba(255,255,255,0)"], [.86, "rgba(255,255,255,.17)"], [.93, "rgba(255,255,255,.50)"], [1, "rgba(255,255,255,.12)"]] as const) G.addColorStop(a, q); k.fillStyle = G; k.fillRect(0, 0, 32, 32); G = k.createLinearGradient(0, 0, 0, 32); for (const [a, q] of [[0, "rgba(28,0,12,.40)"], [.10, "rgba(255,255,255,.12)"], [.2, "rgba(255,255,255,0)"], [.86, "rgba(28,0,12,0)"], [1, "rgba(28,0,12,.44)"]] as const) G.addColorStop(a, q); k.fillStyle = G; k.fillRect(0, 0, 32, 32); return (lit = c); };
+/** a border n tiles wide just inside this rectangle. cell: about how large a tile is. Gives how wide it became */
+export function weave(g: G, x: number, y: number, w: number, h: number, cell: number, c: Yarn, n = 7) {
+  const nx = Math.round(w / cell) | 1, ny = Math.round(h / cell) | 1, dx = w / nx, dy = h / ny, [A, B, C, D] = c.map((q) => DYE[q]), cx = (nx - 1) / 2, cy = (ny - 1) / 2, L = light(); g.save();
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const r = Math.min(i, j, nx - 1 - i, ny - 1 - j); if (r >= n) { i = nx - 1 - n; continue; } const top = r === j || r === ny - 1 - j, s = Math.abs(top ? i - cx : j - cy), mid = (n - 1) / 2, m = Math.abs(((s + 4) % 8) - 4) + Math.abs(r - mid); let col = r === 0 || r === n - 1 ? (s % 2 ? B : A) : m < .6 ? D : m < 1.6 ? C : m < 2.6 ? D : m < 3.6 ? B : A;
+    // the corners are one tile each
+    if (Math.min(i, nx - 1 - i) < n && Math.min(j, ny - 1 - j) < n) { const u = Math.min(i, nx - 1 - i) - mid, v = Math.min(j, ny - 1 - j) - mid, q = Math.abs(u) + Math.abs(v); col = q < .6 ? D : q < 1.6 ? C : q < 2.6 ? D : q < 3.6 ? B : q < 4.6 ? D : A; }
+    g.fillStyle = col; g.fillRect(x + i * dx, y + j * dy, dx + .5, dy + .5); g.drawImage(L, x + i * dx, y + j * dy, dx, dy); const luck = (((i * 73 + j * 151) * 7919) % 101) / 101 - .5; g.fillStyle = luck > 0 ? `rgba(255,255,255,${luck * .14})` : `rgba(20,0,10,${-luck * .2})`; g.fillRect(x + i * dx, y + j * dy, dx, dy);
+  }
+  const W = n * dx, H = n * dy; g.strokeStyle = "rgba(40,6,18,.30)"; g.lineWidth = Math.max(1, dx * .12); g.strokeRect(x + W, y + H, w - 2 * W, h - 2 * H); g.restore(); return W;
 }
-/** the painted wall itself, with the strokes of the brush */
-export async function wall(g: G, hue: Hue, x: number, y: number, w: number, h: number, tile: number) { const b = await decode(await file("/art/plaster.webp")), [c, q] = paper(tile, tile); q.drawImage(b, 0, 0, tile, tile); if ("close" in b) b.close(); g.save(); g.fillStyle = HUE[hue]; g.fillRect(x, y, w, h); g.globalCompositeOperation = "soft-light"; g.fillStyle = g.createPattern(c, "repeat")!; g.translate(x, y); g.fillRect(0, 0, w, h); g.restore(); }
-/** something seen through this window: x, y and width of the whole frame */
-export async function windowAt(g: G, s: Shape, hue: Hue, x: number, y: number, w: number, paint: Paint, text = "") {
-  const F = FRAMES[s], h = (w * F.h) / F.w, [a, b, c, d] = F.hole; g.save(); g.beginPath(); g.rect(x + a * w, y + b * h, c * w, d * h); g.clip(); paint(x + a * w, y + b * h, c * w, d * h); g.restore(); g.drawImage(await frame(s, hue), x, y, w, h); if (text) onPlate(g, text, x + F.plate[0] * w, y + F.plate[1] * h, F.plate[2] * w, F.plate[3] * h); return h;
+/** a corner of the salt desert, seen from above */
+export async function salt(g: G, x: number, y: number, w: number, h: number, tile: number) { const b = await decode(await file("/art/salt.webp")), [c, q] = paper(tile, tile); q.drawImage(b, 0, 0, tile, tile); if ("close" in b) b.close(); g.save(); g.translate(x, y); g.fillStyle = g.createPattern(c, "repeat")!; g.fillRect(0, 0, w, h); g.restore(); }
+
+const mixed = (hex: string, k: number) => { const n = parseInt(hex.slice(1), 16), q = [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k))); return `rgb(${q.join()})`; };
+/** glazed: brighter where the sky lies in it, darker at the lower end */
+export function glaze(g: G, x: number, y: number, w: number, h: number, r: number, colour: string) { const G = g.createLinearGradient(x, y, x + w * .5, y + h); G.addColorStop(0, mixed(colour, .24)); G.addColorStop(.34, colour); G.addColorStop(1, mixed(colour, -.26)); g.fillStyle = G; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); const e = Math.min(w, h) * .02; g.save(); g.clip(); g.lineWidth = e * 2; g.strokeStyle = "rgba(255,255,255,.34)"; g.beginPath(); g.roundRect(x, y + e * .4, w, h * 1.2, r); g.stroke(); g.restore(); }
+/** dots of a tile inside this square */
+export function pips(g: G, n: number, x: number, y: number, s: number, colour = "#fff4dc") { const at = [[], [4], [2, 6], [2, 4, 6], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]][n] ?? []; g.save(); for (const k of at) { const px = x + s * (.22 + .28 * (k % 3)), py = y + s * (.22 + .28 * Math.floor(k / 3)), r = s * .092; g.fillStyle = "rgba(30,0,12,.30)"; g.beginPath(); g.arc(px, py - r * .10, r * 1.14, 0, 7); g.fill(); g.fillStyle = colour; g.beginPath(); g.arc(px, py, r, 0, 7); g.fill(); } g.restore(); }
+/** the brass pin and the groove. across: the groove runs from left to right */
+export function pin(g: G, x: number, y: number, len: number, across: boolean, k = 1, dark = "rgba(60,20,20,.42)") { g.save(); g.translate(x, y); if (!across) g.rotate(Math.PI / 2); g.fillStyle = dark; g.fillRect(-len / 2, -k * .75, len * .45, k * 1.5); g.fillRect(len * .05, -k * .75, len * .45, k * 1.5); const r = k * 3.6, G = g.createRadialGradient(-r * .3, -r * .35, 0, 0, 0, r); G.addColorStop(0, "#fff3c4"); G.addColorStop(.5, "#d9a441"); G.addColorStop(1, "#7d5411"); g.fillStyle = G; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); g.restore(); }
+
+/* The two of them, the way they stand in the desert (act/pair.ts), only drawn. */
+const H = 3.4, T = .62, F = 1.28, LEAN = Math.asin(F / H);
+export type Two = { a: string; b: string; /** the colours of their tiles */ c?: [string, string]; ink?: string };
+/** x: the middle, y: the ground, h: how high they are together. mirror: how much of them is seen in the wet salt */
+export function pair(g: G, x: number, y: number, h: number, o: Two, mirror = 0) {
+  const u = h / 3.42, [ca, cb] = o.c ?? ["#0C7C78", "#C4122F"], ink = o.ink ?? "#F6CF7C", one = (dir: 1 | -1, name: string, colour: string) => {
+    g.save(); g.translate(x + dir * (F + (T / 2) * Math.cos(LEAN)) * u, y - (T / 2) * Math.sin(LEAN) * u); g.rotate(-dir * LEAN); g.scale(u, u); glaze(g, -T / 2, -H, T, H, .05, colour); g.fillStyle = g.strokeStyle = ink; heart(g, 0, -.215, .078); g.fill(); g.fillRect(-T * .34, -H + .20, T * .68, .013); g.beginPath(); g.arc(0, -H + .207, .020, 0, 7); g.fill(); g.translate(0, -H * .52); g.rotate((dir * Math.PI) / 2); g.textAlign = "center"; g.textBaseline = "alphabetic"; let s = T * .78; g.font = `400 100px ${SHOW}`; s = Math.min(s, (H * .74 * 100) / Math.max(1, g.measureText(name).width)); g.scale(s / 100, s / 100); const m = g.measureText("Dewanshi"); g.fillText(name, 0, (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2); g.restore(); };
+  if (mirror > 0) { const wide = 2 * (F + T) * u, [c, q] = paper(wide, h * .62); q.translate(wide / 2, 0); q.scale(1, -1); const s = g; g = q; const [X, Y] = [x, y]; x = 0; y = 0; one(-1, o.a, ca); one(1, o.b, cb); g = s; x = X; y = Y; q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = "destination-in"; const G = q.createLinearGradient(0, 0, 0, c.height); G.addColorStop(0, `rgba(0,0,0,${mirror})`); G.addColorStop(1, "rgba(0,0,0,0)"); q.fillStyle = G; q.fillRect(0, 0, wide, c.height); g.drawImage(c, x - wide / 2, y); }
+  g.save(); g.fillStyle = "rgba(42,14,28,.20)"; for (const d of [-1, 1]) { g.beginPath(); g.ellipse(x + d * (F + T * .45) * u, y, T * .62 * u, .05 * u, 0, 0, 7); g.fill(); } g.restore(); one(-1, o.a, ca); one(1, o.b, cb);
 }
-/** white letters, burnt into the enamel */
-export function onPlate(g: G, text: string, x: number, y: number, w: number, h: number) { g.save(); g.textAlign = "center"; g.fillStyle = "#fbf8ef"; g.shadowColor = "#0a1c5088"; g.shadowBlur = h * .05; g.shadowOffsetY = h * .02; const s0 = h * .60; g.font = `400 ${s0}px ${SHOW}`; const s = Math.min(s0, (s0 * w * .86) / g.measureText(text).width); g.font = `400 ${s}px ${SHOW}`; g.fillText(text, x + w / 2, y + h * .5 + s * .33); g.restore(); }
-/** the stone rail of the balconies */
-export async function rail(g: G, hue: Hue, x: number, y: number, w: number, h: number) { const b = await decode(await file(`/art/arcade-${hue}.webp`)), sh = 87, sy = b.height - sh, tw = (b.width * h) / sh; g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); const n = Math.max(1, Math.round((w * 2) / tw)) / 2, t = w / n; for (let i = 0; i < n; i++) g.drawImage(b, 0, sy, b.width, sh, x + i * t, y, t + .6, h); g.restore(); if ("close" in b) b.close(); }
+/** the desert at sunrise, with the two of them in front of the sun */
+export function scene(g: G, x: number, y: number, w: number, h: number, o: Two, sky: [string, string, string] = ["#8fa3cf", "#f6b9a0", "#ffd58c"]) {
+  g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); const hor = y + h * .60; let G = g.createLinearGradient(0, y, 0, hor); G.addColorStop(0, sky[0]); G.addColorStop(.62, sky[1]); G.addColorStop(1, sky[2]); g.fillStyle = G; g.fillRect(x, y, w, h); const M = x + w / 2, base = y + h * .74, tall = Math.min(h * .58, w * .84), sun = tall * .23, sy = hor - sun * .82;
+  // thin clouds, drawn out by the wind
+  g.globalAlpha = .34; for (let i = 0; i < 17; i++) { const px = x + ((i * 137.5) % 100) / 100 * w, py = y + h * (.05 + .42 * ((i * 61.8) % 100) / 100), l = w * (.10 + .16 * ((i * 37) % 10) / 10); G = g.createRadialGradient(0, 0, 0, 0, 0, l); G.addColorStop(0, "rgba(255,246,230,.8)"); G.addColorStop(1, "rgba(255,246,230,0)"); g.save(); g.translate(px, py); g.rotate(-.16 + .08 * Math.sin(i * 2.4)); g.scale(1, .055 + .03 * ((i * 7) % 5) / 5); g.fillStyle = G; g.beginPath(); g.arc(0, 0, l, 0, 7); g.fill(); g.restore(); } g.globalAlpha = 1;
+  G = g.createRadialGradient(M, sy, 0, M, sy, sun * 5.4); G.addColorStop(0, "rgba(255,244,205,.95)"); G.addColorStop(.2, "rgba(255,226,160,.55)"); G.addColorStop(1, "rgba(255,214,150,0)"); g.fillStyle = G; g.fillRect(x, y, w, h); g.fillStyle = "#fffbea"; g.beginPath(); g.arc(M, sy, sun, 0, 7); g.fill();
+  // the wet salt holds all of it a second time
+  G = g.createLinearGradient(0, hor, 0, y + h); G.addColorStop(0, sky[2]); G.addColorStop(.35, sky[1]); G.addColorStop(1, mixed("#d9c6cf", 0)); g.fillStyle = G; g.fillRect(x, hor, w, y + h - hor); G = g.createRadialGradient(M, hor, 0, M, hor, sun * 4); G.addColorStop(0, "rgba(255,248,220,.9)"); G.addColorStop(1, "rgba(255,240,205,0)"); g.save(); g.beginPath(); g.rect(x, hor, w, y + h - hor); g.clip(); g.fillStyle = G; g.fillRect(x, hor, w, h); g.strokeStyle = "rgba(255,255,255,.42)"; g.lineWidth = Math.max(.7, h * .003); for (let i = 0; i < 15; i++) { const k = ((i + 1) / 15) ** 1.7, py = hor + (y + h - hor) * k, px = x + ((i * 71) % 100) / 100 * w, l = w * (.05 + .24 * k); g.beginPath(); g.moveTo(px - l, py); g.quadraticCurveTo(px, py - h * .006, px + l, py + h * .003); g.stroke(); } g.restore();
+  g.globalAlpha = .5; g.fillStyle = "#fff3da"; g.fillRect(x, hor - .6, w, 1.2); g.globalAlpha = 1; pair(g, M, base, tall, o, .42); g.restore();
+}

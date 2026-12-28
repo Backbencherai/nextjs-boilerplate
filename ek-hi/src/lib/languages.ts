@@ -111,7 +111,7 @@ export const LANGUAGES: Lang[] = [
   { lang: "Somali", text: "Waan ku jeclahay" },
   { lang: "Yoruba", text: "Mo nífẹ̀ẹ́ rẹ" },
   { lang: "Igbo", text: "A hụrụ m gị n'anya" },
-  { lang: "Hausa", text: "Ina son ka" },
+  { lang: "Hausa", text: "Ina son ki" },
   { lang: "Shona", text: "Ndinokuda" },
   { lang: "Kinyarwanda", text: "Ndagukunda" },
   { lang: "Sesotho", text: "Ke a o rata" },

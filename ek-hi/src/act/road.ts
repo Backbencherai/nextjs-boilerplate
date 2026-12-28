@@ -12,17 +12,19 @@ import { Tiles } from "../world/tiles";
 
 /* A hundred and seventeen tiles as tall as a chair, one for every language. What it says is on the back of each: one can read
    it as soon as it lies. */
-const K = .4 / 4.8, STEP = .026 * 100 * K, N = LANGUAGES.length; export const COLS = 13;
+const K = .4 / 4.8, N = LANGUAGES.length; export const COLS = 13, STEP = .026 * 100 * K;
 const PAIRS: [string, string][] = [[DYE.ivory, DYE.red], [DYE.red, DYE.ivory], [DYE.yellow, "#6E1020"], [DYE.green, "#FFF1D6"], [DYE.pink, "#FFF3E2"], [DYE.blue, "#F6CB72"], [DYE.rust, "#FFF3DC"], [DYE.leaf, "#FFF1D6"], [DYE.violet, "#FFE9D2"]];
+/** the colour of the tile of a language, and of what is written on it */
+export const dress = (i: number) => PAIRS[(i * 4 + Math.floor(i / 9)) % PAIRS.length];
 /** all the words on one picture. It is only painted once */
 let all: Texture | null = null; export const words = () => (all ??= paint());
 function paint(list = LANGUAGES): Texture {
   const s = light ? 128 : 192, rows = Math.ceil(list.length / COLS), c = document.createElement("canvas"); c.width = COLS * s; c.height = rows * s; const g = c.getContext("2d")!; g.textAlign = "center"; g.textBaseline = "alphabetic";
   list.forEach((l, i) => {
-    const x = (i % COLS) * s, y = Math.floor(i / COLS) * s, [bg, ink] = PAIRS[(i * 4 + Math.floor(i / 9)) % PAIRS.length]; g.fillStyle = bg; g.fillRect(x, y, s, s); g.fillStyle = ink; const font = (px: number) => `${px}px ${FONT}, "Noto Serif", "Noto Sans", serif`, words = l.text.split(" ");
+    const x = (i % COLS) * s, y = Math.floor(i / COLS) * s, [bg, ink] = dress(i); g.fillStyle = bg; g.fillRect(x, y, s, s); g.fillStyle = ink; const font = (px: number) => `${px}px ${FONT}, "Noto Serif", "Noto Sans", serif`, words = l.text.split(" ");
     // as few lines as possible, as large as possible
-    let best = { px: 0, lines: [l.text] }; for (let n = 1; n <= Math.min(3, words.length); n++) { const want = l.text.length / n, lines: string[] = []; let cur = ""; for (const w of words) { if (cur && (cur + " " + w).length > want + 3 && lines.length < n - 1) { lines.push(cur); cur = w; } else cur = cur ? cur + " " + w : w; } lines.push(cur); g.font = font(100); const wide = Math.max(...lines.map((q) => g.measureText(q).width)); const px = Math.min((s * .84 * 100) / wide, (s * .74) / (lines.length * 1.0), s * .42); if (px > best.px * 1.04) best = { px, lines }; }
-    g.font = font(best.px); const H = best.px * .98, t = y + s * .47 - (H * (best.lines.length - 1)) / 2; best.lines.forEach((q, k) => { const m = g.measureText(q), one = best.lines.length === 1 ? (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2 : best.px * .30; g.fillText(q, x + s / 2, t + k * H + one); }); g.globalAlpha = .55; g.fillRect(x + s * .10, y + s * .955, s * .80, s * .012); g.globalAlpha = 1;
+    let best = { px: 0, lines: [l.text] }; for (let n = 1; n <= Math.min(3, words.length); n++) { const want = l.text.length / n, lines: string[] = []; let cur = ""; for (const w of words) { if (cur && (cur + " " + w).length > want + 3 && lines.length < n - 1) { lines.push(cur); cur = w; } else cur = cur ? cur + " " + w : w; } lines.push(cur); g.font = font(100); const wide = Math.max(...lines.map((q) => g.measureText(q).width)); const px = Math.min((s * .84 * 100) / wide, (s * .66) / (lines.length * 1.0), s * .40); if (px > best.px * 1.04) best = { px, lines }; }
+    g.font = font(best.px); const H = best.px * .98, t = y + s * .425 - (H * (best.lines.length - 1)) / 2; best.lines.forEach((q, k) => { const m = g.measureText(q), one = best.lines.length === 1 ? (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2 : best.px * .30; g.fillText(q, x + s / 2, t + k * H + one); }); g.globalAlpha = .55; g.fillRect(x + s * .10, y + s * .955, s * .80, s * .012); g.globalAlpha = 1;
   }); return face(c);
 }
 const BEND = .62, WAVE = 8.6;

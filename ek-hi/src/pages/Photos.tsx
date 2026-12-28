@@ -1,49 +1,40 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { air, flat, home } from "../app/director";
 import { I } from "../app/icons";
 import { Pic } from "../app/Pic";
 import { play } from "../app/sound";
-import { back, go, say, swap } from "../app/state";
+import { back, go, say, shiver } from "../app/state";
 import { us } from "../content";
 import { decode, file } from "../engine/assets";
+import { them } from "../app/guest";
+import { Row } from "../home/row";
 import { buzz } from "../lib/haptic";
 import { canSendPictures, download, sendPicture } from "../lib/savepic";
-import { hung, photo, ratio } from "../photos";
-import { Balloon, Room, skyNow, useArt, useDialog } from "./parts";
-import { guest } from "./yours/become";
+import { hung, photo } from "../photos";
+import { Room, Window } from "./parts";
 
-const WOOD = ["w", "t", "g", "b"], PARTY = ["#E4173A", "#FF86B4", "#FFAA1F", "#F7468A", "#12A39C", "#FF7322", "#2F86E4", "#F23A5C"];
-/** pictures in rows of the same height, as wide as the wall: of all ways to break the row the most even one */
-function rows(list: string[], W: number, want: number, gap: number, edge: number, most: number) {
-  const n = list.length, best = [0], cut = [0], high = [0]; for (let j = 1; j <= n; j++) { best[j] = Infinity; let sum = 0; for (let i = j - 1; i >= 0 && j - i <= 7; i--) { sum += ratio(list[i]); const k = j - i, h0 = (W - (k - 1) * gap - k * 2 * edge) / sum, h = Math.min(h0, most), c = best[i] + Math.log(h0 / want) ** 2 * (h0 < want ? 1.7 : 1) + .02; if (h > 60 && c < best[j]) { best[j] = c; cut[j] = i; high[j] = h; } } }
-  const out: { ids: string[]; h: number }[] = []; for (let j = n; j > 0; j = cut[j]) out.unshift({ ids: list.slice(cut[j], j), h: high[j] }); return out;
-}
 const jpg = async (id: string) => { const b = await decode(await file(`/photos/${id}.webp`)), c = document.createElement("canvas"); c.width = b.width; c.height = b.height; c.getContext("2d")!.drawImage(b, 0, 0); if ("close" in b) b.close(); return new Promise<Blob | null>((r) => c.toBlob(r, "image/jpeg", .94)); };
-
-/** one of them, carried by three balloons */
-function Carried({ all, n }: { all: string[]; n: number }) {
-  const el = useDialog<HTMLElement>(), art = useArt({ "--sky": skyNow }), [past, setPast] = useState<{ id: string; d: number; key: number } | null>(null), [dir, setDir] = useState(1), id = all[n], from = useRef<[number, number] | null>(null), box = useRef<HTMLDivElement>(null), [room, setRoom] = useState([0, 0]);
-  useLayoutEffect(() => { const look = () => { const r = box.current!; setRoom([r.clientWidth, r.clientHeight]); }; look(); const o = new ResizeObserver(look); o.observe(box.current!); return () => o.disconnect(); }, []);
-  const turn = (d: number) => { const m = (n + d + all.length) % all.length; play("paper", .6); play("leave", .35); buzz(6); setDir(d); setPast({ id, d, key: Date.now() }); swap({ id: "photos", n: m }); };
-  useEffect(() => { if (!past) return; const t = setTimeout(() => setPast(null), 900); return () => clearTimeout(t); }, [past]);
-  useEffect(() => { const key = (e: KeyboardEvent) => { if (e.key === "ArrowRight") turn(1); else if (e.key === "ArrowLeft") turn(-1); }; addEventListener("keydown", key); return () => removeEventListener("keydown", key); }, [n]);
-  const out = async (send: boolean) => { play("tap"); const b = await jpg(id).catch(() => null); if (!b) return say("That did not work, sorry."); const name = `${photo(id).note.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "us"}.jpg`; if (send) { if ((await sendPicture(b, name)) === "saved") say("Saved to your pictures."); } else { download(b, name); say("Saved to your pictures."); } };
-  const Hung = ({ id: k, cls }: { id: string; cls: string }) => {
-    const r = ratio(k), up = Math.min(150, room[1] * .26), e = 17, H = Math.max(80, Math.min(room[1] - up - e * 2 - 6, (room[0] - e * 2 - 8) / r, 1240)), W = H * r, b = up * .62, i = all.indexOf(k);
-    return <figure class={`cy ${cls}`} style={{ width: `${W + e * 2}px`, paddingTop: `${up}px` }}><div class="cy-b" style={{ height: `${up}px` }}>{[-1, 0, 1].map((x) => <Balloon key={x} c={PARTY[(i * 3 + x + 4) % PARTY.length]} h={300} style={{ height: `${b}px`, left: `calc(50% + ${x * b * .62}px)`, top: x ? "11%" : "0", transform: `translateX(-50%) rotate(${x * 15}deg)`, zIndex: x ? 0 : 1 }} />)}<svg viewBox="-50 0 100 100" preserveAspectRatio="none"><path d="M0 100L0 60M0 100L-20 66M0 100L20 66" vector-effect="non-scaling-stroke" transform={`scale(${100 / Math.max(1, W + e * 2) * (b / 32)} 1)`} /></svg></div><div class={`fr ${WOOD[i % 4]}`} style={{ width: `${W + e * 2}px`, height: `${H + e * 2}px` }}><Pic id={k} h={1240} now /></div></figure>;
-  };
-  return <section class="cr" role="dialog" aria-modal="true" aria-label="One photo" tabIndex={-1} ref={el} style={art} onPointerDown={(e) => { if (!(e.target as HTMLElement).closest("button")) from.current = [e.clientX, e.clientY]; }} onPointerUp={(e) => { const f = from.current; from.current = null; if (!f) return; const dx = e.clientX - f[0], dy = e.clientY - f[1]; if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy)) turn(dx < 0 ? 1 : -1); }} onPointerCancel={() => { from.current = null; }}>
-    <header class="rm-h"><button type="button" class="rd" aria-label="Back to the wall" onClick={() => { play("tap"); back(); }}><I n="prev" /></button><p class="en cr-n">{n + 1} of {all.length}</p><span class="rm-r"><button type="button" class="rd" aria-label={canSendPictures() ? "Send this photo" : "Save this photo"} onClick={() => void out(canSendPictures())}><I n={canSendPictures() ? "share" : "save"} /></button></span></header>
-    <div class="cr-p" ref={box}>{room[0] > 0 && <><Hung key={id} id={id} cls={`in${dir > 0 ? "" : " l"}`} />{past && past.id !== id && <Hung key={past.key} id={past.id} cls={`off${past.d > 0 ? "" : " r"}`} />}</>}</div>
-    <footer class="cr-f"><button type="button" class="rd" aria-label="The one before" onClick={() => turn(-1)}><I n="prev" /></button><p class="nt" key={id} aria-live="polite">{photo(id).note}</p><button type="button" class="rd" aria-label="The next one" onClick={() => turn(1)}><I n="next" /></button></footer>
-  </section>;
+/** two photos make one domino. They lie there the way one lays them in a game: one across, two upright */
+function All({ pick }: { pick: (id: string) => void }) {
+  const walls = useMemo(hung, []); let i = 0;
+  return <Room name="All photos" hue="red" class="al"><p class="lead">{them.here ? `Everything from the way here, ${us.pet}.` : "Both of us in every single one. That was the only rule."}</p>
+    {walls.map(([t, ids]) => { const pairs = Array.from({ length: Math.ceil(ids.length / 2) }, (_, k) => ids.slice(k * 2, k * 2 + 2)); return <section key={t}>{t && <h2>{t}</h2>}<div class="dos">{pairs.map((p, k) => <div key={p[0]} class={`tl do${k % 3 === 0 ? " l" : ""}`} style={{ "--i": Math.min(12, i++) }}>{[0, 1].map((h) => p[h] ? <button type="button" key={h} aria-label={`Look at: ${photo(p[h]).note}`} onClick={() => pick(p[h])}><Pic id={p[h]} box={1} h={620} /></button> : <span key={h} class="do-h"><svg viewBox="-7 -6 14 13" aria-hidden="true"><path d="M0 5.600S-5.700 2-5.700-1.900A3.100 3.100 0 010-3.600a3.100 3.100 0 015.700 1.700C5.700 2 0 5.600 0 5.600z" fill="#c4122f" /></svg></span>)}<i class="pin" /></div>)}</div></section>; })}
+    <p class="lead">There's a lot of salt left. We'll need it.</p></Room>;
 }
-export function PhotosPage({ n }: { n?: number }) {
-  const walls = useMemo(hung, []), all = useMemo(() => walls.flatMap((w) => w[1]), []), box = useRef<HTMLDivElement>(null), [W, setW] = useState(0);
-  useLayoutEffect(() => { const look = () => setW(box.current!.clientWidth); look(); const o = new ResizeObserver(look); o.observe(box.current!); return () => o.disconnect(); }, []);
-  const small = W < 640, gap = small ? 14 : 34, edge = small ? 11 : 15, want = small ? 226 : Math.min(330, Math.max(250, W * .25)), most = small ? 380 : 440; let i = 0;
-  return <><div inert={n !== undefined}><Room name="Photos" hue="pink" class="ph">
-    <p class="ph-h">{guest ? `Everything from the way up hangs here now, ${us.pet}.` : "Every single picture has both of us in it. That was the only rule."}</p>
-    <div class="ph-w" ref={box}>{W > 0 && walls.map(([t, ids]) => <section key={t}>{t && <h2 class="en pq"><s />{t}<s /></h2>}{rows(ids, W, want, gap, edge, most).map((r, k) => <div class="ph-r" key={k} style={{ gap: `${gap}px` }}>{r.ids.map((id) => { const m = i++; return <button type="button" key={id} class="hg" style={{ width: `${r.h * ratio(id) + edge * 2}px`, "--t": `${[-.7, .5, -.35, .8, .3, -.55][m % 6]}deg` }} aria-label={`Look at: ${photo(id).note}`} onClick={() => { play("tap"); buzz(8); go({ id: "photos", n: m }); }}><svg class="hg-t" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M50 8L6 100M50 8L94 100" vector-effect="non-scaling-stroke" /></svg><i /><span class={`fr ${WOOD[m % 4]}`} style={{ height: `${r.h + edge * 2}px`, "--e": `${edge}px` }}><Pic id={id} h={small ? 620 : 900} /></span><em class="nt">{photo(id).note}</em></button>; })}</div>)}</section>)}</div>
-    <p class="ph-h">There's still a lot of wall left.</p>
-  </Room></div>{n !== undefined && <Carried all={all} n={Math.min(n, all.length - 1)} />}</>;
+/** every photo on a tile of its own, one behind the other */
+export function PhotosPage({ n, all }: { n?: number; all?: boolean }) {
+  const ids = useMemo(() => hung().flatMap((w) => w[1]), []), [i, set] = useState(Math.min(n ?? 0, ids.length - 1)), R = useRef<Row | null>(null), L = useRef({ i, id: -1, x: 0, y: 0, t: 0, v: 0, far: false }).current;
+  const to = (k: number, jump = false) => { const m = Math.max(0, Math.min(ids.length - 1, k)); if (m === L.i && !jump) { R.current?.knock(.5); play("rock"); return; } L.i = m; set(m); if (jump) R.current?.jump(m); else R.current?.to(m); if (flat.value) play("topple"); };
+  useEffect(() => { const key = (e: KeyboardEvent) => { if (all) return; if (e.key === "ArrowRight" || e.key === "ArrowUp") to(L.i + 1); else if (e.key === "ArrowLeft" || e.key === "ArrowDown") to(L.i - 1); }; addEventListener("keydown", key); return () => removeEventListener("keydown", key); }, [all]);
+  const out = async () => { play("tap"); const id = ids[L.i], b = await jpg(id).catch(() => null); if (!b) return say("That did not work, sorry."); const name = `${photo(id).note.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "us"}.jpg`; if (canSendPictures()) { if ((await sendPicture(b, name)) === "saved") say("Saved to your pictures."); } else { download(b, name); say("Saved to your pictures."); } };
+  const down = (e: PointerEvent) => { if (e.button > 0 || L.id >= 0) return; L.id = e.pointerId; try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); } catch { /* fine */ } L.x = e.clientX; L.y = e.clientY; L.t = e.timeStamp; L.v = 0; L.far = false; };
+  const move = (e: PointerEvent) => { if (e.pointerId !== L.id) return; const dx = e.clientX - L.x, dy = e.clientY - L.y, d = Math.abs(dx) >= Math.abs(dy) ? dx : dy; if (Math.abs(d) > 7) L.far = true; if (!L.far) return; const k = -d / innerWidth, now = Math.max(1, e.timeStamp - L.t) / 1000; L.v = k / now; R.current?.pull(k); };
+  const up = (e: PointerEvent) => { if (e.pointerId !== L.id) return; L.id = -1; if (!L.far) { const X = (e.clientX / innerWidth) * 2 - 1, Y = 1 - (e.clientY / innerHeight) * 2; if (R.current?.under(X, Y)) { R.current.knock(.9); play("knock", .8); if (shiver.value) buzz([9, 40, 6]); } return; } R.current?.let(L.v); if (R.current && R.current.now !== L.i) { L.i = R.current.now; set(L.i); } };
+  return <><div inert={all}><Window name="Photos" hue="red" class="ph" side={<button type="button" class="tl rd" aria-label="All photos at once" onClick={() => { play("tap"); go({ id: "photos", all: true }); }}><I n="grid" /></button>}
+    make={() => { if (flat.value || !home.value) return null; const r = (R.current = new Row(air, home.value, ids, L.i)); if (import.meta.env.DEV) Object.assign(window, { __row: r }); r.fell = (_, standing) => { play(standing ? "up" : "drop", standing ? .5 : 1); if (!standing && shiver.value) buzz([16, 30, 8]); }; return { show: (t, dt) => r.at(t, dt), look: (f) => { r.free = f; }, end: () => { r.close(); R.current = null; } }; }}
+    over={<div class="ph-o" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>{flat.value && <figure class="tl red" key={i}><Pic id={ids[i]} h={1100} now /></figure>}</div>}>
+    <p class="nt" key={i} aria-live="polite">{photo(ids[i]).note}</p>
+    <div class="trio"><button type="button" class="tl rd" aria-label="The one before" disabled={i === 0} onClick={() => to(i - 1)}><I n="prev" /></button><button type="button" class="tl bt" onClick={() => void out()}><I n={canSendPictures() ? "share" : "save"} s={20} />{canSendPictures() ? "Send it" : "Save it"}</button><button type="button" class="tl rd red" aria-label="The next one" disabled={i === ids.length - 1} onClick={() => to(i + 1)}><I n="next" /></button></div>
+    <p class="nn">{i + 1} of {ids.length}</p>
+  </Window></div>{all && <All pick={(id) => { play("tap"); to(ids.indexOf(id), true); back(); }} />}</>;
 }

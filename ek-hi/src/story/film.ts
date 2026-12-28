@@ -43,6 +43,8 @@ export class Film {
     const A = this.air; void A.hour("day"); this.far = 2; const f = new Fields(A, this.road!.end); this.fields = f; await rest(); await f.load(rest); this.far = 3; void A.hour("sunset"); const z = f.end - 12.4; this.name = new Name(A, 0, z); await rest(); await Promise.all([A.hour("sunset"), A.hour("dusk")]); this.far = 4;
     const g = new Garba(A, 0, z - 8.9); this.garba = g; await rest(); await g.load(); await A.hour("night"); await rest(); this.far = 5; const l = new Last(A, this.carpet, 0, z - 8.9 - 16.6); this.last = l; await l.load(A.stage.aspect); await rest(); this.pair = new Pair(A, 0, l.z - 19); await rest(); this.far = LEGS.length;
   }
+  /** only what the rooms need. For looking at them while they are being built */
+  async some(rest: () => Promise<void>) { this.road = new Road(this.air, ROAD); await rest(); this.pair = new Pair(this.air, 0, -60); await rest(); this.far = LEGS.length; }
   /** nothing of all this is to be seen */
   hide() { this.carpet.visible = false; this.link?.show(false); if (this.road) this.road.tiles.visible = false; this.fields?.show(false); this.name?.show(false); this.garba?.show(false); this.last?.show(false); this.pair?.show(false); this.area = null; this.tag = null; this.rattle = 0; }
   /** the carpet with the name of all this on it. up: how steeply one looks down; near: 1 as it should be */

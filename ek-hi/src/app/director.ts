@@ -78,7 +78,7 @@ function scene(dt: number): Look | null {
   const h = home.value!; if (show) return show(T, dt); const l = h.at(T, dt); if (h.count !== count.value) count.value = h.count; return l;
 }
 /** how the air sounds */
-function weather(l: Look) { const m = mode.value, dark = (l.a === "night" ? 1 - (l.a === l.b ? 0 : l.t) : 0) + (l.b === "night" && l.a !== l.b ? l.t : 0), covers = page.value ? .35 : 1; winds({ wind: (.14 + .34 * Math.min(1, l.air)) * covers, night: dark * covers * (m === "home" ? .6 : .3), rattle: m === "fly" || (m === "open" && s > OVER) ? film.rattle : 0 }); }
+function weather(l: Look) { const m = mode.value, dark = (l.a === "night" ? 1 - (l.a === l.b ? 0 : l.t) : 0) + (l.b === "night" && l.a !== l.b ? l.t : 0), covers = page.value ? .35 : 1; winds({ wind: (.14 + .34 * Math.min(1, l.air)) * covers, night: dark * covers * (m === "home" ? .6 : .3), rattle: m === "fly" || show || (m === "open" && s > OVER) ? film.rattle : 0 }); }
 /** a page with a window draws its own picture into it */
 export type Show = (t: number, dt: number) => Look;
 let show: Show | null = null, shown: (() => void) | undefined;
@@ -109,14 +109,14 @@ export async function start(canvas: HTMLCanvasElement, errand: Errand | null = n
   job = errand; music.master(load("eh-loud", 70) / 70); const F = window.__first, host = document.getElementById("yt"); if (host) music.prepare(host); whenAway((gone) => { sleep(gone); music.away(gone); }); mute(quiet.value); quiet.subscribe((q) => { mute(q); if (mode.value !== "first") { if (q) music.stop(); else music.start(); } });
   // the finger that starts everything also allows the sound
   let tapped = false; F.on = (what, k) => { if (what === "touch") { unlock(); if (!tapped) { tapped = true; if (!quiet.value) { music.level(.03, .1); music.start(); } } } else heard(() => play(what, k)); }; if (F.touched) F.on("touch", 1);
-  let ok = !tooHeavy(); if (ok) try { stage = new Stage(canvas); } catch { ok = false; } if (!ok) { flat.value = true; F.tell("", { now: true }); F.live(true); F.away(); mode.value = "home"; const j = job; job = null; j?.run?.(); return; }
+  let ok = !tooHeavy() && !(import.meta.env.DEV && location.search.includes("flat")); if (ok) try { stage = new Stage(canvas); } catch { ok = false; } if (!ok) { flat.value = true; if (import.meta.env.DEV) Object.assign(window, { __eh: { go, page, mode, flat, calm, quiet, music } }); F.tell("", { now: true }); F.live(true); F.away(); mode.value = "home"; const j = job; job = null; j?.run?.(); return; }
   effect(() => awake(mode.value === "open" || mode.value === "fly"));
   stage.resize(innerWidth, innerHeight); const stood = stoodAt(), t0 = performance.now(); addEventListener("resize", () => { stage.resize(innerWidth, innerHeight); }); const m = () => mode.value;
   watch(canvas, () => reopen(m() === "first" ? stood?.pos ?? null : m() === "open" ? 0 : m() === "fly" ? way.value!.pos : -1)); if (stood) F.tell("", { now: true });
 
   // the letters have to be there before they are pressed into the tiles
   await Promise.all(["40px Rozha"].map((f) => document.fonts.load(f, "Hi \u090f\u0915"))).catch(() => {}); air = new Air(stage); air.lean = lean; await air.first(); start0 = new Start(chain.words, air); start0.show(true); film = new Film(air); const w = new Way(film); w.cue = cue; w.fell = () => { play("last"); shake([12, 300, 60, 40, 30]); }; way.value = w;
-  const paint = (l: Look) => { air.time = T; air.draw(l); }; start0.at(0, first.clean(), stage.aspect, 0, F.place); paint(first); void warm();
+  const quick = import.meta.env.DEV && location.search.includes("quick"), paint = (l: Look) => { air.time = T; air.draw(l); }; start0.at(0, first.clean(), stage.aspect, 0, F.place); if (quick) stage.lock(.1); paint(first); if (!quick) void warm();
   let last = performance.now(), halt = false; const frame = (now: number) => {
     requestAnimationFrame(frame); const ms = now - last; last = now; if (halt || document.hidden || lost.value) return; const dt = Math.min(.06, Math.max(0, ms / 1000)); if (mode.value === "home" && covered.value) return;
     T += dt * (calm.value && mode.value === "home" ? .5 : 1); for (const k of [0, 1]) lean[k] += ((calm.value ? 0 : raw[k]) - lean[k]) * (1 - Math.exp(-dt * 3.2)); const l = scene(dt); if (!l) return; stage.pace(ms); paint(l); weather(l); tint(l);
@@ -125,6 +125,7 @@ export async function start(canvas: HTMLCanvasElement, errand: Errand | null = n
   // everything else gets ready in the order in which it is needed
   const pause = async () => { await warm(); await breath(mode.value === "open" ? 90 : 30); };
   void (async () => {
+    if (quick) { await film.some(() => breath(5)); home.value = new Home(air, film.pair!); there = true; return; }
     await film.begin(pause); if (import.meta.env.DEV) console.log("the title after", Math.round(performance.now() - t0), "ms");
     await film.load(pause); await air.hour("dawn"); home.value = new Home(air, film.pair!); await pause(); there = true; if (import.meta.env.DEV) console.log("the whole way after", Math.round(performance.now() - t0), "ms"); if (wantHome) { wantHome = false; landed(); }
   })().catch((e) => { console.error(e); });

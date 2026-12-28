@@ -44,6 +44,8 @@ void main(){vec3 n=normalize(vN),V=normalize(cameraPosition-vW);bool front=vO.z>
   }
   /** its shadow stands where it stands */
   sync() { this.group.updateMatrixWorld(true); this.dark.matrix.copy(this.mesh.matrixWorld); this.dark.matrixWorld.copy(this.mesh.matrixWorld); this.dark.visible = this.group.visible && this.mesh.visible; }
+  /** nobody needs it any more */
+  drop() { shade.scene.remove(this.dark); (this.mesh.material as RawShaderMaterial).dispose(); (this.dark.material as RawShaderMaterial).dispose(); }
   set visible(v: boolean) { this.group.visible = v; this.dark.visible = v; }
   get visible() { return this.group.visible; }
 }

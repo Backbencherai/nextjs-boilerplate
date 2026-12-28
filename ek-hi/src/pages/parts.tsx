@@ -1,17 +1,19 @@
 import type { ComponentChildren } from "preact";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
-import { balloonUrl, houseUrl, strip } from "../app/camera";
-import { change, covered, flat, home, setShow, type Show } from "../app/director";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import { covered, flat, setShow, type Show } from "../app/director";
 import { I } from "../app/icons";
 import { play } from "../app/sound";
-import { back } from "../app/state";
+import { back, calm } from "../app/state";
 import { url } from "../engine/assets";
-import { moodNow } from "../home/home";
-import { stampPath } from "./stamp";
+import { Band as Paint, type Stripe } from "../world/band";
 
-/* A room of the palace: an arcade with the real sky behind it, a painted wall below, and an enamel plate at the door. */
-export const HUE = { pink: "#f29b8a", sky: "#8fc7e8", sand: "#efdcb1", blue: "#7ca9e9", teal: "#48b0ac", gold: "#f5b666", white: "#ece9e3" };
-export type Hue = keyof typeof HUE;
+/* What all rooms are made of: a woven band of small tiles that writes the name, a floor of salt, and everything on it
+   stands up when one comes in. */
+export type Hue = "red" | "green" | "gold" | "blue" | "pink" | "leaf" | "violet" | "rust" | "night";
+export const CLOTH: Record<Hue, Stripe> = {
+  red: { c: ["red", "yellow", "green", "ivory"], kind: "diamond" }, green: { c: ["green", "ivory", "red", "yellow"], kind: "chevron" }, gold: { c: ["yellow", "red", "ivory", "ivory"], kind: "diamond", ink: "#5a0a1c" }, blue: { c: ["blue", "yellow", "pink", "ivory"], kind: "dot" }, pink: { c: ["pink", "ivory", "blue", "yellow"], kind: "heart" },
+  leaf: { c: ["leaf", "yellow", "red", "ivory"], kind: "chevron" }, violet: { c: ["violet", "yellow", "green", "ivory"], kind: "dot" }, rust: { c: ["rust", "ivory", "blue", "yellow"], kind: "diamond" }, night: { c: ["blue", "red", "yellow", "ivory"], kind: "heart" },
+};
 
 /** keeps the focus inside, Escape goes back */
 export function useDialog<T extends HTMLElement>() {
@@ -33,40 +35,42 @@ export function useArt(list: Record<string, () => Promise<string>>, key = "") {
   useEffect(() => { let here = true; for (const [k, f] of Object.entries(list)) void f().then((u) => { if (here && u) set((q) => ({ ...q, [k]: `url("${u}")` })); }).catch(() => {}); return () => { here = false; }; }, [key]);
   return v;
 }
-/** true where the panel stands beside the wall instead of below it */
+/** true where things stand beside each other instead of below */
 export function useWide() { const q = "(min-aspect-ratio:9/10) and (min-width:760px)", [w, set] = useState(() => matchMedia(q).matches); useEffect(() => { const m = matchMedia(q), f = () => set(m.matches); m.addEventListener("change", f); return () => m.removeEventListener("change", f); }, []); return w; }
-const mood = () => home.value?.mood() ?? moodNow();
-/** how the sky looks right now, as a picture */
-export const skyNow = () => strip(mood());
-export function Head({ name, side }: { name: string; side?: ComponentChildren }) {
-  return <header class="rm-h"><button type="button" class="rd" aria-label="Back to the palace" onClick={() => { play("tap"); back(); }}><I n="prev" /></button><h1 class="en">{name}</h1><span class="rm-r">{side}</span></header>;
+/** the floor of a room */
+export const useFloor = () => useArt({ "--floor": () => url("/art/salt.webp") });
+
+/** the band at the top. It falls once, when one comes in */
+export function Head({ name, hue, side, home: up }: { name: string; hue: Hue; side?: ComponentChildren; /** where the arrow leads */ home?: string }) {
+  const el = useRef<HTMLElement>(null), cv = useRef<HTMLCanvasElement>(null);
+  useLayoutEffect(() => {
+    let on = true, raf = 0, paint: Paint | null = null, t0 = 0, over = calm.value, size = ""; const long = () => Math.min(1.5, .75 + el.current!.clientWidth / 2600);
+    const make = () => { const r = el.current!, W = r.clientWidth, H = r.clientHeight, k = Math.min(3, devicePixelRatio || 1), key = `${W}x${H}`; if (!W || key === size) return; size = key; const top = parseFloat(getComputedStyle(r).paddingTop) || 0, tall = H - top, d = tall < 70 ? 7 : tall < 95 ? 8.4 : 10.6, field = tall - 4 * d * .923, ends = [...r.querySelectorAll<HTMLElement>("button,.bd-r")].map((q) => q.getBoundingClientRect()).filter((q) => q.width), free = W - 2 * Math.max(0, ...ends.map((q) => (q.left < W / 2 ? q.right : W - q.left))) - 14; paint = new Paint(cv.current!, Math.round(W * k), Math.round(H * k), d * k, CLOTH[hue], name, { mid: (top + field * .55) * k, px: field * .80 * k, wide: free * k }); paint.draw(over ? 1e9 : -1); };
+    const step = (now: number) => { if (!on || !paint) return; if (!t0) t0 = now; const p = (now - t0) / 1000 / long(); paint.draw(p * paint.end); if (p < 1) raf = requestAnimationFrame(step); else over = true; };
+    void document.fonts.load("40px Rozha", name).catch(() => {}).then(() => { if (!on) return; make(); if (over) return; setTimeout(() => { if (!on) return; play("topple", .8); raf = requestAnimationFrame(step); }, 180); }); const o = new ResizeObserver(() => { if (size) make(); }); o.observe(el.current!); return () => { on = false; cancelAnimationFrame(raf); o.disconnect(); };
+  }, [name, hue]);
+  return <header class="bd" ref={el}><canvas ref={cv} aria-hidden="true" /><h1 class="sr">{name}</h1><button type="button" class="tl rd" aria-label={up ?? "Back"} onClick={() => { play("tap"); back(); }}><I n="prev" /></button><span class="bd-r">{side}</span></header>;
 }
 /** a page of its own that covers everything */
 export function Room({ name, hue, side, children, foot, class: cls = "" }: { name: string; hue: Hue; side?: ComponentChildren; children: ComponentChildren; /** what always stays in reach, below */ foot?: ComponentChildren; class?: string }) {
-  const el = useDialog<HTMLElement>(), art = useArt({ "--ar": () => url(`/art/arcade-${hue}.webp`), "--pl": () => url("/art/plaster.webp"), "--sky": skyNow }, hue), one = useMemo(() => [["#F7468A", 12, 0], ["#FFAA1F", 46, 5], ["#E4173A", 78, 11]] as const, []);
+  const el = useDialog<HTMLElement>(), floor = useFloor();
   useEffect(() => { const t = setTimeout(() => (covered.value = true), 420); return () => { clearTimeout(t); covered.value = false; }; }, []);
-  return <section class={`rm ${foot ? "two " : ""}${cls}`} role="dialog" aria-modal="true" aria-label={name} tabIndex={-1} ref={el} style={{ "--w": HUE[hue], ...art }}>
-    <div class="rm-g"><div class="rm-a" aria-hidden="true"><div>{one.map(([c, x, d]) => <Balloon key={c} c={c} h={170} style={{ left: `${x}%`, animationDelay: `${-d}s` }} />)}</div></div><Head name={name} side={side} /><div class="rm-b">{children}</div></div>{foot && <footer class="rm-f">{foot}</footer>}</section>;
+  return <section class={`rm ${foot ? "two " : ""}${cls}`} role="dialog" aria-modal="true" aria-label={name} tabIndex={-1} ref={el} style={floor}><Head name={name} hue={hue} side={side} /><div class="rm-g"><div class="rm-b">{children}</div></div>{foot && <footer class="rm-f"><div>{foot}</div></footer>}</section>;
 }
-/** a page with a window: up there the real palace or a real balloon, and everything else on the wall below it */
-export function Window({ name, hue, side, children, over, class: cls = "", make, cut }: { /** the picture outside is a completely different one: a cloud passes in between */ cut?: boolean; name: string; hue: Hue; side?: ComponentChildren; children: ComponentChildren; /** what lies in front of the sky */ over?: ComponentChildren; class?: string; /** what is drawn into the window; look: the free part of the screen in pixels from the top, the bottom, the left and the right */ make: () => { show: Show; look: (free: [number, number, number, number]) => void; end?: () => void } | null }) {
-  const el = useDialog<HTMLElement>(), box = useRef<HTMLDivElement>(null), art = useArt({ "--ar": () => url(`/art/arcade-${hue}.webp`), "--pl": () => url("/art/plaster.webp"), "--sky": skyNow }, hue);
+export type Free = [number, number, number, number];
+export type Scene = { show: Show; /** the free part of the screen in pixels from the top, the bottom, the left and the right */ look: (free: Free) => void; end?: () => void };
+/** a page with the desert in it: up there something real, and everything else on the salt in front of it */
+export function Window({ name, hue, side, children, over, class: cls = "", make }: { name: string; hue: Hue; side?: ComponentChildren; children: ComponentChildren; /** what lies in front of the picture */ over?: ComponentChildren; class?: string; make: () => Scene | null }) {
+  const el = useDialog<HTMLElement>(), box = useRef<HTMLDivElement>(null), floor = useFloor();
   useLayoutEffect(() => {
-    const m = make(); if (!m) return; const look = () => { const r = box.current?.getBoundingClientRect(); if (r && r.width > 8) m.look([r.top, innerHeight - r.bottom, r.left, innerWidth - r.right]); }; look(); const o = new ResizeObserver(look); o.observe(box.current!); o.observe(el.current!); addEventListener("resize", look); let on = true;
+    const m = make(); if (!m) return; const look = () => { const r = box.current?.getBoundingClientRect(); if (!r || r.width < 8) return; m.look([r.top, innerHeight - r.bottom, r.left, innerWidth - r.right]); el.current!.style.setProperty("--pan", `${Math.round(innerHeight - r.bottom)}px`); }; look(); const o = new ResizeObserver(look); o.observe(box.current!); o.observe(el.current!); addEventListener("resize", look); let on = true;
     // without depth nobody draws, but the page still needs its clock
-    if (flat.value) { let last = performance.now(), T = 1; const tick = (now: number) => { if (!on) return; requestAnimationFrame(tick); const dt = Math.min(.08, Math.max(0, (now - last) / 1000)); last = now; if (!document.hidden) m.show((T += dt), dt); }; requestAnimationFrame(tick); } else if (cut) void change(() => { if (on) setShow(m.show, m.end); else m.end?.(); }, .16, .45); else setShow(m.show, m.end);
-    return () => { on = false; o.disconnect(); removeEventListener("resize", look); if (flat.value) m.end?.(); else if (cut) void change(() => setShow(null), .14, .45); else setShow(null); };
+    if (flat.value) { let last = performance.now(), T = 1; const tick = (now: number) => { if (!on) return; requestAnimationFrame(tick); const dt = Math.min(.08, Math.max(0, (now - last) / 1000)); last = now; if (!document.hidden) m.show((T += dt), dt); }; requestAnimationFrame(tick); } else setShow(m.show, m.end);
+    return () => { on = false; o.disconnect(); removeEventListener("resize", look); if (flat.value) m.end?.(); else setShow(null); };
   }, []);
-  return <section class={`wn ${flat.value ? "flat " : ""}${cls}`} role="dialog" aria-modal="true" aria-label={name} tabIndex={-1} ref={el} style={{ "--w": HUE[hue], ...art }}><Head name={name} side={side} /><div class="wn-o" ref={box}>{over}</div><div class="wn-p"><div class="wn-i">{children}</div></div></section>;
+  return <section class={`wn ${flat.value ? "flat " : ""}${cls}`} role="dialog" aria-modal="true" aria-label={name} tabIndex={-1} ref={el} style={floor}><div class="wn-m" /><Head name={name} hue={hue} side={side} /><div class="wn-o" ref={box}>{over}</div><div class="wn-p">{children}</div></section>;
 }
-/** one real balloon, photographed by the camera of the flight */
-export function Balloon({ c, h = 300, class: cls = "", style }: { c: string; h?: number; class?: string; style?: Record<string, string | number> }) {
-  const [u, set] = useState<string | null>(null); useEffect(() => { let here = true; void balloonUrl(c, h).then((q) => here && set(q)); return () => { here = false; }; }, [c, h]);
-  return u === "" ? <svg class={`ba ${cls}`} style={style} viewBox="0 0 80 100" aria-hidden="true"><path d="M40 4c20 0 32 15 32 34 0 22-18 42-29 50l4 7H33l4-7C26 80 8 60 8 38 8 19 20 4 40 4z" fill={c} /><ellipse cx="27" cy="26" rx="7" ry="11" fill="#fff" fill-opacity=".5" transform="rotate(24 27 26)" /></svg> : <img class={`ba ${cls}${u ? " on" : ""}`} style={style} src={u || undefined} alt="" width={h * .8} height={h} draggable={false} />;
-}
-/** a stamp with our palace on it */
-export function Stamp({ class: cls = "" }: { class?: string }) {
-  const [u, set] = useState(""); useEffect(() => { let here = true; void houseUrl().then((q) => here && set(q)); return () => { here = false; }; }, []);
-  const d = useMemo(stampPath, []);
-  return <svg class={`stp ${cls}`} viewBox="-1 -1 68 85" aria-hidden="true"><path d={d} fill="#fffdf6" /><rect x="5" y="5" width="56" height="72" fill="#7fc6f0" /><path d="M5 60c10-7 17-3 24-5s14-6 32-1v23H5z" fill="#d8eefb" />{u ? <image href={u} x="18.500" y="7" width="29" height="56" /> : <path d="M33 14c-8-9-22 1-12 13l12 13 12-13c10-12-4-22-12-13z" fill="#e4173a" />}<rect x="5" y="65" width="56" height="12" fill="#123a93" /><text x="33" y="73.600" text-anchor="middle" font-family="Yatra" font-size="7.600" fill="#fff8e6">हवाई डाक</text></svg>;
-}
+/** two halves of a tile: one of them has been chosen */
+export function Halves<T extends string>({ of, now, pick, label }: { of: [T, string][]; now: T; pick: (v: T) => void; label: string }) { return <div class="tl hv" role="radiogroup" aria-label={label}>{of.map(([v, t]) => <button key={v} type="button" role="radio" aria-checked={now === v} onClick={() => { if (v !== now) { play("switch"); pick(v); } }}>{t}</button>)}</div>; }
+/** a small tile that stands or lies */
+export function Flip({ on, set, children, sub }: { on: boolean; set: (v: boolean) => void; children: ComponentChildren; sub?: string }) { return <button type="button" class="fp" role="switch" aria-checked={on} onClick={() => { play("switch"); set(!on); }}><span>{children}{sub && <small>{sub}</small>}</span><i aria-hidden="true"><b /></i></button>; }
