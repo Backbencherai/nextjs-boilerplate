@@ -1,0 +1,15 @@
+"""small skies for reflections: seven rows, 256 x 128 each. az -90..90 left to right, el 90 at the top"""
+import numpy as np, cv2; from PIL import Image
+S = "/home/user/nextjs-boilerplate/hawai-mahal/public/sky/"; rows = []
+for n in ("day", "sunset", "sunrise", "night", "storm"):
+    a = np.asarray(Image.open(S + n + ".webp").convert("RGB")).astype(np.float32) / 255; h, w = a.shape[:2]
+    e = np.concatenate([np.repeat(a[:1].mean(1, keepdims=True).repeat(w, 1) * .96, round(h * 45 / 85), 0), a, np.repeat(a[-60:].mean(0, keepdims=True).mean(1, keepdims=True).repeat(w, 1), round(h * 50 / 85), 0)], 0)
+    e = e[:, round(w * 10 / 200):round(w * 190 / 200)]; e = cv2.GaussianBlur(e, (0, 0), 9); rows.append(cv2.resize(e, (256, 128), interpolation=cv2.INTER_AREA)); print(n, a.shape, "low", a[-200:].mean((0, 1)).round(3))
+t = np.linspace(90, -90, 128)[:, None]; m = lambda x, y, k: x + (y - x) * k; st = lambda a, b, x: np.clip((x - a) / (b - a), 0, 1) ** 2 * (3 - 2 * np.clip((x - a) / (b - a), 0, 1))
+d = m(m(np.array([.93, .89, .86]) * .8, np.array([.985, .915, .865]), st(-14, 3, t)), np.array([.70, .78, .90]), st(-6, 42, t)); d = np.repeat(d[:, None], 256, 1); x = np.linspace(-90, 90, 256)[None]; g = np.exp(-(((x + 26) / 22) ** 2 + ((t - 13) / 18) ** 2))[..., None] * np.array([.3, .2, .1]); rows.append(np.clip(d + g, 0, 1).astype(np.float32))
+# the seventh: the same morning, clearer: a bright sky, old trees along the edge of the meadow, dark grass. That is what the first balloon mirrors
+y = np.linspace(90, -90, 512)[:, None]; x = np.linspace(-90, 90, 1024)[None]; sky = m(np.array([1.0, .93, .86]), np.array([.56, .70, .92]), st(0, 62, y)); r = np.repeat(sky[:, None], 1024, 1); n = cv2.GaussianBlur(np.random.default_rng(3).normal(0, 1, (512, 1024)), (0, 0), 34, sigmaY=9); n = n / n.std(); r += (np.clip(n, -.2, 2) * .10 * st(8, 30, y))[..., None]
+r += np.exp(-(((x + 30) / 20) ** 2 + ((y - 17) / 15) ** 2))[..., None] * np.array([.55, .42, .28]); T = np.asarray(Image.open(S + "../art/trees.webp").convert("L")).astype(np.float32) / 255
+for az, k, hi in ((-78, 0, 20), (-52, 1, 24), (-8, 2, 16), (14, 0, 22), (34, 3, 23), (52, 1, 26), (74, 2, 22), (86, 0, 25)): w, h = int(hi * 1.0 / 180 * 1024), int(hi / 180 * 512); q = cv2.resize(T[:, k * 512:k * 512 + 512], (w, h), interpolation=cv2.INTER_AREA); cx = int((az + 90) / 180 * 1024); y0 = 256 - h + 4; x0 = max(0, cx - w // 2); x1 = min(1024, cx - w // 2 + w); q = q[:, x0 - (cx - w // 2):x1 - (cx - w // 2)]; r[y0:y0 + h, x0:x1] = r[y0:y0 + h, x0:x1] * (1 - q[..., None] * .80) + np.array([.24, .30, .22]) * q[..., None] * .80
+g = m(np.array([.10, .13, .05]), np.array([.40, .44, .24]), st(-70, 0, y)); low = st(1.5, -1.5, y)[..., None]; r = r * (1 - low) + g[:, None] * low; rows.append(cv2.resize(cv2.GaussianBlur(np.clip(r, 0, 1).astype(np.float32), (0, 0), 2.2), (256, 128), interpolation=cv2.INTER_AREA))
+Image.fromarray((np.concatenate(rows[::-1], 0).clip(0, 1) * 255).astype(np.uint8)).save(S + "env.webp", quality=90, method=6)
