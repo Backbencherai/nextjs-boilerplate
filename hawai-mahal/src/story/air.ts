@@ -55,7 +55,7 @@ export class Air implements World {
   }
   /** what comes later on the way */
   async later() {
-    for (const n of ["sunset", "storm", "night", "sunrise"] as Name[]) this.sky.add(n, await tex(`/sky/${n}.webp`)); this.sky.u.uBolts.value = await tex("/sky/flash.webp"); this.bolts = true; this.garba = new Garba(this.grain); this.trail = new Trail(this.grain, us.her); this.trail.group.visible = false; this.scene.add(this.garba.group, this.trail.group);
+    for (const n of ["sunset", "storm", "night", "sunrise"] as Name[]) this.sky.add(n, await tex(`/sky/${n}.webp`)); this.sky.u.uBolts.value = await tex("/sky/flash.webp"); this.bolts = true; this.garba = new Garba(this.grain, this.sky.panos.night!); this.trail = new Trail(this.grain, us.her); this.trail.group.visible = false; this.scene.add(this.garba.group, this.trail.group);
   }
   /** puts all numbers where the shaders look */
   apply(n: Now, dt: number) {

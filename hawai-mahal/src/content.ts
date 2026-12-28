@@ -26,7 +26,7 @@ export const says: Record<Leg, Say[]> = {
   swing: [{ from: .20, to: .44, text: "Two seats. Both taken.", sub: "The view is included." }, { from: .60, to: .94, text: "I told the whole sky." }],
   storm: [{ from: .05, to: .20, text: "Some days will look like this." }, { from: .235, to: .375, text: "We will lose a few." }, { from: .47, to: .66, text: "In here it stays warm.", sub: "Tea is ready. Shoes off." }, { from: .74, to: .86, text: "I said it often enough for bad weather." }, { from: .885, to: .985, text: "And I'll just say it again." }],
   night: [{ from: .13, to: .32, text: "17 October. The last night of garba.", sub: "From up here you can see it: everything turned around you." }, { from: .84, to: .97, text: "Nobody has gone home yet." }],
-  heart: [{ from: .10, to: .30, text: "22,000 of them. One shape." }, { from: .42, to: .58, text: "Castles in the air have no address.", sub: "Mine does." }, { from: .78, to: .87, text: "Home was never the house." }],
+  heart: [{ from: .10, to: .30, text: "22,000 of them. One shape." }, { from: .42, to: .58, text: "Castles in the air have no address.", sub: "Mine does." }, { from: .70, to: .85, text: "Home was never the house." }, { from: .885, to: 1.01, text: "It was always you." }],
 };
 /** what a finger can do on the way. It is only said until she has done it */
 export const tips: Partial<Record<Leg, { from: number; to: number; text: string }[]>> = {

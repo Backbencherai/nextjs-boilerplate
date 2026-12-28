@@ -64,7 +64,7 @@ function plan(pieces: Piece[], T: number, side: number) {
     const x = i % W, y = Math.floor(i / W) * 3, put = (r: number, v: number[]) => a.set(v, ((y + r) * W + x) * 4), r0 = rnd(i, 1), r1 = rnd(i, 2), r2 = rnd(i, 3), { mid } = p; const back = mid.z < -.6 ? .4 : 0;
     /* 0 it flies and turns; 1 it slides without turning (big walls); 2 it grows out of its foot */
     let kind = 0, at: number, dur = .95 + r0 * .5, from = [mid.x * .9 + (r0 - .5) * 3, 3.6 + r1 * 3.5, 2.5 + r2 * 4], spin = 2 + r1 * 3; const h = Math.max(0, mid.y);
-    if (p.mat.startsWith("blade")) { at = 1e6; dur = .01; } else if (p.part === 5 || p.mat === "root" || p.mat.startsWith("rock") || p.mat === "soil" || p.mat === "grass" || p.mat.startsWith("blade") || (p.mid.y < 0 && p.part === 0)) { at = -9; dur = .01; }     // the earth is already there
+    if (p.mat.startsWith("blade") || inTheWay(p)) { at = 1e6; dur = .01; } else if (p.part === 5 || p.mat === "root" || p.mat.startsWith("rock") || p.mat === "soil" || p.mat === "grass" || p.mat.startsWith("blade") || (p.mid.y < 0 && p.part === 0)) { at = -9; dur = .01; }     // the earth is already there
     else if (p.part === 4) { at = T * .96; dur = .7; kind = 2; }
     else if (p.soft) {
       const vine = p.mat.startsWith("magenta") || ((p.mat.startsWith("leaf") || p.mat === "bark") && mid.x < -1.5 && mid.y < 8), tree = mid.x > 2.1 && mid.y < 6 && (p.mat === "bark" || p.mat.startsWith("leaf"));
@@ -82,12 +82,16 @@ function plan(pieces: Piece[], T: number, side: number) {
   return a;
 }
 
+/** where the swing hangs: at the edge of the island, looking at the sunset */
+export const HANG = { x: 2.67, y: -1.58, z: -1.59, long: 3.3, turn: (-54 * Math.PI) / 180 };
+/** nothing hangs between the eye and the swing */
+const inTheWay = (p: { mat: string; mid: Vector3 }) => { if (p.mat !== "root" || p.mid.y > -2) return false; const dx = p.mid.x - HANG.x, dz = p.mid.z - HANG.z, c = Math.cos(HANG.turn), s = Math.sin(HANG.turn), along = dx * s + dz * c, side = dx * c - dz * s; return along > -1.4 && along < 4.6 && Math.abs(side) < 1.5; };
 export class Palace {
   readonly group = new Group(); readonly u; private parts: Matrix4[] = Array.from({ length: PARTS }, () => new Matrix4()); readonly hard: Mesh; readonly soft: Mesh; private geos: BufferGeometry[];
   /** seconds the palace needs to build itself */
   readonly T = 7.6;
   constructor(readonly s: Shapes, light: Texture, lamp: Texture, grain: Texture) {
-    const rows = Math.ceil(s.pieces.length / W) * 3, t = s.top;
+    for (const n of ["swing", "garland"]) s.at[n] = [HANG.x, HANG.y, HANG.z]; const rows = Math.ceil(s.pieces.length / W) * 3, t = s.top;
     this.u = { uPart: { value: this.parts }, uPiece: { value: data(plan(s.pieces, this.T, rows), W, rows, FloatType) }, uPaint: { value: Array.from({ length: 48 }, (_, i) => { const m = s.mats[i]; return m ? new Vector4(...lin(s.paint[m]), KIND[m] ?? 0) : new Vector4(); }) }, uBuild: { value: 99 }, uShift: { value: new Vector3() }, uL1: { value: light }, uL2: { value: lamp }, uGrain: { value: grain }, uTops: { value: new Vector4(t.sky, t.day, t.set, t.rise) }, uTopLamp: { value: t.lamp }, uFoggy: { value: 0 }, uNear: { value: new Vector4() }, uGrow: { value: 1 } };
     const mat = (soft: boolean, g: BufferGeometry) => new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: VERT(soft), fragmentShader: FRAG(soft), uniforms: { ...U, ...this.u, uLo: { value: new Vector3(...g.userData.lo as [number, number, number]) }, uSpan: { value: new Vector3(...g.userData.span as [number, number, number]) } }, side: soft ? 2 : 0 });
     this.hard = new Mesh(s.hard, mat(false, s.hard)); this.soft = new Mesh(s.soft, mat(true, s.soft)); this.hard.frustumCulled = this.soft.frustumCulled = false; this.group.add(this.hard, this.soft); this.geos = [s.hard, s.soft]; this.pose(0, 0, 0);
@@ -95,7 +99,7 @@ export class Palace {
   /** door: 0 closed to 1 wide open; bell and swing in radians */
   pose(door: number, bell: number, swing: number, twist = 0) {
     const put = (name: string, rx: number, ry: number, rz: number, y = 0) => { const i = this.s.parts.indexOf(name), p = this.s.at[name]; if (i < 0 || !p) return; const m = this.parts[i]; m.makeRotationY(ry); if (rx || rz) m.multiply(R1.makeRotationX(rx)).multiply(R2.makeRotationZ(rz)); m.setPosition(p[0], p[1] + y, p[2]); };
-    put("leafL", 0, door * 1.75, 0); put("leafR", 0, -door * 1.75, 0); put("bell", bell * .4, 0, bell); put("swing", swing, twist, 0); put("garland", swing, twist, 0);
+    put("leafL", 0, door * 1.75, 0); put("leafR", 0, -door * 1.75, 0); put("bell", bell * .4, 0, bell); for (const n of ["swing", "garland"]) put(n, swing, HANG.turn + twist, 0);
   }
   part(name: string) { return this.parts[this.s.parts.indexOf(name)]; }
   /** other colours for the same palace (one that somebody makes for their own person) */

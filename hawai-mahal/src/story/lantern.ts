@@ -17,17 +17,22 @@ export class Lantern {
       const z = a + .016; bar(-a - f / 2, -b - f, a + f / 2, -b, z); bar(-a - f / 2, b, a + f / 2, b + f, z); bar(-a - f / 2, -b, -a + f / 2, b, z); bar(a - f / 2, -b, a + f / 2, b, z);
       // the roof, and a small one below that leaves a hole for the flame
       const r = h * .16; add([[-a - .06, b + f, a + .06], [a + .06, b + f, a + .06], [a * .34, b + r, a * .34], [-a * .34, b + r, a * .34]].map((v) => turn(v, k)), turn([0, .8, .6], k), [[0, 0, 2], [1, 0, 2], [.7, 1, 2], [.3, 1, 2]]); add([[-a * .34, b + r, a * .34], [a * .34, b + r, a * .34], [a * .3, b + r * 1.35, a * .3], [-a * .3, b + r * 1.35, a * .3]].map((v) => turn(v, k)), turn([0, .1, 1], k), Array(4).fill([0, 0, 1])); add([[-a * .55, -b - h * .10, a * .55], [a * .55, -b - h * .10, a * .55], [a, -b - f, a], [-a, -b - f, a]].map((v) => turn(v, k)), turn([0, -.7, .7], k), [[.3, 0, 2], [.7, 0, 2], [1, 1, 2], [0, 1, 2]]);
-      for (const s of [-1, 1]) add([[s * a - .022, -b - .34, a + .02], [s * a + .022, -b - .34, a + .02], [s * a + .010, -b - f, a + .02], [s * a - .010, -b - f, a + .02]].map((v) => turn(v, k)), turn([0, 0, 1], k), Array(4).fill([0, 0, 3]));
+      // long tails of paper
+      for (let q = 0; q < 4; q++) { const x = (-.75 + q * .5) * a, l = h * (.42 + .10 * ((q + k) % 3)), t = w * .062; for (let j = 0; j < 6; j++) { const y0 = -b - h * .10 - l * (j / 6), y1 = -b - h * .10 - l * ((j + 1) / 6); add([[x - t, y1, a * .56], [x + t, y1, a * .56], [x + t, y0, a * .56], [x - t, y0, a * .56]].map((v) => turn(v, k)), turn([0, 0, 1], k), [[0, (j + 1) / 6, 3 + (q + k) % 3], [1, (j + 1) / 6, 3 + (q + k) % 3], [1, j / 6, 3 + (q + k) % 3], [0, j / 6, 3 + (q + k) % 3]]); } }
     }
     const g = new BufferGeometry(); g.setAttribute("position", new BufferAttribute(new Float32Array(P), 3)); g.setAttribute("normal", new BufferAttribute(new Float32Array(N), 3)); g.setAttribute("aT", new BufferAttribute(new Float32Array(T), 3)); g.setIndex(I); g.boundingSphere = new Sphere(new Vector3(), 5);
     this.u = { uTex: { value: tex }, uM: { value: this.m }, uSeed: { value: seed }, uLit: { value: 1 } };
-    this.mesh = new Mesh(g, new RawShaderMaterial({ glslVersion: GLSL3, side: 2, uniforms: { ...U, ...this.u }, vertexShader: `${HEAD}in vec3 position,normal,aT;uniform mat4 projectionMatrix,viewMatrix,uM;uniform vec3 cameraPosition;uniform float uTime,uSeed;out vec3 vN,vV,vT;void main(){vec3 p=position;if(aT.z>2.5)p.x+=sin(uTime*2.+uSeed*9.+p.y*4.)*.03;vec4 w=uM*vec4(p,1.);vN=mat3(uM)*normal;vV=cameraPosition-w.xyz;vT=aT;gl_Position=projectionMatrix*viewMatrix*w;}`, fragmentShader: `${HEAD}${FILM}${LIGHT}
+    this.mesh = new Mesh(g, new RawShaderMaterial({ glslVersion: GLSL3, side: 2, uniforms: { ...U, ...this.u }, vertexShader: `${HEAD}in vec3 position,normal,aT;uniform mat4 projectionMatrix,viewMatrix,uM;uniform vec3 cameraPosition;uniform float uTime,uSeed;out vec3 vN,vV,vT;void main(){vec3 p=position;if(aT.z>2.5){float l=aT.y*aT.y;p+=normal*(sin(uTime*1.9+uSeed*9.+aT.y*4.+p.x*3.)*.09+.05)*l;p.x+=sin(uTime*1.3+uSeed*5.+aT.y*3.+p.z*4.)*.05*l;}vec4 w=uM*vec4(p,1.);vN=mat3(uM)*normal;vV=cameraPosition-w.xyz;vT=aT;gl_Position=projectionMatrix*viewMatrix*w;}`, fragmentShader: `${HEAD}${FILM}${LIGHT}
 in vec3 vN,vV,vT;out vec4 o;uniform sampler2D uTex;uniform float uTime,uSeed,uLit;
 void main(){vec3 N=normalize(vN);if(dot(N,vV)<0.)N=-N;float f=uLit*(.94+.06*sin(uTime*8.+uSeed*30.)*sin(uTime*3.1+uSeed*7.));vec3 c;
   if(vT.z<.5){vec2 q=vT.xy;if(!gl_FrontFacing)q.x=1.-q.x;vec3 p=texture(uTex,q).rgb;float g=exp(-dot((q-vec2(.5,.18))*vec2(1.,.8),(q-vec2(.5,.18))*vec2(1.,.8))*1.6);
     // the photo as it is, only a little warmer where the flame is
     c=p*mix(vec3(.80,.78,.80),vec3(1.06,1.0,.92),g)*f;c+=vec3(1.,.55,.18)*.045*g*f;}
-  else{vec3 lit=around(N)+uSunC*sat(dot(N,uSunDir));if(vT.z<1.5)c=film(vec3(.24,.115,.05)*(lit+vec3(1.,.6,.3)*.55*f));else if(vT.z<2.5)c=film(vec3(.86,.20,.16)*(lit*.6+vec3(1.,.50,.22)*(.65+1.5*(1.-vT.y))*f));else c=film(vec3(.95,.62,.20)*(lit+vec3(1.,.6,.3)*.7*f));}
+  else{vec3 lit=around(N)+uSunC*sat(dot(N,uSunDir));vec3 gold=vec3(.95,.62,.20)*(env(reflect(-normalize(vV),N))*1.1+lit*.5+vec3(1.,.62,.32)*.55*f);
+    if(vT.z<1.5)c=film(gold);
+    else if(vT.z<2.5){float y=vT.y,x=(vT.x-.5)*mix(1.,.40,y)+.5;float w=fwidth(y)+.01;float line=smoothstep(w,0.,abs(y-.10)-.035)+smoothstep(w,0.,abs(y-.90)-.03);float cell=fract(x*9.)-.5;float scal=smoothstep(.03,-.03,length(vec2(cell,(y-.18)*1.9))-.42)*step(.16,y);float dot_=smoothstep(.17,.10,length(vec2(fract(x*9.+.5)-.5,(y-.62)*2.6)));
+      vec3 p=mix(vec3(.88,.10,.26),vec3(1.,.42,.06),y);p=mix(p,vec3(1.,.62,.10),scal*.75);c=film(mix(p*(lit*.55+vec3(1.,.55,.26)*(.75+1.6*(1.-y))*f),gold*1.1,sat(line+dot_)));}
+    else{vec3 p=vT.z<3.5?vec3(.90,.09,.28):vT.z<4.5?vec3(1.,.52,.07):vec3(.05,.50,.46);if(vT.y>.93&&abs(vT.x-.5)<(vT.y-.93)*7.)discard;c=film(p*(lit*.8+vec3(1.,.55,.26)*(1.25*exp(-vT.y*2.2)+.12)*f));c=mix(c,film(gold),step(.42,abs(vT.x-.5))*.8);}}
   o=vec4(c,1.);}` })); this.mesh.frustumCulled = false; this.mesh.visible = false;
   }
   place() { this.m.compose(this.at, this.q, ONE); }

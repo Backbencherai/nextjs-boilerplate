@@ -13,10 +13,11 @@ export async function shapes(path: string): Promise<Shapes> {
   const pieces: Piece[] = [];
   const make = (h: Part, soft: boolean) => {
     const v = new Uint8Array(h.count * h.stride), ib = new Uint8Array(h.tris * 12); MeshoptDecoder.decodeVertexBuffer(v, h.count, h.stride, take(h.V)); MeshoptDecoder.decodeIndexBuffer(ib, h.tris * 3, 4, take(h.I)); const part = take(h.Q), d = new DataView(v.buffer), N = h.count, I = new Uint32Array(ib.buffer);
-    const P = new Uint16Array(N * 4), Q = new Int8Array(N * 4), L = soft ? new Uint8Array(N * 4) : new Uint16Array(N * 2), K = soft ? new Uint8Array(N * 4) : null, lo = Array.from({ length: h.pieces }, () => [9e9, 9e9, 9e9]), hi = lo.map(() => [-9e9, -9e9, -9e9]), mat = new Uint8Array(h.pieces), many = new Uint32Array(h.pieces);
+    const pale = head.mats.indexOf("stone"), dark = ["rock", "rock3"].map((m) => head.mats.indexOf(m)), P = new Uint16Array(N * 4), Q = new Int8Array(N * 4), L = soft ? new Uint8Array(N * 4) : new Uint16Array(N * 2), K = soft ? new Uint8Array(N * 4) : null, lo = Array.from({ length: h.pieces }, () => [9e9, 9e9, 9e9]), hi = lo.map(() => [-9e9, -9e9, -9e9]), mat = new Uint8Array(h.pieces), many = new Uint32Array(h.pieces);
     for (let i = 0; i < N; i++) {
       const o = i * h.stride, g = d.getUint16(o + 6, true); for (let k = 0; k < 3; k++) { const q = d.getUint16(o + k * 2, true), x = h.lo[k] + (q / 65535) * h.span[k]; P[i * 4 + k] = q; Q[i * 4 + k] = d.getInt8(o + 8 + k); if (x < lo[g][k]) lo[g][k] = x; if (x > hi[g][k]) hi[g][k] = x; }
-      P[i * 4 + 3] = g + h.first; Q[i * 4 + 3] = v[o + 11]; mat[g] = v[o + 11]; many[g]++;
+      // stones in the earth are earth, not building stone
+      const m = !soft && v[o + 11] === pale && h.lo[1] + (d.getUint16(o + 2, true) / 65535) * h.span[1] < -.08 ? dark[g % 2] : v[o + 11]; P[i * 4 + 3] = g + h.first; Q[i * 4 + 3] = m; mat[g] = m; many[g]++;
       if (soft) { for (let k = 0; k < 4; k++) L[i * 4 + k] = v[o + 12 + k]; K![i * 4] = v[o + 16]; } else { L[i * 2] = d.getUint16(o + 12, true); L[i * 2 + 1] = d.getUint16(o + 14, true); }
     }
     for (let g = 0; g < h.pieces; g++) pieces.push({ mid: new Vector3((lo[g][0] + hi[g][0]) / 2, (lo[g][1] + hi[g][1]) / 2, (lo[g][2] + hi[g][2]) / 2), size: Math.hypot(hi[g][0] - lo[g][0], hi[g][1] - lo[g][1], hi[g][2] - lo[g][2]), low: lo[g][1], high: hi[g][1], mat: head.mats[mat[g]], part: part[g], n: many[g], soft });
