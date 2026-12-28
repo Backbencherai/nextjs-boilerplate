@@ -72,7 +72,7 @@ export class Air implements World {
     if (P) {
       const on = n.palace, b = this.bunch; P.group.visible = on; this.ropes.mesh.visible = on && n.ropes > .001; if (on) { P.u.uBuild.value = n.build; P.pose(n.door, n.bell, n.swing, n.twist); P.u.uHall.value.x = n.door; P.u.uFoggy.value = P.roots.u.uFoggy.value = n.foggy; this.ropes.u.uSlack.value = n.slack; this.ropes.u.uLong.value = n.ropes; this.ropes.u.uFoggy.value = n.foggy; }
       b.group.visible = n.bunch; if (n.bunch) { b.u.uRise.value = n.rise; b.u.uHeart.value = n.heart; b.u.uGone.value = n.gone; b.u.uFill.value = n.fill; b.u.uFoggy.value = n.foggy; b.strings.m.uniforms.uShow.value = n.show; b.strings.mesh.visible = n.show > .001; const deep = n.heart > .01 && n.heart < .99 ? 1.2 : n.rise < .99 ? 1.0 : n.gone > .01 ? n.deep + .5 : n.deep; if (Math.abs(deep - this.deep) > .02) { this.deep = deep; b.layers(deep); } }
-      this.island.mesh.visible = on && n.build > .4; this.island.u.uMisty.value = n.drop < 90 ? 1 : 0; this.island.u.uFoggy.value = n.foggy; this.puffs.u.uGain.value = n.cloud; this.puffs.update(this.cam);
+      this.island.mesh.visible = on && n.build > .4; this.island.u.uMisty.value = n.drop < 90 ? 1 : 0; this.island.u.uFoggy.value = n.foggy; this.puffs.u.uGain.value = n.cloud; this.puffs.u.uFloor.value = n.drop < 90 ? -n.drop : -999; this.puffs.update(this.cam);
     }
     if (this.meadow) this.meadow.set(n.drop, n.chalk, n.build, n.crack);
     this.rain.set(n.rain, .30 + n.wind * .12, n.dry); if (this.garba) this.garba.set(n.garba, n.step); this.swarm.set(n.swarm, n.swarmUp); this.fire.tidy(t); this.scraps.tidy(t); this.bunch?.tick(dt); if (this.nears) this.nears.update(); if (this.loose) this.loose.update(); this.threads.update();

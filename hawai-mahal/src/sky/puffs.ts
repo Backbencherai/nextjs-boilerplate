@@ -16,12 +16,12 @@ export class Puffs {
   readonly mesh: Mesh; readonly list: Puff[] = []; private g = new InstancedBufferGeometry(); private A: InstancedBufferAttribute; private B: InstancedBufferAttribute; readonly u;
   constructor(gl: WebGLRenderer, sheet: Texture, private most = 90) {
     const [a, b] = sheets(gl, sheet), g = this.g; g.setAttribute("position", new BufferAttribute(new Float32Array([-1, -1, 1, -1, 1, 1, -1, 1]), 2)); g.setIndex([0, 1, 2, 0, 2, 3]); g.boundingSphere = new Sphere(new Vector3(), 1); this.A = new InstancedBufferAttribute(new Float32Array(most * 4), 4); this.B = new InstancedBufferAttribute(new Float32Array(most * 4), 4); this.A.setUsage(DynamicDrawUsage); this.B.setUsage(DynamicDrawUsage); g.setAttribute("aA", this.A); g.setAttribute("aB", this.B);
-    this.u = { uSh1: { value: a }, uSh2: { value: b }, uAll: { value: 1 }, uGain: { value: 1 } };
+    this.u = { uSh1: { value: a }, uSh2: { value: b }, uAll: { value: 1 }, uGain: { value: 1 }, /** how high the ground is: near it a cloud gets thin, so that no edge shows where they meet */ uFloor: { value: -999 } };
     this.mesh = new Mesh(g, new RawShaderMaterial({ glslVersion: GLSL3, transparent: true, depthWrite: false, uniforms: { ...U, ...this.u }, vertexShader: `${HEAD}
-in vec2 position;in vec4 aA,aB;uniform mat4 projectionMatrix,viewMatrix;out vec2 vT;out float vA;flat out float vF;out float vH;
-void main(){vec4 c=viewMatrix*vec4(aA.xyz,1.);float d=-c.z;c.xy+=position*aA.w*.5;vA=aB.y*smoothstep(aB.w*.35,aB.w*1.3+.01,d);vF=aB.z;vec2 q=position*vec2(aB.z,1.)*.5+.5;vT=vec2((aB.x+clamp(q.x,.004,.996))/4.,q.y);vH=position.y;gl_Position=projectionMatrix*c;}`, fragmentShader: `${HEAD}${FILM}${LIGHT}
+in vec2 position;in vec4 aA,aB;uniform mat4 projectionMatrix,viewMatrix;uniform float uFloor;out vec2 vT;out float vA;flat out float vF;out float vH;
+void main(){vec4 c=viewMatrix*vec4(aA.xyz,1.);float d=-c.z;c.xy+=position*aA.w*.5;vA=aB.y*smoothstep(aB.w*.35,aB.w*1.3+.01,d);vF=aB.z;vec2 q=position*vec2(aB.z,1.)*.5+.5;vT=vec2((aB.x+clamp(q.x,.004,.996))/4.,q.y);vH=(aA.y-uFloor)/aA.w+(viewMatrix[1][0]*position.x+viewMatrix[1][1]*position.y)*.5;gl_Position=projectionMatrix*c;}`, fragmentShader: `${HEAD}${FILM}${LIGHT}
 in vec2 vT;in float vA,vH;flat in float vF;out vec4 o;uniform sampler2D uSh1,uSh2;uniform float uAll,uGain;uniform mat4 viewMatrix;
-void main(){vec4 q=texture(uSh2,vT);float a=q.b*vA*uAll;if(a<.004)discard;vec4 p=texture(uSh1,vT);p*=p;q*=q;if(vF<0.)p.xy=p.yx;vec3 s=mat3(viewMatrix)*uSunDir;
+void main(){vec4 q=texture(uSh2,vT);float a=q.b*vA*uAll*smoothstep(.01,.24,vH);if(a<.004)discard;vec4 p=texture(uSh1,vT);p*=p;q*=q;if(vF<0.)p.xy=p.yx;vec3 s=mat3(viewMatrix)*uSunDir;
   float sun=max(s.x,0.)*p.x+max(-s.x,0.)*p.y+max(s.y,0.)*p.z+max(-s.y,0.)*p.w+max(s.z,0.)*q.x+max(-s.z,0.)*q.y*1.5;
   vec3 c=uSunC*sun*1.05+uUp*p.z*.55+uDown*p.w*.40+uSide*(p.x+p.y+q.x)*.20+uFlash*(p.z+q.y)*.8;o=vec4(film(c*uGain),a);}` })); this.mesh.frustumCulled = false; this.mesh.renderOrder = 6;
   }
