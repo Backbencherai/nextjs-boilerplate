@@ -18,7 +18,7 @@ export function arrive(mine: Signs, came: Signs, me: Who | null): Came {
   // one name was in it: whoever opens it is the other one, unless it was written right here
   if (one && fresh.includes(one)) me = other(one); return { signs, fresh, me, owe: both(signs) && !!one && me === other(one) };
 }
-export const signs = signal<Signs>(load<Signs>("hm-deed", {})); signs.subscribe((s) => save("hm-deed", s));
+export const signs = signal<Signs>(load<Signs>("eh-deed", {})); signs.subscribe((s) => save("eh-deed", s));
 /** what just came with a link: these names write themselves when the paper is opened */
 export const came = signal<Came | null>(null);
 export function readSigns(code: string): Signs | null { try { const s = unsealed(code); if (!s || s.length > 4000) return null; const r = unpackSigns(fromB64(s)); return r.a || r.b ? r : null; } catch { return null; } }

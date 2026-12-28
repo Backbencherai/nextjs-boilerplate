@@ -37,8 +37,8 @@ function Reading({ n }: { n: number }) {
 }
 /** six letters for six moments, and maybe one that somebody wrote by hand */
 export function LettersPage({ n }: { n?: number }) {
-  const [read, set] = useState<number[]>(() => load("hm-read", []));
-  const take = (i: number) => { play("tap"); buzz(8); const r = [...new Set([...read, i])]; set(r); save("hm-read", r); go({ id: "letters", n: i }); };
+  const [read, set] = useState<number[]>(() => load("eh-read", []));
+  const take = (i: number) => { play("tap"); buzz(8); const r = [...new Set([...read, i])]; set(r); save("eh-read", r); go({ id: "letters", n: i }); };
   return <><div inert={n !== undefined}><Room name="Letters" hue="sand" class="ls"><p class="ph-h">There's post for you. Open one when it's true.</p>
     <ul class="ml">{letters.map((l, i) => <li key={l.when} style={{ "--t": `${[-1.2, .9, -.6, 1.3, -.9, .7][i % 6]}deg` }}><button type="button" onClick={() => take(i)}><Front l={l} i={i} was={read.includes(i)} /></button></li>)}</ul>
   </Room></div>{n !== undefined && letters[n] && <Reading key={n} n={n} />}</>;

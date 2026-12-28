@@ -1,46 +1,55 @@
-import { useLayoutEffect, useRef, useState } from "preact/hooks";
-import { useEffect } from "preact/hooks";
-import { strip } from "../app/camera";
-import { again, count, home } from "../app/director";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import { count, home } from "../app/director";
 import { I } from "../app/icons";
-import { Art, ROOMS, type Room } from "../app/rooms";
+import { Art, Inks, ROOMS } from "../app/rooms";
 import { play } from "../app/sound";
-import { go, page } from "../app/state";
+import { calm, go, page, shiver } from "../app/state";
 import { feast, us } from "../content";
-import { builder, change } from "../pages/yours/become";
-import { url } from "../engine/assets";
 import { buzz } from "../lib/haptic";
-import { useArt } from "../pages/parts";
 import { load, save } from "../lib/store";
-import { Loud, Speaking } from "../story/Screen";
-import { chosen, clock, moodNow, newYear, today, type Free4 } from "./home";
+import { Count, Loud, Words } from "../story/Screen";
+import { chosen, clock, newYear } from "./home";
 
-const greet = (h: number) => (h < 4.5 ? "Still awake" : h < 11.5 ? "Good morning" : h < 16.5 ? "Good afternoon" : h < 21.5 ? "Good evening" : "Good night"), time = (h: number) => { const m = Math.round(h * 60) % 1440, H = Math.floor(m / 60); return `${H % 12 || 12}:${String(m % 60).padStart(2, "0")} ${H < 12 ? "am" : "pm"}`; };
-/** a strip of sky with the sun on it: wherever she puts the sun, that is the time up there */
-function Sky() {
-  const mine = chosen.value, [now, tick] = useState(clock()); useEffect(() => { const t = setInterval(() => tick(clock()), 20000); return () => clearInterval(t); }, []); const v = mine ?? now, sun = v > 5.4 && v < 19;
-  return <div class="sk"><div class="sk-b" style={{ "--v": v / 24 }}><i class={sun ? "sun" : "moon"} /><input type="range" min="0" max="23.95" step=".05" value={v} aria-label="The time of day in the sky" aria-valuetext={time(v)} onInput={(e) => { chosen.value = Number(e.currentTarget.value); save("hm-sun", 1); }} /></div>{mine === null ? <p>{time(v)}</p> : <button type="button" onClick={() => { play("tap"); chosen.value = null; tick(clock()); }} aria-label="Back to the real time"><I n="again" s={13} />{time(v)}</button>}</div>;
+/* Home. Up there the two of them in her own hour, down here eight tiles. Whoever pushes one opens a door. */
+const N = new Intl.NumberFormat("en-US"), LINES = ["One more since yesterday.", "Tap the water and I'll say it again.", "Give your name a little push. We'll hold.", "The lamp is yours, on and off."];
+function hello() {
+  const y = newYear(), h = chosen.value ?? clock(), pet = us.pet; if (feast.hello) return feast.hello; if (y) return `Happy ${y}, ${pet}.`;
+  return h >= 22.5 || h < 4.5 ? `Still awake, ${pet}?` : `Good ${h < 11.8 ? "morning" : h < 16.8 ? "afternoon" : "evening"}, ${pet}.`;
 }
-function Bell({ r, i }: { r: Room; i: number }) {
-  const [on, set] = useState(false), mine = r.id === "yours" && builder(), ring = () => { if (on) return; set(true); play("ding"); buzz(12); setTimeout(() => { set(false); if (mine) change(); else if (r.page) go(r.page); else again(); }, 300); };
-  return <button type="button" class={`bl${on ? " on" : ""}`} style={{ "--i": i }} onClick={ring}><span><Art n={r.id} /></span><b>{mine ? "Change it" : r.name}</b></button>;
+const say = (h: number) => { const m = Math.round(h * 60) % 1440, H = Math.floor(m / 60); return `${H % 12 || 12}:${String(m % 60).padStart(2, "0")} ${H < 12 ? "am" : "pm"}`; };
+
+/** the groove of a domino is the day, and its pin is the sun */
+export function Day() {
+  const [now, tick] = useState(clock); useEffect(() => { const t = setInterval(() => tick(clock()), 20000); return () => clearInterval(t); }, []);
+  const h = chosen.value ?? now, dark = h < 5.4 || h > 19.6;
+  return <div class={`day${dark ? " dark" : ""}`}><button type="button" class={`day-n${chosen.value === null ? "" : " on"}`} tabIndex={chosen.value === null ? -1 : 0} aria-hidden={chosen.value === null} onClick={() => { play("switch"); chosen.value = null; }}>Now</button><label><span class="sr">The time of day in the desert</span><i style={{ "--p": h / 24 }} /><input type="range" min={0} max={23.95} step={.05} value={h} aria-valuetext={say(h)} onInput={(e) => (chosen.value = Number(e.currentTarget.value))} /></label><b>{say(h)}</b></div>;
 }
+
 export function HomeScreen() {
-  const h = home.value!; return <Rooms told={h.told.value} n={count.value} free={(q) => (h.free = q)} />;
-}
-/** the same without 3D: the palace is a picture that sways a little, in the sky of her hour */
-export function FlatHome() {
-  const now = moodNow(), art = useArt({ "--sky": () => strip(now) }, now), [src, set] = useState(""); useEffect(() => { void url("/art/house.webp").then(set); }, []); return <><div class={`fl ${now}`} style={art}>{src && <img src={src} alt="A small pink palace under a heart of balloons" />}</div><Rooms told={null} n={today()} still /></>;
-}
-function Rooms({ told, n, free, still }: { told: { text: string; sub?: string; key: number } | null; n: number; free?: (q: Free4) => void; still?: boolean }) {
-  const low = useRef<HTMLDivElement>(null), year = newYear(), [hi, say] = useState(true), sun = load("hm-sun", 0);
-  useLayoutEffect(() => { const look = () => { const b = low.current?.offsetHeight; if (b) { free?.([innerWidth / innerHeight < .9 ? 84 : 22, b + 4, 0, 0]); document.documentElement.style.setProperty("--low", `${b}px`); } }; look(); const o = new ResizeObserver(look); o.observe(low.current!); addEventListener("resize", look); return () => { o.disconnect(); removeEventListener("resize", look); }; }, []);
-  useEffect(() => { const t = setTimeout(() => say(false), 6500); return () => clearTimeout(t); }, []);
-  const name = us.pet || us.her, text = year ? `Happy New Year, ${name}.` : `${feast.hello || greet(clock())}, ${name}.`;
+  const h = home.value!, top = useRef<HTMLDivElement>(null), low = useRef<HTMLDivElement>(null), [fall, setFall] = useState<number | null>(null), open = page.value !== null, told = h.told.value, [line] = useState(() => { const n = load("eh-line", -1) + 1; save("eh-line", n); return LINES[n % LINES.length]; }), was = useRef(false);
+  // so much of the screen is taken; the two of them get the rest
+  useLayoutEffect(() => {
+    const look = () => { const a = top.current, b = low.current; if (!a || !b) return; const A = a.getBoundingClientRect(), B = b.getBoundingClientRect(), W = innerWidth, H = innerHeight, side = B.left > W * .4 || B.right < W * .6; h.free = side ? [18, 46, B.right < W * .6 ? B.right + 10 : 0, B.left > W * .4 ? W - B.left + 10 : 0] : H < 470 ? [16, H - B.top + 22, W * .36, W * .05] : W / H >= .9 ? [Math.max(34, H * .065), H - B.top + Math.min(84, H * .09), 0, 0] : [Math.min(A.bottom + 14, H * .4), H - B.top + Math.min(74, H * .075), 0, 0]; };
+    look(); const o = new ResizeObserver(look); o.observe(top.current!); o.observe(low.current!); addEventListener("resize", look); void document.fonts?.ready.then(look); return () => { o.disconnect(); removeEventListener("resize", look); };
+  }, []);
+  // she is back: everything stands up again
+  useEffect(() => { if (was.current && !open && fall !== null) { play("up", .5); setFall(null); } was.current = open; }, [open]);
+  const push = (i: number) => {
+    if (fall !== null) return; const r = ROOMS[i]; if (calm.value) { play("tap"); go(r.page); return; } setFall(i); const mates = ROOMS.map((_, j) => Math.abs(j - i)).sort((a, b) => a - b).slice(0, 6); mates.forEach((d, n) => play("hit", 3.6 + .3 * (n % 3), d * .075)); if (shiver.value) buzz([12, 50, 6, 60, 5]); setTimeout(() => go(r.page), 430);
+  };
   return (
-    <div class={`hm${page.value ? " back" : ""}`} data-air="1" inert={!!page.value}>
-      <header class="hd"><Speaking n={n} id={told ? told.key : 0} text={told ? told.text : hi ? text : undefined} sub={told ? told.sub : still ? "One more balloon since yesterday." : year ? `${year} is already up there. Look.` : feast.hello ? "Move the sun down. There are fireworks." : sun ? "One more balloon since yesterday." : "Tap anything, or move the sun."} /><span class="hd-b"><Loud /><button type="button" class="rd" aria-label="Settings" onClick={() => { play("tap"); go({ id: "menu" }); }}><I n="menu" /></button></span></header>
-      <div class="hm-low" ref={low}><nav class={still ? "bells seven" : "bells"} aria-label="The rooms of the house"><s /><s /><s /><s /><Sky /><div>{ROOMS.filter((r) => r.page || !still).map((r, i) => <Bell key={r.id} r={r} i={i} />)}</div></nav></div>
+    <div class={`hm${open ? " away" : ""}`} data-air="1" inert={open}>
+      <Inks /><div class="hm-mist" />
+      <div class={`hm-top${h.ivory.value ? " lt" : ""}`} ref={top}>
+        <header class="hd in"><Count n={N.format(count.value)} unit="times by now" /><span class="hd-b"><Loud /><button type="button" class="tl rd" aria-label="Settings" onClick={() => { play("tap"); go({ id: "menu" }); }}><I n="menu" /></button></span></header>
+        <div class={`hm-say say${told ? " told" : ""}`} role="status" key={told?.key ?? 0}><p dir="auto"><Words text={told?.text ?? hello()} /></p><small dir="auto">{told ? told.sub : line}</small></div>
+      </div>
+      <nav class="hm-low" ref={low} aria-label="Rooms">
+        <Day />
+        <div class={`dms${fall === null ? "" : " down"}`}>{ROOMS.map((r, i) => <button type="button" key={r.id} class="tl dm" style={{ "--d": Math.abs(i - (fall ?? 3)), "--i": i }} aria-label={r.name} onClick={() => push(i)}><Art n={r.id} /><i class="pin" /><b>{r.name}</b></button>)}</div>
+      </nav>
     </div>
   );
 }
+/** when there is no depth in this browser: the same tiles, standing on paper */
+export function FlatHome() { return null; }

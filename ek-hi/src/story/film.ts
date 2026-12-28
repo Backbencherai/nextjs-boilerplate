@@ -13,7 +13,7 @@ import type { Air } from "./air";
 import type { Answer } from "./finger";
 import { ray } from "./finger";
 import { above, between, dive, Look, type Box } from "./look";
-import { clamp, mix, smooth } from "./track";
+import { clamp, ease, mix, smooth } from "./track";
 
 /* The whole way, from the first word on the salt to the two tiles that hold each other. Seven pieces, measured in screens:
    scrolling moves the eye, and a day goes by with it. */
@@ -28,6 +28,10 @@ export type Tag = { n: number; of?: number; unit: string };
 export type Place = Side | "above";
 /** the far edge of the first carpet: from here the news goes on */
 const EDGE = -2.86, ROAD = EDGE - 1.02;
+/** the title: from when to when the wave runs, and when everything lies (seconds) */
+export const WAVE = [2.25, 5.5], OPEN = 6.5;
+/** where the two of them stand on the screen when the film is over */
+export const pairBox = (aspect: number): Box => (aspect < .8 ? [.045, .16, .955, .70] : aspect < 1.12 ? [.12, .12, .88, .74] : [.20, .10, .80, .78]);
 export class Film {
   readonly carpet: Carpet; link?: Link; road?: Road; fields?: Fields; name?: Name; garba?: Garba; last?: Last; pair?: Pair;
   /** so many pieces of the way are ready */ far = 0; /** a photo is here on the screen, nothing may lie on it */ area: Box | null = null; place: Place = "below"; tag: Tag | null = null; /** how many tiles fall in a second right now, 0 to 1 */ rattle = 0;
@@ -43,12 +47,17 @@ export class Film {
   hide() { this.carpet.visible = false; this.link?.show(false); if (this.road) this.road.tiles.visible = false; this.fields?.show(false); this.name?.show(false); this.garba?.show(false); this.last?.show(false); this.pair?.show(false); this.area = null; this.tag = null; this.rattle = 0; }
   /** the carpet with the name of all this on it. up: how steeply one looks down; near: 1 as it should be */
   title(l: Look, aspect: number, el = 84, near = 1) { const c = this.carpet, z = EDGE + c.half.y; c.lay(aspect, "title"); c.tiles.move(0, z); c.tiles.u.uNot.value = -1; const box: Box = aspect < .8 ? [.055, .085, .945, .80] : aspect < 1.12 ? [.16, .06, .84, .80] : [.15, .10, .85, .76]; above(l, aspect, 0, z, c.half.x, c.half.y, box, el, 30); if (near !== 1) { const s = l.shot; s.at.lerp(s.to, 1 - near); l.focus *= near; } l.soft = 0; l.sway = .08; }
+  /** the white is over. Tiles rain down and stand, a wave runs through them and writes the name of all this. q: seconds; after OPEN it is the same picture as at the beginning of the way */
+  open(q: number, l: Look, aspect: number, dt: number): Look {
+    const c = this.carpet, k = clamp((q - WAVE[0]) / (WAVE[1] - WAVE[0])), e = ease.both(q / (OPEN - .3)); l.clean(); this.title(l, aspect, mix(58, 84, e), mix(.74, 1, e)); c.visible = true; c.tiles.u.uSet.value = q; c.tiles.u.uWave.value = q < WAVE[0] ? -1 : mix(0, c.last + 9, k * (1.10 - .10 * k)); if (this.road) this.road.tiles.visible = false; const n = this.link; if (n) { n.show(q > 1.2); n.wave = 0; }
+    l.a = l.b = "dawn"; l.sun = [0, 9.5]; l.air = .5; l.white = 1 - smooth(.05, 1.0, q); this.place = "below"; this.tag = null; this.area = null; const run = k > 0 && k < 1 ? Math.sin(Math.PI * Math.min(1, k * 1.05 + .10)) ** .5 : 0; this.rattle += (run - this.rattle) * (1 - Math.exp(-dt * 14)); return l;
+  }
   /** p: 0 to 1 within this piece; t: the clock; dt: since the last picture */
   at(i: number, p: number, dt: number): Look {
     const l = this.c.clean(), A = this.air, aspect = A.stage.aspect, id = LEGS[i].id, c = this.carpet, on = (k: Leg) => k === id, f2 = A.ground.u.uFeet2.value; for (const f of f2) f.y = 0; this.area = null; this.tag = null; this.place = "below"; let run = 0;
     // who is on the stage
-    const early = i <= 1, final = i >= 5; if (early) { const show = on("title") || p < .3; c.visible = show; if (show && !on("title")) { c.lay(aspect, "title"); c.tiles.move(0, EDGE + c.half.y); c.tiles.u.uNot.value = -1; } c.tiles.u.uSet.value = 99; c.tiles.u.uWave.value = this.again ?? c.last + 9; } else if (!final) c.visible = false;
-    this.link?.show(early && (on("title") || p < .4)); if (this.road) this.road.tiles.visible = i <= 1 || (on("photos") && p < .16); if (!on("photos") && !(on("name") && p < .3)) this.fields?.show(false); this.name?.show(on("name") || (on("garba") && p < .12) || (on("photos") && p > .97)); this.garba?.show(on("garba") || (on("name") && p > .62) || (on("last") && p < .14)); if (!final) this.last?.show(false); else this.last?.show(on("last") || p < .5); this.pair?.show(on("held") || (on("last") && p < .2 ? false : on("last"))); l.air = .5;
+    const early = i <= 1, final = i >= 5; if (!final) this.last?.show(false); else this.last?.show(on("last") || p < .5); if (early) { const show = on("title") || p < .3; c.visible = show; if (show && !on("title")) { c.lay(aspect, "title"); c.tiles.move(0, EDGE + c.half.y); c.tiles.u.uNot.value = -1; } c.tiles.u.uSet.value = 99; c.tiles.u.uWave.value = this.again ?? c.last + 9; } else if (!final) c.visible = false;
+    this.link?.show(early && (on("title") || p < .4)); if (this.road) this.road.tiles.visible = i <= 1 || (on("photos") && p < .16); if (!on("photos") && !(on("name") && p < .3)) this.fields?.show(false); this.name?.show(on("name") || (on("garba") && p < .12) || (on("photos") && p > .97)); this.garba?.show(on("garba") || (on("name") && p > .62) || (on("last") && p < .14)); this.pair?.show(on("held") || (on("last") && p < .2 ? false : on("last"))); l.air = .5;
     if (on("title")) {
       const down = smooth(.16, .62, p), go = smooth(.56, 1, p), T = this.a.clean(), B = this.b.clean(); this.title(T, aspect, mix(84, 76, down)); T.soft = 0; const s = B.shot, z = EDGE + c.half.y; s.at.set(.05, .34, mix(z, EDGE, .10) + .9); s.to.set(0, .0, EDGE - .5); s.fov = 42; B.soft = .42; B.blur = .034; B.focus = 1.5; B.mid.set(0, 0, EDGE + 1); B.reach = B.wide = 2.4; B.sway = .1; dive(l, T, B, down); if (go > 0 && this.road) { const M = this.a.clean(), R = this.b.clean(); between(M, l, l, 0); this.road.at(0, R, aspect); between(l, M, R, go); } l.near();
       l.a = "dawn"; l.b = "day"; l.t = smooth(.22, .92, p); l.sun = l.t <= 0 ? [0, 9.5] : null; if (this.link) { const k = clamp((p - .50) / .49); this.link.wave = k; run = this.moving(k * 40, dt, 30); } if (this.road) this.road.tiles.u.uWave.value = -2;
@@ -61,14 +70,14 @@ export class Film {
     } else if (on("garba")) {
       const G = this.garba!; G.at(p, l, aspect); if (p < .10) { const m = this.a.clean(), q = this.b.clean(); between(m, l, l, 0); this.name!.at(1, q, aspect); between(l, q, m, smooth(0, .10, p)); l.near(); } this.area = G.area; const n = Math.round(G.lit * G.rings.count); if (p > .17 && p < .80) this.tag = { n, unit: "lamps" }; run = this.moving(G.lit * 10, dt, 3.4) * .55;
     } else if (on("last")) {
-      const L = this.last!; L.at(p, l, aspect, dt); this.pair!.k = 0; this.pair!.fire = 0; this.pair!.at(dt); if (p < .10) { const m = this.a.clean(), q = this.b.clean(); between(m, l, l, 0); this.garba!.at(1, q, aspect); between(l, q, m, smooth(0, .10, p)); l.near(); this.area = p < .02 ? this.garba!.area : null; } else this.area = L.area; if (p > .16) this.tag = { n: L.count, unit: "of 22,000" }; run = this.moving(L.count / 1000, dt, 9);
+      const L = this.last!; this.pair!.k = 0; this.pair!.fire = 0; this.pair!.at(dt); L.at(p, l, aspect, dt); if (p < .10) { const m = this.a.clean(), q = this.b.clean(); between(m, l, l, 0); this.garba!.at(1, q, aspect); between(l, q, m, smooth(0, .10, p)); l.near(); this.area = p < .02 ? this.garba!.area : null; } else this.area = L.area; if (p > .16) this.tag = { n: L.count, unit: "of 22,000" }; run = this.moving(L.count / 1000, dt, 9);
     } else {
-      const L = this.last!, P = this.pair!, q = this.a.clean(), m = this.b.clean(); L.at(1, q, aspect, dt); const go = smooth(0, .36, p), fall = clamp((p - .44) / .15); P.k = fall < 1 ? fall * fall * (1.0 + .0 * fall) : 1; P.fire = smooth(.80, 1, p) * .0; P.at(dt); P.view(m, aspect, this.free(aspect), 0, 0, 1); between(l, q, m, go); l.near(); l.a = l.b = "dawn"; l.sun = [0, mix(9, 4.3, smooth(.05, .3, p))]; l.wet = 1.1 * smooth(.02, .30, p); l.mirror = 1; l.air = .5; this.area = p < .03 ? L.area : null; this.tag = p < .1 ? { n: MANY, unit: "of 22,000" } : null; void LEAN;
+      const L = this.last!, P = this.pair!, q = this.a.clean(), m = this.b.clean(); L.at(1, q, aspect, dt); const go = smooth(0, .36, p), fall = clamp((p - .44) / .15); P.k = fall < 1 ? fall * fall * (1.0 + .0 * fall) : 1; P.fire = smooth(.80, 1, p) * .0; P.at(dt); P.view(m, aspect, this.free(aspect), 0, 0, 1); between(l, q, m, go); l.near(); l.a = l.b = "dawn"; l.sun = [0, mix(9, 4.3, smooth(.05, .3, p))]; l.wet = 1.1 * smooth(.02, .30, p); l.glare = .42 * smooth(.42, .62, p); l.mirror = 1; l.air = .5; this.area = p < .03 ? L.area : null; this.tag = p < .1 ? { n: MANY, unit: "of 22,000" } : null; void LEAN;
     }
     this.rattle += (run - this.rattle) * (1 - Math.exp(-dt * 14)); return l;
   }
   /** where the two of them stand in the last picture: the same place as at home */
-  free(aspect: number): Box { return aspect < .8 ? [.045, .16, .955, .70] : aspect < 1.12 ? [.12, .12, .88, .74] : [.20, .10, .80, .78]; }
+  free(aspect: number): Box { return pairBox(aspect); }
   /** the wave of the carpet runs once more, because she has touched it */ again: number | null = null;
   /** how fast something counts up, 0 to 1. Only forwards: nothing rattles when tiles stand up again */
   private moving(n: number, dt: number, full: number) { const v = Math.max(0, n - this.was) / Math.max(dt, .004) / full; this.was = n; return v > 40 ? 0 : clamp(v); }

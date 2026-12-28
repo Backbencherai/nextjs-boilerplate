@@ -14,12 +14,12 @@ const get = <T,>(k: string, or: T): T => { try { return (JSON.parse(localStorage
 const set = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
 const okay = (d: Draft | null): d is Draft => !!d && typeof d.a === "string" && typeof d.b === "string" && Array.isArray(d.moments) && d.moments.length === 6 && Array.isArray(d.own) && !!REASONS[d.why];
 /** the one on the table, and the ones that were finished on this phone */
-export const table = () => { const d = get<Draft | null>("hmm-draft", null); return okay(d) ? d : start(); };
-export const keepTable = (d: Draft) => set("hmm-draft", d);
-export const built = () => get<Draft[]>("hmm-built", []).filter(okay);
+export const table = () => { const d = get<Draft | null>("ehm-draft", null); return okay(d) ? d : start(); };
+export const keepTable = (d: Draft) => set("ehm-draft", d);
+export const built = () => get<Draft[]>("ehm-built", []).filter(okay);
 /** the last six. When the phone has no room for that many photos, the oldest ones go */
-export const keepBuilt = (d: Draft) => { for (let n = 6; n > 0; n--) if (set("hmm-built", [d, ...built().filter((q) => q.id !== d.id)].slice(0, n))) return; };
-export const dropBuilt = (id: number) => set("hmm-built", built().filter((q) => q.id !== id));
+export const keepBuilt = (d: Draft) => { for (let n = 6; n > 0; n--) if (set("ehm-built", [d, ...built().filter((q) => q.id !== d.id)].slice(0, n))) return; };
+export const dropBuilt = (id: number) => set("ehm-built", built().filter((q) => q.id !== id));
 
 const drawn = new Map<string, Promise<HTMLCanvasElement>>();
 export const sheet = (src: string) => { let p = drawn.get(src); if (!p) drawn.set(src, (p = new Promise((ok, no) => { const im = new Image(); im.onload = () => { const c = document.createElement("canvas"); c.width = im.naturalWidth; c.height = im.naturalHeight; c.getContext("2d")!.drawImage(im, 0, 0); ok(c); }; im.onerror = () => no(new Error("no picture")); im.src = src; }))); return p; };

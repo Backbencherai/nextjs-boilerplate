@@ -28,7 +28,7 @@ export function whenAway(f: (away: boolean) => void) {
 }
 
 /* Things to remember until this tab is closed. */
-const key = (k: string) => `hm-${room}${k}`;
+const key = (k: string) => `eh-${room}${k}`;
 function get<T>(k: string): T | null { try { return JSON.parse(sessionStorage.getItem(key(k)) ?? "null") as T | null; } catch { return null; } }
 function set(k: string, v: unknown) { try { if (v === null) sessionStorage.removeItem(key(k)); else sessionStorage.setItem(key(k), JSON.stringify(v)); } catch { /* storage is off */ } }
 

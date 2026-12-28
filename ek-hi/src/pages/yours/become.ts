@@ -35,10 +35,10 @@ export function become(made: Made) {
 
 /* Whoever made it and is only looking whether it is right. Remembered until the tab is closed. */
 type Built = { code: string; from: string };
-const mark = (): Built | null => { try { return JSON.parse(sessionStorage.getItem("hmm-builder") ?? "null") as Built | null; } catch { return null; } };
+const mark = (): Built | null => { try { return JSON.parse(sessionStorage.getItem("ehm-builder") ?? "null") as Built | null; } catch { return null; } };
 export const builder = () => !!guest && mark()?.code === guest.code;
 /** opens a palace that has just been made */
-export function look(code: string) { const here = location.hash.startsWith("#u=") ? location.hash.slice(1) : ""; try { sessionStorage.setItem("hmm-builder", JSON.stringify({ code, from: here } satisfies Built)); } catch { /* then without the way back */ } location.hash = `u=${code}`; }
+export function look(code: string) { const here = location.hash.startsWith("#u=") ? location.hash.slice(1) : ""; try { sessionStorage.setItem("ehm-builder", JSON.stringify({ code, from: here } satisfies Built)); } catch { /* then without the way back */ } location.hash = `u=${code}`; }
 /** back to where it was made, in the palace it was made from */
-export function change() { const from = mark()?.from ?? ""; if (!from) { location.hash = "make"; return; } try { sessionStorage.setItem("hmm-open", "1"); } catch { /* then by hand */ } location.hash = from; }
-export const workshop = () => { try { const w = sessionStorage.getItem("hmm-open") === "1"; sessionStorage.removeItem("hmm-open"); return w; } catch { return false; } };
+export function change() { const from = mark()?.from ?? ""; if (!from) { location.hash = "make"; return; } try { sessionStorage.setItem("ehm-open", "1"); } catch { /* then by hand */ } location.hash = from; }
+export const workshop = () => { try { const w = sessionStorage.getItem("ehm-open") === "1"; sessionStorage.removeItem("ehm-open"); return w; } catch { return false; } };

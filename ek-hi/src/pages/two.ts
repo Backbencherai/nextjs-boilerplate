@@ -7,7 +7,7 @@ import { load, save } from "../lib/store";
 export const names = (): Record<Who, string> => ({ a: us.from, b: us.her });
 export const other = (w: Who): Who => (w === "a" ? "b" : "a");
 /** whose phone this is, as soon as anybody knows */
-export const holder = signal<Who | null>(load<Who | null>("hm-me", null)); holder.subscribe((w) => save("hm-me", w));
+export const holder = signal<Who | null>(load<Who | null>("eh-me", null)); holder.subscribe((w) => save("eh-me", w));
 /** where this site lives, or null when it is only a file on a computer: then there is nothing to send */
 export const home = () => (location.protocol.startsWith("http") ? location.origin + location.pathname : null);
 export type What = "deed" | "order";

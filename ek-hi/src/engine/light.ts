@@ -1,6 +1,6 @@
 /* Phones with little memory get the same film on smaller surfaces. So does one that has lost a picture before:
    opening it again with the same load would only lose it again. */
-const KEY = "hm-light", LONG = 14 * 864e5;
+const KEY = "eh-light", LONG = 14 * 864e5;
 const memory = (navigator as { deviceMemory?: number }).deviceMemory ?? 8;
 const before = (() => { try { return Date.now() - Number(localStorage.getItem(KEY) ?? 0) < LONG; } catch { return false; } })();
 

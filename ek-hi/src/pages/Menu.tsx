@@ -13,7 +13,7 @@ import { builder, change } from "./yours/become";
 
 const Switch = ({ on, set, children, hint }: { on: boolean; set: (v: boolean) => void; children: string; hint?: string }) => <button type="button" class="sw" role="switch" aria-checked={on} onClick={() => { play("switch"); set(!on); }}><span>{children}{hint && <small>{hint}</small>}</span><i /></button>;
 export function MenuPage() {
-  const [loud, set] = useState(load("hm-loud", 70)), [sure, ask] = useState(false), to = (p: Page) => () => swap(p);
+  const [loud, set] = useState(load("eh-loud", 70)), [sure, ask] = useState(false), to = (p: Page) => () => swap(p);
   const Big = ({ n, t, children, to: f }: { n: string; t: string; children: string; to: () => void }) => <button type="button" class="mn-g" onClick={() => { play("tap"); f(); }}><i><Art n={n} s={32} /></i><span><b>{t}</b>{children}</span><I n="next" s={18} /></button>;
   return <Room name="Settings" hue="white" class="mn">
     <div class="mn-2">
@@ -24,7 +24,7 @@ export function MenuPage() {
       </div>
       <div class="mn-c">
         <Switch on={!quiet.value} set={(v) => { quiet.value = !v; }}>Sound and music</Switch>
-        <label class="mn-v"><span>Music volume</span><input class="rng" type="range" min="0" max="100" value={loud} disabled={quiet.value} onInput={(e) => { const v = Number(e.currentTarget.value); set(v); save("hm-loud", v); music.master(v / 70); }} style={{ "--v": `${loud}%` }} /></label>
+        <label class="mn-v"><span>Music volume</span><input class="rng" type="range" min="0" max="100" value={loud} disabled={quiet.value} onInput={(e) => { const v = Number(e.currentTarget.value); set(v); save("eh-loud", v); music.master(v / 70); }} style={{ "--v": `${loud}%` }} /></label>
         {device === "phone" && <Switch on={shiver.value} set={(v) => { shiver.value = v; if (v) buzz([30, 60, 18]); }} hint="You can feel the thunder in your hand">The phone trembles along</Switch>}
         <Switch on={calm.value} set={(v) => { calm.value = v; }} hint="Goes straight to the palace, without the flight">Less movement</Switch>
         <button type="button" class="mn-r" onClick={() => { if (!sure) { ask(true); play("no"); return; } void wipe().then(() => location.reload()); }}><span>{sure ? "Press again to erase names, photos and orders" : `Erase what this ${device} remembers`}</span><I n="trash" s={21} /></button>

@@ -1,18 +1,14 @@
-import { signal, type ReadonlySignal } from "@preact/signals";
+import type { ReadonlySignal } from "@preact/signals";
 import { useEffect, useRef } from "preact/hooks";
-import { late, skip, veil, way } from "../app/director";
+import { late, place, skip, tagN, tagU, veil, way } from "../app/director";
 import { I } from "../app/icons";
 import { lost } from "../app/phone";
 import { mode, quiet } from "../app/state";
-import { LEGS, START, TOTAL, type Place, type Tag } from "./film";
+import { START, TOTAL } from "./film";
 
 /* What stands on the picture while the film runs: a sentence on the salt, what is being counted, and how far she is. */
 /** every word stands up like a tile */
 export const Words = ({ text }: { text: string }) => <>{text.split(" ").map((w, i) => <span key={i} style={{ "--i": i }}>{w} </span>)}</>;
-export const N = new Intl.NumberFormat("en-US");
-/** where the words go, and what is counted; the director writes it down for every picture */
-export const place = signal<Place>("below"), tagN = signal(""), tagU = signal(""), dark = signal(false);
-export function tell(p: Place, t: Tag | null) { if (place.value !== p) place.value = p; const n = t ? N.format(t.n) : ""; if (t && tagN.value !== n) tagN.value = n; const u = t ? t.unit : ""; if (tagU.value !== u) tagU.value = u; }
 /** a tile that lies on its side: a number on one half, what it counts on the other */
 export const Count = ({ n, unit, on = true }: { n: ReadonlySignal<string> | string; unit: string; on?: boolean }) => <p class={`tl ct${on ? "" : " off"}`} aria-hidden={!on}><b>{n}</b><i /><small>{unit}</small></p>;
 export const Loud = () => <button type="button" class="tl rd" onClick={() => (quiet.value = !quiet.value)} aria-label={quiet.value ? "Sound on" : "Sound off"}><I n={quiet.value ? "mute" : "sound"} /></button>;
@@ -26,7 +22,7 @@ function Row() {
 }
 export function FilmScreen() {
   const w = way.value, m = mode.value, fly = m === "fly" && !!w, told = fly ? w!.told.value : null, s = told ?? (fly ? w!.say.value : null), id = fly ? w!.leg.value : "title", tip = fly && !told ? w!.tip.value : null, was = useRef(""), unit = tagU.value, last = useRef(""), hint = fly && id === "title" && !w!.moved.value && w!.say.value?.from === -1, text = s?.text ?? "", key = s?.key ?? "none", where = told ? (place.value === "above" ? "above" : "below") : place.value;
-  if (tip) was.current = tip; if (unit) last.current = unit; void LEGS;
+  if (tip) was.current = tip; if (unit) last.current = unit;
   return (
     <div class={`fm ${m} l-${id} at-${where}${text ? " words" : ""}`} data-air="1">
       <div class="fm-mist" />

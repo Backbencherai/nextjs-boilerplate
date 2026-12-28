@@ -14,9 +14,9 @@ import { Balloon, Window } from "./parts";
 const ALL = LANGUAGES.length, HINDI = LANGUAGES.findIndex((l) => l.lang === "Hindi"), SORTED = LANGUAGES.map((l, i) => ({ ...l, i })).sort((a, b) => a.lang.localeCompare(b.lang));
 /** the same thing in 117 languages, one balloon after another */
 export function WordsPage({ n: from }: { n?: number }) {
-  const start = from ?? load("hm-lang", HINDI), [n, setN] = useState(start), [on, setOn] = useState(false), [all, setAll] = useState(false), [note, setNote] = useState(""), S = useRef<Saying | null>(null), L = useRef({ n: start, all: false, x: 0, y: 0, down: false, popped: 0, here: true }).current, l = LANGUAGES[n], list = useRef<HTMLUListElement>(null);
+  const start = from ?? load("eh-lang", HINDI), [n, setN] = useState(start), [on, setOn] = useState(false), [all, setAll] = useState(false), [note, setNote] = useState(""), S = useRef<Saying | null>(null), L = useRef({ n: start, all: false, x: 0, y: 0, down: false, popped: 0, here: true }).current, l = LANGUAGES[n], list = useRef<HTMLUListElement>(null);
   useEffect(() => { const u = list.current, o = u?.querySelector<HTMLElement>("[aria-current=true]"); if (u && o && u.clientHeight) u.scrollTo({ top: o.offsetTop - u.clientHeight / 2, behavior: "smooth" }); }, [n]);
-  useEffect(() => () => { L.here = false; L.all = false; hush(); save("hm-lang", L.n); }, []);
+  useEffect(() => () => { L.here = false; L.all = false; hush(); save("eh-lang", L.n); }, []);
   const to = (i: number, now = false) => { L.n = (i + ALL) % ALL; setN(L.n); setNote(""); S.current?.say(LANGUAGES[L.n].text, COLOURS[L.n % COLOURS.length], now); if (!now) play("leave", .6); buzz(6); };
   const word = (i: number, done?: () => void) => {
     const q = LANGUAGES[i], v = voiceFor(CODES[q.lang]); S.current?.speak(); setOn(true); const end = () => { if (!L.here) return; setOn(false); done?.(); }; buzz(14);

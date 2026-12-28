@@ -10,10 +10,10 @@ export class Look {
   /** metres in one unit; how much water; how much of a mirror things have in it; glitter */ scale = 1; wet = 0; mirror = 0; glit = 1;
   /** what is sharp, how soft the rest, how wide a spot can get (parts of the height) */ focus = 3; soft = 0; blur = .042;
   /** the light around this point: half height and half width of the shadow picture, how far along the light, how dark */ readonly mid = new Vector3(); reach = 2; wide = 2; deep = 40; shadow = 1;
-  /** white over everything, less light, a brighter sun, the moon */ white = 0; dim = 1; sunny = 1; moon = 0; stars = 1;
+  /** white over everything, less light, a brighter sun, the moon */ white = 0; dim = 1; sunny = 1; /** the glow and the rays of a sun one looks into */ glare = 0; moon = 0; stars = 1;
   /** how much a tilted phone moves the eye, in units */ sway = .1;
   /** for the sounds: 0 near a small thing, 1 high above */ air = 0;
-  clean(): this { const s = this.shot; s.fov = 34; s.near = .02; s.far = 9000; s.shiftX = s.shiftY = s.roll = 0; this.a = this.b = "dawn"; this.t = 0; this.sun = null; this.scale = 1; this.wet = this.mirror = 0; this.glit = 1; this.focus = 3; this.soft = 0; this.blur = .042; this.reach = this.wide = 2; this.deep = 40; this.shadow = 1; this.white = 0; this.dim = this.sunny = 1; this.moon = 0; this.stars = 1; this.sway = .1; this.air = 0; return this; }
+  clean(): this { const s = this.shot; s.fov = 34; s.near = .02; s.far = 9000; s.shiftX = s.shiftY = s.roll = 0; this.a = this.b = "dawn"; this.t = 0; this.sun = null; this.scale = 1; this.wet = this.mirror = 0; this.glit = 1; this.focus = 3; this.soft = 0; this.blur = .042; this.reach = this.wide = 2; this.deep = 40; this.shadow = 1; this.white = 0; this.dim = this.sunny = 1; this.glare = 0; this.moon = 0; this.stars = 1; this.sway = .1; this.air = 0; return this; }
   /** the near plane follows the height, so that far away things never flicker */
   near(): this { const s = this.shot; s.near = Math.max(.01, Math.min(.4, s.at.y * .06)); return this; }
 }

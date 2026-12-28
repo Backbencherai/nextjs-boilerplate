@@ -25,7 +25,7 @@ function One({ i, gone }: { i: number; gone: boolean }) {
 }
 
 export function BoothPage() {
-  const [view, setView] = useState<View>("door"), [three, setThree] = useState(false), [look, setLook] = useState(0), [hue, setHue] = useState<Hue>(() => { const h = load<Hue>("hm-wall", "teal"); return WALLS.includes(h) ? h : "teal"; }), [count, setCount] = useState(-1), [done, setDone] = useState(0), [face, setFace] = useState<"user" | "environment">("user"), [two, setTwo] = useState(false), [why, setWhy] = useState(""), [busy, setBusy] = useState(false);
+  const [view, setView] = useState<View>("door"), [three, setThree] = useState(false), [look, setLook] = useState(0), [hue, setHue] = useState<Hue>(() => { const h = load<Hue>("eh-wall", "teal"); return WALLS.includes(h) ? h : "teal"; }), [count, setCount] = useState(-1), [done, setDone] = useState(0), [face, setFace] = useState<"user" | "environment">("user"), [two, setTwo] = useState(false), [why, setWhy] = useState(""), [busy, setBusy] = useState(false);
   const [shot, setShot] = useState<Shot | null>(null), [text, setText] = useState(""), [how, setHow] = useState<"window" | "paper">("window"), [list, setList] = useState<Shot[]>([]), [urls, setUrls] = useState<string[]>([]);
   const video = useRef<HTMLVideoElement>(null), stream = useRef<MediaStream | null>(null), pics = useRef<HTMLCanvasElement[]>([]), here = useRef(true), pick = useRef<HTMLInputElement>(null), later = useRef(0);
   const reload = () => void shots().then((s) => here.current && setList(s.slice(0, 24))), stop = () => { stream.current?.getTracks().forEach((t) => t.stop()); stream.current = null; };
@@ -33,7 +33,7 @@ export function BoothPage() {
   useEffect(() => { const u = list.map((s) => URL.createObjectURL(s.pics[0])); setUrls(u); return () => u.forEach((q) => URL.revokeObjectURL(q)); }, [list]);
   // what is written and painted is kept without asking
   const store = (s: Shot, now = false) => { clearTimeout(later.current); later.current = window.setTimeout(() => void keepShot(s).then(reload), now ? 0 : 500); }, change = (p: Partial<Shot>) => { if (!shot) return; const s = { ...shot, ...p }; setShot(s); store(s); };
-  const paint = (h: Hue) => { play("chalk", .5); setHue(h); save("hm-wall", h); change({ hue: h }); };
+  const paint = (h: Hue) => { play("chalk", .5); setHue(h); save("eh-wall", h); change({ hue: h }); };
 
   const open = async (f = face) => {
     setWhy(""); stop(); if (!navigator.mediaDevices?.getUserMedia) { setWhy(`This browser keeps the camera closed here. Use a photo from your ${device} instead.`); return; } setBusy(true);

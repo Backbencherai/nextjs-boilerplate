@@ -15,7 +15,7 @@ wx, wy = noise(60) * .038, noise(60) * .038
 SEAS = [(-.25, .53, .33, .31, 1), (.27, .46, .20, .19, 1), (.47, .15, .24, .20, 1.05), (.80, .29, .085, .115, 1.1), (.76, -.10, .12, .20, .85), (.55, -.27, .10, .10, .8), (-.24, -.36, .22, .19, .85), (-.58, -.40, .12, .12, 1), (-.74, .34, .20, .36, .95), (-.62, .00, .22, .24, .9), (-.40, .12, .22, .15, .7), (.02, .85, .52, .045, .6), (.06, .24, .09, .08, .7), (-.40, -.18, .14, .12, .8)]
 sea = np.zeros((N, N))
 for a, b, w, h, k in SEAS: d = np.hypot((X + wx - a) / w, (Y + wy - b) / h); sea = np.maximum(sea, k * np.clip((1.12 - d) / .30, 0, 1) ** .8)
-sea = gaussian_filter(sea, 3); land = .86 + .045 * noise(22, 6) + .030 * noise(5, 3); c = land * (1 - sea) + (.50 + .035 * noise(40, 5) + .012 * noise(4, 3)) * sea
+sea = gaussian_filter(sea, 11); land = .86 + .045 * noise(22, 6) + .030 * noise(5, 3); c = land * (1 - sea) + (.615 + .030 * noise(40, 5) + .012 * noise(4, 3)) * sea
 # craters: a bright rim towards one side, a shaded one on the other
 for i in range(620):
     a = R.uniform(0, 2 * np.pi); q = np.sqrt(R.uniform(0, .97)); cx, cy = q * np.cos(a), q * np.sin(a); s = .006 + .030 * R.random() ** 5; south = .35 + .65 * (cy < .15) * (1 - np.clip(sea[int((1 - (cy / 1.03 + 1) / 2) * (N - 1)), int((cx / 1.03 + 1) / 2 * (N - 1))], 0, 1))

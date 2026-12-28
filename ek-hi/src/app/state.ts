@@ -2,27 +2,27 @@ import { computed, signal } from "@preact/signals";
 import { load, save } from "../lib/store";
 
 /** what lies open on top of the picture */
-export type Page = { id: "photos"; n?: number } | { id: "words"; n?: number } | { id: "letters"; n?: number } | { id: "deed" } | { id: "booth" } | { id: "prints"; photo?: string; /** straight to the orders */ orders?: boolean } | { id: "yours" } | { id: "menu" };
+export type Page = { id: "photos"; n?: number } | { id: "words"; n?: number } | { id: "letters"; n?: number } | { id: "deed" } | { id: "booth" } | { id: "prints"; photo?: string; /** straight to the orders */ orders?: boolean } | { id: "draw" } | { id: "yours" } | { id: "menu" };
 export type Mode = "first" | "open" | "fly" | "home";
 
 export const mode = signal<Mode>("first");
 export const page = signal<Page | null>(null);
-export const quiet = signal(load("hm-quiet", false));
+export const quiet = signal(load("eh-quiet", false));
 /** the phone may tremble a little */
-export const shiver = signal(load("hm-shiver", true));
+export const shiver = signal(load("eh-shiver", true));
 /** less movement: from the phone's own settings, or because she wants it */
-export const calm = signal(load("hm-calm", matchMedia("(prefers-reduced-motion: reduce)").matches));
+export const calm = signal(load("eh-calm", matchMedia("(prefers-reduced-motion: reduce)").matches));
 export const mouse = matchMedia("(hover: hover) and (pointer: fine)").matches;
 export const device = mouse ? "computer" : "phone";
 export const tall = signal(innerWidth / innerHeight < .9);
 export const wide = computed(() => !tall.value);
 addEventListener("resize", () => { const t = innerWidth / innerHeight < .9; if (t !== tall.value) tall.value = t; });
-quiet.subscribe((v) => save("hm-quiet", v)); shiver.subscribe((v) => save("hm-shiver", v));
-calm.subscribe((v) => { save("hm-calm", v); document.documentElement.classList.toggle("calm", v); });
+quiet.subscribe((v) => save("eh-quiet", v)); shiver.subscribe((v) => save("eh-shiver", v));
+calm.subscribe((v) => { save("eh-calm", v); document.documentElement.classList.toggle("calm", v); });
 
 /* Every page that opens is a step in the browser's history, so the back button of the phone always goes one step back. */
 const steps: (Page | null)[] = [];
-export function go(p: Page) { steps.push(page.value); try { history.pushState({ hm: steps.length }, ""); } catch { /* a page inside a page */ } page.value = p; }
+export function go(p: Page) { steps.push(page.value); try { history.pushState({ eh: steps.length }, ""); } catch { /* a page inside a page */ } page.value = p; }
 /** the same step, another page */
 export function swap(p: Page) { page.value = p; }
 export function back() { if (!steps.length) { page.value = null; return; } const want = steps.length; try { history.back(); } catch { /* then without */ } setTimeout(() => { if (steps.length === want) page.value = steps.pop()!; }, 260); }

@@ -45,12 +45,12 @@ function Pay({ o }: { o: Order }) {
 }
 
 export function PrintsPage({ photo, straight }: { photo?: string; straight?: boolean }) {
-  const [view, setView] = useState<View>(straight ? "orders" : "shop"), [bag, setBag] = useState<Item[]>(() => load<Item[]>("hm-bag", [])), [all, setAll] = useState<Order[]>([]), [mine, setMine] = useState<{ id: string; t: string; u: string }[]>([]), wide = useWide();
+  const [view, setView] = useState<View>(straight ? "orders" : "shop"), [bag, setBag] = useState<Item[]>(() => load<Item[]>("eh-bag", [])), [all, setAll] = useState<Order[]>([]), [mine, setMine] = useState<{ id: string; t: string; u: string }[]>([]), wide = useWide();
   const me = holder.value ?? "b", to = names()[other(me)];
   const [it, setIt] = useState<Item>({ what: "poster", look: 0, photo: photo ?? PICS()[0].id, size: "A4", n: 1, text: "" }), [busy, setBusy] = useState(false), [note, setNote] = useState(""), [name, setName] = useState(names()[me]), [msg, setMsg] = useState(""), [put, setPut] = useState(0), [open, setOpen] = useState(!!straight);
   const stage = useRef<HTMLSpanElement>(null), hung = useRef<HTMLDivElement>(null), row = useRef<HTMLDivElement>(null), top = useRef<HTMLDivElement>(null), was = useRef<View | null>(null), from = useRef<[number, number] | null>(null), reload = () => void orders().then((o) => { setAll(o); setOpen(true); });
   useEffect(() => { reload(); addEventListener("hm:orders", reload); let u: string[] = []; void shots().then((s) => { const l = s.flatMap((q) => q.pics.map((b, k) => ({ id: q.pics.length > 1 ? `${q.id}.${k}` : q.id, t: q.text, u: URL.createObjectURL(b) }))); u = l.map((q) => q.u); setMine(l); }); return () => { removeEventListener("hm:orders", reload); u.forEach((q) => URL.revokeObjectURL(q)); }; }, []);
-  useEffect(() => save("hm-bag", bag), [bag]);
+  useEffect(() => save("eh-bag", bag), [bag]);
   useEffect(() => { if (was.current !== view) { was.current = view; top.current?.closest(".rm-g")?.scrollTo(0, 0); } setMsg(""); }, [view]);
   // the chosen picture comes to the middle of its own row, without moving the page
   useEffect(() => { const r = row.current, o = r?.querySelector(".on"); if (view !== "shop" || !r || !o) return; const a = r.getBoundingClientRect(), b = o.getBoundingClientRect(); r.scrollLeft += b.left - a.left - (a.width - b.width) / 2; }, [view, mine.length, it.photo, wide]);

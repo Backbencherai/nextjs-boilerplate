@@ -5,6 +5,7 @@ import { LANGUAGES } from "../lib/languages";
 import type { Name } from "../sky/mood";
 import type { Air } from "../story/air";
 import { ray, type Answer } from "../story/finger";
+import { pairBox } from "../story/film";
 import { Look, type Box } from "../story/look";
 import { clamp, mix, smooth, track } from "../story/track";
 import { COLS, words } from "../act/road";
@@ -33,13 +34,13 @@ export type Free4 = [number, number, number, number];
 export type Told = { text: string; sub?: string; key: number };
 const MOST = 30;
 export class Home {
-  readonly told = signal<Told | null>(null); count = MANY; free: Free4 = [84, 250, 0, 0]; private fr: Free4 = [84, 250, 0, 0]; private l = new Look(); private h = clock(); private az = 0; private azV = 0; private el = 0; private held = false; private touched = -99; private t = 0; private hush = 0; private n = 0; private lamp = 1; private fire = 0;
+  readonly told = signal<Told | null>(null); /** the sky is so dark up there that words have to be light */ readonly ivory = signal(false); count = MANY; free: Free4 = [84, 250, 0, 0]; private fr: Free4 = [84, 250, 0, 0]; private l = new Look(); private h = clock(); private az = 0; private azV = 0; private el = 0; private held = false; private touched = -99; private t = 0; private hush = 0; private n = 0; private lamp = 1; private fire = 0; private calm = 1;
   private more: Tiles; private list: Tile[] = []; private born = 0; private party = 0; readonly sparks = new Sparks(); /** how dark it is, 0 to 1 */ dark = 0;
   constructor(readonly air: Air, readonly pair: Pair) {
     this.more = new Tiles(MOST, .34 / 4.8, air.grain); this.more.u.uPat.value = words(); this.more.u.uGrid.value.set(COLS, Math.ceil(LANGUAGES.length / COLS)); this.more.u.uHigh.value = 2.2; this.more.visible = false; this.more.fill(0, () => ({ x: 0, z: 0, a: 0, at: 0, u: 0, v: 0 })); air.scene.add(this.more.mesh, this.sparks.mesh); this.sparks.mesh.visible = false;
   }
   /** soft: she has just seen them fall; the light only has to find her hour */
-  enter(t: number, soft = false) { this.t = this.touched = t; this.az = 0; this.azV = 0; this.el = 0; this.h = soft ? 6.4 : chosen.value ?? clock(); this.count = today(); this.fr = [...this.free]; this.list = []; this.more.fill(0, () => this.list[0]); this.pair.show(true); this.pair.k = 1; this.more.visible = true; }
+  enter(t: number, soft = false) { this.t = this.touched = t; this.az = 0; this.azV = 0; this.el = 0; this.h = soft ? 6.72 : chosen.value ?? clock(); this.count = today(); this.fr = [...this.free]; this.calm = soft ? 0 : 1; if (soft) { const S = this.air.stage, b = pairBox(S.aspect); this.fr = [b[1] * S.cssH, (1 - b[3]) * S.cssH, b[0] * S.cssW, (1 - b[2]) * S.cssW]; } this.list = []; this.more.fill(0, () => this.list[0]); this.pair.show(true); this.pair.k = 1; this.more.visible = true; }
   leave() { this.told.value = null; this.pair.show(false); this.more.visible = false; this.sparks.mesh.visible = false; }
   hold(on: boolean) { this.held = on; this.touched = this.t; if (on) this.azV = 0; }
   drag(dx: number, dy: number) { const over = Math.max(0, (Math.abs(this.az) - 34) / 12); this.az -= dx * 80 * (Math.sign(-dx) === Math.sign(this.az) ? 1 / (1 + over * over * 9) : 1); this.el = clamp(this.el + dy * 20, 0, 16); this.touched = this.t; }
@@ -58,14 +59,14 @@ export class Home {
   /** the light of her hour. Time stands still until the next sky is there */
   light(l: Look, dt: number) {
     const A = this.air, goal = chosen.value ?? clock(); let gap = goal - this.h; if (gap > 12) gap -= 24; if (gap < -12) gap += 24; const v = clamp(Math.abs(gap) * 1.7, 1.2, 6.5) * dt, h = (this.h + clamp(gap, -v, v) + 24) % 24, [p, q] = moment(h); if (A.sky.has(p) && A.sky.has(q)) this.h = h; else void this.sky(h); const [a, b, k] = moment(this.h), has = (m: Name): Name => (A.sky.has(m) ? m : "dawn"); l.a = has(a); l.b = has(b); l.t = l.a === l.b ? 0 : k;
-    const night = (l.a === "night" ? 1 - l.t : 0) + (l.b === "night" ? (l.a === "night" ? l.t : l.t) : 0); this.dark = clamp((l.a === l.b ? (l.a === "night" ? 1 : l.a === "dusk" ? .7 : 0) : (l.a === "night" ? 1 : l.a === "dusk" ? .7 : 0) * (1 - l.t) + (l.b === "night" ? 1 : l.b === "dusk" ? .7 : 0) * l.t)); const [az, el] = SUN(this.h); if (night > .45) { l.sun = [0, Math.max(-1, MOON(this.h))]; l.moon = smooth(.45, .8, night); } else l.sun = [az, Math.max(.3, el)]; l.sunny = .62;
+    const night = (l.a === "night" ? 1 - l.t : 0) + (l.b === "night" ? (l.a === "night" ? l.t : l.t) : 0); this.dark = clamp((l.a === l.b ? (l.a === "night" ? 1 : l.a === "dusk" ? .7 : 0) : (l.a === "night" ? 1 : l.a === "dusk" ? .7 : 0) * (1 - l.t) + (l.b === "night" ? 1 : l.b === "dusk" ? .7 : 0) * l.t)); const deep = (m: Name) => (m === "dawn" || m === "sunset" ? 0 : 1), iv = deep(l.a) * (1 - l.t) + deep(l.b) * l.t > .5; if (iv !== this.ivory.value) this.ivory.value = iv; const [az, el] = SUN(this.h); if (night > .45) { l.sun = [0, Math.max(-1, MOON(this.h))]; l.moon = smooth(.45, .8, night); } else l.sun = [az, Math.max(.3, el)]; l.sunny = 1 - .38 * this.calm; l.glare = night > .3 || el <= .3 ? 0 : (.42 - .10 * this.calm) * smooth(.3, 1.6, el) * (1 - smooth(8, 15, el)) * (1 - smooth(20, 40, Math.abs(az)));
   }
   /** where they stand on the screen, if so much of it is taken */
   box(free: Free4): Box { const S = this.air.stage, [t, b, l, r] = free, w = S.cssW, h = S.cssH; return [Math.max(.03, l / w), t / h, 1 - Math.max(.03, r / w), 1 - b / h]; }
   at(t: number, dt: number): Look {
     const l = this.l.clean(), P = this.pair, f2 = this.air.ground.u.uFeet2.value; this.t = t; for (const f of f2) f.y = 0; this.light(l, dt);
-    this.azV *= Math.exp(-dt / .6); if (!this.held) { this.az += this.azV * dt; const far = Math.max(0, Math.abs(this.az) - 34), idle = smooth(2.5, 7, t - this.touched); this.az -= Math.sign(this.az) * far * (1 - Math.exp(-dt * 4)); this.az += (1.7 * Math.sin(t * .13) - this.az) * (1 - Math.exp(-dt * .5)) * idle; this.el += (0 - this.el) * (1 - Math.exp(-dt * .6)) * idle; }
-    const slow = 1 - Math.exp(-dt * 3.4); this.free.forEach((q, i) => { this.fr[i] += (q - this.fr[i]) * slow; }); this.fire += ((this.lamp ? .12 + .88 * smooth(.15, .7, this.dark) : 0) - this.fire) * (1 - Math.exp(-dt * 4)); P.k = 1; P.fire = this.fire * (this.dark > .02 || this.lamp ? 1 : 0) * smooth(.0, .3, this.dark + .0); P.at(dt); P.view(l, this.air.stage.aspect, this.box(this.fr), this.az, this.el, 1); l.wet = 1.1; l.air = .5; l.stars = 1; this.more.u.uSet.value = t; this.more.u.uWave.value = -1;
+    this.azV *= Math.exp(-dt / .6); if (!this.held) { this.az += this.azV * dt; const far = Math.max(0, Math.abs(this.az) - 34), idle = smooth(2.5, 7, t - this.touched); this.az -= Math.sign(this.az) * far * (1 - Math.exp(-dt * 4)); this.az += (1.1 * Math.sin(t * .13) - this.az) * (1 - Math.exp(-dt * .5)) * idle; this.el += (0 - this.el) * (1 - Math.exp(-dt * .6)) * idle; }
+    const slow = 1 - Math.exp(-dt * 2.2); this.calm += (1 - this.calm) * (1 - Math.exp(-dt * 1.2)); this.free.forEach((q, i) => { this.fr[i] += (q - this.fr[i]) * slow; }); this.fire += ((this.lamp ? .12 + .88 * smooth(.15, .7, this.dark) : 0) - this.fire) * (1 - Math.exp(-dt * 4)); P.k = 1; P.fire = this.fire * (this.dark > .02 || this.lamp ? 1 : 0) * smooth(.0, .3, this.dark + .0); P.at(dt); P.view(l, this.air.stage.aspect, this.box(this.fr), this.az, this.el, 1); l.wet = 1.1; l.air = .5; l.stars = 1; this.more.u.uSet.value = t; this.more.u.uWave.value = -1;
     // the last evening of the year, or a day to celebrate
     const s = this.sparks; s.mesh.visible = this.dark > .35; s.u.uNow.value = t; if (this.dark > .6 && (newYear() || feast.hello) && t > this.party) { this.party = t + .5 + Math.random() * 1.3; const q = ray(this.air.cam, (Math.random() * 2 - 1) * .9, .25 + Math.random() * .65); s.burst(q.at.clone().addScaledVector(q.d, 40 + Math.random() * 20), t + .1 + Math.random() * .3); } void mix; return l;
   }
