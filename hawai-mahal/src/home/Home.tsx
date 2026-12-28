@@ -40,7 +40,7 @@ function Rooms({ told, n, free, still }: { told: { text: string; sub?: string; k
   return (
     <div class={`hm${page.value ? " back" : ""}`} data-air="1" inert={!!page.value}>
       <header class="hd"><Speaking n={n} id={told ? told.key : 0} text={told ? told.text : hi ? text : undefined} sub={told ? told.sub : still ? "One more balloon since yesterday." : year ? `${year} is already up there. Look.` : feast.hello ? "Move the sun down. There are fireworks." : sun ? "One more balloon since yesterday." : "Tap anything, or move the sun."} /><span class="hd-b"><Loud /><button type="button" class="rd" aria-label="Settings" onClick={() => { play("tap"); go({ id: "menu" }); }}><I n="menu" /></button></span></header>
-      <div class="hm-low" ref={low}><nav class="bells" aria-label="The rooms of the house"><s /><s /><s /><s /><Sky /><div>{ROOMS.filter((r) => r.page || !still).map((r, i) => <Bell key={r.id} r={r} i={i} />)}</div></nav></div>
+      <div class="hm-low" ref={low}><nav class={still ? "bells seven" : "bells"} aria-label="The rooms of the house"><s /><s /><s /><s /><Sky /><div>{ROOMS.filter((r) => r.page || !still).map((r, i) => <Bell key={r.id} r={r} i={i} />)}</div></nav></div>
     </div>
   );
 }
