@@ -119,7 +119,7 @@ export async function start(canvas: HTMLCanvasElement, errand: Errand | null = n
   const quick = import.meta.env.DEV && location.search.includes("quick"), paint = (l: Look) => { air.time = T; air.draw(l); }; start0.at(0, first.clean(), stage.aspect, 0, F.place); if (quick) stage.lock(.1); paint(first); if (!quick) void warm();
   let last = performance.now(), halt = false; const frame = (now: number) => {
     requestAnimationFrame(frame); const ms = now - last; last = now; if (halt || document.hidden || lost.value) return; const dt = Math.min(.06, Math.max(0, ms / 1000)); if (mode.value === "home" && covered.value) return;
-    T += dt * (calm.value && mode.value === "home" ? .5 : 1); for (const k of [0, 1]) lean[k] += ((calm.value ? 0 : raw[k]) - lean[k]) * (1 - Math.exp(-dt * 3.2)); const l = scene(dt); if (!l) return; stage.pace(ms); paint(l); weather(l); tint(l);
+    T += dt * (calm.value && mode.value === "home" ? .5 : 1); for (const k of [0, 1]) lean[k] += ((calm.value ? 0 : raw[k]) - lean[k]) * (1 - Math.exp(-dt * 3.2)); const l = scene(dt); if (!l) return; stage.pace(ms, !there); paint(l); weather(l); tint(l);
   }; requestAnimationFrame(frame); touch(document.getElementById("ui")!, canvas); F.live(); if (import.meta.env.DEV) { console.log("the first tile after", Math.round(performance.now() - t0), "ms"); Object.assign(window, { __eh: { stage, air, way: w, film, home, mode, page, music, calm, quiet, covered, go, poke, skip, landed, again, raw, lean, start0, get s() { return s; }, set s(v: number) { s = v; }, get T() { return T; }, get there() { return there; }, begin, stop: () => (halt = true), run: () => (halt = false), step(n = 1, dt = 1 / 30) { let l: Look | null = null; for (let i = 0; i < n; i++) { T += dt; l = scene(dt); } if (l) { paint(l); tint(l); } }, at(leg: number, p: number) { start0.show(false); mode.value = "fly"; w.jump(START[leg] + LEGS[leg].len * p); } } }); }
 
   // everything else gets ready in the order in which it is needed
@@ -127,7 +127,7 @@ export async function start(canvas: HTMLCanvasElement, errand: Errand | null = n
   void (async () => {
     if (quick) { await film.some(() => breath(5)); home.value = new Home(air, film.pair!); there = true; return; }
     await film.begin(pause); if (import.meta.env.DEV) console.log("the title after", Math.round(performance.now() - t0), "ms");
-    await film.load(pause); await air.hour("dawn"); home.value = new Home(air, film.pair!); await pause(); there = true; if (import.meta.env.DEV) console.log("the whole way after", Math.round(performance.now() - t0), "ms"); if (wantHome) { wantHome = false; landed(); }
+    await film.load(pause); await air.hour("dawn"); home.value = new Home(air, film.pair!); await pause(); there = true; stage.fresh(); if (import.meta.env.DEV) console.log("the whole way after", Math.round(performance.now() - t0), "ms"); if (wantHome) { wantHome = false; landed(); }
   })().catch((e) => { console.error(e); });
   // the way she holds the phone is the middle, wherever that is: in a chair, or lying in bed
   const aim = (x: number, y: number) => { raw[0] = Math.max(-1, Math.min(1, x)); raw[1] = Math.max(-1, Math.min(1, y)); }; let g0 = NaN, b0 = 0; const lie = (a: number) => (a > 180 ? a - 360 : a < -180 ? a + 360 : a);
