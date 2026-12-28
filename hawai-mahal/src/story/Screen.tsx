@@ -23,11 +23,21 @@ function Thread() {
   useEffect(() => { let on = true, was = -1; const go = () => { if (!on) return; requestAnimationFrame(go); const p = (way.value?.pos ?? 0) / TOTAL; if (Math.abs(p - was) < 2e-4) return; was = p; el.current?.style.setProperty("--p", String(p)); }; go(); return () => { on = false; }; }, []);
   return <div class="th" ref={el} aria-hidden="true">{START.slice(1).map((s) => <u key={s} style={{ left: `${(s / TOTAL) * 100}%` }} />)}<i /><b><svg width="15" height="24" viewBox="0 0 15 24"><path d="M7.500 17.500l-1.700 2.300h3.400z" fill="#a50d28" /><ellipse cx="7.500" cy="8.800" rx="7" ry="8.500" fill="#e1122f" /><ellipse cx="5" cy="5.500" rx="1.900" ry="2.700" fill="#fff" opacity=".6" transform="rotate(24 5 5.500)" /></svg></b></div>;
 }
+/** nothing of ours lies on a photo: the number and the hints leave for a moment when one comes past */
+function useManners(on: boolean) {
+  const el = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!on) return; let live = true, n = 0; const go = () => {
+      if (!live) return; requestAnimationFrame(go); if (++n % 6) return; const A = way.value?.areas ?? [], W = innerWidth, H = innerHeight, m = 14;
+      el.current?.querySelectorAll(".num,.tip").forEach((e) => { const r = e.getBoundingClientRect(); e.toggleAttribute("data-off", A.some(([a, b, c, d]) => (a + 1) / 2 * W < r.right + m && (c + 1) / 2 * W > r.left - m && (1 - d) / 2 * H < r.bottom + m && (1 - b) / 2 * H > r.top - m)); });
+    }; go(); return () => { live = false; el.current?.querySelectorAll("[data-off]").forEach((e) => e.removeAttribute("data-off")); };
+  }, [on]); return el;
+}
 export function AirScreen() {
-  const w = way.value!, m = mode.value, fly = m === "fly", told = fly ? w.told.value : null, s = told ?? (fly ? w.say.value : said.value), wait = m === "open" && late.value ? "The other 21,999 are on their way." : null, tip = fly && !told ? w.tip.value : null, was = useRef(""), n = count.value, big = m === "open" && n > 1 && n < 22000 || (m === "open" && said.value?.key === String(2.7)), hint = fly && w.i === 0 && !w.moved.value && w.p < .05, house = sign.value, text = wait ?? s?.text ?? "", key = wait ? "wait" : s?.key ?? "none";
+  const polite = useManners(mode.value === "fly"); const w = way.value!, m = mode.value, fly = m === "fly", told = fly ? w.told.value : null, s = told ?? (fly ? w.say.value : said.value), wait = m === "open" && late.value ? "The other 21,999 are on their way." : null, tip = fly && !told ? w.tip.value : null, was = useRef(""), n = count.value, big = m === "open" && n > 1 && n < 22000 || (m === "open" && said.value?.key === String(2.7)), hint = fly && w.i === 0 && !w.moved.value && w.p < .05, house = sign.value, text = wait ?? s?.text ?? "", key = wait ? "wait" : s?.key ?? "none";
   if (tip) was.current = tip; void AT;
   return (
-    <div class={`ar ${m}${text ? " words" : ""}${house ? " house" : ""}`} data-air="1">
+    <div class={`ar ${m}${text ? " words" : ""}${house ? " house" : ""}`} data-air="1" ref={polite}>
       <div class="ar-mist" />
       <header class="hd"><Plate n={n} big={big} /><span class="hd-b"><Loud /><button type="button" class="rd t" onClick={skip}>Skip</button></span></header>
       {house && <Sign />}

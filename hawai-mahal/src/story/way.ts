@@ -12,6 +12,7 @@ export class Way {
   readonly paused = signal(false); readonly waiting = signal(false); readonly moved = signal(false); private known = new Set<string>(); private taps = 0; private hush = 0;
   /** this moment has just been passed */ cue: (id: Leg, from: number, to: number) => void = () => {};
   constructor(readonly flight: Flight) {}
+  /** where photos are on the screen */ get areas() { return this.flight.areas; }
   get over() { return this.pos >= TOTAL - .002; }
   /** not further than what is already there */
   private get limit() { const n = this.flight.far; return n >= LEGS.length ? TOTAL : n ? START[n] - .03 : 0; }

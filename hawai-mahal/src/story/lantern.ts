@@ -25,7 +25,8 @@ export class Lantern {
     this.mesh = new Mesh(g, new RawShaderMaterial({ glslVersion: GLSL3, side: 2, uniforms: { ...U, ...this.u }, vertexShader: `${HEAD}in vec3 position,normal,aT;uniform mat4 projectionMatrix,viewMatrix,uM;uniform vec3 cameraPosition;uniform float uTime,uSeed;out vec3 vN,vV,vT;void main(){vec3 p=position;if(aT.z>2.5){float l=aT.y*aT.y;p+=normal*(sin(uTime*1.9+uSeed*9.+aT.y*4.+p.x*3.)*.09+.05)*l;p.x+=sin(uTime*1.3+uSeed*5.+aT.y*3.+p.z*4.)*.05*l;}vec4 w=uM*vec4(p,1.);vN=mat3(uM)*normal;vV=cameraPosition-w.xyz;vT=aT;gl_Position=projectionMatrix*viewMatrix*w;}`, fragmentShader: `${HEAD}${FILM}${LIGHT}
 in vec3 vN,vV,vT;out vec4 o;uniform sampler2D uTex;uniform float uTime,uSeed,uLit;
 void main(){vec3 N=normalize(vN);if(dot(N,vV)<0.)N=-N;float f=uLit*(.94+.06*sin(uTime*8.+uSeed*30.)*sin(uTime*3.1+uSeed*7.));vec3 c;
-  if(vT.z<.5){vec2 q=vT.xy;if(!gl_FrontFacing)q.x=1.-q.x;vec3 p=texture(uTex,q).rgb;float g=exp(-dot((q-vec2(.5,.18))*vec2(1.,.8),(q-vec2(.5,.18))*vec2(1.,.8))*1.6);
+  if(vT.z<.5&&!gl_FrontFacing){vec2 q=vT.xy-vec2(.5,.12);c=mix(vec3(.62,.24,.07),vec3(1.,.80,.42),exp(-dot(q*vec2(1.2,1.),q*vec2(1.2,1.))*2.2))*f;}
+  else if(vT.z<.5){vec2 q=vT.xy;vec3 p=texture(uTex,q).rgb;float g=exp(-dot((q-vec2(.5,.18))*vec2(1.,.8),(q-vec2(.5,.18))*vec2(1.,.8))*1.6);
     // the photo as it is, only a little warmer where the flame is
     c=p*mix(vec3(.80,.78,.80),vec3(1.06,1.0,.92),g)*f;c+=vec3(1.,.55,.18)*.045*g*f;}
   else{vec3 lit=around(N)+uSunC*sat(dot(N,uSunDir));vec3 gold=vec3(.95,.62,.20)*(env(reflect(-normalize(vV),N))*1.1+lit*.5+vec3(1.,.62,.32)*.55*f);

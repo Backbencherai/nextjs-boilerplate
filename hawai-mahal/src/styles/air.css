@@ -9,6 +9,7 @@
 .num b{font:400 21px/1 var(--show);font-variant-numeric:tabular-nums;letter-spacing:.01em}.num small{font-size:12.5px;font-weight:500;opacity:.9}
 .open .num{opacity:0;transform:translateY(-14px)}.open .num.big,.open.words .num.big{opacity:1;transform:translate(calc(50vw - 14px - 50%),calc(100vh - var(--safe-b) - 214px)) scale(1.9);transform-origin:50% 0}.house .num{opacity:1;transform:none}
 .open .num:not(.big){transition-duration:.5s}
+.fly .num[data-off],.fly .tip[data-off]{opacity:0;transition:opacity .3s}
 /* the words */
 .ar-low{position:absolute;inset:auto 0 0;padding:0 26px calc(48px + var(--safe-b));display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;pointer-events:none}
 .say{text-shadow:var(--sh);max-width:21em}.say p{font:400 clamp(27px,7.6vw,36px)/1.16 var(--show);text-wrap:balance}.say p span{display:inline-block;white-space:pre;animation:word .8s calc(var(--i)*75ms) var(--out) both}.say small{display:block;margin-top:9px;font-size:16.5px;font-weight:500;line-height:1.4;text-wrap:balance;animation:word .9s .7s var(--out) both}
