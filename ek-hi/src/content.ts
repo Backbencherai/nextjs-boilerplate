@@ -25,17 +25,17 @@ export const garba = { photo: "042" };
 /** the last picture, on a tall screen and on a wide one */
 export const finale = { tall: "014", wide: "038" };
 export const says: Record<Leg, Say[]> = {
-  title: [{ from: -1, to: .17, text: "One hi.", sub: "That's all it took." }, { from: .42, to: .88, text: "It didn't stop.", sub: "I've said I love you 22,000 times since." }],
+  title: [{ from: -1, to: .17, text: "One hi.", sub: "That's all it took." }, { from: .42, to: .80, text: "It didn't stop.", sub: "I've said I love you 22,000 times since." }],
   road: [{ from: .05, to: .27, text: "One language wasn't enough.", sub: "So I said it in 117." }, { from: .70, to: .93, text: "Different words, every time.", sub: "They all meant you." }],
   photos: [{ from: 0, to: .056, text: "And we kept falling." }],
   name: [{ from: .10, to: .37, text: "The sun goes past here every evening." }, { from: .52, to: .76, text: "Even the sun knows your name." }],
   garba: [{ from: .10, to: .27, text: "17 October.", sub: "The last night of garba." }, { from: .33, to: .53, text: "Everyone danced in circles." }, { from: .78, to: .985, text: "And everything turned around you." }],
-  last: [{ from: .07, to: .19, text: "Then it was morning again.", sub: "22,000 tiles. One for every I love you." }, { from: .25, to: .49, text: "And everything fell into place." }, { from: .535, to: .69, text: "One is still standing." }, { from: .765, to: .92, text: "This one was always yours.", waits: true }, { from: .945, to: 1.01, text: "\u090f\u0915 \u0939\u0940", sub: "It also means: the only one." }],
+  last: [{ from: .06, to: .162, text: "Then it was morning again.", sub: "22,000 tiles. One for every I love you." }, { from: .213, to: .42, text: "And everything fell into place." }, { from: .515, to: .625, text: "One is still standing." }, { from: .651, to: .783, text: "This one was always yours.", waits: true }, { from: .792, to: .935, text: "\u090f\u0915 \u0939\u0940", sub: "It also means: the only one." }],
   held: [{ from: .13, to: .40, text: "Everything fell." }, { from: .64, to: 1.01, text: "We held." }],
 };
 /** what a finger can do on the way. It is only said until she has done it */
 export const tips: Partial<Record<Leg, { from: number; to: number; text: string; waits?: boolean }[]>> = {
-  road: [{ from: .28, to: .69, text: "Tap one to hear it" }], photos: [{ from: .125, to: .175, text: "Tap the photo" }], garba: [{ from: .34, to: .53, text: "Tap the lamps" }], last: [{ from: .765, to: .92, text: "Give it a little push", waits: true }],
+  road: [{ from: .285, to: .47, text: "Tap one to hear it" }], photos: [{ from: .125, to: .175, text: "Tap the photo" }], garba: [{ from: .34, to: .53, text: "Tap the lamps" }], last: [{ from: .651, to: .783, text: "Give it a little push", waits: true }],
 };
 
 /** six letters, each for its own moment. photo: what falls out of the envelope */

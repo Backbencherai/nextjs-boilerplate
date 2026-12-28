@@ -53,7 +53,7 @@ const CUES: Cue[] = [...chain.words.slice(1).map((_, i): Cue => [hitAt(i + 1), "
 const ON: Partial<Record<Leg, Cue[]>> = {
   title: [[.50, "tick", 1], [.905, "hit", 3, 10], [.955, "hit", 5, 14]], road: [[.02, "hit", 6, 16]],
   photos: [.62, 1.62, 2.62, 3.62, 4.62].map((q): Cue => [q / 5, "place", 1, [10, 50, 10]]), name: [[.12, "gust", .7], [.50, "light", 1, [8, 60, 8]], [.86, "gust", .8]],
-  garba: [[.17, "flame", .8], [.30, "flame", .5], [.72, "place", 1, [10, 60, 10]]], last: [[.03, "gust", .5], [.50, "place", 1, [12, 50, 12]], [.735, "heart", .8, [30, 110, 20]], [.955, "light", 1]],
+  garba: [[.17, "flame", .8], [.30, "flame", .5], [.72, "place", 1, [10, 60, 10]]], last: [[.026, "gust", .5], [.425, "place", 1, [12, 50, 12]], [.625, "heart", .8, [30, 110, 20]], [.796, "light", 1]],
   held: [[.05, "gust", .6], [.45, "groan", 1, [10, 90, 14]], [.588, "hold", 1, [70, 40, 30]]],
 };
 const cue = (id: Leg, a: number, b: number) => { for (const [at, n, k, z] of ON[id] ?? []) if (a < at && b >= at) { play(n, k); if (z) shake(z); } };
