@@ -1,5 +1,7 @@
 @font-face{font-family:Yatra;src:url(/fonts/yatra-hi.woff2) format("woff2");unicode-range:U+0900-097F,U+200C-200D,U+20B9,U+25CC;font-display:swap}
 @font-face{font-family:Laila;font-weight:400;src:url(/fonts/laila-400.woff2) format("woff2");font-display:swap}
+/* its opening quotation marks are drawn wrongly, so these come from the other hand */
+@font-face{font-family:Laila;font-weight:400;src:url(/fonts/yatra.woff2) format("woff2");unicode-range:U+201C-201D;font-display:swap}@font-face{font-family:Laila;font-weight:500;src:url(/fonts/yatra.woff2) format("woff2");unicode-range:U+201C-201D;font-display:swap}@font-face{font-family:Laila;font-weight:600;src:url(/fonts/yatra.woff2) format("woff2");unicode-range:U+201C-201D;font-display:swap}
 :root{--show:Yatra,Georgia,serif;--text:Laila,Georgia,serif;--hand:Kalam,cursive;--teal:#157f86;--pink:#e58e7f;--gold:#d9a441;--paper:#fdf9f0;--soft:#5a6480;--line:#14213d1f;--safe-t:env(safe-area-inset-top);--safe-b:env(safe-area-inset-bottom);--out:cubic-bezier(.2,.8,.2,1);--mist:238 229 222}
 #ui{position:fixed;inset:0;pointer-events:none;z-index:4}#ui>*{pointer-events:auto}
 #yt{position:fixed;left:-400px;top:0;width:256px;height:144px;opacity:0;pointer-events:none!important}

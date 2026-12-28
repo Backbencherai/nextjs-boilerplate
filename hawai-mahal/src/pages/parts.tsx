@@ -38,11 +38,11 @@ export function Head({ name, side }: { name: string; side?: ComponentChildren })
   return <header class="rm-h"><button type="button" class="rd" aria-label="Back to the palace" onClick={() => { play("tap"); back(); }}><I n="prev" /></button><h1 class="en">{name}</h1><span class="rm-r">{side}</span></header>;
 }
 /** a page of its own that covers everything */
-export function Room({ name, hue, side, children, class: cls = "" }: { name: string; hue: Hue; side?: ComponentChildren; children: ComponentChildren; class?: string }) {
+export function Room({ name, hue, side, children, foot, class: cls = "" }: { name: string; hue: Hue; side?: ComponentChildren; children: ComponentChildren; /** what always stays in reach, below */ foot?: ComponentChildren; class?: string }) {
   const el = useDialog<HTMLElement>(), art = useArt({ "--ar": () => url(`/art/arcade-${hue}.webp`), "--pl": () => url("/art/plaster.webp"), "--sky": skyNow }, hue), one = useMemo(() => [["#F7468A", 12, 0], ["#FFAA1F", 46, 5], ["#E4173A", 78, 11]] as const, []);
   useEffect(() => { const t = setTimeout(() => (covered.value = true), 420); return () => { clearTimeout(t); covered.value = false; }; }, []);
-  return <section class={`rm ${cls}`} role="dialog" aria-modal="true" aria-label={name} tabIndex={-1} ref={el} style={{ "--w": HUE[hue], ...art }}>
-    <div class="rm-g"><div class="rm-a" aria-hidden="true"><div>{one.map(([c, x, d]) => <Balloon key={c} c={c} h={170} style={{ left: `${x}%`, animationDelay: `${-d}s` }} />)}</div></div><Head name={name} side={side} /><div class="rm-b">{children}</div></div></section>;
+  return <section class={`rm ${foot ? "two " : ""}${cls}`} role="dialog" aria-modal="true" aria-label={name} tabIndex={-1} ref={el} style={{ "--w": HUE[hue], ...art }}>
+    <div class="rm-g"><div class="rm-a" aria-hidden="true"><div>{one.map(([c, x, d]) => <Balloon key={c} c={c} h={170} style={{ left: `${x}%`, animationDelay: `${-d}s` }} />)}</div></div><Head name={name} side={side} /><div class="rm-b">{children}</div></div>{foot && <footer class="rm-f">{foot}</footer>}</section>;
 }
 /** a page with a window: up there the real palace or a real balloon, and everything else on the wall below it */
 export function Window({ name, hue, side, children, over, class: cls = "", make, cut }: { /** the picture outside is a completely different one: a cloud passes in between */ cut?: boolean; name: string; hue: Hue; side?: ComponentChildren; children: ComponentChildren; /** what lies in front of the sky */ over?: ComponentChildren; class?: string; /** what is drawn into the window; look: the free part of the screen in pixels from the top, the bottom, the left and the right */ make: () => { show: Show; look: (free: [number, number, number, number]) => void; end?: () => void } | null }) {

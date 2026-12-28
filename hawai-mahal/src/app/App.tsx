@@ -1,6 +1,8 @@
 import { HomeScreen } from "../home/Home";
 import { AirScreen, Veil } from "../story/Screen";
 import { flat, home, way } from "./director";
+import { BoothPage } from "../pages/Booth";
+import { DeedPage } from "../pages/Deed";
 import { LettersPage } from "../pages/Letters";
 import { MenuPage } from "../pages/Menu";
 import { PhotosPage } from "../pages/Photos";
@@ -12,6 +14,8 @@ function Open({ p }: { p: Page }) {
     case "photos": return <PhotosPage n={p.n} />;
     case "letters": return <LettersPage n={p.n} />;
     case "words": return <WordsPage n={p.n} />;
+    case "booth": return <BoothPage />;
+    case "deed": return <DeedPage />;
     case "menu": return <MenuPage />;
     default: return null;
   }

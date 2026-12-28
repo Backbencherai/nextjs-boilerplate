@@ -48,7 +48,7 @@ export const letters: Letter[] = [
 
 /** the paper that says whose palace this is */
 export const deed = {
-  title: "Deed of a castle in the air", intro: "This paper says that the palace called Hawai Mahal, somewhere above the clouds, belongs in two equal halves to",
-  terms: ["The address is wherever the two of them are.", "The rent is one \u201cI love you\u201d a day, to be paid by both. A balloon goes up for every single one.", "The swing has two seats. Neither of them may be given away.", "Nobody moves out."],
-  valid: "Valid from the second signature on, for good, and in any weather.",
+  title: "Deed of a castle in the air", intro: "This paper says that Hawai Mahal, somewhere above the clouds, belongs in two equal halves to",
+  terms: ["The address: wherever they are.", "The rent: one \u201cI love you\u201d a day, to be paid by both.", "The swing has two seats. Neither of them may be given away.", "Nobody moves out."],
+  valid: "Valid from the second signature on, for good, in any weather.",
 };
