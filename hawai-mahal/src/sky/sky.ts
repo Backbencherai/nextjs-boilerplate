@@ -14,7 +14,7 @@ export class Sky {
   constructor() {
     this.m = new RawShaderMaterial({ glslVersion: GLSL3, depthTest: false, depthWrite: false, uniforms: { ...U, ...this.u }, vertexShader: `in vec3 position;out vec3 vD;uniform mat4 projectionMatrixInverse_,viewInv;void main(){vec4 p=projectionMatrixInverse_*vec4(position.xy,1.,1.);vD=mat3(viewInv)*(p.xyz/p.w);gl_Position=vec4(position.xy,1.,1.);}`, fragmentShader: `${HEAD}
 in vec3 vD;out vec4 o;uniform sampler2D uA,uB,uBolts;uniform float uMix,uMist,uStars,uTime,uSunny,uTurn,uDim,uHaze;uniform vec3 uTop,uMid,uFoot,uSunDir,uGlow,uLow,uBolt;uniform vec4 uMoon;
-vec2 place(vec3 d){float y=atan(d.x,-d.z)*57.29578+uTurn;y=y>180.?y-360.:y<-180.?y+360.:y;y=abs(y)>90.?sign(y)*(180.-abs(y)):y;return vec2((y+100.)/200.,(asin(clamp(d.y,-1.,1.))*57.29578+40.)/85.);}
+vec2 place(vec3 d){float y=atan(d.x,-d.z)*57.29578+uTurn;y=y>180.?y-360.:y<-180.?y+360.:y;y=y>99.5?199.-y:y<-80.5?-161.-y:y;return vec2((y+100.)/200.,(asin(clamp(d.y,-1.,1.))*57.29578+40.)/85.);}
 void main(){
   vec3 d=normalize(vD);vec2 q=place(d);float el=asin(clamp(d.y,-1.,1.))*57.29578;vec2 t=clamp(q,vec2(.002),vec2(.998));vec3 c=textureLod(uA,t,0.).rgb;if(uMix>.001)c=mix(c,textureLod(uB,t,0.).rgb,uMix);
   c=mix(c,uLow,smoothstep(-27.,-39.,el));

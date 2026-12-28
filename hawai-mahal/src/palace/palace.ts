@@ -4,12 +4,13 @@ import { data, merge, tex } from "../engine/tex";
 import { U } from "../sky/mood";
 import { TURF } from "../story/grass";
 import { shapes, type Piece, type Shapes } from "./load";
+import { Roots } from "./roots";
 
 /* The palace. Its light was painted beforehand, once for the whole sky, once for each sun and once for the lamps; here
    they are mixed. Every piece knows its own way to its place, so the palace can build itself. */
 const lin = (hex: string) => { const c = new Color(); c.set(hex); return [c.r, c.g, c.b] as const; };
 /** how a material answers to light: 0 like plaster, 1 like metal, .3 like paint that shines, 2 a coloured pane, 3 a lamp, 4 a leaf */
-const KIND: Record<string, number> = { brass: 1, lamp: 3, door: .3, doorlight: .3, wood: .22, post: .3, cup: .35, dome: .12, trim: .08, stone: .1, leather: .25, leatherdark: .25, pinkshoe: .3, tea: .4, g_blue: 2, g_clear: 2, g_green: 2, g_pink: 2, g_red: 2, g_yellow: 2, leaf: 4, leaf2: 4, leaf3: 4, blade: 4, blade2: 4, magenta: 4, magenta2: 4, magenta3: 4, marigold: 4.1, saffron: 4.1, rock: .02, rock2: .02, rock3: .02, soil: .01, grass: .035 };
+const KIND: Record<string, number> = { brass: 1, lamp: 3, door: .3, doorlight: .3, wood: .22, post: .3, cup: .35, dome: .12, trim: .08, stone: .1, leather: .25, leatherdark: .25, pinkshoe: .3, tea: .4, g_blue: 2, g_clear: 2, g_green: 2, g_pink: 2, g_red: 2, g_yellow: 2, leaf: 4, leaf2: 4, leaf3: 4, blade: 4, blade2: 4, magenta: 4, magenta2: 4, magenta3: 4, marigold: 4.1, saffron: 4.1, rock: .02, rock2: .02, rock3: .02, soil: .01, grass: .035, rope: .045 };
 const PARTS = 6, W = 256;
 
 const VERT = (soft: boolean) => `${HEAD}
@@ -35,16 +36,29 @@ void main(){
 const FRAG = (soft: boolean) => `${HEAD}${FILM}${LIGHT}${TURF}
 in vec3 vN,vW,vV;flat in vec4 vC;${soft ? "in vec4 vL;in float vK;" : "in vec2 vL;"}in float vA;out vec4 o;
 uniform sampler2D uL1,uL2,uGrain;uniform vec4 uTops;uniform float uTopLamp,uInside,uTime,uFoggy,uCut,uBuild;uniform vec3 uLow,uShift;uniform vec4 uNear; // a light that is held close (where, how strong)
+vec4 three(vec3 p,vec3 w){return texture(uGrain,p.zy)*w.x+texture(uGrain,p.xz)*w.y+texture(uGrain,p.xy)*w.z;}
 void main(){
   vec3 N=normalize(vN),V=normalize(vV);if(!gl_FrontFacing&&vC.a>3.5)N=-N;
   ${soft ? "vec4 L=vL;float K=vK;" : "vec4 L=texture(uL1,vL);float K=texture(uL2,vL).r;"}
   L*=L*uTops;K*=K*uTopLamp;
   // as long as it has no roof the sky falls into every room, and onto every piece that is still on its way
   if(uBuild<7.7){float open=1.-smoothstep(5.4,7.7,uBuild);L.x=max(L.x,open*(.40+.26*N.y+.10*N.z));L.w=max(L.w,open*.26*sat(dot(N,uSunDir)));}
-  vec3 lit=L.x*(uSkyC+uFlash)+L.y*uDayC+L.z*uSetC+L.w*uRiseC+K*uLampC;vec3 q=vW-uShift;float kind=vC.a;vec3 base=vC.rgb;
+  vec3 q=vW-uShift;float kind=vC.a;vec3 base=vC.rgb;
   // plaster and stone are never one single colour
   vec3 w=abs(N);vec2 g=w.y>.6?q.xz:w.x>w.z?q.zy:q.xy;vec2 gr=texture(uGrain,g*.37).rg,g2=texture(uGrain,g*2.9+.37).rg;float near=smoothstep(26.,5.,length(vV));
   ${soft ? "if(kind<.05&&kind>.015){float f=(gr.x-.5)*.9+(g2.y-.5)*.8;base*=1.+f;base=mix(base,base*vec3(1.10,.96,.84),gr.y);}" : "if(kind<.35){base*=1.+(gr.x-.5)*.16+(g2.x-.5)*.10*near;base*=mix(vec3(1.),vec3(1.02,.975,.93),(gr.y-.35)*.9*step(kind,.15));}"}
+  if(kind>.005&&kind<.03){
+    vec3 t=w*w;t*=t;t/=t.x+t.y+t.z;vec4 a=three(q*vec3(.42,1.2,.42),t),b=three(q*vec3(1.5,3.2,1.5)+.31,t),d=three(q*6.7+.77,t);
+    float seam=1.-smoothstep(0.,.075,abs(b.r-.5)+abs(a.g-.5)*.22),h=a.r*.52+b.g*.30+d.r*.11-seam*.20;
+    vec3 sx=dFdx(vW),sy=dFdy(vW),r1=cross(sy,N),r2=cross(N,sx);float det=dot(sx,r1);vec3 M=normalize(abs(det)*N-sign(det)*(dFdx(h)*r1+dFdy(h)*r2)*.15);
+    L.x*=clamp(1.+.85*(M.y-N.y)+.55*dot(M-N,uSunDir),.4,1.7)*mix(.42,1.16,smoothstep(.12,.62,h));L.yzw*=clamp(1.+1.6*dot(M-N,uSunDir),.15,2.2);K*=clamp(1.+(M.y-N.y),.4,1.7);
+    base*=(.74+.52*a.b)*(.80+.40*d.g)*(1.-.45*seam);base=mix(base,base*vec3(1.30,1.04,.72),smoothstep(.45,.85,b.b)*.6);base=mix(base,vec3(dot(base,vec3(.3,.5,.2)))*vec3(.98,1.,1.04),smoothstep(.5,.9,a.g)*.55);
+    base=mix(base,vec3(.115,.150,.045)*(.6+.8*d.r),smoothstep(-1.5,-.15,q.y)*smoothstep(.52,.70,b.g+.25*N.y)*.75); // moss, where the grass is near
+  }
+  // close up: a rope is twisted, and a marigold has a hundred petals
+  if(kind>.042&&kind<.048)base*=mix(1.,.50+.80*pow(.5+.5*sin(q.y*150.+atan(N.z,N.x)*2.),.7),near)*(.86+.28*g2.x);
+  if(kind>4.05){vec4 p=texture(uGrain,g*4.3);float f=.42+.95*smoothstep(.18,.80,p.r*.6+p.g*.4);base*=mix(1.,f,near)*vec3(1.,.90+.16*p.g,1.);}
+  vec3 lit=L.x*(uSkyC+uFlash)+L.y*uDayC+L.z*uSetC+L.w*uRiseC+K*uLampC;
   if(kind>.03&&kind<.04)base=turf(uGrain,q.xz)*1.05;
   vec3 c=base*lit;
   if(kind>3.5){float back=pow(sat(dot(-V,uSunDir)),2.)*.8+.12;c+=base*vec3(1.05,1.1,.75)*uSunC*back*sat(L.x*.8)*.35;if(kind>4.05)c*=1.10;}
@@ -66,7 +80,7 @@ function plan(pieces: Piece[], T: number, side: number) {
     const x = i % W, y = Math.floor(i / W) * 3, put = (r: number, v: number[]) => a.set(v, ((y + r) * W + x) * 4), r0 = rnd(i, 1), r1 = rnd(i, 2), r2 = rnd(i, 3), { mid } = p; const back = mid.z < -.6 ? .4 : 0;
     /* 0 it flies and turns; 1 it slides without turning (big walls); 2 it grows out of its foot */
     let kind = 0, at: number, dur = .95 + r0 * .5, from = [mid.x * .9 + (r0 - .5) * 3, 3.6 + r1 * 3.5, 2.5 + r2 * 4], spin = 2 + r1 * 3; const h = Math.max(0, mid.y);
-    if (p.mat.startsWith("blade") || inTheWay(p)) { at = 1e6; dur = .01; } else if (p.part === 5 || p.mat === "root" || p.mat.startsWith("rock") || p.mat === "soil" || p.mat === "grass" || p.mat.startsWith("blade") || (p.mid.y < 0 && p.part === 0)) { at = -9; dur = .01; }     // the earth is already there
+    if (p.mat.startsWith("blade") || p.mat === "root") { at = 1e6; dur = .01; } // grass and roots are drawn by somebody else else if (p.part === 5 || p.mat.startsWith("rock") || p.mat === "soil" || p.mat === "grass" || p.mat.startsWith("blade") || (p.mid.y < 0 && p.part === 0)) { at = -9; dur = .01; }     // the earth is already there
     else if (p.part === 4) { at = T * .96; dur = .7; kind = 2; }
     else if (p.soft) {
       const vine = p.mat.startsWith("magenta") || ((p.mat.startsWith("leaf") || p.mat === "bark") && mid.x < -1.5 && mid.y < 8), tree = mid.x > 2.1 && mid.y < 6 && (p.mat === "bark" || p.mat.startsWith("leaf"));
@@ -86,17 +100,17 @@ function plan(pieces: Piece[], T: number, side: number) {
 
 /** where the swing hangs: at the edge of the island, looking at the sunset */
 export const HANG = { x: 2.67, y: -1.58, z: -1.59, long: 3.3, turn: (-54 * Math.PI) / 180 };
-/** nothing hangs between the eye and the swing */
-const inTheWay = (p: { mat: string; mid: Vector3 }) => { if (p.mat !== "root" || p.mid.y > -2) return false; const dx = p.mid.x - HANG.x, dz = p.mid.z - HANG.z, c = Math.cos(HANG.turn), s = Math.sin(HANG.turn), along = dx * s + dz * c, side = dx * c - dz * s; return along > -1.4 && along < 4.6 && Math.abs(side) < 1.5; };
+/** nothing hangs between the eye and the swing, nor between the swing and the sky */
+const inTheWay = (x: number, z: number) => { const dx = x - HANG.x, dz = z - HANG.z, c = Math.cos(HANG.turn), s = Math.sin(HANG.turn), along = dx * s + dz * c, side = dx * c - dz * s; return along > -4 && along < 4.6 && Math.abs(side) < 1.15 + .25 * Math.max(0, -along); };
 export class Palace {
-  readonly group = new Group(); readonly u; private parts: Matrix4[] = Array.from({ length: PARTS }, () => new Matrix4()); readonly hard: Mesh; readonly soft: Mesh; private geos: BufferGeometry[];
+  readonly group = new Group(); readonly u; private parts: Matrix4[] = Array.from({ length: PARTS }, () => new Matrix4()); readonly hard: Mesh; readonly soft: Mesh; readonly roots: Roots; private geos: BufferGeometry[];
   /** seconds the palace needs to build itself */
   readonly T = 7.6;
   constructor(readonly s: Shapes, light: Texture, lamp: Texture, grain: Texture) {
     for (const n of ["swing", "garland"]) s.at[n] = [HANG.x, HANG.y, HANG.z]; const rows = Math.ceil(s.pieces.length / W) * 3, t = s.top;
     this.u = { uPart: { value: this.parts }, uPiece: { value: data(plan(s.pieces, this.T, rows), W, rows, FloatType) }, uPaint: { value: Array.from({ length: 48 }, (_, i) => { const m = s.mats[i]; return m ? new Vector4(...lin(s.paint[m]), KIND[m] ?? 0) : new Vector4(); }) }, uBuild: { value: 99 }, uShift: { value: new Vector3() }, uL1: { value: light }, uL2: { value: lamp }, uGrain: { value: grain }, uTops: { value: new Vector4(t.sky, t.day, t.set, t.rise) }, uTopLamp: { value: t.lamp }, uFoggy: { value: 0 }, uNear: { value: new Vector4() }, uGrow: { value: 1 } };
     const mat = (soft: boolean, g: BufferGeometry) => new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: VERT(soft), fragmentShader: FRAG(soft), uniforms: { ...U, ...this.u, uLo: { value: new Vector3(...g.userData.lo as [number, number, number]) }, uSpan: { value: new Vector3(...g.userData.span as [number, number, number]) } }, side: soft ? 2 : 0 });
-    this.hard = new Mesh(s.hard, mat(false, s.hard)); this.soft = new Mesh(s.soft, mat(true, s.soft)); this.hard.frustumCulled = this.soft.frustumCulled = false; this.group.add(this.hard, this.soft); this.geos = [s.hard, s.soft]; this.pose(0, 0, 0); this.paint(coat);
+    this.hard = new Mesh(s.hard, mat(false, s.hard)); this.soft = new Mesh(s.soft, mat(true, s.soft)); this.hard.frustumCulled = this.soft.frustumCulled = false; this.roots = new Roots(s, grain, inTheWay); this.group.add(this.hard, this.soft, this.roots.mesh); this.geos = [s.hard, s.soft, this.roots.mesh.geometry]; this.pose(0, 0, 0); this.paint(coat);
   }
   /** door: 0 closed to 1 wide open; bell and swing in radians */
   pose(door: number, bell: number, swing: number, twist = 0) {

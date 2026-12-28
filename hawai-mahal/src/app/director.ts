@@ -46,7 +46,7 @@ const CUES: [number, string, number, (number | number[])?][] = [[.02, "yes", 1, 
 /** the sounds of the way */
 const ON: Partial<Record<Leg, [number, string, number, (number | number[])?][]>> = {
   door: [[.30, "gust", .5], [.62, "bell", .22]], 
-  lift: [[.10, "gust", .6], [.55, "blue", .45]], swing: [[.04, "gust", .7], [.24, "creak", .5], [.40, "creak", .4], [.50, "write", 1], [.62, "write", .8], [.74, "write", .8], [.92, "gust", .6]],
+  lift: [[.10, "gust", .6], [.55, "blue", .45]], swing: [[.03, "gust", .7], [.19, "creak", .5], [.32, "creak", .4], [.40, "write", 1], [.50, "write", .8], [.60, "write", .8], [.63, "creak", .5], [.82, "gust", .7]],
   storm: [[.165, "thunder", .8, [40, 40, 90]], [.215, "thunder", .7, 60], [.27, "thunder", .9, [50, 30, 70]], [.30, "pops", .7, [10, 40, 10, 60, 10]], [.355, "thunder", .6, 40], [.45, "hush", .8], [.72, "thunder", .35], [.875, "again", 1, [8, 60, 8, 60, 8, 60, 8]], [.985, "yes", .7]],
   night: [[.02, "gust", .5], [.385, "flame", .8], [.483, "flame", .8], [.581, "flame", .8], [.679, "flame", .8], [.777, "flame", .8], [.92, "birds", .8]], heart: [[.03, "whirl", 1, [10, 50, 14]], [.27, "yes", .8, [20, 90, 14]], [.60, "door", 1, 14], [.70, "blue", .7], [.885, "always", 1, [20, 90, 14]]],
 };

@@ -24,20 +24,22 @@ import { Scraps } from "../bunch/pop";
 
 /* Everything that can be seen, in one place. The palace never moves: the ground, the clouds and the eye do.
    What it looks like in a moment is a short list of numbers. */
-export type View = { az: number; el: number; x: number; y: number; z: number; /** this much must fit onto the screen, in metres */ w: number; h: number; fov: number; /** 1 leaves room for words, 0 uses the whole screen */ room: number; roll: number; /** the lens is pushed aside, like for photos of houses: nothing leans. Half screens to the right, and up */ sx?: number; sy?: number };
+export type View = { az: number; el: number; x: number; y: number; z: number; /** this much must fit onto the screen, in metres */ w: number; h: number; fov: number; /** 1 leaves room for words, 0 uses the whole screen */ room: number; roll: number; /** the lens is pushed aside, like for photos of houses: nothing leans. Half screens to the right, and up */ sx?: number; sy?: number; /** so many degrees more (or less) on wide screens */ dw?: number; /** 1: on a phone everything, from the swing to the highest balloon, stands between the counter and the title plate */ fit?: number };
 export type Now = {
   a: Name; b: Name; t: number; lamps: number; view: View; /** seconds the palace has been building itself */ build: number; palace: boolean; door: number; bell: number; swing: number; twist: number;
   bunch: boolean; rise: number; heart: number; gone: number; fill: number; show: number; slack: number; ropes: number; wind: number; mist: number; haze: number; foggy: number; dim: number; moon: number; sunny: number; rain: number; bolt: [number, number, number];
-  drop: number; chalk: number; /** a crack around the piece of earth */ crack: number; /** the eye stays this far down, with the ground */ low: number; garba: number; step: number; swarm: number; swarmUp: number; shake: number; deep: number; /** how much the far things melt */ soft: number; /** how bright the clouds are that fly past */ cloud: number;
+  drop: number; chalk: number; /** a crack around the piece of earth */ crack: number; /** the eye stays this far down, with the ground */ low: number; garba: number; step: number; swarm: number; swarmUp: number; shake: number; deep: number; /** how much the far things melt */ soft: number; /** how bright the clouds are that fly past */ cloud: number; /** how much the eye follows her hand */ peek: number;
 };
-export const TITLE: View = { az: -7, el: 1.5, x: 0, y: 9.4, z: 0, w: 12.4, h: 33.5, fov: 44, room: 1, roll: 0 };
-export const still = (): Now => ({ a: "day", b: "day", t: 0, lamps: 1, view: { ...TITLE }, build: 99, palace: true, door: 0, bell: 0, swing: 0, twist: 0, bunch: true, rise: 1, heart: 0, gone: 0, fill: 1, show: 1, slack: 0, ropes: 1, wind: .4, mist: 0, haze: 0, foggy: 0, dim: 1, moon: 0, sunny: 1, rain: 0, bolt: [0, 0, 0], drop: 999, chalk: 0, crack: 0, low: 0, garba: 0, step: 0, swarm: 0, swarmUp: 0, shake: 0, deep: .62, soft: 0, cloud: 1 });
+export const TITLE: View = { az: -7, el: 1.5, x: 0, y: 9.4, z: 0, w: 12.4, h: 33.5, fov: 44, room: 1, roll: 0, fit: 1 };
+export const still = (): Now => ({ a: "day", b: "day", t: 0, lamps: 1, view: { ...TITLE }, build: 99, palace: true, door: 0, bell: 0, swing: 0, twist: 0, bunch: true, rise: 1, heart: 0, gone: 0, fill: 1, show: 1, slack: 0, ropes: 1, wind: .4, mist: 0, haze: 0, foggy: 0, dim: 1, moon: 0, sunny: 1, rain: 0, bolt: [0, 0, 0], drop: 999, chalk: 0, crack: 0, low: 0, garba: 0, step: 0, swarm: 0, swarmUp: 0, shake: 0, deep: .62, soft: 0, cloud: 1, peek: 1 });
 
 const RAD = Math.PI / 180;
+/** how high the page is, in its own pixels; what the counter takes from above, and the title plate with the words under it from below */
+const PAGE = { h: 844, top: 72, low: 316 };
 /** where the eye has to be, so that this view fits onto this screen */
 export function aim(v: View, aspect: number, out: Shot): Shot {
-  const T = Math.tan((v.fov * RAD) / 2), tall = aspect < .9, r = v.room, ph = tall ? mix(.90, .66, r) : mix(.92, .88, r), pw = tall ? .94 : mix(.92, .56, r), d = Math.max(v.h / (2 * T * ph), v.w / (2 * T * aspect * pw)), a = v.az * RAD, e = v.el * RAD;
-  out.to.set(v.x, v.y, v.z); out.at.set(-Math.sin(a) * Math.cos(e) * d, Math.sin(e) * d, Math.cos(a) * Math.cos(e) * d).add(out.to); out.fov = v.fov; out.roll = v.roll; out.shiftX = (tall ? 0 : .20 * r) + (v.sx ?? 0); out.shiftY = (tall ? .15 * r : 0) + (v.sy ?? 0); out.near = Math.max(.04, Math.min(.3, d * .03)); out.far = 700; return out;
+  const tall = aspect < .9, fov = v.fov + (tall ? 0 : v.dw ?? 0), T = Math.tan((fov * RAD) / 2), r = v.room, ph = tall ? mix(.90, .66, r) : mix(.92, .88, r), pw = tall ? .94 : mix(.92, .56, r), fit = tall ? v.fit ?? 0 : 0, px = Math.max(5, (PAGE.h - PAGE.top - PAGE.low) / 31.4), h = fit ? Math.exp(mix(Math.log(v.h), Math.log((ph * PAGE.h) / px), fit)) : v.h, y = fit ? mix(v.y, 10.25 + ((PAGE.top + PAGE.h - PAGE.low) / 2 - PAGE.h * (.5 - .075 * r)) / px, fit) : v.y, d = Math.max(h / (2 * T * ph), v.w / (2 * T * aspect * pw)), a = v.az * RAD, e = v.el * RAD;
+  out.to.set(v.x, y, v.z); out.at.set(-Math.sin(a) * Math.cos(e) * d, Math.sin(e) * d, Math.cos(a) * Math.cos(e) * d).add(out.to); out.fov = fov; out.roll = v.roll; out.shiftX = (tall ? 0 : .20 * r) + (v.sx ?? 0); out.shiftY = (tall ? .15 * r : 0) + (v.sy ?? 0); out.near = Math.max(.04, Math.min(.3, d * .03)); out.far = 700; return out;
 }
 export const between = (a: View, b: View, k: number): View => { const o = {} as View; for (const q of Object.keys({ ...a, ...b }) as (keyof View)[]) o[q] = q === "w" || q === "h" ? Math.exp(mix(Math.log(a[q]), Math.log(b[q]), k)) : mix(a[q] ?? 0, b[q] ?? 0, k); return o; };
 export const FOOT = new Vector3(0, 13.73, 0);
@@ -53,7 +55,7 @@ export class Air implements World {
   async start(on: (k: number) => void = () => {}) {
     const { gl } = this.stage; let k = 0; const all = 4, step = <T,>(p: Promise<T>) => p.then((x) => { on(++k / all); return x; }); const [palace, p, puffs] = await Promise.all([step(Palace.load(gl, this.grain)), step(packed()), step(tex("/sky/puffs.webp")), step(this.hour("day"))]);
     this.palace = palace; this.ropes = new Ropes(palace.s.info); this.puffs = new Puffs(gl, puffs); FOOT.set(0, palace.s.info.ring + 2.4, 0); this.bunch = new Bunch(gl, p, FOOT, this.said); this.scene.add(palace.group, this.ropes.mesh, this.island.mesh, this.puffs.mesh, this.bunch.group);
-    const size = (w: number, h: number) => { this.bunch.strings.size(w, h); this.threads.u.uView.value = h; this.fire.u.uPx.value = 1 / h; }; this.stage.sized.push(size); size(this.stage.width, this.stage.height);
+    const size = (w: number, h: number) => { this.bunch.strings.size(w, h); this.threads.u.uView.value = palace.roots.u.uView.value = h; this.fire.u.uPx.value = 1 / h; }; this.stage.sized.push(size); size(this.stage.width, this.stage.height);
   }
   /** one more hour of the day */
   async hour(n: Name) { if (!this.sky.has(n)) this.sky.add(n, await tex(`/sky/${n}.webp`, light ? { wide: 2560 } : {})); }
@@ -64,10 +66,10 @@ export class Air implements World {
   async later() { await this.evening(); await this.storm(); await this.night(); await this.hour("sunrise"); }
   /** puts all numbers where the shaders look */
   apply(n: Now, dt: number) {
-    const { sky, palace: P } = this, t = this.time; U.uTime.value = t; this.soft = n.soft; setMood(n.a, n.b, n.t, n.lamps); sky.show(n.a, n.b, n.t); const u = sky.u; u.uMist.value = n.mist; u.uHaze.value = n.haze; u.uDim.value = n.dim; u.uSunny.value = n.sunny; (u.uMoon.value as Vector4).set(-.300, .438, -.847, n.moon); if (this.bolts) u.uBolt.value.set(...n.bolt); const f = n.bolt[0] + n.bolt[1] + n.bolt[2]; U.uFlash.value.set(.60 * f, .72 * f, .95 * f);
-    U.uWind.value.set(n.wind, 0, n.wind * .25 * Math.sin(t * .21)); const q = aim(n.view, this.stage.aspect, this.shot); if (n.shake) { const s = n.shake * q.at.distanceTo(q.to) * .012; q.at.x += Math.sin(t * 61) * s; q.at.y += Math.sin(t * 73 + 1) * s; q.to.x += Math.sin(t * 57 + 2) * s; } q.at.y -= n.low; if (n.drop < 90) q.at.y = Math.max(q.at.y, .75 - n.drop); this.peek(q); this.stage.shoot(this.cam, q);
+    const { sky, palace: P } = this, t = this.time; U.uTime.value = t; PAGE.h = this.stage.cssH; PAGE.low = PAGE.h <= 700 ? 266 : 316; this.soft = n.soft; setMood(n.a, n.b, n.t, n.lamps); sky.show(n.a, n.b, n.t); const u = sky.u; u.uMist.value = n.mist; u.uHaze.value = n.haze; u.uDim.value = n.dim; u.uSunny.value = n.sunny; (u.uMoon.value as Vector4).set(-.300, .438, -.847, n.moon); if (this.bolts) u.uBolt.value.set(...n.bolt); const f = n.bolt[0] + n.bolt[1] + n.bolt[2]; U.uFlash.value.set(.60 * f, .72 * f, .95 * f);
+    U.uWind.value.set(n.wind, 0, n.wind * .25 * Math.sin(t * .21)); const q = aim(n.view, this.stage.aspect, this.shot); if (n.shake) { const s = n.shake * q.at.distanceTo(q.to) * .012; q.at.x += Math.sin(t * 61) * s; q.at.y += Math.sin(t * 73 + 1) * s; q.to.x += Math.sin(t * 57 + 2) * s; } q.at.y -= n.low; if (n.drop < 90) q.at.y = Math.max(q.at.y, .75 - n.drop); this.peek(q, n.peek); this.stage.shoot(this.cam, q);
     if (P) {
-      const on = n.palace, b = this.bunch; P.group.visible = on; this.ropes.mesh.visible = on && n.ropes > .001; if (on) { P.u.uBuild.value = n.build; P.pose(n.door, n.bell, n.swing, n.twist); P.u.uFoggy.value = n.foggy; this.ropes.u.uSlack.value = n.slack; this.ropes.u.uLong.value = n.ropes; this.ropes.u.uFoggy.value = n.foggy; }
+      const on = n.palace, b = this.bunch; P.group.visible = on; this.ropes.mesh.visible = on && n.ropes > .001; if (on) { P.u.uBuild.value = n.build; P.pose(n.door, n.bell, n.swing, n.twist); P.u.uFoggy.value = P.roots.u.uFoggy.value = n.foggy; this.ropes.u.uSlack.value = n.slack; this.ropes.u.uLong.value = n.ropes; this.ropes.u.uFoggy.value = n.foggy; }
       b.group.visible = n.bunch; if (n.bunch) { b.u.uRise.value = n.rise; b.u.uHeart.value = n.heart; b.u.uGone.value = n.gone; b.u.uFill.value = n.fill; b.u.uFoggy.value = n.foggy; b.strings.m.uniforms.uShow.value = n.show; b.strings.mesh.visible = n.show > .001; const deep = n.heart > .01 && n.heart < .99 ? 1.2 : n.rise < .99 ? 1.0 : n.gone > .01 ? n.deep + .5 : n.deep; if (Math.abs(deep - this.deep) > .02) { this.deep = deep; b.layers(deep); } }
       this.island.mesh.visible = on && n.build > .4; this.island.u.uMisty.value = n.drop < 90 ? 1 : 0; this.island.u.uFoggy.value = n.foggy; this.puffs.u.uGain.value = n.cloud; this.puffs.update(this.cam);
     }
@@ -92,5 +94,5 @@ export class Air implements World {
   draw() { const { gl } = this.stage; gl.info.reset(); gl.setRenderTarget(null); gl.clear(); if (this.soft > .0008) (this.focus ??= new Focus()).draw(this.stage, this.scene, this.cam, this.soft); else { if (this.focus) { this.focus.free(); this.focus = undefined; } gl.render(this.scene, this.cam); } }
   private deep = 0;
   /** looking around the thing in the middle a little */
-  private peek(s: Shot) { const [x, y] = this.lean; if (!x && !y) return; const d = s.at.distanceTo(s.to), k = d * .045, dx = s.at.x - s.to.x, dz = s.at.z - s.to.z, l = Math.hypot(dx, dz) || 1; s.at.x += (dz / l) * x * k; s.at.z -= (dx / l) * x * k; s.at.y -= y * k * .6; }
+  private peek(s: Shot, much: number) { const [x, y] = this.lean; if (!x && !y) return; const d = s.at.distanceTo(s.to), k = d * .045 * much, dx = s.at.x - s.to.x, dz = s.at.z - s.to.z, l = Math.hypot(dx, dz) || 1; s.at.x += (dz / l) * x * k; s.at.z -= (dx / l) * x * k; s.at.y -= y * k * .6; }
 }
