@@ -7,7 +7,7 @@ import { clamp } from "./track";
 /* Where she is on the way. Scrolling moves her; when nobody touches it for a moment, it goes on by itself.
    Position is measured in screens. */
 /** what is said at this moment. A photo brings its own words */
-function saying(id: Leg, p: number, waits: boolean): Say | undefined { if (id === "photos") { const q = p * shown.length, i = Math.floor(q - .5); if (i >= 0 && q - i < 1.10) return { from: (i + .5) / shown.length, to: (i + 1.1) / shown.length, text: shown[i].text, sub: shown[i].sub }; } return says[id].find((q) => p >= q.from && p < q.to && (!q.waits || waits)); }
+function saying(id: Leg, p: number, waits: boolean): Say | undefined { if (id === "photos") { const q = p * shown.length, i = Math.floor(q - .5); if (i >= 0 && q - i < 1.05) return { from: (i + .5) / shown.length, to: (i + 1.05) / shown.length, text: shown[i].text, sub: shown[i].sub }; } return says[id].find((q) => p >= q.from && p < q.to && (!q.waits || waits)); }
 export class Way {
   pos = 0; i = 0; p = 0; held = false; private goal = 0; private speed = 0; private rest = 0; private wait = 0; private drift = 0; private asked = 0;
   readonly say = signal<(Say & { key: string }) | null>(null); readonly tip = signal<string | null>(null); readonly told = signal<{ text: string; sub?: string; key: string } | null>(null); readonly leg = signal<Leg>("title");

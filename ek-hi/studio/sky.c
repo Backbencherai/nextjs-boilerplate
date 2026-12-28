@@ -1,4 +1,4 @@
-/* Air and clouds of Hawai Mahal. Sunlight goes through the real layers of the air (Rayleigh, haze, ozone, light that is
+/* Air and clouds. Sunlight goes through the real layers of the air (Rayleigh, haze, ozone, light that is
    scattered more than once) and into clouds that are heaps of thousands of balls, made ragged with cell noise.
 
    sky spheres.bin params.txt out.raw

@@ -1,7 +1,8 @@
-"""The sky over a white desert, seen from the ground. Air and clouds are computed (sky.c), nothing is a photograph."""
+"""The sky over a white desert, seen from the ground. Air and clouds are computed (sky.c), nothing is a photograph.
+   Run: mkdir -p studio/out && gcc -O3 -march=native -fopenmp studio/sky.c -o studio/out/sky -lm && python studio/skies.py  ->  public/sky"""
 import sys, os, subprocess, time, numpy as np, cv2
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from heaps import *; from film import film
-D = os.environ.get("OUT", "/tmp/claude-0/s/583698761883/scratchpad/ek/sky/")
+D = os.environ.get("OUT", os.path.join(os.path.dirname(os.path.abspath(__file__)), "out", ""))
 
 def field(rng, n, far):
     """a slow random height between about -1 and 1, for where clouds are and where not"""
