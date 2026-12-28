@@ -19,22 +19,25 @@ export class Way {
   get asks() { return LEGS[this.i].id === "last" && !!this.film.last?.waits; }
   /** not further than what is already there */
   private get limit() { const n = this.film.far; return n >= LEGS.length ? TOTAL : n ? START[n] - .03 : 0; }
+  /** a new gesture begins. The one she arrives with never pushes the last tile: she has to see it first. And while it falls, the gesture that pushed it moves nothing else */
+  hand() { this.own = this.asked > .8; this.deaf = false; }
+  private own = false; private deaf = false;
   /** a finger or a wheel, in screens */
   push(d: number) {
-    if (!d) return; if (this.paused.value) this.paused.value = false; if (d > 0 && this.asks) { this.nudge(d * 1.6); this.rest = 0; this.wait = 1; this.moved.value = true; return; }
+    if (!d || (this.deaf && d > 0)) return; if (this.paused.value) this.paused.value = false; if (d > 0 && this.asks && this.own) { this.nudge(d * 1.6); this.rest = 0; this.wait = 1; this.moved.value = true; return; }
     const g = this.goal + d; this.goal = clamp(Math.max(this.pos - 1.4, Math.min(this.pos + 1.4, g)), 0, TOTAL); this.speed = 0; this.rest = 0; this.drift = 0; this.wait = d > 0 ? 1.8 : 5; if (Math.abs(d) > .002) this.moved.value = true;
   }
   /** she pushes the last tile, in radians. A little is not enough, but she has already won */
   nudge(d: number) { const L = this.film.last; if (!L || L.since >= 0) return; L.push = clamp(L.push + d, 0, .3); this.pushed = 0; if (L.push > .15) this.tumble(); }
   private pushed = 0;
   /** it falls */
-  tumble() { const L = this.film.last; if (!L || L.since >= 0) return; L.since = Math.sqrt(L.push / 1.5708) * .62; this.goal = this.pos; this.speed = 0; this.rest = 0; this.wait = 1.5; this.fell(); }
-  fling(v: number) { if (!this.asks) this.speed = clamp(v, -4, 4); }
+  tumble() { const L = this.film.last; if (!L || L.since >= 0) return; L.since = Math.sqrt(L.push / 1.5708) * .62; this.deaf = true; this.goal = this.pos; this.speed = 0; this.rest = 0; this.wait = 1.5; this.fell(); }
+  fling(v: number) { if (!this.asks && !this.deaf) this.speed = clamp(v, -4, 4); }
   jump(pos: number) { this.goal = this.pos = clamp(pos, 0, TOTAL); this.speed = 0; this.rest = 0; this.wait = 1.2; this.drift = 0; this.place(); }
-  start() { this.jump(0); this.wait = 1.9; this.moved.value = false; this.say.value = this.told.value = null; this.tip.value = null; this.film.last?.reset(); }
+  start() { this.jump(0); this.own = this.deaf = false; this.wait = 1.9; this.moved.value = false; this.say.value = this.told.value = null; this.tip.value = null; this.film.last?.reset(); }
   /** a finger has touched the picture */
   tap(x: number, y: number): Answer | null {
-    if (this.asks) { this.nudge(.2); return null; } const r = this.film.tap(x, y, this.i, this.p); this.rest = 0; this.wait = Math.max(this.wait, 2.4); if (!r) return null; const tip = this.here(); if (tip && r.knows) this.known.add(tip.text);
+    if (this.asks) { if (this.asked > .5) this.nudge(.2); return null; } const r = this.film.tap(x, y, this.i, this.p); this.rest = 0; this.wait = Math.max(this.wait, 2.4); if (!r) return null; const tip = this.here(); if (tip && r.knows) this.known.add(tip.text);
     if (r.told) { this.told.value = { ...r.told, key: `told${++this.taps}` }; clearTimeout(this.hush); this.hush = window.setTimeout(() => (this.told.value = null), 2600); } return r;
   }
   private here() { const p = this.p; return tips[LEGS[this.i].id]?.find((q) => p >= q.from && p < q.to && (!q.waits || this.asks)); }
