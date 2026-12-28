@@ -28,6 +28,6 @@ export function save(key: string, value: unknown) {
 export const CUPBOARD = `ekhi${room ? `-${room.slice(0, -1)}` : ""}`;
 /** everything this heart remembers on this device goes away */
 export async function wipe() {
-  try { for (const k of Object.keys(localStorage)) if (room ? k.startsWith(`eh-${room}`) : /^eh-(?![A-Za-z0-9]{2}\d+-)|^ehm-/.test(k)) localStorage.removeItem(k); } catch { /* there was nothing */ }
+  try { for (const k of Object.keys(localStorage)) if (room ? k.startsWith(`eh-${room}`) : /^eh-(?![A-Za-z0-9]{2}\d+-)|^ehy-/.test(k)) localStorage.removeItem(k); } catch { /* there was nothing */ }
   await new Promise<void>((ok) => { try { const r = indexedDB.deleteDatabase(CUPBOARD); r.onsuccess = r.onerror = r.onblocked = () => ok(); } catch { ok(); } });
 }

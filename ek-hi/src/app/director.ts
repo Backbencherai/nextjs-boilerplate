@@ -1,7 +1,7 @@
 import { effect, signal } from "@preact/signals";
 import { chain, type Leg } from "../content";
 import { Stage } from "../engine/stage";
-import { Home } from "../home/home";
+import { Home, today } from "../home/home";
 import { buzz } from "../lib/haptic";
 import { LANGUAGES } from "../lib/languages";
 import { load, save } from "../lib/store";
@@ -109,7 +109,7 @@ export async function start(canvas: HTMLCanvasElement, errand: Errand | null = n
   job = errand; music.master(load("eh-loud", 70) / 70); const F = window.__first, host = document.getElementById("yt"); if (host) music.prepare(host); whenAway((gone) => { sleep(gone); music.away(gone); }); mute(quiet.value); quiet.subscribe((q) => { mute(q); if (mode.value !== "first") { if (q) music.stop(); else music.start(); } });
   // the finger that starts everything also allows the sound
   let tapped = false; F.on = (what, k) => { if (what === "touch") { unlock(); if (!tapped) { tapped = true; if (!quiet.value) { music.level(.03, .1); music.start(); } } } else heard(() => play(what, k)); }; if (F.touched) F.on("touch", 1);
-  let ok = !tooHeavy() && !(import.meta.env.DEV && location.search.includes("flat")); if (ok) try { stage = new Stage(canvas); } catch { ok = false; } if (!ok) { flat.value = true; if (import.meta.env.DEV) Object.assign(window, { __eh: { go, page, mode, flat, calm, quiet, music } }); F.tell("", { now: true }); F.live(true); F.away(); mode.value = "home"; const j = job; job = null; j?.run?.(); return; }
+  let ok = !tooHeavy() && !(import.meta.env.DEV && location.search.includes("flat")); if (ok) try { stage = new Stage(canvas); } catch { ok = false; } if (!ok) { flat.value = true; if (import.meta.env.DEV) Object.assign(window, { __eh: { go, page, mode, flat, calm, quiet, music } }); count.value = today(); F.tell("", { now: true }); F.live(true); F.away(); mode.value = "home"; const j = job; job = null; j?.run?.(); return; }
   effect(() => awake(mode.value === "open" || mode.value === "fly"));
   stage.resize(innerWidth, innerHeight); const stood = stoodAt(), t0 = performance.now(); addEventListener("resize", () => { stage.resize(innerWidth, innerHeight); }); const m = () => mode.value;
   watch(canvas, () => reopen(m() === "first" ? stood?.pos ?? null : m() === "open" ? 0 : m() === "fly" ? way.value!.pos : -1)); if (stood) F.tell("", { now: true });

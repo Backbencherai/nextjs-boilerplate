@@ -2,7 +2,7 @@ import { Vector3, type Texture } from "three";
 import { finale, us } from "../content";
 import { light } from "../engine/light";
 import { tex } from "../engine/tex";
-import { ratio } from "../photos";
+import { forTiles, ratio } from "../photos";
 import type { Air } from "../story/air";
 import { above, dive, Look, type Box } from "../story/look";
 import { clamp, mix, smooth } from "../story/track";
@@ -15,8 +15,10 @@ const S = .048;
 export class Last {
   readonly one: Slab; private pics: Partial<Record<"tall" | "wide", Texture>> = {}; ready = false; /** she has pushed it: seconds since then */ since = -1; /** now it stands there and waits for her */ waits = false; /** how far her finger has pushed it, radians */ push = 0; private a = new Look(); private b = new Look(); area: Box | null = null; count = 0; private spot = new Vector3();
   constructor(readonly air: Air, readonly field: Carpet, readonly x: number, readonly z: number) { this.one = new Slab(.52, 1, .16, { base: "#FFF6E4", front: face(domino(640, 1231, { lines: [us.her], ink: "#C4122F", heart: true })), grain: air.grain }); this.one.group.matrixAutoUpdate = true; this.one.visible = false; air.scene.add(this.one.group); }
-  async load(aspect: number) { const wide = aspect > 1, k = wide ? "wide" : "tall"; if (!this.pics[k]) { const id = finale[k], t = await tex(`/photos/${id}.webp`, { mips: true, sharp: 8, ...(light ? { wide: 1000 } : {}) }); this.air.stage.gl.initTexture(t); this.pics[k] = t; } this.ready = true; }
-  private lay(aspect: number) { const wide = aspect > 1, k = wide ? "wide" : "tall", t = this.pics[k]; if (!t) { void this.load(aspect); if (!Object.keys(this.pics).length) return; } const r = ratio(finale[k]); this.field.lay(aspect, "photo", t ?? this.pics[wide ? "tall" : "wide"], [0, 0]); const h = this.field.half, a = h.x / h.y; this.field.tiles.u.uPicBox.value.set(0, -.018, a > r ? h.x : h.y * r, a > r ? h.x / r : h.y); }
+  async load(aspect: number) { const wide = this.wide(aspect), k = wide ? "wide" : "tall"; if (!this.pics[k]) { const id = finale[k], t = await tex(forTiles(id), { mips: true, sharp: 8, ...(light ? { wide: 1000 } : {}) }); this.air.stage.gl.initTexture(t); this.pics[k] = t; } this.ready = true; }
+  /** a tall photo stays tall on a wide screen too */
+  private wide(aspect: number) { return aspect > 1 && ratio(finale.wide) > 1; }
+  private lay(aspect: number) { const wide = this.wide(aspect), k = wide ? "wide" : "tall", t = this.pics[k]; if (!t) { void this.load(aspect); if (!Object.keys(this.pics).length) return; } const r = ratio(finale[k]); this.field.lay(wide ? 1.6 : .7, "photo", t ?? this.pics[wide ? "tall" : "wide"], [0, 0]); const h = this.field.half, a = h.x / h.y; this.field.tiles.u.uPicBox.value.set(0, -.018, a > r ? h.x : h.y * r, a > r ? h.x / r : h.y); }
   show(on: boolean) { this.field.visible = on; this.one.visible = on; if (!on) { this.area = null; this.field.tiles.u.uNot.value = -1; } }
   reset() { this.since = -1; this.push = 0; }
   /** p: 0 to 1; dt moves what falls by itself */

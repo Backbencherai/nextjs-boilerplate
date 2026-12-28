@@ -2,11 +2,11 @@ import { Vector3 } from "three";
 import { shown, type Fall } from "../content";
 import { light } from "../engine/light";
 import { tex } from "../engine/tex";
-import { ratio } from "../photos";
+import { forTiles, ratio } from "../photos";
 import type { Air } from "../story/air";
 import { above, between, Look, type Box } from "../story/look";
 import { clamp, mix, smooth } from "../story/track";
-import { cloth, type Weave } from "../world/cloth";
+import { cloth, DYE, type Weave } from "../world/cloth";
 import { face } from "../world/slab";
 import { LONG } from "../world/table";
 import { Tiles, type Tile } from "../world/tiles";
@@ -35,10 +35,10 @@ export class Fields {
       const at = (k: number) => { const n = way.length - 1, q = Math.min(n - 1e-6, k * n), i = Math.floor(q), f = q - i, g = (j: number) => way[Math.max(0, Math.min(n, j))], [A, B, C, D] = [g(i - 1), g(i), g(i + 1), g(i + 2)]; return [0, 1].map((e) => .5 * (2 * B[e] + (C[e] - A[e]) * f + (2 * A[e] - 5 * B[e] + 4 * C[e] - D[e]) * f * f + (3 * B[e] - A[e] - 3 * C[e] + D[e]) * f * f * f)); }; const base = this.marks[i]; let len = 0, [ox, oz] = at(0), next = .035, n = 0; for (let k = .0004; k <= 1; k += .0004) { const [qx, qz] = at(k), d = Math.hypot(qx - ox, qz - oz); len += d; if (len >= next) { row.push({ x: qx, z: qz, a: Math.atan2(qz - oz, qx - ox), at: base + n, u: (n % 6 + .5) / 6, v: .5 }); n++; next += .026; } ox = qx; oz = qz; } this.marks.push(base + n + LONG);
       this.list.push({ ...f, tiles: t, x, z, hw, hl, last: last + LONG * .6, from: to, to: out, ready: false }); from = out; z -= hl + 1.45;
     }); this.end = z;
-    this.thread = new Tiles(row.length, .01, air.grain); this.thread.fill(row.length, (i) => row[i]); const c = document.createElement("canvas"); c.width = 6; c.height = 1; const g = c.getContext("2d")!; ["#F7EEDC", "#C4122F", "#F5A100", "#0C7C78", "#E8336D", "#1C2250"].forEach((q, i) => { g.fillStyle = q; g.fillRect(i, 0, 1, 1); }); const pat = face(c); pat.generateMipmaps = false; pat.minFilter = pat.magFilter = 1003 as typeof pat.magFilter; this.thread.u.uPat.value = pat; this.thread.visible = false; air.scene.add(this.thread.mesh);
+    this.thread = new Tiles(row.length, .01, air.grain); this.thread.fill(row.length, (i) => row[i]); const c = document.createElement("canvas"); c.width = 6; c.height = 1; const g = c.getContext("2d")!; [DYE.ivory, DYE.red, DYE.yellow, DYE.green, DYE.pink, DYE.blue].forEach((q, i) => { g.fillStyle = q; g.fillRect(i, 0, 1, 1); }); const pat = face(c); pat.generateMipmaps = false; pat.minFilter = pat.magFilter = 1003 as typeof pat.magFilter; this.thread.u.uPat.value = pat; this.thread.visible = false; air.scene.add(this.thread.mesh);
   }
   /** the photographs, one after another */
-  async load(rest: () => Promise<void>) { for (const f of this.list) { const t = await tex(`/photos/${f.id}.webp`, { mips: true, sharp: 6, ...(light ? { wide: 700 } : {}) }); this.air.stage.gl.initTexture(t); f.tiles.u.uPic.value = t; f.tiles.u.uPicK.value = 1; f.ready = true; await rest(); } }
+  async load(rest: () => Promise<void>) { for (const f of this.list) { const t = await tex(forTiles(f.id), { mips: true, sharp: 6, ...(light ? { wide: 700 } : {}) }); this.air.stage.gl.initTexture(t); f.tiles.u.uPic.value = t; f.tiles.u.uPicK.value = 1; f.ready = true; await rest(); } }
   show(on: boolean) { if (!on) { for (const f of this.list) f.tiles.visible = false; this.thread.visible = false; this.area = null; } }
   /** where a photo goes, and where its words */
   private box(i: number, aspect: number): [Box, Side] { const f = this.list[i], r = f.hw / f.hl, left = i % 2 === 0; if (aspect < .8) return [[.07, .105, .93, r > 1 ? .56 : .715], "below"]; if (aspect < 1.12) return [[.14, .10, .86, .74], "below"]; const w = r > 1 ? .56 : .44; return [left ? [.07, .12, .07 + w, .88] : [.93 - w, .12, .93, .88], left ? "right" : "left"]; }

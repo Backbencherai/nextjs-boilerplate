@@ -1,35 +1,38 @@
 import { fromB64, sealed, squeeze, toB64, unsealed, unsqueeze } from "../../lib/b64";
 import { afterHash, home, way, type What } from "../two";
-import { MIXES, WALLS } from "./look";
+import { LOOKS } from "./look";
 import { REASONS } from "./words";
 
-/* A palace that somebody made for somebody else. All of it, the names, the words, the small photos, travels inside its own
-   link: nothing is stored anywhere, so there is no account and nothing to pay. */
+/* All of this, made by somebody for somebody else. The names, the words, the small photos: everything travels inside its own
+   link. Nothing is stored anywhere, so there is no account and nothing to pay. */
 export type Moment = { title: string; text: string; pic: Uint8Array | null };
-export type Site = { a: string; b: string; wall: number; mix: number; why: number; /** always six; an empty one is left out */ moments: Moment[]; last: string; letter: string; /** a song on YouTube, only its number there */ tune: string };
-export const MOST = { name: 24, title: 28, text: 64, last: 56, letter: 900, moments: 6, pics: 3 };
-/** all photos of one palace together, so that the link can still be sent */
+export type Site = { a: string; b: string; look: number; why: number; /** twelve; the first tile always says hi */ chain: string[]; /** always five */ moments: Moment[]; last: string; letter: string; /** a song on YouTube, only its number there */ tune: string };
+export const MOST = { name: 24, word: 22, title: 28, text: 64, last: 56, letter: 900, moments: 5, pics: 3, chain: 12 };
+/** all photos together, so that the link can still be sent */
 const BYTES = 6000; export const SHAPE = .7048;
 
 /** letters the way a person counts them, also in writing where one sign is made of several */
 const signsOf = (s: string) => { try { return [...new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(s)].map((q) => q.segment); } catch { return Array.from(s); } };
 const cut = (v: unknown, n: number) => (typeof v === "string" ? signsOf(v.replace(/[\u0000-\u0009\u000b-\u001f\u202a-\u202e\u2066-\u2069]/g, "")).slice(0, n).join("").slice(0, n * 4) : "");
 const number = (v: unknown, n: number) => (Number.isInteger(v) && (v as number) >= 0 && (v as number) < n ? (v as number) : 0);
+/** what one reads: a bar is only there for the tile */
+export const said = (s: string) => s.replace(/\|/g, " ");
 /** the number of a song, out of any address somebody copies */
 export const tuneOf = (s: string) => (/^[\w-]{11}$/.test(s.trim()) ? s.trim() : /(?:youtu\.be\/|[?&]v=|\/(?:shorts|embed|live|v)\/)([\w-]{11})(?![\w-])/.exec(s)?.[1] ?? "");
-/** anything can be typed in an address, so everything is checked and cut to size */
+/** anything can be typed in an address, so everything is checked and cut to size. What was left empty says what it would have said */
 export function tidy(v: Partial<Record<keyof Site, unknown>>): Site {
-  let pics = 0; const line = (q: unknown, n: number) => cut(q, n).replace(/\s+/g, " ").trim(), m = Array.isArray(v.moments) ? (v.moments as (Moment | undefined)[]) : [];
+  let pics = 0; const line = (q: unknown, n: number) => cut(q, n).replace(/\s+/g, " ").trim(), m = Array.isArray(v.moments) ? (v.moments as (Moment | undefined)[]) : [], w = Array.isArray(v.chain) ? (v.chain as unknown[]) : [], why = number(v.why, REASONS.length), r = REASONS[why];
   return {
-    a: line(v.a, MOST.name), b: line(v.b, MOST.name), wall: number(v.wall, WALLS.length), mix: number(v.mix, MIXES.length), why: number(v.why, REASONS.length), last: line(v.last, MOST.last), letter: cut(v.letter, MOST.letter).trim(), tune: typeof v.tune === "string" && /^[\w-]{11}$/.test(v.tune) ? v.tune : "",
-    moments: Array.from({ length: MOST.moments }, (_, i) => { const f = m[i]; return { title: line(f?.title, MOST.title), text: line(f?.text, MOST.text), pic: f?.pic instanceof Uint8Array && f.pic.length > 40 && f.pic.length <= BYTES && pics++ < MOST.pics ? f.pic : null }; }),
+    a: line(v.a, MOST.name), b: line(v.b, MOST.name), look: number(v.look, LOOKS.length), why, last: line(v.last, MOST.last) || r.last, letter: cut(v.letter, MOST.letter).trim(), tune: typeof v.tune === "string" && /^[\w-]{11}$/.test(v.tune) ? v.tune : "",
+    chain: r.chain.map((d, i) => { const q = line(w[i], MOST.word + 4); return q && said(q) !== said(d) ? cut(said(q), MOST.word) : d; }),
+    moments: r.moments.map(([t], i) => { const f = m[i], pic = f?.pic instanceof Uint8Array && f.pic.length > 40 && f.pic.length <= BYTES && pics++ < MOST.pics ? f.pic : null; return { title: line(f?.title, MOST.title) || (pic ? "" : t), text: line(f?.text, MOST.text), pic }; }),
   };
 }
 
 /** names first, by themselves: the first page can show them before anything else is there. What nobody has changed is only a 0 */
 export async function pack(site: Site): Promise<string> {
-  const s = tidy(site), r = REASONS[s.why], or = (a: string, b: string) => (a === b ? 0 : a), names = toB64(new TextEncoder().encode(JSON.stringify([s.a, s.b, s.wall, s.mix])));
-  const words = new TextEncoder().encode(JSON.stringify([s.why, s.moments.map((f, i) => [or(f.title, r.moments[i][0]), or(f.text, r.moments[i][1]), f.pic ? 1 : 0]), or(s.last, r.last), or(s.letter, r.letter), s.tune || 0])), small = await squeeze(words), body = small && small.length < words.length ? small : words;
+  const s = tidy(site), r = REASONS[s.why], or = (a: string, b: string) => (a === b ? 0 : a), names = toB64(new TextEncoder().encode(JSON.stringify([s.a, s.b, s.look]))), chain = s.chain.map((q, i) => or(q, r.chain[i]));
+  const words = new TextEncoder().encode(JSON.stringify([s.why, s.moments.map((f, i) => [or(f.title, r.moments[i][0]), or(f.text, r.moments[i][1]), f.pic ? 1 : 0]), or(s.last, r.last), or(s.letter, r.letter), s.tune || 0, chain.some(Boolean) ? chain : 0])), small = await squeeze(words), body = small && small.length < words.length ? small : words;
   const pics = s.moments.map((f) => f.pic).filter((p): p is Uint8Array => !!p), all = new Uint8Array(3 + body.length + pics.reduce((n, p) => n + 2 + p.length, 0));
   all.set([body === words ? 0 : 1, body.length >> 8, body.length & 255]); all.set(body, 3); let at = 3 + body.length;
   for (const p of pics) { all.set([p.length >> 8, p.length & 255], at); all.set(p, at + 2); at += 2 + p.length; }
@@ -38,17 +41,17 @@ export async function pack(site: Site): Promise<string> {
 export async function unpack(code: string): Promise<Site | null> {
   try {
     const [names, data] = code.split("."), s = unsealed(data); if (!s || code.length > 26000 || names.length > 1200) return null;
-    const [a, b, wall, mix] = JSON.parse(new TextDecoder().decode(fromB64(names))) as unknown[], all = fromB64(s), n = (all[1] << 8) | all[2]; if (all[0] > 1 || 3 + n > all.length) return null;
+    const [a, b, look] = JSON.parse(new TextDecoder().decode(fromB64(names))) as unknown[], all = fromB64(s), n = (all[1] << 8) | all[2]; if (all[0] > 1 || 3 + n > all.length) return null;
     const body = all.slice(3, 3 + n), v = JSON.parse(new TextDecoder().decode(all[0] ? await unsqueeze(body) : body)) as unknown[]; if (!Array.isArray(v) || !Array.isArray(v[1])) return null;
-    const why = number(v[0], REASONS.length), r = REASONS[why], or = (q: unknown, d: string) => (q === 0 ? d : q); let at = 3 + n;
+    const why = number(v[0], REASONS.length), r = REASONS[why], or = (q: unknown, d: string) => (q === 0 || q === undefined ? d : q), w = Array.isArray(v[5]) ? (v[5] as unknown[]) : []; let at = 3 + n;
     const moments = (v[1] as unknown[]).slice(0, MOST.moments).map((q, i) => { const f = Array.isArray(q) ? q : []; let pic: Uint8Array | null = null; if (f[2] && at + 2 <= all.length) { const l = (all[at] << 8) | all[at + 1]; pic = all.slice(at + 2, at + 2 + l); at += 2 + l; } return { title: or(f[0], r.moments[i][0]), text: or(f[1], r.moments[i][1]), pic }; });
-    const site = tidy({ a, b, wall, mix, why, moments, last: or(v[2], r.last), letter: or(v[3], r.letter), tune: v[4] }); return site.a && site.b ? site : null;
+    const site = tidy({ a, b, look, why, chain: r.chain.map((d, i) => or(w[i], d)), moments, last: or(v[2], r.last), letter: or(v[3], r.letter), tune: v[4] }); return site.a && site.b ? site : null;
   } catch { return null; }
 }
 export const siteLink = (code: string) => { const h = home(); return h && `${h}#u=${code}`; };
-/** more: a signature or an order that came along with it */
+/** more: a signature, an order or a drawing that came along with it */
 export type Made = { site: Site; code: string; more: { what: What; code: string } | null };
-const KINDS: Record<string, What> = { d: "deed", o: "order" };
+const KINDS: Record<string, What> = { d: "deed", o: "order", t: "tiles" };
 export async function readSite(hash: string): Promise<Made | null> {
   const h = afterHash(hash, "u"); if (!h) return null; const [names, data, x] = h.split("."); if (!data) return null;
   const code = `${names}.${data}`, site = await unpack(code); if (!site) return null; const kind = x ? KINDS[x[0]] : undefined;

@@ -1,5 +1,5 @@
 /* All our photos, each with a few words. long: taken with the phone on its side. */
-export type Photo = { id: string; note: string; long?: boolean; /** where a square piece of it begins, so that both faces are in it (0 at the top) */ top?: number; /** width by height, when it is not cut for one of the two frames */ r?: number };
+export type Photo = { id: string; note: string; long?: boolean; /** where a square piece of it begins, so that both faces are in it (0 at the top) */ top?: number; /** width by height, when it is not cut for one of the two frames */ r?: number; /** it came inside a link */ small?: boolean };
 export const photos: Photo[] = [
   { id: "042", top: .05, note: "Your hand on my heart. It noticed." }, { id: "038", note: "Red light. Nobody stopped smiling.", long: true }, { id: "kiss", top: .06, note: "The shortest distance between two people." }, { id: "040", top: .02, note: "You danced. I forgot my feet." },
   { id: "054", top: .12, note: "Radha and Krishna. We just held still." }, { id: "014", top: .1, note: "This shoulder is rented out for life." }, { id: "058", top: .12, note: "Both of us behaving. Rare photo." }, { id: "059", top: .11, note: "Four seconds later." }, { id: "062", top: .14, note: "You laughed first. I still count it." },
@@ -13,6 +13,8 @@ export const TALL = 874 / 1240, LONG = 1.6625;
 const by = new Map(photos.map((p) => [p.id, p])); /** a photo somebody else brings along (a heart that was made for another two) */
 export const known = (id: string) => by.has(id); export const photo = (id: string): Photo => by.get(id) ?? { id, note: "" };
 export function replace(list: Photo[]) { photos.splice(0, photos.length, ...list); by.clear(); for (const p of list) by.set(p.id, p); }
+/** the picture that is laid over a field of tiles. Somebody else's small photo has a smooth version for that: in the rooms it is made of tiles itself */
+export const forTiles = (id: string) => `/photos/${id}${by.get(id)?.small ? "-t" : ""}.webp`;
 export const ratio = (id: string) => { const p = photo(id); return p.r ?? (p.long ? LONG : TALL); };
 /** instant photos come in two shapes, and both faces fit into them */
 export const INSTANT = { tall: .742, long: 1.597 }; export const instant = (id: string) => (ratio(id) > 1.1 ? INSTANT.long : INSTANT.tall);

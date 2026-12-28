@@ -1,44 +1,42 @@
-import { dress } from "../../bunch/colours";
-import { drifting, feast, heroes, last, lanterns, letters, says, song, us, wall } from "../../content";
+import { them } from "../../app/guest";
+import { chain, feast, finale, garba, letters, says, shown, song, us, type Fall } from "../../content";
 import { give } from "../../engine/assets";
-import { writable } from "../../lib/pen";
-import { wear } from "../../palace/palace";
 import { replace, type Photo } from "../../photos";
-import { measure } from "../../story/flight";
-import { MIXES, WALLS } from "./look";
-import { blobOf, pair, printed, worded } from "./print";
+import { dress, dyes, wears } from "./look";
+import { blobOf, medal, pair, smooth, tiled, worded } from "./print";
 import { picBlob, type Made } from "./site";
 import { REASONS } from "./words";
 
-/** the palace that came with this link, or null: then it is ours */
+/** what came inside this link, or null: then all of this is ours */
 export let guest: Made | null = null;
-/** the plane can only write our letters */
-const penned = (name: string, or: string) => (writable(name) ? name : or);
 export const short = (name: string) => (name.length > 12 ? name.split(/\s+/)[0] : name);
-/** nobody flies past fewer than three things */
-const SPARE: [string, string][] = [["The two of us", "Two seats. Both taken."], ["22,000 times", "One balloon for every time I said it."], ["Right now", "You're reading this. I hope you're smiling."]];
+const HOW: Fall["how"][] = ["up", "left", "right", "down", "slant"];
 
-/** the same house, but everything in it belongs to two other people. Before anything is built. */
+/** the same desert, but everything in it belongs to two other people. Before anything is built */
 export function become(made: Made) {
-  guest = made; const { site: s } = made, r = REASONS[s.why], her = short(s.b); wear(WALLS[s.wall].paint); dress(MIXES[s.mix].mix); Object.assign(us, { from: s.a, her: s.b, pet: her, sky: penned(her, "You") }); feast.hello = r.hello ?? ""; document.title = `Hawai Mahal, for ${s.b}`;
+  guest = made; them.here = true; const { site: s } = made, r = REASONS[s.why], her = short(s.b), k = s.look, w = wears[k], own = { dyes: dyes[k], field: w.field }; dress(k); Object.assign(us, { from: s.a, her: s.b, pet: her }); feast.hello = r.hello ? `${r.hello}, ${her}.` : ""; document.title = `Ek Hi, for ${s.b}`;
   // our song stays ours: theirs, or the small music box
   Object.assign(song, s.tune ? { file: "", youtube: [s.tune], title: "the one you two picked" } : { box: true, title: "a small music box" });
-  const some = s.moments.map((f, i) => ({ ...f, i })).filter((f) => f.pic || f.title), all = [...some, ...SPARE.slice(0, Math.max(0, 3 - some.length)).map(([title, text], i) => ({ title, text, pic: null, i: i + 3 }))].map((f, k) => ({ ...f, id: `g${k + 1}` }));
-  for (const f of all) give(`/photos/${f.id}.webp`, async () => blobOf(await (f.pic ? printed(picBlob(f.pic)) : worded(f.title, f.i)))); give("/photos/both.webp", async () => blobOf(await pair(s.a, s.b)));
-  const list: Photo[] = [...all.map((f) => ({ id: f.id, top: .1, note: f.text || f.title })), { id: "both", top: .1, note: `${s.b} and ${s.a}` }]; replace(list);
-  // photos first, then the names, then the words
-  const seen = all.filter((f) => f.pic).map((f) => f.id), best = [...seen, "both", ...all.filter((f) => !f.pic).map((f) => f.id)], fill = (l: string[], to: string[]) => l.splice(0, l.length, ...to);
-  fill(heroes, all.map((f) => f.id)); fill(drifting, []); fill(lanterns, best.slice(0, 5)); last.photo = best[0]; last.deep = false; Object.assign(wall, { middle: best[0], left: best[1], right: best[2] }); measure();
-  letters.forEach((l, i) => (l.photo = seen.length ? seen[i % seen.length] : "")); if (s.letter) letters.unshift({ when: "", own: true, text: s.letter.split(/\n+/).map((q) => q.trim()).filter(Boolean), photo: best[0] });
-  says.night[0] = { ...says.night[0], text: "Far below, everybody is dancing.", sub: "From up here you can see it: it all turns around you." }; const end = says.heart[says.heart.length - 1]; end.text = s.last || r.last; end.sub = undefined;
+  chain.words.splice(0, chain.words.length, "hi", ...s.chain);
+  // every picture exists twice: smooth for the tiles that fall, and made of tiles for the rooms
+  const two = (id: string, make: () => Promise<HTMLCanvasElement>, nx = 125, flat = .42) => { let p: Promise<HTMLCanvasElement> | null = null; const from = () => (p ??= make()); give(`/photos/${id}-t.webp`, async () => blobOf(await from())); give(`/photos/${id}.webp`, async () => blobOf(tiled(await from(), 880, nx, flat))); };
+  const all = s.moments.map((f, i) => ({ ...f, i, id: `g${i + 1}` })); for (const f of all) if (f.pic) two(f.id, () => smooth(picBlob(f.pic!))); else two(f.id, () => worded(f.title, f.i, own), 49, 0);
+  two("both", () => pair({ a: s.a, b: s.b, c: [w.a, w.b], ink: w.gold }), 125, .2); two("ring", () => medal(s.a, s.b, { field: w.field, gold: w.gold }), 125, .2);
+  const list: Photo[] = [...all.map((f): Photo => ({ id: f.id, top: .1, note: f.text || f.title, small: true })), { id: "both", top: .2, note: `${s.b} and ${s.a}`, small: true }, { id: "ring", top: .15, note: "Everything turns around you.", small: true }];
+  shown.splice(0, shown.length, ...all.map((f, i): Fall => ({ id: f.id, how: HOW[i], text: f.text || f.title })));
+  // photos first; whoever has none gets the two tiles in the morning sun
+  const seen = all.filter((f) => f.pic).map((f) => f.id); garba.photo = seen[1] ?? "ring"; finale.tall = finale.wide = seen[0] ?? "both"; replace(seen[1] ? list.filter((p) => p.id !== "ring") : list);
+  letters.forEach((l, i) => (l.photo = seen.length ? seen[i % seen.length] : "")); if (s.letter) letters.unshift({ when: "", own: true, text: s.letter.split(/\n+/).map((q) => q.trim()).filter(Boolean), photo: seen[0] ?? "both" });
+  // these were only true for us
+  says.title[1] = { ...says.title[1], text: "It didn't stop.", sub: "22,000 tiles, and every one of them means you." }; says.garba[0] = { ...says.garba[0], text: "Then it got dark.", sub: "For about a second." }; says.garba[1] = { ...says.garba[1], text: "One lamp for every time I thought of you." }; says.last[0] = { ...says.last[0], sub: "22,000 tiles, and nobody is in a hurry." }; const end = says.held[says.held.length - 1]; end.text = s.last; end.sub = undefined;
 }
 
 /* Whoever made it and is only looking whether it is right. Remembered until the tab is closed. */
 type Built = { code: string; from: string };
-const mark = (): Built | null => { try { return JSON.parse(sessionStorage.getItem("ehm-builder") ?? "null") as Built | null; } catch { return null; } };
+const mark = (): Built | null => { try { return JSON.parse(sessionStorage.getItem("ehy-builder") ?? "null") as Built | null; } catch { return null; } };
 export const builder = () => !!guest && mark()?.code === guest.code;
-/** opens a palace that has just been made */
-export function look(code: string) { const here = location.hash.startsWith("#u=") ? location.hash.slice(1) : ""; try { sessionStorage.setItem("ehm-builder", JSON.stringify({ code, from: here } satisfies Built)); } catch { /* then without the way back */ } location.hash = `u=${code}`; }
-/** back to where it was made, in the palace it was made from */
-export function change() { const from = mark()?.from ?? ""; if (!from) { location.hash = "make"; return; } try { sessionStorage.setItem("ehm-open", "1"); } catch { /* then by hand */ } location.hash = from; }
-export const workshop = () => { try { const w = sessionStorage.getItem("ehm-open") === "1"; sessionStorage.removeItem("ehm-open"); return w; } catch { return false; } };
+/** opens one that has just been made */
+export function look(code: string) { const here = location.hash.startsWith("#u=") ? location.hash.slice(1) : ""; try { sessionStorage.setItem("ehy-builder", JSON.stringify({ code, from: here } satisfies Built)); } catch { /* then without the way back */ } location.hash = `u=${code}`; }
+/** back to where it was made */
+export function change() { const from = mark()?.from ?? ""; if (!from) { location.hash = "make"; return; } try { sessionStorage.setItem("ehy-open", "1"); } catch { /* then by hand */ } location.hash = from; }
+export const workshop = () => { try { const w = sessionStorage.getItem("ehy-open") === "1"; sessionStorage.removeItem("ehy-open"); return w; } catch { return false; } };

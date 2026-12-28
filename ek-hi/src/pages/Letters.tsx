@@ -25,7 +25,7 @@ export function Weave({ hue, n = 5 }: { hue: Hue; /** how many rows */ n?: numbe
 function Reading({ n, i }: { n: number; i: number }) {
   const l = letters[n], el = useDialog<HTMLElement>(), [step, setStep] = useState(calm.value ? 3 : 0), sheet = useRef<HTMLDivElement>(null), hue = HUES[i % 6];
   useEffect(() => {
-    if (calm.value) return; const at: [number, number, string?, number?][] = [[820, 1, "lift", .9], [1300, 2, "paper", .9], [2000, 3]];
+    if (calm.value) return; const at: [number, number, string?, number?][] = [[820, 1, "rise", 1], [1300, 2, "paper", .9], [2000, 3]];
     const t = at.map(([ms, s, sound, k]) => setTimeout(() => { setStep((v) => Math.max(v, s)); if (sound) play(sound, k); if (s === 1 && shiver.value) buzz([12, 40, 8]); if (s === 3) sheet.current?.focus({ preventScroll: true }); }, ms)); const first = setTimeout(() => play("knock", .8), 330); return () => { t.forEach(clearTimeout); clearTimeout(first); };
   }, []);
   return <section class={`lt s${step}`} role="dialog" aria-modal="true" aria-label={l.own ? `A letter from ${us.from}` : `Open when ${l.when}`} tabIndex={-1} ref={el} onClick={() => { if (step < 2) { setStep(2); setTimeout(() => setStep(3), 500); } }}>

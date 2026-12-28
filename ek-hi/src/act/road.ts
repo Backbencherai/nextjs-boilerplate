@@ -13,9 +13,9 @@ import { Tiles } from "../world/tiles";
 /* A hundred and seventeen tiles as tall as a chair, one for every language. What it says is on the back of each: one can read
    it as soon as it lies. */
 const K = .4 / 4.8, N = LANGUAGES.length; export const COLS = 13, STEP = .026 * 100 * K;
-const PAIRS: [string, string][] = [[DYE.ivory, DYE.red], [DYE.red, DYE.ivory], [DYE.yellow, "#6E1020"], [DYE.green, "#FFF1D6"], [DYE.pink, "#FFF3E2"], [DYE.blue, "#F6CB72"], [DYE.rust, "#FFF3DC"], [DYE.leaf, "#FFF1D6"], [DYE.violet, "#FFE9D2"]];
+const pairs = (): [string, string][] => [[DYE.ivory, DYE.red], [DYE.red, DYE.ivory], [DYE.yellow, "#6E1020"], [DYE.green, "#FFF1D6"], [DYE.pink, "#FFF3E2"], [DYE.blue, "#F6CB72"], [DYE.rust, "#FFF3DC"], [DYE.leaf, "#FFF1D6"], [DYE.violet, "#FFE9D2"]];
 /** the colour of the tile of a language, and of what is written on it */
-export const dress = (i: number) => PAIRS[(i * 4 + Math.floor(i / 9)) % PAIRS.length];
+export const dress = (i: number) => { const P = pairs(); return P[(i * 4 + Math.floor(i / 9)) % P.length]; };
 /** all the words on one picture. It is only painted once */
 let all: Texture | null = null; export const words = () => (all ??= paint());
 function paint(list = LANGUAGES): Texture {

@@ -14,7 +14,7 @@ import type { Free4, Home } from "./home";
 /* All our photos on the wet salt, each on a tile of its own. The one in front falls over backwards, and when it falls, the
    next one gets up. */
 const T = .17, M = .085, EYE = 1.12, FOV = 34, TAN = Math.tan(FOV * Math.PI / 360), DOWN = .42;
-const COLOURS = [DYE.red, DYE.green, DYE.yellow, DYE.blue, DYE.pink, DYE.leaf, DYE.violet, DYE.rust];
+const colours = () => [DYE.red, DYE.green, DYE.yellow, DYE.blue, DYE.pink, DYE.leaf, DYE.violet, DYE.rust];
 /** how large the tile of this photo is */
 const size = (id: string): [number, number] => { const r = ratio(id); return r > 1.1 ? [2.15 + 2 * M, 2.15 / r + 2 * M] : r < .6 ? [1.40 + 2 * M, 1.40 / r + 2 * M] : [1.6 + 2 * M, 1.6 / r + 2 * M]; };
 /** a gold line around the picture, and a heart on the back */
@@ -38,7 +38,7 @@ export class Row {
   private stand(i: number): Stand {
     const id = this.ids[i], [w, h] = size(id); let s = this.pool.find((q) => q.k === i && q.id === id) ?? this.pool.find((q) => Math.abs(q.w - w) < 1e-6 && Math.abs(q.h - h) < 1e-6 && Math.abs(q.k - this.pos) > 1.6);
     if (!s) { const slab = new Slab(w, h, T, { base: DYE.red, gold: 1, front: paint(w, h, false), back: paint(w, h, true), round: .035, grain: this.air.grain }); slab.u.uPhotoBox.value.set(M / w, M / h, 1 - 2 * M / w, 1 - 2 * M / h); this.air.scene.add(slab.group); s = { slab, w, h, id: "", k: -9, tex: null }; this.pool.push(s); }
-    if (s.id !== id || s.k !== i) { s.id = id; s.k = i; s.tex = null; const c = COLOURS[i % COLOURS.length], q = srgb(c); s.slab.u.uBase.value.copy(q); s.slab.u.uPhotoK.value = 0; const me = s; void this.pic(id).then((t) => { if (me.id === id && me.k === i) { me.tex = t; me.slab.u.uPhoto.value = t; } }).catch(() => {}); } return s;
+    if (s.id !== id || s.k !== i) { s.id = id; s.k = i; s.tex = null; const C = colours(), c = C[i % C.length], q = srgb(c); s.slab.u.uBase.value.copy(q); s.slab.u.uPhotoK.value = 0; const me = s; void this.pic(id).then((t) => { if (me.id === id && me.k === i) { me.tex = t; me.slab.u.uPhoto.value = t; } }).catch(() => {}); } return s;
   }
   /** a finger pulls: parts of the width of the screen, to the left is forward */
   pull(d: number) { if (!this.held) { this.held = true; this.from = Math.round(this.goal); } const n = this.ids.length - 1, want = this.from + d * .62; this.goal = want < 0 ? want * .22 : want > n ? n + (want - n) * .22 : want; }

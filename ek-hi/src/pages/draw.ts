@@ -1,5 +1,5 @@
 import { decode, file } from "../engine/assets";
-import { DYE, type Dye } from "../world/cloth";
+import { DYE, WEAR, type Dye } from "../world/cloth";
 import { heart } from "../world/faces";
 export { heart };
 export { stampPath } from "./stamp";
@@ -75,7 +75,7 @@ const H = 3.4, T = .62, F = 1.28, LEAN = Math.asin(F / H);
 export type Two = { a: string; b: string; /** the colours of their tiles */ c?: [string, string]; ink?: string };
 /** x: the middle, y: the ground, h: how high they are together. mirror: how much of them is seen in the wet salt */
 export function pair(g: G, x: number, y: number, h: number, o: Two, mirror = 0, deep = .62) {
-  const u = h / 3.42, [ca, cb] = o.c ?? ["#0C7C78", "#C4122F"], ink = o.ink ?? "#F6CF7C", one = (dir: 1 | -1, name: string, colour: string) => {
+  const u = h / 3.42, [ca, cb] = o.c ?? [WEAR.a, WEAR.b], ink = o.ink ?? "#F6CF7C", one = (dir: 1 | -1, name: string, colour: string) => {
     g.save(); g.translate(x + dir * (F + (T / 2) * Math.cos(LEAN)) * u, y - (T / 2) * Math.sin(LEAN) * u); g.rotate(-dir * LEAN); g.scale(u, u); glaze(g, -T / 2, -H, T, H, .05, colour); g.fillStyle = g.strokeStyle = ink; heart(g, 0, -.215, .078); g.fill(); g.fillRect(-T * .34, -H + .20, T * .68, .013); g.beginPath(); g.arc(0, -H + .207, .020, 0, 7); g.fill(); g.translate(0, -H * .52); g.rotate((dir * Math.PI) / 2); g.textAlign = "center"; g.textBaseline = "alphabetic"; let s = T * .78; g.font = `400 100px ${SHOW}`; s = Math.min(s, (H * .74 * 100) / Math.max(1, g.measureText(name).width)); g.scale(s / 100, s / 100); const m = g.measureText("Dewanshi"); g.fillText(name, 0, (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2); g.restore(); };
   if (mirror > 0) { const wide = 2 * (F + T) * u, [c, q] = paper(wide, h * deep); q.translate(wide / 2, 0); q.scale(1, -1); const s = g; g = q; const [X, Y] = [x, y]; x = 0; y = 0; one(-1, o.a, ca); one(1, o.b, cb); g = s; x = X; y = Y; q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = "destination-in"; const G = q.createLinearGradient(0, 0, 0, c.height); G.addColorStop(0, `rgba(0,0,0,${mirror})`); G.addColorStop(1, "rgba(0,0,0,0)"); q.fillStyle = G; q.fillRect(0, 0, wide, c.height); g.drawImage(c, x - wide / 2, y); }
   g.save(); g.fillStyle = "rgba(42,14,28,.20)"; for (const d of [-1, 1]) { g.beginPath(); g.ellipse(x + d * (F + T * .45) * u, y, T * .62 * u, .05 * u, 0, 0, 7); g.fill(); } g.restore(); one(-1, o.a, ca); one(1, o.b, cb);

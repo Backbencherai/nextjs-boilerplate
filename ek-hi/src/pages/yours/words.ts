@@ -1,41 +1,47 @@
-/* What a new palace starts with. Everything can be changed, and nobody has to start from nothing. */
-export type Reason = { label: string; line: string; /** six things that hang in the sky: what is written on the balloon, and what is said about it */ moments: [string, string][]; /** what is said when the door opens */ last: string; /** the long letter that waits inside */ letter: string; /** a greeting for the day itself */ hello?: string };
+/* What a new one starts with. Everything can be changed, and nobody has to start from nothing. */
+export type Reason = { label: string; line: string; /** what comes after the first hi: twelve tiles, each almost twice as tall as the one before. A bar is a new line */ chain: string[]; /** five things that fall into place: what the tiles write, and what is said about it */ moments: [string, string][]; /** the very last thing that is said */ last: string; letter: string; /** a greeting for the day itself */ hello?: string };
 
 export const REASONS: Reason[] = [
   {
     label: "Just because", line: "No date, no reason, only the two of you",
-    moments: [["Your laugh", "It works better than helium."], ["A plain Tuesday", "Nothing happened. I'd like it again."], ["Exhibit A", "Two people who can't take a normal photo."], ["The long way home", "I keep taking it. You're on it."], ["Your side of the sofa", "I'm allowed to visit."], ["Whatever comes next", "Window seat for you. I'll sit next to it."]],
+    chain: ["hii", "haha", "wait|what", "same!", "still|awake?", "call?", "5 more|minutes", "it's|2 am", "reached|home?", "I saved|you some", "miss you", "I love|you"],
+    moments: [["Your laugh", "I fell for this first."], ["A plain Tuesday", "Nothing happened. I'd like it again."], ["The long way home", "I keep taking it. You're on it."], ["Your side of the sofa", "I'm allowed to visit."], ["Whatever comes next", "I'd like to fall into it with you."]],
     last: "It was always you.",
-    letter: "There is no occasion. I looked at the calendar, and today is a perfectly normal day.\n\nBut people keep telling me to stop building castles in the air. So I built one. It has a swing with two seats, a door with both our names on it, and a view that changes with the hour, because some days you like mornings and some days you don't.\n\nIt's yours. Come up whenever the ground gets on your nerves. I'll put the kettle on.",
+    letter: "There is no occasion. I looked at the calendar, and today is a perfectly normal day.\n\nBut I kept thinking about how small it started. One hi. I nearly didn't send it. Then one thing knocked over the next, and the next one was always bigger, and here we are: my whole life has tipped over in your direction.\n\nI'm not planning to pick any of it up. It looks much better this way.\n\nSo this is for nothing in particular. Just for you.",
   },
   {
-    label: "Anniversary", line: "One more year at the same address", hello: "Happy anniversary",
-    moments: [["The first day", "Nobody warned us."], ["Our table", "They stopped bringing two menus."], ["That one fight", "It was about a curtain. We still have no curtain."], ["Us, this year", "Same two people. More plants."], ["The blanket", "Officially, we share it."], ["The next one", "I've already bought the balloons."]],
-    last: "Same address next year?",
-    letter: "One more year. I tried to count what was in it: a few big days, two arguments worth mentioning, and a very long row of small evenings that I wouldn't swap for anything.\n\nIt's the small ones I built this for. You on the left, me on the right, nobody in a hurry.\n\nHappy anniversary. The house is still up here, and it's still flying. Let's see how far it goes.",
+    label: "Anniversary", line: "One more year, and nobody got up", hello: "Happy anniversary",
+    chain: ["hii", "you're|late", "so are|you", "one more|coffee?", "my place?", "our place", "you take|the window", "who ate|the last one", "not me", "still you", "another|year?", "always"],
+    moments: [["The first day", "Nobody warned us."], ["Our table", "They stopped bringing two menus."], ["That one fight", "It was about a curtain. We still have no curtain."], ["Us, this year", "Same two people. More plants."], ["The next one", "Already leaning towards it."]],
+    last: "Same again next year?",
+    letter: "One more year. I tried to count what was in it: a few big days, two arguments worth mentioning, and a very long row of small evenings that I wouldn't swap for anything.\n\nIt's the small ones that hold up the rest. You on the left, me on the right, nobody in a hurry.\n\nTwo things that lean on each other stand better than one that stands alone. It says so in every book about bridges. I could have told them.\n\nHappy anniversary.",
   },
   {
-    label: "Birthday", line: "The day the view got better", hello: "Happy birthday",
-    moments: [["The birthday face", "All these candles are your fault."], ["One wish", "Don't say it out loud. I think I know."], ["The cake", "There was a whole one. I can explain."], ["You, laughing", "The best thing at any party."], ["One year older", "It looks very good on you."], ["All the next ones", "I'd like to blow up every balloon."]],
+    label: "Birthday", line: "The day everything started to tip", hello: "Happy birthday",
+    chain: ["psst", "wake up", "it's|today", "don't|look", "okay,|look", "one wish", "a secret|one", "more|cake?", "obviously", "make|some noise", "louder", "happy|birthday"],
+    moments: [["The birthday face", "All these candles are your fault."], ["One wish", "Don't say it out loud. I think I know."], ["The cake", "There was a whole one. I can explain."], ["You, laughing", "The best thing at any party."], ["All the next ones", "I'd like to be at every single one."]],
     last: "Happy birthday. Make a wish.",
-    letter: "Other people get one balloon for their birthday. I may have overdone it a little.\n\nI'm glad you were born. I'm glad about every single thing that had to happen so that you'd end up exactly where I could find you.\n\nToday the whole palace is yours, including the big piece of cake and the last word. Tomorrow we share again.\n\nHappy birthday.",
+    letter: "Other people get a card. I may have overdone it a little: 22,000 tiles, one desert, and a sun that writes your name.\n\nI'm glad you were born. I'm glad about every single thing that had to fall exactly the way it fell, so that you'd end up where I could find you.\n\nToday everything leans your way, including the big piece of cake and the last word. Tomorrow we share again.\n\nHappy birthday.",
   },
   {
-    label: "Far apart", line: "For two people under the same sky",
-    moments: [["The same moon", "Look up tonight. I'm on the other end."], ["Our calls", "You fell asleep first. I stayed a while."], ["One cup", "The other one is waiting in the cupboard."], ["The last hug", "I'd like to complain. It was too short."], ["Saved for you", "Three stories, one song, the window seat."], ["The next hello", "You'll see me from far away. I'll be running."]],
-    last: "Up here it's zero kilometres.",
-    letter: "Down there are roads and trains and time zones between us. I looked at the map for a while, and then I looked up. There was nothing in the way up there.\n\nSo I put the house in the one place that both of us can see. Whenever you miss me, come up and sit on the swing. I'll do the same. Some evenings we'll be here at the same time, and neither of us will know. I like that.\n\nIt won't be long. Leave the door open.",
+    label: "Far apart", line: "For two people who lean across a map",
+    chain: ["hii", "landed", "already?", "too far", "look up", "same|moon", "call me", "you fell|asleep", "I stayed", "12 days", "3 days", "tomorrow"],
+    moments: [["The same moon", "Look up tonight. I'm on the other end."], ["Our calls", "You fell asleep first. I stayed a while."], ["One cup", "The other one is waiting in the cupboard."], ["The last hug", "I'd like to complain. It was too short."], ["The next hello", "You'll see me from far away. I'll be running."]],
+    last: "Lean this way. I'm here.",
+    letter: "There are roads and trains and a lot of weather between us. I looked at the map for a while, and then I closed it.\n\nDo you know what I like about dominoes? The first one and the last one never touch. They can be a whole desert apart. But when one of them moves, the other one feels it.\n\nSo tip something over when you miss me. I'll notice.\n\nIt won't be long. Keep my side of the sofa warm.",
   },
   {
-    label: "I'm sorry", line: "For when the bad weather was your fault",
-    moments: [["The storm", "That was me. I'm sorry."], ["What I said", "I'd like to have it back."], ["What I meant", "It was shorter, and kinder."], ["Us, before", "I know the way back. I'm on it."], ["My side of the door", "I'm sitting here. No hurry."], ["Tomorrow", "I'll show you instead of telling you."]],
-    last: "I'm sorry. The door is open.",
-    letter: "The storm on the way up here, that one was my fault.\n\nI was wrong, and I hurt you. I don't have a clever explanation, and you don't need one. You need somebody who does it better, so that's what I'm working on.\n\nYou don't have to forgive me today. The house stays up, your name stays on the door, and I'll be on the steps.\n\nTake all the time you want. This time I'll listen first.",
+    label: "I'm sorry", line: "For when you knocked over the wrong thing",
+    chain: ["hey", "are you|there", "okay", "I was|wrong", "really|wrong", "no but", "no|excuses", "I listened", "I'll do|better", "can I|call?", "can I|come over?", "I'm|sorry"],
+    moments: [["What I said", "I'd like to have it back."], ["What I meant", "It was shorter, and kinder."], ["Us, before", "I know the way back. I'm on it."], ["My side of the door", "I'm sitting here. No hurry."], ["Tomorrow", "I'll show you instead of telling you."]],
+    last: "I'm sorry. Lean on me again?",
+    letter: "I knocked something over, and it wasn't the wind. It was me.\n\nI was wrong, and I hurt you. I don't have a clever explanation, and you don't need one. You need somebody who does it better, so that's what I'm working on.\n\nI'll put the tiles back up, one after the other, for as long as it takes. You don't have to help, and you don't have to forgive me today.\n\nThis time I'll listen first.",
   },
   {
-    label: "The big question", line: "For the house you want to live in together", hello: "Welcome home",
-    moments: [["The day I knew", "It rained, and you were late. I didn't mind."], ["Every plan I have", "The house in it always has two chairs."], ["A kitchen, one day", "Somebody sings badly in it. It's me."], ["Two very old people", "Same swing. A little slower."], ["Two keys", "I've been carrying the second one around."], ["One question", "It's behind the door."]],
+    label: "The big question", line: "For the last tile, the really tall one", hello: "Welcome home",
+    chain: ["hii", "nice|shoes", "tomorrow|again?", "and the day|after?", "keep a|drawer", "keep|the keys", "our sofa", "our plants", "our song", "all of it", "always", "one|question"],
+    moments: [["The day I knew", "It rained, and you were late. I didn't mind."], ["Every plan I have", "There are two chairs in it."], ["A kitchen, one day", "Somebody sings badly in it. It's me."], ["Two very old people", "Same lean. A little slower."], ["One question", "It's behind the last tile."]],
     last: "Will you marry me?",
-    letter: "I have a house in the air, and it has everything: a swing, a balcony, 22,000 balloons. It took me a while to notice what was missing.\n\nI don't want to visit you anymore. I want to come home and you're there, or you come home and I'm there, and one of us has burned the rice.\n\nI practised this. There was a longer version. But my hands are shaking now, so this is the short one.\n\nPlease look up from the phone.",
+    letter: "I've pushed over a lot of tiles today, and I walked behind them the whole time with the same sentence in my pocket.\n\nI don't want to visit you anymore. I want to come home and you're there, or you come home and I'm there, and one of us has burned the rice.\n\nI practised this. There was a longer version. But my hands are shaking now, so this is the short one.\n\nPlease look up from the phone.",
   },
 ];

@@ -4,9 +4,10 @@ import { ray } from "../story/finger";
 import type { Air } from "../story/air";
 import type { Box, Look } from "../story/look";
 import { clamp } from "../story/track";
+import { WEAR } from "../world/cloth";
 import { FONT, heart } from "../world/faces";
 import { Lamp } from "../world/lamp";
-import { face, Slab } from "../world/slab";
+import { face, Slab, srgb } from "../world/slab";
 import { U } from "../sky/mood";
 
 /* Two tiles as tall as a house door and a half. Everything else has fallen; these two fell as well, but towards each other. */
@@ -20,13 +21,16 @@ function side(name: string, up: boolean, ink: string) {
   // a heart where they stand, a fine line where they meet
   heart(g, w / 2, h * .938, w * .13); g.fill(); g.fillRect(w * .16, h * .062, w * .68, h * .0035); g.beginPath(); g.arc(w / 2, h * .064, w * .030, 0, 7); g.fill(); return c;
 }
-const Z = new Vector3(0, 0, 1);
 export class Pair {
   readonly left: Slab; readonly right: Slab; readonly lamp = new Lamp(.27); readonly here = new Vector3(); /** 0: both stand, 1: they hold each other */ k = 1; /** how bright the lamp is */ fire = 0; private kick = [0, 0]; private speed = [0, 0]; /** something lies here on the screen, 0..1 */ area: Box | null = null;
-  constructor(readonly air: Air, x: number, z: number) {
-    this.here.set(x, 0, z); const one = (name: string, up: boolean, base: string) => { const a = face(side(name, up, "#F2C468")); return new Slab(T, H, D, { base, gold: 1, front: a, back: a, round: .045, grain: air.grain }); };
-    this.left = one(us.from, true, "#0A6764"); this.right = one(us.her, false, "#C8142F"); for (const s of [this.left, this.right]) { s.group.rotation.order = "ZYX"; air.scene.add(s.group); } air.scene.add(this.lamp.mesh, this.lamp.flame); this.lamp.place(x, 0, z + LAMP); this.show(false); void Z;
+  constructor(readonly air: Air, x: number, z: number, a = us.from, b = us.her, wear = WEAR) {
+    this.here.set(x, 0, z); const one = (name: string, up: boolean, base: string) => { const t = face(side(name, up, wear.gold)); return new Slab(T, H, D, { base, gold: 1, front: t, back: t, round: .045, grain: air.grain }); };
+    this.left = one(a, true, wear.a); this.right = one(b, false, wear.b); for (const s of [this.left, this.right]) { s.group.rotation.order = "ZYX"; air.scene.add(s.group); } air.scene.add(this.lamp.mesh, this.lamp.flame); this.lamp.place(x, 0, z + LAMP); this.show(false);
   }
+  /** other names, other colours */
+  say(a: string, b: string, wear = WEAR) { [[this.left, a, true, wear.a], [this.right, b, false, wear.b]].forEach((q) => { const [s, name, up, base] = q as [Slab, string, boolean, string], t = face(side(name, up, wear.gold)); s.u.uArt.value.dispose(); s.u.uArt.value = s.u.uArt2.value = t; s.u.uBase.value = srgb(base); }); }
+  /** nobody needs them any more */
+  drop() { this.show(false); for (const s of [this.left, this.right]) { s.u.uArt.value.dispose(); this.air.scene.remove(s.group); s.drop(); } this.air.scene.remove(this.lamp.mesh, this.lamp.flame); }
   show(on: boolean) { this.left.visible = this.right.visible = on; this.lamp.visible = on; if (!on) { this.area = null; U.uFire.value.w = 0; } }
   get visible() { return this.left.visible; }
   /** a finger has knocked: they tremble, and hold */

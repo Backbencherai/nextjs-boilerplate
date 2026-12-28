@@ -2,7 +2,7 @@ import { Vector3 } from "three";
 import { garba } from "../content";
 import { light } from "../engine/light";
 import { tex } from "../engine/tex";
-import { photo, ratio } from "../photos";
+import { forTiles, photo, ratio } from "../photos";
 import type { Air } from "../story/air";
 import { above, type Box, type Look } from "../story/look";
 import { clamp, mix, smooth } from "../story/track";
@@ -23,7 +23,7 @@ export class Garba {
     const D: Tile[] = [], q = Math.ceil(DISC / DX); for (let j = -q; j <= q; j++) for (let i = -q; i <= q; i++) { const px = i * DX, pz = -j * DZ; if (Math.hypot(px, pz) > DISC) continue; const at = j + q + 5 * Math.abs(i / q); this.end = Math.max(this.end, at); D.push({ x: px, z: pz, a: -Math.PI / 2, at, u: .5, v: .5 }); } this.disc = new Tiles(D.length, .01, air.grain); this.disc.fill(D.length, (i) => D[i]); const e = document.createElement("canvas"); e.width = e.height = 1; const h = e.getContext("2d")!; h.fillStyle = "#F7EEDC"; h.fillRect(0, 0, 1, 1); this.disc.u.uPat.value = pat(e); this.end += LONG * .7;
     this.rings.u.uGlow.value.set(4.6, .05); for (const t of [this.rings, this.disc]) { t.move(x, z); t.visible = false; air.scene.add(t.mesh); }
   }
-  async load() { const t = await tex(`/photos/${garba.photo}.webp`, { mips: true, sharp: 6 }), r = ratio(garba.photo), u = this.disc.u, R = DISC + DX; this.air.stage.gl.initTexture(t); u.uPic.value = t; u.uPicK.value = 1; u.uClear.value = 1; /* the circle shows as much of it as fits, with both faces */ const hw = r < 1 ? R : R * r, hl = r < 1 ? R / r : R, free = hl - R, top = photo(garba.photo).top ?? .12; u.uPicBox.value.set(0, free - 2 * free * Math.min(1, top / Math.max(.001, 1 - r)), hw, hl); this.ready = true; }
+  async load() { const t = await tex(forTiles(garba.photo), { mips: true, sharp: 6 }), r = ratio(garba.photo), u = this.disc.u, R = DISC + DX; this.air.stage.gl.initTexture(t); u.uPic.value = t; u.uPicK.value = 1; u.uClear.value = 1; /* the circle shows as much of it as fits, with both faces */ const hw = r < 1 ? R : R * r, hl = r < 1 ? R / r : R, free = hl - R, top = photo(garba.photo).top ?? .12; u.uPicBox.value.set(0, free - 2 * free * Math.min(1, top / Math.max(.001, 1 - r)), hw, hl); this.ready = true; }
   private spark = 0; /** she has touched them: all lamps flare up */ flash() { this.spark = 1; }
   show(on: boolean) { this.rings.visible = on; this.disc.visible = on; if (!on) { this.area = null; this.air.ground.u.uLamp.value.w = 0; } }
   at(p: number, l: Look, aspect: number) {
