@@ -6,6 +6,7 @@ import { I } from "../app/icons";
 import { play } from "../app/sound";
 import { back } from "../app/state";
 import { url } from "../engine/assets";
+import { stampPath } from "./stamp";
 
 /* A room of the palace: an arcade with the real sky behind it, a painted wall below, and an enamel plate at the door. */
 export const HUE = { pink: "#f29b8a", sky: "#8fc7e8", sand: "#efdcb1", blue: "#7ca9e9", teal: "#48b0ac", gold: "#f5b666", white: "#ece9e3" };
@@ -31,6 +32,8 @@ export function useArt(list: Record<string, () => Promise<string>>, key = "") {
   useEffect(() => { let here = true; for (const [k, f] of Object.entries(list)) void f().then((u) => { if (here && u) set((q) => ({ ...q, [k]: `url("${u}")` })); }).catch(() => {}); return () => { here = false; }; }, [key]);
   return v;
 }
+/** true where the panel stands beside the wall instead of below it */
+export function useWide() { const q = "(min-aspect-ratio:9/10) and (min-width:760px)", [w, set] = useState(() => matchMedia(q).matches); useEffect(() => { const m = matchMedia(q), f = () => set(m.matches); m.addEventListener("change", f); return () => m.removeEventListener("change", f); }, []); return w; }
 const mood = () => home.value?.mood() ?? "day";
 /** how the sky looks right now, as a picture */
 export const skyNow = () => strip(mood());
@@ -63,6 +66,6 @@ export function Balloon({ c, h = 300, class: cls = "", style }: { c: string; h?:
 /** a stamp with our palace on it */
 export function Stamp({ class: cls = "" }: { class?: string }) {
   const [u, set] = useState(""); useEffect(() => { let here = true; void houseUrl().then((q) => here && set(q)); return () => { here = false; }; }, []);
-  const d = useMemo(() => { const w = 66, h = 82, n = 12, m = 15, r = 1.75, x = w / n, y = h / m; let s = "M0 0"; for (let i = 0; i < n; i++) s += `H${(i + .5) * x - r}a${r} ${r} 0 0 0 ${2 * r} 0`; s += `H${w}`; for (let i = 0; i < m; i++) s += `V${(i + .5) * y - r}a${r} ${r} 0 0 0 0 ${2 * r}`; s += `V${h}`; for (let i = 0; i < n; i++) s += `H${w - (i + .5) * x + r}a${r} ${r} 0 0 0 ${-2 * r} 0`; s += "H0"; for (let i = 0; i < m; i++) s += `V${h - (i + .5) * y + r}a${r} ${r} 0 0 0 0 ${-2 * r}`; return `${s}z`; }, []);
+  const d = useMemo(stampPath, []);
   return <svg class={`stp ${cls}`} viewBox="-1 -1 68 85" aria-hidden="true"><path d={d} fill="#fffdf6" /><rect x="5" y="5" width="56" height="72" fill="#7fc6f0" /><path d="M5 60c10-7 17-3 24-5s14-6 32-1v23H5z" fill="#d8eefb" />{u ? <image href={u} x="18.500" y="7" width="29" height="56" /> : <path d="M33 14c-8-9-22 1-12 13l12 13 12-13c10-12-4-22-12-13z" fill="#e4173a" />}<rect x="5" y="65" width="56" height="12" fill="#123a93" /><text x="33" y="73.600" text-anchor="middle" font-family="Yatra" font-size="7.600" fill="#fff8e6">हवाई डाक</text></svg>;
 }

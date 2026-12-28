@@ -6,6 +6,7 @@ import { DeedPage } from "../pages/Deed";
 import { LettersPage } from "../pages/Letters";
 import { MenuPage } from "../pages/Menu";
 import { PhotosPage } from "../pages/Photos";
+import { PrintsPage } from "../pages/Prints";
 import { WordsPage } from "../pages/Words";
 import { mode, page, toast, type Page } from "./state";
 
@@ -16,6 +17,7 @@ function Open({ p }: { p: Page }) {
     case "words": return <WordsPage n={p.n} />;
     case "booth": return <BoothPage />;
     case "deed": return <DeedPage />;
+    case "prints": return <PrintsPage photo={p.photo} straight={p.orders} />;
     case "menu": return <MenuPage />;
     default: return null;
   }

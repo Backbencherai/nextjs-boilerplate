@@ -1,4 +1,4 @@
-"""The window that photos stand in: a scalloped arch in a pink wall, marigolds above it, an empty enamel plate below. The opening is transparent.
+"""The window that photos stand in: a scalloped arch (or, for wide photos, a straight opening) in a pink wall, marigolds above it, an empty enamel plate below. The opening is transparent.
 frame.py out.png tall|wide [samples] [width]"""
 import sys, math, numpy as np, bpy
 from stage import *
@@ -7,7 +7,8 @@ import palace
 from palace import *
 from look import lin, PAINT, put
 
-SHAPE = dict(tall=dict(w=1.0, h=1.36, a=.395, spring=.90, apex=1.178, floor=.185, foils=4), wide=dict(w=1.36, h=1.06, a=.575, spring=.60, apex=.888, floor=.170, foils=5))
+SHAPE = dict(tall=dict(w=1.0, h=1.36, a=.395, spring=.90, apex=1.178, floor=.185, foils=4), # in wide photos the faces often reach up to the edge, so this window is straight: only two small bites in its upper corners
+    wide=dict(w=1.36, h=1.06, a=.580, spring=.60, apex=.868, floor=.170, foils=0))
 
 def rich(points, r=.034, mats=("marigold", "saffron"), every=5):
     """a marigold one can look at: three rings of small petals"""
@@ -21,7 +22,8 @@ def rich(points, r=.034, mats=("marigold", "saffron"), every=5):
     return o
 
 def build(kind):
-    S = SHAPE[kind]; w, h, a, sp, ap, fl = (S[k] for k in ("w", "h", "a", "spring", "apex", "floor")); palace.R = np.random.default_rng(3); g = opening(a, sp, ap, fl, foils=S["foils"], seg=12).buffer(.016, quad_segs=6).buffer(-.016, quad_segs=6); o = Mesh()
+    S = SHAPE[kind]; w, h, a, sp, ap, fl = (S[k] for k in ("w", "h", "a", "spring", "apex", "floor")); palace.R = np.random.default_rng(3); g = opening(a, sp, ap, fl, foils=S["foils"], seg=12) if S["foils"] else box(-a, fl, a, ap).difference(unary_union([Point(s * a, ap).buffer(.040, quad_segs=14) for s in (-1, 1)]))
+    g = g.buffer(.016, quad_segs=6).buffer(-.016, quad_segs=6) if S["foils"] else g; o = Mesh()
     o.join(slab(box(-w / 2 - .3, -.3, w / 2 + .3, h + .3).difference(g), -.16, 0, "wall")); o.join(slab(rim(g, .030), -.02, .030, "trim", bevel=.008)); o.join(slab(rim(g.buffer(.040), .005), -.01, .010, "trim"))
     # painted lines and flowers in the corners
     m = .026; o.join(slab(rim(box(-w / 2 + m, m, w / 2 - m, h - m), .010, False), 0, .007, "trim", sides=False)); o.join(slab(rim(box(-w / 2 + m + .018, m + .018, w / 2 - m - .018, h - m - .018), .0035, False), 0, .006, "trim", sides=False))

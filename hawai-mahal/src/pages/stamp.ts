@@ -1,0 +1,2 @@
+/** the outline of a stamp, 66 by 82, with its little bites */
+export function stampPath() { const w = 66, h = 82, n = 12, m = 15, r = 1.75, x = w / n, y = h / m; let s = "M0 0"; for (let i = 0; i < n; i++) s += `H${(i + .5) * x - r}a${r} ${r} 0 0 0 ${2 * r} 0`; s += `H${w}`; for (let i = 0; i < m; i++) s += `V${(i + .5) * y - r}a${r} ${r} 0 0 0 0 ${2 * r}`; s += `V${h}`; for (let i = 0; i < n; i++) s += `H${w - (i + .5) * x + r}a${r} ${r} 0 0 0 ${-2 * r} 0`; s += "H0"; for (let i = 0; i < m; i++) s += `V${h - (i + .5) * y + r}a${r} ${r} 0 0 0 0 ${-2 * r}`; return `${s}z`; }

@@ -1,5 +1,6 @@
 import { file, decode } from "../engine/assets";
 import { HUE, type Hue } from "./parts";
+export { stampPath } from "./stamp";
 
 /* What is needed again and again when something is drawn on paper: letters, arches, and the window of the palace. */
 export type G = CanvasRenderingContext2D;
@@ -13,8 +14,12 @@ export const day = (at: number) => new Date(at).toLocaleDateString("en-GB", { da
 export function paper(w: number, h: number): [HTMLCanvasElement, G] { const c = document.createElement("canvas"); c.width = Math.round(w); c.height = Math.round(h); const g = c.getContext("2d")!; g.imageSmoothingQuality = "high"; g.textAlign = "center"; return [c, g]; }
 
 export const wrap = (g: G, text: string, w: number) => { const out: string[] = []; let row = ""; for (const word of text.split(/\s+/)) { const n = row ? `${row} ${word}` : word; if (row && g.measureText(n).width > w) { out.push(row); row = word; } else row = n; } if (row) out.push(row); return out; };
-/** the biggest size at which a text fits its field, in lines of about the same length. face: a font with # where the size goes */
-export function head(g: G, text: string, w: number, h: number, top: number, face = `400 #px ${SHOW}`, lh = 1.1) { for (let s = top; s > 12; s -= Math.max(.6, top * .015)) { g.font = face.replace("#", s.toFixed(1)); let l = wrap(g, text, w); if (l.length * s * lh > h || l.some((q) => g.measureText(q).width > w)) continue; for (let q = w * .5; q < w; q += w * .03) { const e = wrap(g, text, q); if (e.length === l.length && e.every((z) => g.measureText(z).width <= w)) { l = e; break; } } return { s, l, h: l.length * s * lh, lh: s * lh }; } return { s: 12, l: wrap(g, text, w), h: 0, lh: 12 * lh }; }
+/** the biggest size at which a text fits its field, in lines of about the same length. Every sentence gets a line of its own when that hardly makes it smaller. face: a font with # where the size goes */
+export function head(g: G, text: string, w: number, h: number, top: number, face = `400 #px ${SHOW}`, lh = 1.1) {
+  const pen = (s: number) => { g.font = face.replace("#", s.toFixed(1)); }, fits = (l: string[], s: number) => l.length * s * lh <= h && l.every((q) => g.measureText(q).width <= w), give = (l: string[], s: number) => ({ s, l, h: l.length * s * lh, lh: s * lh }), step = Math.max(.6, top * .015), said = text.match(/[^.!?]+[.!?]+(?=\s|$)/g)?.map((q) => q.trim()) ?? [];
+  for (let s = top; s > 12; s -= step) { pen(s); let l = wrap(g, text, w); if (!fits(l, s)) continue; if (l.length > 1 && said.length > 1 && said.join(" ") === text) { for (let q = s; q > s * .74; q -= step) { pen(q); if (fits(said, q)) return give(said, q); } pen(s); } for (let q = w * .5; q < w; q += w * .03) { const e = wrap(g, text, q); if (e.length === l.length && fits(e, s)) { l = e; break; } } return give(l, s); }
+  return { s: 12, l: wrap(g, text, w), h: 0, lh: 12 * lh };
+}
 /** writes these lines around a middle (y) */
 export function lines(g: G, t: ReturnType<typeof head>, x: number, y: number) { const y0 = y - ((t.l.length - 1) * t.lh) / 2 + t.s * .34; t.l.forEach((l, i) => g.fillText(l, x, y0 + i * t.lh)); }
 
@@ -22,13 +27,15 @@ export function lines(g: G, t: ReturnType<typeof head>, x: number, y: number) { 
 export function rose(g: G, x: number, y: number, r: number, n: number, k: number, deep: number, colour: string, a = .5, w = 1) { g.save(); g.strokeStyle = colour; g.globalAlpha = a; g.lineWidth = w; for (let j = 0; j < n; j++) { g.beginPath(); for (let i = 0; i <= 360; i++) { const t = (i / 360) * Math.PI * 2, q = r * (1 - deep * .5 + deep * .5 * Math.sin(k * t + (j / n) * Math.PI * 2)) * (.62 + .38 * (j / n)); g[i ? "lineTo" : "moveTo"](x + Math.cos(t) * q, y + Math.sin(t) * q); } g.closePath(); g.stroke(); } g.restore(); }
 /** an arch with small round bites, as everywhere in this house. high: how tall the round part is, in parts of half its width */
 export function arch(g: G, x: number, y: number, w: number, h: number, bites = 7, high = 1.02) { const r = w / 2, top = y + r * (high + .03), n = bites; g.beginPath(); g.moveTo(x, y + h); g.lineTo(x, top); const P = (i: number): [number, number] => { const t = Math.PI - (i / n) * Math.PI; return [x + r + Math.cos(t) * r, top - Math.sin(t) * r * high]; }; for (let i = 0; i < n; i++) { const a = P(i), b = P(i + 1), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], d = [m[0] - (x + r), m[1] - top], l = Math.hypot(d[0], d[1]) || 1, k = Math.hypot(b[0] - a[0], b[1] - a[1]) * .56; g.quadraticCurveTo(m[0] + (d[0] / l) * k, m[1] + (d[1] / l) * k, b[0], b[1]); } g.lineTo(x + w, y + h); g.closePath(); }
+/** a straight window with two small bites in its upper corners */
+export function scoop(g: G, x: number, y: number, w: number, h: number, r: number) { g.beginPath(); g.moveTo(x, y + h); g.lineTo(x, y + r); g.arc(x, y, r, Math.PI / 2, 0, true); g.lineTo(x + w - r, y); g.arc(x + w, y, r, Math.PI, Math.PI / 2, true); g.lineTo(x + w, y + h); g.closePath(); }
 /** letters around a circle. mid: where their middle is; flip: they stand on the inside, below */
 export function round(g: G, text: string, mid: number, R: number, flip = false, wide = 2.4) { const L = [...text], ww = L.map((q) => g.measureText(q).width + wide), s = flip ? -1 : 1, all = ww.reduce((a, q) => a + q, 0); let a = mid - (s * all) / 2 / R; L.forEach((q, i) => { a += (s * ww[i]) / 2 / R; g.save(); g.rotate(a); g.translate(0, -R); if (flip) g.rotate(Math.PI); g.fillText(q, 0, 0); g.restore(); a += (s * ww[i]) / 2 / R; }); }
 
 /* The window of the palace: rendered once in pink, painted over here in any other colour of the house. */
 export const FRAMES = {
   tall: { w: 1000, h: 1360, hole: [.0850, .1010, .8300, .7640], plate: [.2400, .9015, .5190, .0676] },
-  wide: { w: 1240, h: 966, hole: [.0650, .1190, .8700, .7230], plate: [.2944, .8841, .4112, .0807] },
+  wide: { w: 1240, h: 966, hole: [.0735, .1800, .8530, .6605], plate: [.2944, .8841, .4104, .0807] },
 } as const;
 export type Shape = keyof typeof FRAMES;
 /** the colours one can paint its wall in */
