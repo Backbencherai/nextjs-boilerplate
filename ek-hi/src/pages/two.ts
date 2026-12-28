@@ -10,7 +10,7 @@ export const other = (w: Who): Who => (w === "a" ? "b" : "a");
 export const holder = signal<Who | null>(load<Who | null>("eh-me", null)); holder.subscribe((w) => save("eh-me", w));
 /** where this site lives, or null when it is only a file on a computer: then there is nothing to send */
 export const home = () => (location.protocol.startsWith("http") ? location.origin + location.pathname : null);
-export type What = "deed" | "order";
+export type What = "deed" | "order" | "tiles";
 /** what stands behind the address; a palace that came inside a link takes itself along */
 export const way = { link: (h: string, what: What, code: string) => `${h}#${what}=${code}` };
 export const link = (what: What, code: string) => { const h = home(); return h && way.link(h, what, code); };
