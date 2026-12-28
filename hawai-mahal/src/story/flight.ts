@@ -1,6 +1,6 @@
 import { Matrix4, Quaternion, Vector3 } from "three";
-import { drifting, heroes, lanterns, LAST, MANY, us, wall as onTheWall, type Leg } from "../content";
-import { rgb } from "../bunch/colours";
+import { drifting, heroes, last, lanterns, MANY, us, wall as onTheWall, type Leg } from "../content";
+import { few, rgb } from "../bunch/colours";
 import type { Free, Thread } from "../bunch/loose";
 import { light } from "../engine/light";
 import type { Shot } from "../engine/stage";
@@ -11,15 +11,18 @@ import { cut, instant, Paper, sizeOf, skin, tall } from "./paper";
 import { clamp, ease, mix, smooth, track } from "./track";
 import { ball, ray, wall, type Answer, type Ray } from "./finger";
 import { LANGUAGES } from "../lib/languages";
-import { ratio } from "../photos";
+import { decode, file } from "../engine/assets";
+import { crop, ratio } from "../photos";
 
 /* The flight. Seven pieces of the way, measured in screens: scrolling moves the eye, and the hours of the day with it. */
 export const LEGS: { id: Leg; len: number; pace: number }[] = [
   { id: "door", len: 3.0, pace: .30 }, { id: "photos", len: 9.0, pace: .27 }, { id: "lift", len: 2.4, pace: .24 }, { id: "swing", len: 4.0, pace: .27 }, { id: "storm", len: 5.6, pace: .30 }, { id: "night", len: 6.4, pace: .30 }, { id: "heart", len: 4.8, pace: .28 },
 ];
-export const START = LEGS.map((_, i) => LEGS.slice(0, i).reduce((a, l) => a + l.len, 0)), TOTAL = LEGS.reduce((a, l) => a + l.len, 0);
+export const START: number[] = []; export let TOTAL = 0;
+/** how long the whole way is: the more photos, the longer one flies past them */
+export function measure() { LEGS[1].len = Math.round(93.55 * (heroes.length + .62)) / 100; START.length = TOTAL = 0; for (const l of LEGS) { START.push(TOTAL); TOTAL += l.len; } } measure();
 
-const K: (keyof View)[] = ["az", "el", "x", "y", "z", "w", "h", "fov", "room", "roll"], v = (az: number, el: number, x: number, y: number, z: number, w: number, h: number, fov = 44, room = 1, roll = 0): View => ({ az, el, x, y, z, w, h, fov, room, roll });
+const K: Exclude<keyof View, "sx" | "sy">[] = ["az", "el", "x", "y", "z", "w", "h", "fov", "room", "roll"], v = (az: number, el: number, x: number, y: number, z: number, w: number, h: number, fov = 44, room = 1, roll = 0): View => ({ az, el, x, y, z, w, h, fov, room, roll });
 /** a way for the eye through several views */
 const way = (rows: [number, View][]) => { const f = track(rows.map(([t, q]) => [t, ...K.map((k) => (k === "w" || k === "h" ? Math.log(q[k]) : q[k]))])); return (t: number): View => { const a = f(t), o = {} as View; K.forEach((k, i) => (o[k] = k === "w" || k === "h" ? Math.exp(a[i]) : a[i])); return o; }; };
 const DOOR = v(0, 1.5, 0, 1.72, 1.6, 2.5, 2.9, 40, 1), NEAR = v(-32, -6, 0, 18.6, 0, 6.6, 6.6, 44, 1), SWING = v(30, -13, 1.9, -3.5, -1.1, 4.4, 5.4, 48, 1), SKY = v(52, -1, 0, 6, 0, 26, 26, 44, 1), BALCONY = v(4, -2, 0, 4.78, .1, 2.5, 2.5, 40, 1), /** next to the swing, looking out where it looks */ LOOK = v(54, -6, 2.67, -4.35, -1.59, 1.95, 3.1, 66, .8), NIGHT = v(-10, 44, 0, -4, 0, 27, 41, 44, 1), HEART = v(-20, 1, 0, 9.9, 0, 13.6, 34, 44, 1);
@@ -28,7 +31,7 @@ const DOOR = v(0, 1.5, 0, 1.72, 1.6, 2.5, 2.9, 40, 1), NEAR = v(-32, -6, 0, 18.6
 type Card = { id: string; az: number; y: number; r: number; paper: Paper; w: number; h: number; hero: number; s: number; balloons: Free[]; strings: Thread[]; q: Quaternion; /** when each of its balloons was popped */ pop: number[]; push: number; pushV: number };
 const RAD = Math.PI / 180, SPOTS: [number, number][] = [[-14, 2.6], [15, 4.2], [42, 6.4], [17, 8.6], [-11, 10.8], [-38, 12.6], [-14, 14.6], [14, 16.4], [-8, 18.6]];
 const FIRE: [number, number, number][] = [[1, .30, .42], [1, .72, .25], [.45, .85, 1], [1, .45, .85], [.65, 1, .55], [.85, .65, 1]];
-const COL = ["#E4173A", "#F7468A", "#FFAA1F", "#FF6B5E", "#2F86E4", "#12A39C", "#FF86B4", "#FFD23F", "#8A63D6"].map(rgb);
+const COL = ["#E4173A", "#F7468A", "#FFAA1F", "#FF6B5E", "#2F86E4", "#12A39C", "#FF86B4", "#FFD23F", "#8A63D6"];
 
 export class Flight {
   readonly cards: Card[] = []; readonly lanterns: Lantern[] = []; private last?: Paper; private plates: Paper[] = []; private frames: Paper[] = []; private clouds: Puff[] = []; /** everything that hangs in the air is there */ ready = false;
@@ -46,16 +49,16 @@ export class Flight {
   /** so many pieces of the way are ready */ far = 0;
   /** names, photos and lanterns come one after another while she is already flying. rest: what to wait for between two of them */
   async load(rest: () => Promise<void> = async () => {}) {
-    const A = this.air, { scene } = A, info = A.palace.s.info; for (const [name, side] of [[us.from, -1], [us.her, 1]] as [string, number][]) { const p = new Paper(.44, .155, skin(plate(name)), { round: .022, gloss: .8 }, .3); p.mesh.userData.side = side; p.mesh.visible = false; this.plates.push(p); scene.add(p.mesh); } this.far = 1; await rest();
+    const A = this.air, { scene } = A, info = A.palace.s.info, cols = few(COL).map(rgb); for (const [name, side] of [[us.from, -1], [us.her, 1]] as [string, number][]) { const p = new Paper(.44, .155, skin(plate(name)), { round: .022, gloss: .8 }, .3); p.mesh.userData.side = side; p.mesh.visible = false; this.plates.push(p); scene.add(p.mesh); } this.far = 1; await rest();
     const make = async (id: string, az: number, y: number, r: number, hero: number) => {
-      const s = sizeOf(id), paper = new Paper(s.W, s.H, await instant(id, hero < 0 ? 256 : undefined), { bend: 1, round: .012, gloss: .6 }, (this.cards.length * .618) % 1), balloons: Free[] = [], strings: Thread[] = [], many = hero < 0 ? 2 : 3; for (let i = 0; i < many; i++) { balloons.push({ x: 0, y: 0, z: 0, r: .17, c: COL[(this.cards.length * 3 + i * 4) % COL.length], ax: 0, ay: 1, az: 0 }); strings.push({ a: new Vector3(), b: new Vector3(), sag: .02, w: .0032, c: [.86, .80, .70] }); }
+      const s = sizeOf(id), paper = new Paper(s.W, s.H, await instant(id, hero < 0 ? 256 : undefined), { bend: 1, round: .012, gloss: .6 }, (this.cards.length * .618) % 1), balloons: Free[] = [], strings: Thread[] = [], many = hero < 0 ? 2 : 3; for (let i = 0; i < many; i++) { balloons.push({ x: 0, y: 0, z: 0, r: .17, c: cols[(this.cards.length * 3 + i * 4) % cols.length], ax: 0, ay: 1, az: 0 }); strings.push({ a: new Vector3(), b: new Vector3(), sag: .02, w: .0032, c: [.86, .80, .70] }); }
       this.cards.push({ id, az, y, r, paper, w: s.W, h: s.H, hero, s: this.cards.length * 1.7, balloons, strings, q: new Quaternion(), pop: balloons.map(() => -99), push: 0, pushV: 0 }); paper.mesh.visible = false; scene.add(paper.mesh); await rest();
     };
     for (const [i, id] of heroes.entries()) await make(id, SPOTS[i % SPOTS.length][0], SPOTS[i % SPOTS.length][1], 8.4, i); this.far = 2; await A.evening(); this.far = 4; await rest(); await A.storm(); await rest();
     // the room behind the balcony: three frames on its wall
-    const z = info.ff - .2 - 1.9 + .035, y = info.F0 + .06 + 1.52; for (const [id, x, w, a] of [[onTheWall.middle, 0, .92, 1.597], [onTheWall.left, -.90, .37, .742], [onTheWall.right, .90, .37, .742]] as [string, number, number, number][]) { const p = new Paper(w, w / a, await framed(id, w, a), { gloss: .5 }, .2); p.at.set(x, y, z); p.place(); p.mesh.visible = false; this.frames.push(p); scene.add(p.mesh); await rest(); } this.far = 5; await A.night(); await rest();
+    const z = info.ff - .2 - 1.9 + .035, y = info.F0 + .06 + 1.52; const long = ratio(onTheWall.middle) > 1.1; for (const [id, x, w, a] of [[onTheWall.middle, 0, long ? .92 : .54, long ? 1.597 : .742], [onTheWall.left, -.90, .37, .742], [onTheWall.right, .90, .37, .742]] as [string, number, number, number][]) { const p = new Paper(w, w / a, await framed(id, w, a), { gloss: .5 }, .2); p.at.set(x, y, z); p.place(); p.mesh.visible = false; this.frames.push(p); scene.add(p.mesh); await rest(); } this.far = 5; await A.night(); await rest();
     for (const [i, id] of lanterns.entries()) { const long = ratio(id) > 1.1, w = long ? 1.62 : 1.14, a = long ? 1.4 : .742, l = new Lantern(w, w / a, await cut(id, light ? 420 : 560, a), i * .37 + .1); this.lanterns.push(l); scene.add(l.mesh); await rest(); } this.far = 6; await A.hour("sunrise"); await rest();
-    const q = await tall(LAST, light ? 720 : 874, .20, .07), p = new Paper(1.40, 1.40 / q.shape, q.map, { own: 1, gloss: 0 }, .1); this.last = p; scene.add(p.mesh); p.mesh.visible = false; this.far = 7; this.ready = true; await rest();
+    const q = await tall(last.photo, light ? 720 : 874, .20, .07), p = new Paper(1.40, 1.40 / q.shape, q.map, { own: 1, gloss: 0 }, .1); this.last = p; scene.add(p.mesh); p.mesh.visible = false; this.far = 7; this.ready = true; await rest();
     if (!light) for (const [i, id] of drifting.entries()) await make(id, [-58, 52, -46, 60, 34, -30, 68, -66, 48, -52, 30, -26, 62, -60, 40][i % 15], 1 + i * 1.55, 10.5 + (i % 4) * 1.3, -1);
   }
   /** a finger has touched the picture (-1 to 1). i, p: where on the way; whatever is there answers */
@@ -110,6 +113,8 @@ export class Flight {
     const A = this.air, f = A.palace.s.info; for (const c of this.cards) c.paper.mesh.visible = false; for (const l of this.lanterns) l.mesh.visible = false; for (const q of this.frames) { q.mesh.visible = true; q.u.uTint.value.set(1.04, .97, .86); q.u.uOwn.value = .55; } if (A.trail) A.trail.group.visible = false; const P = this.last; if (P) { P.mesh.visible = door > .002; P.at.set(0, f.G0 - .02 - .06 + P.h * 1.075 / 2, f.front - .235); P.scale = 1.075; P.place(); }
     for (const q of this.plates) { const s = q.mesh.userData.side as number, m = A.palace.part(s < 0 ? "leafL" : "leafR"); q.mesh.visible = true; q.u.uM.value.copy(m).multiply(M.makeTranslation(-s * .335, 1.215, .048)); } A.glows.fill([]); A.glows.mesh.visible = false; return n;
   }
+  /** the door without names, and nobody behind it: somebody is about to write other names on it */
+  bare() { for (const q of this.plates) q.mesh.visible = false; if (this.last) this.last.mesh.visible = false; }
   /** the photos hang from their balloons */
   private hang(k: number, t: number, wind: number, dt: number) {
     const L = this.air.loose.list, S = this.air.threads.list; L.length = 0; S.length = 0; for (const c of this.cards) {
@@ -126,4 +131,4 @@ const W = new Vector3(), X = new Vector3(), Y = new Vector3(0, 1, 0), Z = new Ve
 /** an enamel plate, the kind that hangs next to a door */
 export function plate(text: string, w = 640, h = 226, bg = "#123a93") { const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d")!, q = g.createLinearGradient(0, 0, w * .3, h); q.addColorStop(0, "#1f51bd"); q.addColorStop(.5, bg); q.addColorStop(1, "#0d2c73"); g.fillStyle = q; g.fillRect(0, 0, w, h); g.strokeStyle = "#f6f3ea"; g.lineWidth = h * .045; const m = h * .085; g.beginPath(); g.roundRect(m, m, w - 2 * m, h - 2 * m, h * .10); g.stroke(); g.fillStyle = "#f8f5ec"; g.textAlign = "center"; g.textBaseline = "middle"; let px = h * .60; g.font = `${px}px Yatra, serif`; const wide = g.measureText(text).width; px *= Math.min(1, (w * .80) / wide); g.font = `${px}px Yatra, serif`; g.fillText(text, w / 2, h * .545); for (const x of [m * 2.1, w - m * 2.1]) { g.beginPath(); g.arc(x, h / 2, h * .028, 0, 7); g.fillStyle = "#d9b25e"; g.fill(); } return c; }
 /** a photo with a wooden frame and a white border around it */
-async function framed(id: string, w: number, a: number) { const { crop } = await import("../photos"), { decode, file } = await import("../engine/assets"), im = await decode(await file(`/photos/${id}.webp`)), c = document.createElement("canvas"), k = 620 * w, W0 = Math.round(k), H0 = Math.round(k / a), f = 24 * w + 8, b = f + 14 * w + 6, [x, y, u, z] = crop(id, (W0 - 2 * b) / (H0 - 2 * b)); c.width = W0; c.height = H0; const g = c.getContext("2d")!; g.fillStyle = "#4a2a16"; g.fillRect(0, 0, W0, H0); g.strokeStyle = "#8a5a30"; g.lineWidth = 3; g.strokeRect(2, 2, W0 - 4, H0 - 4); g.fillStyle = "#f4eee2"; g.fillRect(f, f, W0 - 2 * f, H0 - 2 * f); g.drawImage(im, x * im.width, y * im.height, u * im.width, z * im.height, b, b, W0 - 2 * b, H0 - 2 * b); if ("close" in im) im.close(); return skin(c); }
+async function framed(id: string, w: number, a: number) { const im = await decode(await file(`/photos/${id}.webp`)), c = document.createElement("canvas"), k = 620 * w, W0 = Math.round(k), H0 = Math.round(k / a), f = 24 * w + 8, b = f + 14 * w + 6, [x, y, u, z] = crop(id, (W0 - 2 * b) / (H0 - 2 * b)); c.width = W0; c.height = H0; const g = c.getContext("2d")!; g.fillStyle = "#4a2a16"; g.fillRect(0, 0, W0, H0); g.strokeStyle = "#8a5a30"; g.lineWidth = 3; g.strokeRect(2, 2, W0 - 4, H0 - 4); g.fillStyle = "#f4eee2"; g.fillRect(f, f, W0 - 2 * f, H0 - 2 * f); g.drawImage(im, x * im.width, y * im.height, u * im.width, z * im.height, b, b, W0 - 2 * b, H0 - 2 * b); if ("close" in im) im.close(); return skin(c); }

@@ -12,7 +12,7 @@ import { clamp, line, smooth, track } from "./track";
 /* The beginning. One balloon is filled by hand. Then all the others come, a palace builds itself on an empty meadow, and flies away.
    s: seconds since the first balloon was full. */
 export const AT = { stream: 2.3, cut: 6.75, chalk: 7.7, build: 9.7, bunch: 14.9, tie: 17.6, tight: 19.0, tear: 19.7, lift: 20.2, white: 23.1, blue: 23.7, title: 24.7, end: 27.2 };
-const K: (keyof View)[] = ["az", "el", "x", "y", "z", "w", "h", "fov", "room", "roll"], v = (az: number, el: number, x: number, y: number, z: number, w: number, h: number, fov = 44, room = 1, roll = 0): View => ({ az, el, x, y, z, w, h, fov, room, roll });
+const K: Exclude<keyof View, "sx" | "sy">[] = ["az", "el", "x", "y", "z", "w", "h", "fov", "room", "roll"], v = (az: number, el: number, x: number, y: number, z: number, w: number, h: number, fov = 44, room = 1, roll = 0): View => ({ az, el, x, y, z, w, h, fov, room, roll });
 const way = (rows: [number, View][]) => { const f = track(rows.map(([t, q]) => [t, ...K.map((k) => (k === "w" || k === "h" ? Math.log(q[k]) : q[k]))])); return (t: number): View => { const a = f(t), o = {} as View; K.forEach((k, i) => (o[k] = k === "w" || k === "h" ? Math.exp(a[i]) : a[i])); return o; }; };
 /** what the very first picture shows: one balloon */
 const SPOT = new Vector3(0, 1.30, 11.2), BIG = .17; export const FIRST = v(0, -4, 0, SPOT.y - .035, SPOT.z, .47, .60, 34, 1);

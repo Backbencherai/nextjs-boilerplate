@@ -24,7 +24,7 @@ import { Scraps } from "../bunch/pop";
 
 /* Everything that can be seen, in one place. The palace never moves: the ground, the clouds and the eye do.
    What it looks like in a moment is a short list of numbers. */
-export type View = { az: number; el: number; x: number; y: number; z: number; /** this much must fit onto the screen, in metres */ w: number; h: number; fov: number; /** 1 leaves room for words, 0 uses the whole screen */ room: number; roll: number };
+export type View = { az: number; el: number; x: number; y: number; z: number; /** this much must fit onto the screen, in metres */ w: number; h: number; fov: number; /** 1 leaves room for words, 0 uses the whole screen */ room: number; roll: number; /** the lens is pushed aside, like for photos of houses: nothing leans. Half screens to the right, and up */ sx?: number; sy?: number };
 export type Now = {
   a: Name; b: Name; t: number; lamps: number; view: View; /** seconds the palace has been building itself */ build: number; palace: boolean; door: number; bell: number; swing: number; twist: number;
   bunch: boolean; rise: number; heart: number; gone: number; fill: number; show: number; slack: number; ropes: number; wind: number; mist: number; haze: number; foggy: number; dim: number; moon: number; sunny: number; rain: number; bolt: [number, number, number];
@@ -37,9 +37,9 @@ const RAD = Math.PI / 180;
 /** where the eye has to be, so that this view fits onto this screen */
 export function aim(v: View, aspect: number, out: Shot): Shot {
   const T = Math.tan((v.fov * RAD) / 2), tall = aspect < .9, r = v.room, ph = tall ? mix(.90, .66, r) : mix(.92, .88, r), pw = tall ? .94 : mix(.92, .56, r), d = Math.max(v.h / (2 * T * ph), v.w / (2 * T * aspect * pw)), a = v.az * RAD, e = v.el * RAD;
-  out.to.set(v.x, v.y, v.z); out.at.set(-Math.sin(a) * Math.cos(e) * d, Math.sin(e) * d, Math.cos(a) * Math.cos(e) * d).add(out.to); out.fov = v.fov; out.roll = v.roll; out.shiftX = tall ? 0 : .20 * r; out.shiftY = tall ? .15 * r : 0; out.near = Math.max(.04, Math.min(.3, d * .03)); out.far = 700; return out;
+  out.to.set(v.x, v.y, v.z); out.at.set(-Math.sin(a) * Math.cos(e) * d, Math.sin(e) * d, Math.cos(a) * Math.cos(e) * d).add(out.to); out.fov = v.fov; out.roll = v.roll; out.shiftX = (tall ? 0 : .20 * r) + (v.sx ?? 0); out.shiftY = (tall ? .15 * r : 0) + (v.sy ?? 0); out.near = Math.max(.04, Math.min(.3, d * .03)); out.far = 700; return out;
 }
-export const between = (a: View, b: View, k: number): View => { const o = {} as View; for (const q of Object.keys(a) as (keyof View)[]) o[q] = q === "w" || q === "h" ? Math.exp(mix(Math.log(a[q]), Math.log(b[q]), k)) : mix(a[q], b[q], k); return o; };
+export const between = (a: View, b: View, k: number): View => { const o = {} as View; for (const q of Object.keys({ ...a, ...b }) as (keyof View)[]) o[q] = q === "w" || q === "h" ? Math.exp(mix(Math.log(a[q]), Math.log(b[q]), k)) : mix(a[q] ?? 0, b[q] ?? 0, k); return o; };
 export const FOOT = new Vector3(0, 13.73, 0);
 
 export class Air implements World {
@@ -58,7 +58,7 @@ export class Air implements World {
   /** one more hour of the day */
   async hour(n: Name) { if (!this.sky.has(n)) this.sky.add(n, await tex(`/sky/${n}.webp`, light ? { wide: 2560 } : {})); }
   /** what comes later on the way */
-  async evening() { await this.hour("sunset"); if (this.trail) return; this.trail = new Trail(this.grain, us.her); this.trail.group.visible = false; this.scene.add(this.trail.group); }
+  async evening() { await this.hour("sunset"); if (this.trail) return; this.trail = new Trail(this.grain, us.sky); this.trail.group.visible = false; this.scene.add(this.trail.group); }
   async storm() { await this.hour("storm"); if (this.bolts) return; this.sky.u.uBolts.value = await tex("/sky/flash.webp"); this.bolts = true; }
   async night() { await this.hour("night"); if (this.garba) return; this.garba = new Garba(this.grain, this.sky.panos.night!); this.scene.add(this.garba.group); }
   async later() { await this.evening(); await this.storm(); await this.night(); await this.hour("sunrise"); }
@@ -80,6 +80,12 @@ export class Air implements World {
     stage.like(w, h, () => { this.apply(n, 0); for (const o of scene.children) o.visible = what.includes(o); const t = new WebGLRenderTarget(w, h, { samples: 4 }); two.forEach((p, i) => { gl.setClearColor(i ? 0x000000 : 0xffffff, 1); gl.setRenderTarget(t); gl.clear(); gl.render(scene, cam); gl.readRenderTargetPixels(t, 0, 0, w, h, p); }); gl.setRenderTarget(null); gl.setClearColor(0xffffff, 1); t.dispose(); });
     scene.children.forEach((o, i) => { o.visible = was[i]; }); this.lean = lean; const c = document.createElement("canvas"), g = c.getContext("2d")!, im = g.createImageData(w, h), d = im.data, [W, B] = two; c.width = w; c.height = h;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4, o = ((h - 1 - y) * w + x) * 4, a = 255 - (W[i] - B[i] + W[i + 1] - B[i + 1] + W[i + 2] - B[i + 2]) / 3; if (a < 2) continue; const k = 255 / Math.min(255, a); d[o] = B[i] * k; d[o + 1] = B[i + 1] * k; d[o + 2] = B[i + 2] * k; d[o + 3] = a; } g.putImageData(im, 0, 0); return c;
+  }
+  /** a photo of a few of our things in front of the sky, w by h dots */
+  snap(n: Now, what: Object3D[], w: number, h: number): HTMLCanvasElement {
+    const { stage, scene, cam } = this, gl = stage.gl, was = scene.children.map((o) => o.visible), p = new Uint8Array(w * h * 4), lean = this.lean; this.lean = [0, 0];
+    stage.like(w, h, () => { this.apply(n, 0); for (const o of scene.children) o.visible = o === this.sky.mesh || what.includes(o); const t = new WebGLRenderTarget(w, h, { samples: 4 }); gl.setRenderTarget(t); gl.clear(); gl.render(scene, cam); gl.readRenderTargetPixels(t, 0, 0, w, h, p); gl.setRenderTarget(null); t.dispose(); });
+    scene.children.forEach((o, i) => { o.visible = was[i]; }); this.lean = lean; const c = document.createElement("canvas"), g = c.getContext("2d")!, im = g.createImageData(w, h); c.width = w; c.height = h; for (let y = 0; y < h; y++) im.data.set(p.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4); for (let i = 3; i < im.data.length; i += 4) im.data[i] = 255; g.putImageData(im, 0, 0); return c;
   }
   private said!: Texture; private focus?: Focus; private soft = 0;
   /** onto the screen */

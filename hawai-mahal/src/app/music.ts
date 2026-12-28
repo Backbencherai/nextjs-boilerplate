@@ -63,6 +63,7 @@ export function prepare(host: HTMLElement) {
     };
     document.head.appendChild(s);
   };
+  if (!song.file) return tube();
   if (location.protocol === "file:") { const a = new Audio(song.file.slice(1)); a.addEventListener("loadedmetadata", () => file(a.src), { once: true }); a.addEventListener("error", () => { source.value = "none"; if (started) go(); }, { once: true }); }
   else fetch(song.file, { method: "HEAD" }).then((r) => (r.ok && /audio|octet/.test(r.headers.get("content-type") ?? "") ? file(song.file) : tube())).catch(tube);
 }

@@ -9,6 +9,7 @@ import { song, us } from "../content";
 import { buzz } from "../lib/haptic";
 import { load, save, wipe } from "../lib/store";
 import { Room } from "./parts";
+import { builder, change } from "./yours/become";
 
 const Switch = ({ on, set, children, hint }: { on: boolean; set: (v: boolean) => void; children: string; hint?: string }) => <button type="button" class="sw" role="switch" aria-checked={on} onClick={() => { play("switch"); set(!on); }}><span>{children}{hint && <small>{hint}</small>}</span><i /></button>;
 export function MenuPage() {
@@ -18,7 +19,7 @@ export function MenuPage() {
     <div class="mn-2">
       <div class="mn-c">
         <Big n="again" t="Fly again" to={again}>From the first balloon, all the way up here</Big>
-        <Big n="yours" t="Make one for your partner" to={to({ id: "yours" })}>Your names, your photos, your words, one link</Big>
+        {builder() ? <Big n="yours" t="Change it, or send it" to={change}>{`This is how ${us.her} will see it`}</Big> : <Big n="yours" t="Make one for your partner" to={to({ id: "yours" })}>Your names, your photos, your words, one link</Big>}
         <Big n="prints" t="Prints and orders" to={to({ id: "prints" })}>Posters, postcards and polaroids of us</Big>
       </div>
       <div class="mn-c">

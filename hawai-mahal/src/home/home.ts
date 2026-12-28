@@ -1,8 +1,8 @@
 import { signal } from "@preact/signals";
 import { Vector3 } from "three";
 import type { Free, Thread } from "../bunch/loose";
-import { rgb } from "../bunch/colours";
-import { MANY, SINCE } from "../content";
+import { few, rgb } from "../bunch/colours";
+import { feast, MANY, SINCE } from "../content";
 import type { Name } from "../sky/mood";
 import { still, type Air, type Now } from "../story/air";
 import { ray, type Answer } from "../story/finger";
@@ -18,7 +18,7 @@ export const clock = () => { const d = new Date(); return d.getHours() + d.getMi
 export const today = () => { const d = new Date(), a = Date.UTC(SINCE[0], SINCE[1] - 1, SINCE[2]), b = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()); return MANY + Math.max(0, Math.round((b - a) / 864e5)); };
 /** the last evening of a year, and the first day of the next one */
 export const newYear = (d = new Date()) => (d.getMonth() === 11 && d.getDate() === 31 && d.getHours() >= 17 ? d.getFullYear() + 1 : d.getMonth() === 0 && d.getDate() === 1 ? d.getFullYear() : 0);
-const COL = ["#E4173A", "#F7468A", "#FFAA1F", "#FF6B5E", "#FF86B4"].map(rgb), FACE: Partial<Record<Name, number>> = { day: -16, sunset: 34, sunrise: -12, night: -8 };
+const COL = ["#E4173A", "#F7468A", "#FFAA1F", "#FF6B5E", "#FF86B4"], FACE: Partial<Record<Name, number>> = { day: -16, sunset: 34, sunrise: -12, night: -8 };
 
 /** what is taken at the top, at the bottom, on the left and on the right, in pixels */
 export type Free4 = [number, number, number, number];
@@ -37,7 +37,7 @@ export class Home {
     const q = ray(this.air.cam, x, y), f = this.fly, r = this.look(f, x, y, q); this.touched = t; if (r) { if (r.told) this.tell(r.told.text, r.told.sub); return r; }
     if (t - this.lastTap < .35) return null; this.lastTap = t; const w = f.say(); this.tell(w.text, w.sub); if (this.dark > .55) { f.light(q, t); return { play: [["rocket", 1]], shake: 10 }; }
     // one more balloon goes up where the finger was
-    const D = 15, p = q.at.clone().addScaledVector(q.d, D); this.up.push({ b: { x: p.x, y: p.y, z: p.z, r: .01, c: COL[this.n % COL.length], ax: 0, ay: 1, az: 0 }, s: { a: new Vector3(), b: new Vector3(), sag: .01, w: .004, c: [.9, .86, .78] }, t, x: p.x, z: p.z, k: this.n }); if (this.up.length > 14) this.up.shift(); this.base++; return { play: [["inflate", 1]], shake: 8 };
+    const D = 15, cols = few(COL).map(rgb), p = q.at.clone().addScaledVector(q.d, D); this.up.push({ b: { x: p.x, y: p.y, z: p.z, r: .01, c: cols[this.n % cols.length], ax: 0, ay: 1, az: 0 }, s: { a: new Vector3(), b: new Vector3(), sag: .01, w: .004, c: [.9, .86, .78] }, t, x: p.x, z: p.z, k: this.n }); if (this.up.length > 14) this.up.shift(); this.base++; return { play: [["inflate", 1]], shake: 8 };
   }
   private look(f: Flight, x: number, y: number, q: ReturnType<typeof ray>): Answer | null {
     if (f.lead(q, "swing", 0, -2.9, 0, .95)) { f.pushV += 1.0; return { play: [["creak", 1]], shake: 12 }; }
@@ -59,8 +59,8 @@ export class Home {
     this.open += 0; this.door += (this.open - this.door) * (1 - Math.exp(-dt * 2.6)); const m = f.home(n, t, dt, this.door); m.swarm = this.dark * .75; m.swarmUp = t * .012; m.garba = 0; f.sprinkle(.8 - .35 * this.dark, t);
     // balloons she has sent up
     const L = A.loose.list, T = A.threads.list; L.length = T.length = 0; this.up = this.up.filter((u) => t - u.t < 16); for (const u of this.up) { const s = t - u.t, g = clamp(s / .5), rise = Math.max(0, s - .35), e = 1 - (1 - g) ** 3; u.b.r = .30 * (e + .14 * Math.sin(g * Math.PI)); u.b.y = u.b.y + (.55 + .5 * smooth(0, 3, rise)) * dt * (rise > 0 ? 1.6 : 0); u.b.x = u.x + .35 * Math.sin(rise * .7 + u.k) * Math.min(1, rise); u.b.z = u.z; u.b.ax = .10 * Math.sin(s * 1.1 + u.k); u.b.az = .10 * Math.cos(s * .9 + u.k); const q = u.b.r * 1.5; u.s.a.set(u.b.x - u.b.ax * q, u.b.y - q, u.b.z - u.b.az * q); u.s.b.set(u.s.a.x - .12 * Math.sin(s * 1.3), u.s.a.y - 1.1, u.s.a.z); L.push(u.b); T.push(u.s); }
-    // the last evening of the year: the sky over the clouds is full of it
-    if (this.dark > .6 && newYear() && t > this.party) { this.party = t + .7 + Math.random() * 1.5; f.light(ray(A.cam, (Math.random() * 2 - 1) * .85, .15 + Math.random() * .75), t + Math.random() * .3); }
+    // the last evening of the year, or a day to celebrate: the sky over the clouds is full of it
+    if (this.dark > .6 && (newYear() || feast.hello) && t > this.party) { this.party = t + .7 + Math.random() * 1.5; f.light(ray(A.cam, (Math.random() * 2 - 1) * .85, .15 + Math.random() * .75), t + Math.random() * .3); }
     this.count = this.base + f.more; return m;
   }
 }

@@ -8,6 +8,7 @@ import { MenuPage } from "../pages/Menu";
 import { PhotosPage } from "../pages/Photos";
 import { PrintsPage } from "../pages/Prints";
 import { WordsPage } from "../pages/Words";
+import { YoursPage } from "../pages/Yours";
 import { mode, page, toast, type Page } from "./state";
 
 function Open({ p }: { p: Page }) {
@@ -19,7 +20,7 @@ function Open({ p }: { p: Page }) {
     case "deed": return <DeedPage />;
     case "prints": return <PrintsPage photo={p.photo} straight={p.orders} />;
     case "menu": return <MenuPage />;
-    default: return null;
+    case "yours": return <YoursPage />;
   }
 }
 

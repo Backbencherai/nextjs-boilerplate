@@ -94,7 +94,7 @@ export class Palace {
     for (const n of ["swing", "garland"]) s.at[n] = [HANG.x, HANG.y, HANG.z]; const rows = Math.ceil(s.pieces.length / W) * 3, t = s.top;
     this.u = { uPart: { value: this.parts }, uPiece: { value: data(plan(s.pieces, this.T, rows), W, rows, FloatType) }, uPaint: { value: Array.from({ length: 48 }, (_, i) => { const m = s.mats[i]; return m ? new Vector4(...lin(s.paint[m]), KIND[m] ?? 0) : new Vector4(); }) }, uBuild: { value: 99 }, uShift: { value: new Vector3() }, uL1: { value: light }, uL2: { value: lamp }, uGrain: { value: grain }, uTops: { value: new Vector4(t.sky, t.day, t.set, t.rise) }, uTopLamp: { value: t.lamp }, uFoggy: { value: 0 }, uNear: { value: new Vector4() }, uGrow: { value: 1 } };
     const mat = (soft: boolean, g: BufferGeometry) => new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: VERT(soft), fragmentShader: FRAG(soft), uniforms: { ...U, ...this.u, uLo: { value: new Vector3(...g.userData.lo as [number, number, number]) }, uSpan: { value: new Vector3(...g.userData.span as [number, number, number]) } }, side: soft ? 2 : 0 });
-    this.hard = new Mesh(s.hard, mat(false, s.hard)); this.soft = new Mesh(s.soft, mat(true, s.soft)); this.hard.frustumCulled = this.soft.frustumCulled = false; this.group.add(this.hard, this.soft); this.geos = [s.hard, s.soft]; this.pose(0, 0, 0);
+    this.hard = new Mesh(s.hard, mat(false, s.hard)); this.soft = new Mesh(s.soft, mat(true, s.soft)); this.hard.frustumCulled = this.soft.frustumCulled = false; this.group.add(this.hard, this.soft); this.geos = [s.hard, s.soft]; this.pose(0, 0, 0); this.paint(coat);
   }
   /** door: 0 closed to 1 wide open; bell and swing in radians */
   pose(door: number, bell: number, swing: number, twist = 0) {
@@ -102,7 +102,8 @@ export class Palace {
     put("leafL", 0, door * 1.75, 0); put("leafR", 0, -door * 1.75, 0); put("bell", bell * .4, 0, bell); for (const n of ["swing", "garland"]) put(n, swing, HANG.turn + twist, 0);
   }
   part(name: string) { return this.parts[this.s.parts.indexOf(name)]; }
-  /** other colours for the same palace (one that somebody makes for their own person) */
+  /** its own colours, and on top of them the ones somebody has picked for their own person */
+  repaint(p: Partial<Record<string, string>> = coat) { this.paint({ ...this.s.paint, ...p }); }
   paint(p: Partial<Record<string, string>>) { for (const [m, c] of Object.entries(p)) { const i = this.s.mats.indexOf(m); if (i >= 0 && c) { const [r, g, b] = lin(c); (this.u.uPaint.value[i] as Vector4).set(r, g, b, KIND[m] ?? 0); } } }
   static async load(gl: WebGLRenderer, grain: Texture) {
     const [s, ...l] = await Promise.all([shapes("/art/palace.bin"), ...["sky", "day", "set", "rise", "lamp"].map((k) => tex(`/art/light-${k}.webp`))]) as [Shapes, ...Texture[]];
@@ -111,3 +112,5 @@ export class Palace {
   dispose() { this.geos.forEach((g) => g.dispose()); }
 }
 const R1 = new Matrix4(), R2 = new Matrix4();
+/** the colours this house wears instead of its own */
+let coat: Partial<Record<string, string>> = {}; export const wear = (p: Partial<Record<string, string>>) => { coat = p; };

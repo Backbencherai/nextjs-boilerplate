@@ -13,9 +13,10 @@ export async function cut(id: string, w: number, shape: number): Promise<Texture
 /** width and height of an instant picture in metres */
 export const sizeOf = (id: string) => { const long = ratio(id) > 1.1, W = long ? 1.30 : 1, m = .055, pw = W - 2 * m; return { W, H: .06 + pw / (long ? INSTANT.long : INSTANT.tall) + .20, m, pw, ph: pw / (long ? INSTANT.long : INSTANT.tall) }; };
 /** a photo in its whole width; above it the picture goes on a little (only ceiling there), so that it fills a tall arch */
-export async function tall(id: string, w: number, up: number, off: number): Promise<{ map: Texture; shape: number }> {
-  const im = await decode(await file(`/photos/${id}.webp`)), k = w / im.width, h = im.height * k, c = sheet(w, h * (1 + up - off)), g = c.getContext("2d")!, u = h * up; g.save(); g.translate(0, u); g.scale(1, -1); g.drawImage(im, 0, 0, w, h); g.restore();
-  const s = sheet(w / 14, u / 14), q = s.getContext("2d")!; q.drawImage(c, 0, 0, w, u, 0, 0, s.width, s.height); g.imageSmoothingQuality = "high"; const fade = sheet(w, u + 2), f = fade.getContext("2d")!; f.imageSmoothingQuality = "high"; f.drawImage(s, 0, 0, w, u + 2); f.globalCompositeOperation = "destination-in"; const l = f.createLinearGradient(0, 0, 0, u); l.addColorStop(0, "#000"); l.addColorStop(.82, "#000"); l.addColorStop(1, "#0000"); f.fillStyle = l; f.fillRect(0, 0, w, u + 2); g.drawImage(fade, 0, 0); g.drawImage(im, 0, u, w, h); if ("close" in im) im.close(); return { map: skin(c), shape: c.width / c.height };
+export async function tall(id: string, w: number, up: number, off: number) { const im = await decode(await file(`/photos/${id}.webp`)), q = tallOf(im, w, up, off); if ("close" in im) im.close(); return q; }
+export function tallOf(im: CanvasImageSource & { width: number; height: number }, w: number, up: number, off: number): { map: Texture; shape: number } {
+  const k = w / im.width, h = im.height * k, c = sheet(w, h * (1 + up - off)), g = c.getContext("2d")!, u = h * up; g.save(); g.translate(0, u); g.scale(1, -1); g.drawImage(im, 0, 0, w, h); g.restore();
+  const s = sheet(w / 14, u / 14), q = s.getContext("2d")!; q.drawImage(c, 0, 0, w, u, 0, 0, s.width, s.height); g.imageSmoothingQuality = "high"; const fade = sheet(w, u + 2), f = fade.getContext("2d")!; f.imageSmoothingQuality = "high"; f.drawImage(s, 0, 0, w, u + 2); f.globalCompositeOperation = "destination-in"; const l = f.createLinearGradient(0, 0, 0, u); l.addColorStop(0, "#000"); l.addColorStop(.82, "#000"); l.addColorStop(1, "#0000"); f.fillStyle = l; f.fillRect(0, 0, w, u + 2); g.drawImage(fade, 0, 0); g.drawImage(im, 0, u, w, h); const shape = c.width / c.height; return { map: skin(c), shape };
 }
 /** two lines at most, as large as they fit */
 export function lines(g: CanvasRenderingContext2D, text: string, wide: number, high: number, font: string): { px: number; rows: string[] } {
@@ -24,11 +25,13 @@ export function lines(g: CanvasRenderingContext2D, text: string, wide: number, h
 /** two lines of about the same length; a new sentence likes to start a new line */
 function even(g: CanvasRenderingContext2D, words: string[], wide: number) { let best: string[] = [], least = 1e9; for (let i = 1; i < words.length; i++) { const a = words.slice(0, i).join(" "), b = words.slice(i).join(" "), x = g.measureText(a).width, y = g.measureText(b).width; if (Math.max(x, y) > wide) continue; const q = Math.abs(x - y) - (/[.,?!]$/.test(a) ? wide * .55 : 0); if (q < least) { least = q; best = [a, b]; } } return best.length ? best : [words.join(" ")]; }
 /** an instant picture with a few words under it */
-export async function instant(id: string, px = light ? 480 : 640): Promise<Texture> {
-  const s = sizeOf(id), k = px / Math.min(1, s.W), c = sheet(s.W * k, s.H * k), g = c.getContext("2d")!, im = await decode(await file(`/photos/${id}.webp`)), [x, y, a, b] = crop(id, s.pw / s.ph); g.fillStyle = "#fbf8f1"; g.fillRect(0, 0, c.width, c.height);
-  g.drawImage(im, x * im.width, y * im.height, a * im.width, b * im.height, s.m * k, .06 * k, s.pw * k, s.ph * k); if ("close" in im) im.close(); g.strokeStyle = "#2a1c1430"; g.lineWidth = Math.max(1, k * .003); g.strokeRect(s.m * k, .06 * k, s.pw * k, s.ph * k);
-  const note = photo(id).note; if (note) { const q = lines(g, note, s.pw * k, .150 * k, "Kalam, cursive"); g.fillStyle = "#1f2f5c"; g.textAlign = "center"; g.textBaseline = "middle"; q.rows.forEach((r, i) => g.fillText(r, c.width / 2, (.06 + s.ph + .104) * k + (i - (q.rows.length - 1) / 2) * q.px * 1.02)); }
-  return skin(c);
+export async function instant(id: string, px = light ? 480 : 640): Promise<Texture> { const s = sizeOf(id), im = await decode(await file(`/photos/${id}.webp`)), c = framedBy(im, crop(id, s.pw / s.ph), photo(id).note, s, px / Math.min(1, s.W)); if ("close" in im) im.close(); return skin(c); }
+/** the paper around any picture. k: dots in one metre */
+export function framedBy(im: CanvasImageSource & { width: number; height: number }, [x, y, a, b]: readonly [number, number, number, number], note: string, s: ReturnType<typeof sizeOf>, k: number) {
+  const c = sheet(s.W * k, s.H * k), g = c.getContext("2d")!; g.fillStyle = "#fbf8f1"; g.fillRect(0, 0, c.width, c.height);
+  g.drawImage(im, x * im.width, y * im.height, a * im.width, b * im.height, s.m * k, .06 * k, s.pw * k, s.ph * k); g.strokeStyle = "#2a1c1430"; g.lineWidth = Math.max(1, k * .003); g.strokeRect(s.m * k, .06 * k, s.pw * k, s.ph * k);
+  if (note) { const q = lines(g, note, s.pw * k, .150 * k, "Kalam, cursive"); g.fillStyle = "#1f2f5c"; g.textAlign = "center"; g.textBaseline = "middle"; q.rows.forEach((r, i) => g.fillText(r, c.width / 2, (.06 + s.ph + .104) * k + (i - (q.rows.length - 1) / 2) * q.px * 1.02)); }
+  return c;
 }
 
 /** a sheet of paper that bends a little and trembles in the wind */

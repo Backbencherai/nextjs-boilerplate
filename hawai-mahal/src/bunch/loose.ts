@@ -1,7 +1,7 @@
 import { BufferAttribute, DynamicDrawUsage, GLSL3, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, RawShaderMaterial, Sphere, Vector3, type PerspectiveCamera, type Texture } from "three";
 import { FILM, HEAD, LIGHT } from "../engine/glsl";
 import { U } from "../sky/mood";
-import { PARTY, pick, rgb, type Mix } from "./colours";
+import { mixed, pick, rgb, type Mix } from "./colours";
 import { INKED, LATEX } from "./bunch";
 import { random } from "./pack";
 
@@ -31,7 +31,7 @@ export class Loose {
 /** all of them, rising from below past the eye. More and more, until nothing else can be seen; then the last ones leave */
 export class Stream {
   readonly mesh: Mesh; readonly u; /** seconds until the first one, the thickest moment, and the last one is gone */ readonly full = 4.1; readonly end = 7.0; private g = new InstancedBufferGeometry();
-  constructor(shot: Texture, tongue: Texture, n = 3600, mix: Mix = PARTY) {
+  constructor(shot: Texture, tongue: Texture, n = 3600, mix: Mix = mixed()) {
     const g = this.g, rnd = random(22), cols = mix.map((m) => rgb(m[0])), S = new Float32Array(n * 4), C = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) { const s = [rnd(), rnd(), rnd(), rnd()], k = pick(mix, rnd()), q = cols[s[0] < .09 && (k > 9 || k === 7) ? k % 4 : k], v = .88 + .24 * rnd(); S.set(s, i * 4); C.set([q[0] * v, q[1] * v, q[2] * v], i * 3); }
     g.setAttribute("position", new BufferAttribute(new Float32Array([-1, -1, 1, -1, 1, 1, -1, 1]), 2)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute("aS", new InstancedBufferAttribute(S, 4)); g.setAttribute("aC", new InstancedBufferAttribute(C, 3)); g.instanceCount = n; g.boundingSphere = new Sphere(new Vector3(), 1);

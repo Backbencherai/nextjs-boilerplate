@@ -1,5 +1,7 @@
 /* Everything personal lives in this file: the names, what is said on the way, the letters. */
-export const us = { from: "Adarsh", her: "Dewanshi", pet: "Dewuu" };
+export const us = { from: "Adarsh", her: "Dewanshi", pet: "Dewuu", /** what the paper plane writes into the sky */ sky: "Dewanshi" };
+/** a day to celebrate has its own greeting, and fireworks in the evening. Only in palaces that were made for somebody */
+export const feast = { hello: "" };
 /** how many balloons there were in the beginning: one for every time */
 export const MANY = 22000;
 /** on this day there were so many; since then there is one more every day */
@@ -12,7 +14,7 @@ export const heroes = ["058", "059", "062", "063", "049", "047", "054", "046", "
 export const drifting = ["015", "044", "064", "061", "043", "050", "057", "051", "056", "016", "052", "053", "048", "kiss", "069"];
 export const wall = { middle: "037", left: "016", right: "060" };
 export const lanterns = ["041", "040", "038", "039", "042"];
-export const LAST = "014";
+export const last = { photo: "014" };
 
 /** the beginning. at and for in seconds after the first balloon is full */
 export const opening = {

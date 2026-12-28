@@ -1,7 +1,7 @@
 import { BufferAttribute, BufferGeometry, GLSL3, Group, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, NoColorSpace, PerspectiveCamera, RawShaderMaterial, RGBAFormat, Scene, UnsignedByteType, Sphere, Vector2, Vector3, Vector4, WebGLRenderTarget, type Texture, type WebGLRenderer } from "three";
 import { FILM, HEAD, LIGHT } from "../engine/glsl";
 import { U } from "../sky/mood";
-import { PARTY, pick, rgb, type Mix } from "./colours";
+import { mixed, pick, rgb, type Mix } from "./colours";
 import { COUNT, pack, random, type Packed } from "./pack";
 import { balloon } from "./shape";
 import type { Ray } from "../story/finger";
@@ -74,7 +74,7 @@ void main(){vec4 t=texture(uShot,vT,uBias);float a=t.a;a=sat((a-.5)/max(fwidth(a
 
 export class Bunch {
   readonly mesh: Mesh; readonly group = new Group(); private g: InstancedBufferGeometry; private m: RawShaderMaterial; readonly n: number; readonly strings: Strings; readonly u;
-  constructor(gl: WebGLRenderer, readonly p: Packed, foot: Vector3, tongue: Texture, mix: Mix = PARTY) {
+  constructor(gl: WebGLRenderer, readonly p: Packed, foot: Vector3, tongue: Texture, mix: Mix = mixed()) {
     const N = p.n, order = Uint32Array.from({ length: N }, (_, i) => i), deep = Float32Array.from({ length: N }, (_, i) => Math.min(p.da[i], p.db[i] * 1.05)); order.sort((x, y) => deep[x] - deep[y]); this.n = N; const rnd = random(5), cols = mix.map((m) => rgb(m[0]));
     const A = new Float32Array(N * 4), B = new Float32Array(N * 4), C = new Float32Array(N * 4), S = new Float32Array(N), l = [0, 1, 2, 3].map(() => new Uint8Array(N * 3));
     for (let k = 0; k < N; k++) { const i = order[k]; A.set(p.a.subarray(i * 4, i * 4 + 4), k * 4); B.set(p.b.subarray(i * 4, i * 4 + 4), k * 4); for (let c = 0; c < 3; c++) { l[0][k * 3 + c] = p.la[i * 6 + c * 2]; l[1][k * 3 + c] = p.la[i * 6 + c * 2 + 1]; l[2][k * 3 + c] = p.lb[i * 6 + c * 2]; l[3][k * 3 + c] = p.lb[i * 6 + c * 2 + 1]; } const q = cols[pick(mix, rnd())], v = .86 + .26 * rnd(), tint = (rnd() - .5) * .06; C.set([q[0] * v * (1 + tint), q[1] * v, q[2] * v * (1 - tint), .02 + .96 * rnd()], k * 4); S[k] = rnd(); }

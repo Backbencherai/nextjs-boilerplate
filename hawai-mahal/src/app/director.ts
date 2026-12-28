@@ -45,12 +45,14 @@ const SAID = Object.values(opening);
 const CUES: [number, string, number, (number | number[])?][] = [[.02, "yes", 1, [24, 60, 16]], [.5, "leave", .8], [AT.stream - .15, "stream", 1], [AT.cut - .42, "pass", 1, 26], [AT.chalk, "chalk", .8], [AT.build, "build", 1], [AT.bunch, "gather", 1], [AT.tie, "rope", .8], [AT.tight - .2, "tight", 1, [10, 40, 14, 30, 18]], [AT.tear - .55, "crack", .9], [AT.tear, "tear", 1, [60, 30, 90, 30, 50, 40, 30]], [AT.lift + .2, "lift", 1], [AT.white - 1.4, "cloud", .9], [AT.blue + .1, "blue", 1], [AT.title + .1, "sign", 1, [14, 60, 10]]];
 /** the sounds of the way */
 const ON: Partial<Record<Leg, [number, string, number, (number | number[])?][]>> = {
-  door: [[.30, "gust", .5], [.62, "bell", .22]], photos: [...heroes.map((_, i) => [(i + .72) / (heroes.length + .62), "paper", .55] as [number, string, number]), ...heroes.map((_, i) => [(i + .80) / (heroes.length + .62), "note", i] as [number, string, number])],
+  door: [[.30, "gust", .5], [.62, "bell", .22]], 
   lift: [[.10, "gust", .6], [.55, "blue", .45]], swing: [[.04, "gust", .7], [.24, "creak", .5], [.40, "creak", .4], [.50, "write", 1], [.62, "write", .8], [.74, "write", .8], [.92, "gust", .6]],
   storm: [[.165, "thunder", .8, [40, 40, 90]], [.215, "thunder", .7, 60], [.27, "thunder", .9, [50, 30, 70]], [.30, "pops", .7, [10, 40, 10, 60, 10]], [.355, "thunder", .6, 40], [.45, "hush", .8], [.72, "thunder", .35], [.875, "again", 1, [8, 60, 8, 60, 8, 60, 8]], [.985, "yes", .7]],
   night: [[.02, "gust", .5], [.37, "flame", .6], [.46, "flame", .6], [.55, "flame", .6], [.64, "flame", .6], [.73, "flame", .6], [.92, "birds", .8]], heart: [[.03, "whirl", 1, [10, 50, 14]], [.27, "yes", .8, [20, 90, 14]], [.60, "door", 1, 14], [.70, "blue", .7], [.885, "always", 1, [20, 90, 14]]],
 };
-const cue = (id: Leg, a: number, b: number) => { for (const [at, n, k, z] of ON[id] ?? []) if (a < at && b >= at) { play(n, k); if (z) shake(z); } };
+/** every photo rustles, and plays its own note */
+const past = (): [number, string, number, (number | number[])?][] => heroes.flatMap((_, i) => [[(i + .72) / (heroes.length + .62), "paper", .55], [(i + .80) / (heroes.length + .62), "note", i]] as [number, string, number][]);
+const cue = (id: Leg, a: number, b: number) => { for (const [at, n, k, z] of id === "photos" ? past() : ON[id] ?? []) if (a < at && b >= at) { play(n, k); if (z) shake(z); } };
 
 /** one picture: what has to be seen now */
 function scene(dt: number): Now | null {
