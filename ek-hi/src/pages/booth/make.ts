@@ -1,0 +1,71 @@
+import { balloon, house, sky } from "../../app/camera";
+import { us } from "../../content";
+import { decode, file } from "../../engine/assets";
+import { crop, known, photo, ratio } from "../../photos";
+import { arch, HAND, head, lines, onPlate, paper, ready, round, scoop, SHOW, stampPath, TEXT, wall, windowAt, wrap, type G } from "../draw";
+import { shots, type Item } from "./keep";
+
+/* Everything one can order is drawn here, big enough to be printed. */
+export const LOOKS = { poster: ["Palace window", "Travel poster", "Big photo"], postcard: ["Air mail", "Full picture"], polaroid: ["White", "Palace pink"] } as const;
+/** a photo that was taken with the phone on its side */
+export const lying = (id: string) => known(id) && ratio(id) > 1.1;
+/** cards and instant photos lie or stand like the photo on them, so that nobody is cut in half */
+export const shapeOf = (it: Pick<Item, "what" | "photo">) => { const l = lying(it.photo); return it.what === "poster" ? .707 : it.what === "postcard" ? (l ? 1.41 : .709) : l ? 1.216 : .822; };
+export const SIZES = { poster: [["A4", "21 x 29.7 cm"], ["A3", "30 x 42 cm"], ["A2", "42 x 59 cm"]], postcard: [["A6", "14.8 x 10.5 cm"]], polaroid: [["Classic", "8.8 x 10.7 cm"], ["Big", "12 x 14.6 cm"]] } as const;
+const two = () => `${us.her} and ${us.from}`;
+/** what it is called when nobody wrote anything */
+export const titleOf = (it: Pick<Item, "photo" | "text">) => it.text.trim() || (known(it.photo) ? photo(it.photo).note : "") || two();
+
+type Got = { im: ImageBitmap | HTMLImageElement; own: boolean };
+/** one of our photos, or one that was taken in the palace window (id.0, id.1 and id.2 when there are three) */
+async function picture(id: string): Promise<Got> {
+  if (known(id)) return { im: await decode(await file(`/photos/${id}.webp`)), own: false }; const [sid, k] = id.split("."), b = (await shots()).find((q) => q.id === sid)?.pics[Number(k) || 0]; if (!b) throw new Error("this picture is not on this phone"); return { im: await decode(b), own: true };
+}
+const NAVY = "#14306e", RED = "#c4173d", CREAM = "#fffaf0", SMALL = "Hawai Mahal, No. 22000, above the clouds";
+const soft = (g: G, u: number, blur: number, y: number, c: string, f: () => void) => { g.save(); g.shadowColor = c; g.shadowBlur = blur * u; g.shadowOffsetY = y * u; f(); g.restore(); };
+/** paper that has been lying in the sun a little */
+const cream = (g: G, w: number, h: number) => { const f = g.createLinearGradient(0, 0, w, h); f.addColorStop(0, "#fffdf6"); f.addColorStop(1, "#f6eddb"); g.fillStyle = f; g.fillRect(0, 0, w, h); };
+/** the stamp with our palace on it, w wide */
+async function stamp(g: G, x: number, y: number, w: number) {
+  const k = w / 66, h = await house(700); g.save(); g.textAlign = "center"; g.translate(x, y); g.scale(k, k); g.shadowColor = "#3a240a66"; g.shadowBlur = 5 * k; g.shadowOffsetY = 1.2 * k; g.fillStyle = "#fffdf6"; g.fill(new Path2D(stampPath())); g.shadowColor = "transparent"; const f = g.createLinearGradient(0, 5, 0, 66); f.addColorStop(0, "#4f9fe0"); f.addColorStop(1, "#d8eefb"); g.fillStyle = f; g.fillRect(5, 5, 56, 61); if (h) g.drawImage(h, 33 - 57 * .52 / 2, 7, 57 * .52, 57); g.fillStyle = "#123a93"; g.fillRect(5, 65, 56, 12); g.fillStyle = "#fff8e6"; g.font = `400 7.6px ${SHOW}`; g.fillText("हवाई डाक", 33, 73.6); g.restore();
+}
+/** the round mark of the post office up here, and its waves */
+function mark(g: G, x: number, y: number, r: number, wave: number) {
+  g.save(); g.textAlign = "center"; g.translate(x, y); g.rotate(-.16); g.globalAlpha = .74; g.globalCompositeOperation = "multiply"; g.strokeStyle = g.fillStyle = "#1d2f66"; g.lineWidth = r * .050; g.beginPath(); g.arc(0, 0, r, 0, 7); g.stroke(); g.lineWidth = r * .028; g.beginPath(); g.arc(0, 0, r * .60, 0, 7); g.stroke(); g.textBaseline = "middle"; g.font = `600 ${r * .25}px ${TEXT}`; round(g, "HAWAI MAHAL", 0, r * .80, false, r * .03); round(g, "ABOVE THE CLOUDS", Math.PI, r * .80, true, r * .01); g.font = `400 ${r * .36}px ${SHOW}`; g.fillText("22000", 0, r * .03); g.lineWidth = r * .045; for (let i = 0; i < 5; i++) { g.beginPath(); for (let k = 0; k <= 40; k++) g[k ? "lineTo" : "moveTo"](r * 1.06 + (k / 40) * wave, (i - 2) * r * .32 + Math.sin((k / 40) * Math.PI * 6) * r * .07); g.stroke(); } g.restore();
+}
+
+/** draws one thing, w pixels wide */
+export async function make(it: Pick<Item, "what" | "look" | "photo" | "text">, w: number): Promise<HTMLCanvasElement> {
+  await ready(); const p = await picture(it.photo), h = Math.round(w / shapeOf(it)), [c, g] = paper(w, h), u = w / 1000, title = titleOf(it), x = w / 2, wide = lying(it.photo);
+  const fill = (X: number, Y: number, W: number, H: number) => { const { im } = p, want = W / H, r = im.width / im.height, q = p.own ? [r > want ? (1 - want / r) / 2 : 0, r > want ? 0 : (1 - r / want) * .34, r > want ? want / r : 1, r > want ? 1 : r / want] : crop(it.photo, want); g.drawImage(im, q[0] * im.width, q[1] * im.height, q[2] * im.width, q[3] * im.height, X, Y, W, H); };
+  /** a line in small letters */ const small = (t: string, y: number, c = NAVY, s = 27) => { g.fillStyle = c; g.font = `500 ${s * u}px ${TEXT}`; g.fillText(t, x, y * u, 900 * u); };
+  if (it.what === "poster" && it.look === 0) {
+    await wall(g, "pink", 0, 0, w, h, 330 * u); g.fillStyle = NAVY;
+    if (wide) { g.fillStyle = CREAM; soft(g, u, 10, 4, "#8a2f2466", () => { g.font = `400 ${158 * u}px ${SHOW}`; g.fillText("हवाई महल", x, 196 * u); }); soft(g, u, 34, 20, "#7a2a2088", () => { g.fillStyle = "#ef9583"; g.fillRect(52 * u, 262 * u, 896 * u, 690 * u); }); const H = await windowAt(g, "wide", "pink", 46 * u, 252 * u, 908 * u, fill, two()), y = 252 + H / u, t = head(g, title, 860 * u, 250 * u, 104 * u); g.fillStyle = NAVY; lines(g, t, x, (y + (1330 - y) / 2) * u); small(SMALL, 1362); }
+    else { soft(g, u, 34, 20, "#7a2a2088", () => { g.fillStyle = "#ef9583"; g.fillRect(74 * u, 44 * u, 852 * u, 1160 * u); }); await windowAt(g, "tall", "pink", 66 * u, 34 * u, 868 * u, fill, two()); const t = head(g, title, 860 * u, 118 * u, 66 * u); g.fillStyle = NAVY; lines(g, t, x, 1288 * u); small(SMALL, 1382, NAVY, 24); }
+  } else if (it.what === "poster" && it.look === 1) {
+    const s = await sky("sunset", wide ? [.30, .03, .26, .865] : [.44, .03, .26, .865], Math.min(2200, Math.round(w))), H = await house(Math.min(1500, Math.round(Math.max(700, (wide ? 640 : 800) * u) / 100) * 100)); g.drawImage(s, 0, 0, w, h); let f = g.createLinearGradient(0, 0, 0, 330 * u); f.addColorStop(0, "#2a1c55b0"); f.addColorStop(1, "#2a1c5500"); g.fillStyle = f; g.fillRect(0, 0, w, 330 * u);
+    soft(g, u, 26, 6, "#1b123c99", () => { g.fillStyle = CREAM; g.font = `400 ${204 * u}px ${SHOW}`; g.fillText("हवाई महल", x, 214 * u); }); g.fillStyle = "#ffe2b0"; g.font = `400 ${45 * u}px ${SHOW}`; g.fillText("A castle in the air, for two", x, 284 * u);
+    const door = (X: number, Y: number, W: number, H1: number) => { const cut = (d: number) => { const [a, b, k, q] = [(X + d) * u, (Y + d) * u, (W - 2 * d) * u, (H1 - 2 * d) * u]; if (wide) scoop(g, a, b, k, q, (34 - d * .5) * u); else arch(g, a, b, k, q, 7, 1.02); }; soft(g, u, 46, 20, "#1b123caa", () => { g.fillStyle = CREAM; cut(0); g.fill(); }); g.save(); cut(17); g.clip(); fill((X + 17) * u, (Y + 17) * u, (W - 34) * u, (H1 - 34) * u); g.restore(); g.strokeStyle = "#c98f2f"; g.lineWidth = 3 * u; cut(9); g.stroke(); };
+    if (wide) { door(48, 334, 904, 552); if (H) { const k = 500; g.drawImage(H, (948 - k * .52) * u, 884 * u, k * .52 * u, k * u); } g.textAlign = "left"; const t = head(g, title, 590 * u, 270 * u, 92 * u); soft(g, u, 16, 4, "#1b123ccc", () => { g.fillStyle = CREAM; lines(g, t, 60 * u, 1072 * u); }); g.font = `500 ${31 * u}px ${TEXT}`; g.fillStyle = "#ffe2b0"; soft(g, u, 12, 3, "#1b123ccc", () => wrap(g, `Daily flights for ${two()}. Two seats, both taken.`, 590 * u).forEach((l, i) => g.fillText(l, 60 * u, (1262 + i * 42) * u))); g.textAlign = "center"; }
+    else { door(48, 346, 560, 776); if (H) { const k = 742; g.drawImage(H, (612 + (376 - k * .52) / 2) * u, 336 * u, k * .52 * u, k * u); } const b = g.createLinearGradient(0, 1160 * u, w, 1380 * u); b.addColorStop(0, "#2b61d0"); b.addColorStop(.5, "#123a93"); b.addColorStop(1, "#0c2c70"); soft(g, u, 30, 12, "#1b123c99", () => { g.fillStyle = b; g.beginPath(); g.roundRect(48 * u, 1164 * u, 904 * u, 206 * u, 26 * u); g.fill(); }); g.strokeStyle = CREAM; g.lineWidth = 6 * u; g.beginPath(); g.roundRect(60 * u, 1176 * u, 880 * u, 182 * u, 18 * u); g.stroke(); const t = head(g, title, 800 * u, 96 * u, 60 * u); g.fillStyle = CREAM; lines(g, t, x, 1240 * u); g.fillStyle = "#cfe0ff"; g.font = `500 ${27 * u}px ${TEXT}`; g.fillText(`Daily flights for ${two()}. Two seats, both taken.`, x, 1328 * u, 800 * u); }
+  } else if (it.what === "poster") {
+    cream(g, w, h); const m = 56, H = wide ? 556 : 1010, y = wide ? 150 : m; if (wide) { g.fillStyle = RED; g.font = `400 ${66 * u}px ${SHOW}`; g.fillText("हवाई महल", x, 106 * u); } fill(m * u, y * u, w - 2 * m * u, H * u); const b = await balloon("#E4173A", 420), yy = y + H, t = head(g, title, (wide ? 860 : 700) * u, (wide ? 330 : 190) * u, (wide ? 118 : 84) * u, `400 #px ${SHOW}`, 1.12);
+    if (wide) { g.fillStyle = RED; lines(g, t, x, (yy + 250) * u); if (b) g.drawImage(b, x - 44 * u, 1148 * u, 88 * u, 110 * u); small(two(), 1316, NAVY, 36); small(SMALL, 1364, "#5a6480", 25); }
+    else { g.textAlign = "left"; g.fillStyle = RED; lines(g, t, m * u, 1190 * u); g.fillStyle = NAVY; g.font = `600 ${33 * u}px ${TEXT}`; g.fillText(two(), m * u, 1324 * u); g.fillStyle = "#5a6480"; g.font = `500 ${24 * u}px ${TEXT}`; g.fillText(SMALL, m * u, 1362 * u); if (b) g.drawImage(b, 818 * u, 1126 * u, 126 * u, 157 * u); }
+  } else if (it.what === "postcard" && it.look === 0) {
+    cream(g, w, h); const e = 26 * u; g.save(); g.beginPath(); g.rect(0, 0, w, h); g.rect(e, e, w - 2 * e, h - 2 * e); g.clip("evenodd"); const C = ["#d4123f", CREAM, "#1d4fb5", CREAM], q = 40 * u; g.translate(0, 0); for (let i = -Math.ceil(h / q); i < Math.ceil(w / q) + 1; i++) { g.fillStyle = C[((i % 4) + 4) % 4]; g.beginPath(); g.moveTo(i * q, h); g.lineTo((i + 1) * q, h); g.lineTo((i + 1) * q + h, 0); g.lineTo(i * q + h, 0); g.fill(); } g.restore();
+    const label = (X: number, Y: number) => { g.fillStyle = "#1d4fb5"; g.beginPath(); g.roundRect(X * u, Y * u, 196 * u, 62 * u, 6 * u); g.fill(); g.fillStyle = CREAM; g.textAlign = "center"; g.font = `400 ${32 * u}px ${SHOW}`; g.fillText("हवाई डाक", (X + 98) * u, (Y + 30) * u); g.font = `600 ${17 * u}px ${TEXT}`; g.fillText("By balloon", (X + 98) * u, (Y + 51) * u); }, hand = (t: string, X: number, Y: number, W: number, H: number, s: number, c = "#1b2f66") => { g.textAlign = "left"; const k = head(g, t, W * u, H * u, s * u, `400 #px ${HAND}`, 1.12); g.fillStyle = c; lines(g, k, X * u, Y * u); }, to = (X: number, Y: number, W: number, step = 56) => { [us.pet || us.her, "Hawai Mahal", "No. 22000", "above the clouds"].forEach((t, i) => { const yy = Y + i * step; g.strokeStyle = "#1b2f6655"; g.lineWidth = 2 * u; g.beginPath(); g.moveTo(X * u, (yy + 12) * u); g.lineTo((X + W) * u, (yy + 12) * u); g.stroke(); g.textAlign = "left"; g.fillStyle = i ? "#1b2f66" : RED; g.font = `400 ${(i ? 34 : 42) * u}px ${HAND}`; g.fillText(t, (X + 6) * u, yy * u, W * u); }); };
+    if (wide) { fill(52 * u, 52 * u, 580 * u, 372 * u); hand(title, 56, 545, 570, 190, 60); g.strokeStyle = "#1b2f6644"; g.lineWidth = 2 * u; g.beginPath(); g.moveTo(662 * u, 60 * u); g.lineTo(662 * u, 650 * u); g.stroke(); await stamp(g, 812 * u, 52 * u, 134 * u); mark(g, 782 * u, 190 * u, 66 * u, 120 * u); label(690, 292); to(692, 446, 252); }
+    else { fill(52 * u, 52 * u, 896 * u, 900 * u); hand(title, 60, 1090, 510, 200, 62); label(60, 1290); await stamp(g, 796 * u, 968 * u, 152 * u); mark(g, 706 * u, 1074 * u, 78 * u, 150 * u); to(616, 1204, 332, 46); }
+  } else if (it.what === "postcard") {
+    // the words have a place of their own, so nothing lies on the photo
+    const b = (wide ? 138 : 174) * u, y = h - b, f = g.createLinearGradient(0, y, w, h); fill(0, 0, w, y); f.addColorStop(0, "#2b61d0"); f.addColorStop(.5, "#123a93"); f.addColorStop(1, "#0c2c70"); g.fillStyle = f; g.fillRect(0, y, w, b); g.fillStyle = CREAM; g.fillRect(0, y - 7 * u, w, 7 * u); g.strokeStyle = CREAM; g.lineWidth = 3.5 * u; g.beginPath(); g.roundRect(16 * u, y + 11 * u, w - 32 * u, b - 27 * u, 14 * u); g.stroke();
+    const t = head(g, title, 880 * u, (wide ? 58 : 92) * u, (wide ? 46 : 58) * u, `400 #px ${SHOW}`, 1.06); g.fillStyle = CREAM; lines(g, t, x, y + (wide ? 50 : 68) * u); g.fillStyle = "#ffe2b0"; g.font = `500 ${(wide ? 22 : 24) * u}px ${TEXT}`; g.fillText("Greetings from Hawai Mahal, above the clouds", x, h - (wide ? 36 : 40) * u, 860 * u);
+  } else {
+    const pink = it.look === 1, m = (wide ? 50 : 66) * u, W = w - 2 * m, H = wide ? 640 * u : W; if (pink) await wall(g, "pink", 0, 0, w, h, 330 * u); else cream(g, w, h);
+    if (pink) { g.strokeStyle = CREAM; g.lineWidth = 7 * u; g.strokeRect(22 * u, 22 * u, w - 44 * u, h - 44 * u); soft(g, u, 18, 8, "#7a2a2088", () => { g.fillStyle = CREAM; g.fillRect(m - 12 * u, m - 12 * u, W + 24 * u, H + 24 * u); }); } fill(m, m, W, H); if (!pink) { g.strokeStyle = "#0000002a"; g.lineWidth = 2 * u; g.strokeRect(m, m, W, H); }
+    const y0 = m + H + (pink ? 12 * u : 0), y1 = h - (pink ? 26 * u : 0), mid = (y0 + y1) / 2 - (pink ? 0 : 6 * u); if (pink) { const ph = (wide ? 74 : 104) * u, b = g.createLinearGradient(0, mid - ph / 2, w, mid + ph / 2), W2 = 850 * u; b.addColorStop(0, "#2b61d0"); b.addColorStop(.5, "#123a93"); b.addColorStop(1, "#0c2c70"); soft(g, u, 14, 6, "#7a2a2088", () => { g.fillStyle = b; g.beginPath(); g.roundRect(x - W2 / 2, mid - ph / 2, W2, ph, 14 * u); g.fill(); }); g.strokeStyle = CREAM; g.lineWidth = 4 * u; g.beginPath(); g.roundRect(x - W2 / 2 + 7 * u, mid - ph / 2 + 7 * u, W2 - 14 * u, ph - 14 * u, 9 * u); g.stroke(); const t = head(g, title, W2 * .90, ph * .80, ph * .56); if (t.l.length > 1) { g.fillStyle = CREAM; lines(g, t, x, mid); } else onPlate(g, title, x - W2 / 2, mid - ph / 2, W2, ph); } else { const t = head(g, title, 860 * u, (wide ? 96 : 166) * u, (wide ? 68 : 84) * u, `400 #px ${HAND}`, 1.06); g.fillStyle = "#1b2f66"; lines(g, t, x, mid); }
+  }
+  if ("close" in p.im) p.im.close(); return c;
+}
