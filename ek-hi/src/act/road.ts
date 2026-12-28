@@ -1,4 +1,5 @@
 import { Vector3, type Texture } from "three";
+import type { Ray } from "../story/finger";
 import { LANGUAGES } from "../lib/languages";
 import { light } from "../engine/light";
 import type { Air } from "../story/air";
@@ -11,10 +12,11 @@ import { Tiles } from "../world/tiles";
 
 /* A hundred and seventeen tiles as tall as a chair, one for every language. What it says is on the back of each: one can read
    it as soon as it lies. */
-const K = .4 / 4.8, STEP = .026 * 100 * K, N = LANGUAGES.length, COLS = 13;
+const K = .4 / 4.8, STEP = .026 * 100 * K, N = LANGUAGES.length; export const COLS = 13;
 const PAIRS: [string, string][] = [[DYE.ivory, DYE.red], [DYE.red, DYE.ivory], [DYE.yellow, "#6E1020"], [DYE.green, "#FFF1D6"], [DYE.pink, "#FFF3E2"], [DYE.blue, "#F6CB72"], [DYE.rust, "#FFF3DC"], [DYE.leaf, "#FFF1D6"], [DYE.violet, "#FFE9D2"]];
-/** all the words on one picture */
-export function words(list = LANGUAGES): Texture {
+/** all the words on one picture. It is only painted once */
+let all: Texture | null = null; export const words = () => (all ??= paint());
+function paint(list = LANGUAGES): Texture {
   const s = light ? 128 : 192, rows = Math.ceil(list.length / COLS), c = document.createElement("canvas"); c.width = COLS * s; c.height = rows * s; const g = c.getContext("2d")!; g.textAlign = "center"; g.textBaseline = "alphabetic";
   list.forEach((l, i) => {
     const x = (i % COLS) * s, y = Math.floor(i / COLS) * s, [bg, ink] = PAIRS[(i * 4 + Math.floor(i / 9)) % PAIRS.length]; g.fillStyle = bg; g.fillRect(x, y, s, s); g.fillStyle = ink; const font = (px: number) => `${px}px ${FONT}, "Noto Serif", "Noto Sans", serif`, words = l.text.split(" ");
@@ -35,6 +37,7 @@ export class Road {
   at(p: number, l: Look, aspect: number) {
     const wide = clamp((aspect - .6) / 1.1), n = (this.n = mix(-2, N + 4, p)); this.tiles.u.uWave.value = n; const s = n * STEP, back = this.path.at(s - mix(1.32, 1.5, wide)), now = this.path.at(s + mix(.10, .35, wide)); this.eye.set(back[0] + mix(.10, -.5, wide), mix(1.06, .86, wide), back[1]); this.spot.set(now[0], .10, now[1]); l.shot.at.copy(this.eye); l.shot.to.copy(this.spot); l.shot.fov = mix(44, 38, wide); l.shot.near = .05; l.focus = this.eye.distanceTo(this.spot); l.soft = .16; l.blur = .02; l.mid.set(now[0], .1, now[1] - .4); l.reach = 2.6; l.wide = 2.6; l.deep = 20; l.sway = .12;
   }
-  /** which one is under this spot of the screen */
+  /** which one is under the finger, or -1 */
+  under(q: Ray): number { let best = -1, near = .19; for (const h of [.02, .1, .2, .3, .4]) { const t = (h - q.at.y) / q.d.y; if (!(t > 0)) continue; const x = q.at.x + q.d.x * t, z = q.at.z + q.d.z * t; for (let k = Math.max(0, Math.floor(this.n) - 12); k < Math.min(N, this.n + 22); k++) { const lies = k < this.n - 1, [px, pz, f] = this.path.at(k * STEP + (lies ? .24 : 0)); if (lies ? h > .1 : false) continue; const d = Math.hypot(x - px, z - pz) + (lies ? 0 : h * .02); void f; if (d < near) { near = d; best = k; } } } return best; }
   get count() { return N; }
 }

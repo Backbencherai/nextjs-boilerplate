@@ -1,4 +1,4 @@
-import { Color, Vector3, type Texture } from "three";
+import { Color, Vector3, Vector4, type Texture } from "three";
 
 /* The light of a moment: where the sun stands, how blue the shadows are, how a picture of it is developed. Two moments can
    melt into each other, and everything that is drawn looks into the same numbers. */
@@ -16,7 +16,7 @@ export const MOODS: Record<Name, Mood> = {
 };
 const c3 = () => ({ value: new Color() }), v3 = () => ({ value: new Vector3() });
 /** what the shaders look at */
-export const U = { uSunDir: v3(), uSunC: c3(), uUp: c3(), uSide: c3(), uDown: c3(), uGrade: v3(), uEnv: { value: null as Texture | null }, uEnvRow: v3(), uLow: c3(), uGlowC: c3(), uDisc: { value: 0 }, uStars: { value: 0 }, uTime: { value: 0 }, uWind: { value: new Vector3(.4, 0, .1) } };
+export const U = { uSunDir: v3(), uSunC: c3(), uUp: c3(), uSide: c3(), uDown: c3(), uGrade: v3(), uEnv: { value: null as Texture | null }, uEnvRow: v3(), uLow: c3(), uGlowC: c3(), uDisc: { value: 0 }, uStars: { value: 0 }, uTime: { value: 0 }, uWind: { value: new Vector3(.4, 0, .1) }, /** a flame near the tiles: where, and how bright */ uFire: { value: new Vector4() } };
 export const toward = ([az, el]: [number, number], out = new Vector3()) => { const a = (az * Math.PI) / 180, e = (el * Math.PI) / 180; return out.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)); };
 /** a heart that beats: two strokes, then rest. x: how many beats have gone by */
 export const pulse = (x: number) => { const up = (q: number) => { const g = Math.min(1, q / .09); return g * g * (3 - 2 * g); }, a = x - Math.floor(x), b = (a + .78) % 1; return up(a) * Math.exp(-a * 5.5) + .62 * up(b) * Math.exp(-b * 6.5); };

@@ -22,7 +22,7 @@ export class Air {
   /** what the first picture needs. fine: how much of the salt is worked out (tests take less) */
   async first(at: Name = "dawn", fine = light ? .5 : 1) { this.grain = grain(); const s = salt(this.stage.gl, fine), [env] = await Promise.all([tex("/sky/env.webp"), this.hour(at)]); U.uEnv.value = env; this.ground = new Ground(s, this.grain, this.sky.u); this.sky.show(at); this.scene.add(this.sky.mesh, this.ground.mesh, this.dust.mesh); }
   /** another time of day; it comes when it is needed */
-  hour(n: Name) { let p = this.coming.get(n); if (!p) { p = tex(`/sky/${n}.webp`, light ? { wide: 2560 } : {}).then((t) => { this.sky.add(n, t); this.stage.gl.initTexture(t); }).catch(() => { this.coming.delete(n); }); this.coming.set(n, p); } return p; }
+  hour(n: Name) { let p = this.coming.get(n); if (!p) { p = tex(`/sky/${n}.webp`, light ? { wide: 2560 } : {}).then((t) => { this.sky.add(n, t); this.stage.gl.initTexture(t); if (n === "night") return tex("/sky/moon.webp").then((m) => this.sky.moon(m)); }).catch(() => { this.coming.delete(n); }); this.coming.set(n, p); } return p; }
   draw(l: Look) {
     const { stage, cam, sky, ground } = this, { gl } = stage, s = l.shot; void this.hour(l.a); void this.hour(l.b); const t = l.a === l.b ? 0 : l.t; U.uTime.value = this.time; setMood(l.a, l.b, t, l.sun); sky.show(l.a, l.b, t);
     // a phone that is tilted moves the eye a little

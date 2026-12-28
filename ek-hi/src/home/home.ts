@@ -1,73 +1,72 @@
 import { signal } from "@preact/signals";
-import { Vector3 } from "three";
-import type { Free, Thread } from "../bunch/loose";
-import { few, rgb } from "../bunch/colours";
+import type { Pair } from "../act/pair";
 import { feast, MANY, SINCE } from "../content";
-import { U, type Name } from "../sky/mood";
-import { still, type Air, type Now } from "../story/air";
+import { LANGUAGES } from "../lib/languages";
+import type { Name } from "../sky/mood";
+import type { Air } from "../story/air";
 import { ray, type Answer } from "../story/finger";
-import type { Flight } from "../story/flight";
-import { clamp, mix, smooth } from "../story/track";
+import { Look, type Box } from "../story/look";
+import { clamp, mix, smooth, track } from "../story/track";
+import { COLS, words } from "../act/road";
+import { Sparks } from "../world/sparks";
+import { Tiles, type Tile } from "../world/tiles";
 
-/* Where she lands: the palace under a heart of balloons, in a sky that has the same time as hers. */
-const HOURS: [number, Name, Name][] = [[4.7, "night", "sunrise"], [6.9, "sunrise", "day"], [15.9, "day", "sunset"], [18.5, "sunset", "night"]], LONG = 1.25;
+/* Where she lands: two tiles that hold each other, in a desert that has the same time as she has. */
+const HOURS: [number, Name, Name, number][] = [[4.9, "night", "dawn", 1.1], [7.4, "dawn", "day", 1.7], [16.2, "day", "sunset", 1.4], [18.4, "sunset", "dusk", .6], [19.3, "dusk", "night", .9]];
 /** which two skies, and how much of the second one, at this hour (0 to 24) */
-export function moment(h: number): [Name, Name, number] { let now: Name = "night"; for (const [at, a, b] of HOURS) { if (h < at) return [now, now, 0]; if (h < at + LONG) return [a, b, smooth(at, at + LONG, h)]; now = b; } return [now, now, 0]; }
+export function moment(h: number): [Name, Name, number] { let now: Name = "night"; for (const [at, a, b, long] of HOURS) { if (h < at) return [now, now, 0]; if (h < at + long) return [a, b, smooth(at, at + long, h)]; now = b; } return [now, now, 0]; }
+/** where the sun stands. In the morning and in the evening it is right between the two of them */
+const SUN = track([[4.9, 0, -2], [6, 0, 2.6], [7.4, 0, 6], [9.2, -60, 27], [12, -115, 42], [15, -95, 38], [16.4, -40, 22], [17.6, 0, 6.5], [18.4, 0, 3.2], [19.3, 0, .4], [20.2, 0, -3]]);
+/** how high the moon is */
+const MOON = (h: number) => 2.2 * (h > 12 ? smooth(19.5, 20.6, h) : 1 - smooth(4.9, 5.9, h));
 export const clock = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60; };
 /** how many times it has been said until today */
 export const today = () => { const d = new Date(), a = Date.UTC(SINCE[0], SINCE[1] - 1, SINCE[2]), b = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()); return MANY + Math.max(0, Math.round((b - a) / 864e5)); };
 /** the last evening of a year, and the first day of the next one */
 export const newYear = (d = new Date()) => (d.getMonth() === 11 && d.getDate() === 31 && d.getHours() >= 17 ? d.getFullYear() + 1 : d.getMonth() === 0 && d.getDate() === 1 ? d.getFullYear() : 0);
-const COL = ["#E4173A", "#F7468A", "#FFAA1F", "#FF6B5E", "#FF86B4"], FACE: Partial<Record<Name, number>> = { day: -16, sunset: 34, sunrise: -12, night: -8 };
-
 /** the hour she has chosen, or null: her own clock */
 export const chosen = signal<number | null>(null);
 /** the name of the sky one sees at her hour */
 export function moodNow(): Name { const [a, b, k] = moment(chosen.value ?? clock()); return k > .5 ? b : a; }
-
 /** what is taken at the top, at the bottom, on the left and on the right, in pixels */
 export type Free4 = [number, number, number, number];
+export type Told = { text: string; sub?: string; key: number };
+const MOST = 30;
 export class Home {
-  readonly hour = chosen; /** a few words back */ readonly told = signal<{ text: string; sub?: string; key: number } | null>(null); count = MANY;
-  /** what the page leaves free, in pixels from the top and from the bottom */ free: Free4 = [70, 250, 0, 0]; /** the same while a page with a window is open */ over: Free4 | null = null; private fr: Free4 = [70, 250, 0, 0]; private h = clock(); private az = 0; private azV = 0; private el = 0; private held = false; private touched = -99; private t = 0; private hush = 0; private n = 0; private door = 0; private open = 0; private up: { b: Free; s: Thread; t: number; x: number; z: number; k: number }[] = []; private party = 0; private base = MANY; private lastTap = -99;
-  constructor(private air: Air, private fly: Flight) {}
-  enter(t: number) { this.t = this.touched = t; this.az = 0; this.azV = .10; this.el = 0; this.h = this.hour.value ?? clock(); this.base = this.count = today(); this.open = this.door = 0; this.fr = [...(this.over ?? this.free)]; }
-  leave() { this.up.length = 0; this.air.loose.list.length = this.air.threads.list.length = 0; this.told.value = null; }
+  readonly told = signal<Told | null>(null); count = MANY; free: Free4 = [84, 250, 0, 0]; private fr: Free4 = [84, 250, 0, 0]; private l = new Look(); private h = clock(); private az = 0; private azV = 0; private el = 0; private held = false; private touched = -99; private t = 0; private hush = 0; private n = 0; private lamp = 1; private fire = 0;
+  private more: Tiles; private list: Tile[] = []; private born = 0; private party = 0; readonly sparks = new Sparks(); /** how dark it is, 0 to 1 */ dark = 0;
+  constructor(readonly air: Air, readonly pair: Pair) {
+    this.more = new Tiles(MOST, .34 / 4.8, air.grain); this.more.u.uPat.value = words(); this.more.u.uGrid.value.set(COLS, Math.ceil(LANGUAGES.length / COLS)); this.more.u.uHigh.value = 2.2; this.more.visible = false; this.more.fill(0, () => ({ x: 0, z: 0, a: 0, at: 0, u: 0, v: 0 })); air.scene.add(this.more.mesh, this.sparks.mesh); this.sparks.mesh.visible = false;
+  }
+  /** soft: she has just seen them fall; the light only has to find her hour */
+  enter(t: number, soft = false) { this.t = this.touched = t; this.az = 0; this.azV = 0; this.el = 0; this.h = soft ? 6.4 : chosen.value ?? clock(); this.count = today(); this.fr = [...this.free]; this.list = []; this.more.fill(0, () => this.list[0]); this.pair.show(true); this.pair.k = 1; this.more.visible = true; }
+  leave() { this.told.value = null; this.pair.show(false); this.more.visible = false; this.sparks.mesh.visible = false; }
   hold(on: boolean) { this.held = on; this.touched = this.t; if (on) this.azV = 0; }
-  drag(dx: number, dy: number) { const over = Math.max(0, (Math.abs(this.az) - 62) / 14); this.az -= dx * 105 * (Math.sign(-dx) === Math.sign(this.az) ? 1 / (1 + over * over * 9) : 1); this.el = clamp(this.el + dy * 34, -12, 22); this.touched = this.t; }
-  fling(v: number) { this.azV = clamp(-v * 60, -110, 110); }
-  tell(text: string, sub?: string) { this.told.value = { text, sub, key: ++this.n }; clearTimeout(this.hush); this.hush = window.setTimeout(() => (this.told.value = null), 3000); }
+  drag(dx: number, dy: number) { const over = Math.max(0, (Math.abs(this.az) - 34) / 12); this.az -= dx * 80 * (Math.sign(-dx) === Math.sign(this.az) ? 1 / (1 + over * over * 9) : 1); this.el = clamp(this.el + dy * 20, 0, 16); this.touched = this.t; }
+  fling(v: number) { this.azV = clamp(-v * 40, -80, 80); }
+  tell(text: string, sub?: string) { this.told.value = { text, sub, key: ++this.n }; clearTimeout(this.hush); this.hush = window.setTimeout(() => (this.told.value = null), 3200); }
   /** what a finger wakes up */
   tap(x: number, y: number, t: number): Answer | null {
-    const q = ray(this.air.cam, x, y), f = this.fly, r = this.look(f, x, y, q); this.touched = t; if (r) { if (r.told) this.tell(r.told.text, r.told.sub); return r; }
-    if (t - this.lastTap < .35) return null; this.lastTap = t; const w = f.say(); this.tell(w.text, w.sub); if (this.dark > .55) { f.light(q, t); return { play: [["rocket", 1]], shake: 10 }; }
-    // one more balloon goes up where the finger was
-    const D = 15, cols = few(COL).map(rgb), p = q.at.clone().addScaledVector(q.d, D); this.up.push({ b: { x: p.x, y: p.y, z: p.z, r: .01, c: cols[this.n % cols.length], ax: 0, ay: 1, az: 0 }, s: { a: new Vector3(), b: new Vector3(), sag: .01, w: .004, c: [.9, .86, .78] }, t, x: p.x, z: p.z, k: this.n }); if (this.up.length > 14) this.up.shift(); this.base++; return { play: [["inflate", 1]], shake: 8 };
+    this.touched = t; const k = this.pair.under(x, y); if (k === 2) { this.lamp = this.lamp ? 0 : 1; return { play: [["flame", 1]], shake: 8 }; }
+    if (k >= 0) { this.pair.push(k as 0 | 1, 1); const own = ["I'm leaning on you.", "You're leaning on me."][k]; this.tell(own, "Nobody falls."); return { play: [["knock", 1]], shake: [10, 40, 8] }; }
+    const q = ray(this.air.cam, x, y), d = -q.at.y / q.d.y; if (!(d > 0) || d > 26) { if (this.dark > .5) { this.sparks.burst(q.at.clone().addScaledVector(q.d, 34), t); return { play: [["rocket", 1]], shake: 10 }; } return null; }
+    // one more: it comes down where the finger was
+    const p = q.at.clone().addScaledVector(q.d, d), o = this.pair.here, near = Math.hypot(p.x - o.x, p.z - o.z); if (near < 2.3 && Math.abs(p.z - o.z) < .9) return null; const k2 = (this.born++ * 47 + 13) % LANGUAGES.length, L = LANGUAGES[k2]; if (this.list.length >= MOST) this.list.shift(); this.list.push({ x: p.x, z: p.z, a: -Math.PI / 2 + (((k2 * 7919) % 97) / 97 - .5) * .5, at: 1e9, u: k2 % COLS, v: Math.floor(k2 / COLS), set: t }); this.more.fill(this.list.length, (j) => this.list[j]); this.count++; this.tell(L.text, L.lang); return { play: [["hit", 4, .42], ["drop", 1, .44]], shake: 8 };
   }
-  private look(f: Flight, x: number, y: number, q: ReturnType<typeof ray>): Answer | null {
-    if (f.lead(q, "swing", 0, -2.9, 0, .95)) { f.pushV += 1.0; return { play: [["creak", 1]], shake: 12 }; }
-    const r = f.tap(x, y, 6, .5); if (!r) return null; if (r.play?.[0][0] === "knock") { const was = this.open; this.open = was ? 0 : 1; return { play: was ? [["door", .7]] : [["door", 1], ["blue", .5, .8]], told: was ? undefined : { text: "Come in. It was always you." }, shake: 14 }; } return r;
+  /** the skies of her hour come before all others, so that she never lands in a wrong one */
+  sky(h = chosen.value ?? clock()) { const [a, b] = moment(h); return Promise.all([this.air.hour(a), this.air.hour(b)]).catch(() => {}); }
+  /** the light of her hour. Time stands still until the next sky is there */
+  light(l: Look, dt: number) {
+    const A = this.air, goal = chosen.value ?? clock(); let gap = goal - this.h; if (gap > 12) gap -= 24; if (gap < -12) gap += 24; const v = clamp(Math.abs(gap) * 1.7, 1.2, 6.5) * dt, h = (this.h + clamp(gap, -v, v) + 24) % 24, [p, q] = moment(h); if (A.sky.has(p) && A.sky.has(q)) this.h = h; else void this.sky(h); const [a, b, k] = moment(this.h), has = (m: Name): Name => (A.sky.has(m) ? m : "dawn"); l.a = has(a); l.b = has(b); l.t = l.a === l.b ? 0 : k;
+    const night = (l.a === "night" ? 1 - l.t : 0) + (l.b === "night" ? (l.a === "night" ? l.t : l.t) : 0); this.dark = clamp((l.a === l.b ? (l.a === "night" ? 1 : l.a === "dusk" ? .7 : 0) : (l.a === "night" ? 1 : l.a === "dusk" ? .7 : 0) * (1 - l.t) + (l.b === "night" ? 1 : l.b === "dusk" ? .7 : 0) * l.t)); const [az, el] = SUN(this.h); if (night > .45) { l.sun = [0, Math.max(-1, MOON(this.h))]; l.moon = smooth(.45, .8, night); } else l.sun = [az, Math.max(.3, el)]; l.sunny = .62;
   }
-  private dark = 0;
-  /** the sky of her hour comes before all others, so that she never lands in a wrong one */
-  sky(h = this.hour.value ?? clock()) { const [a, b] = moment(h); return Promise.all([this.air.hour(a), this.air.hour(b)]).catch(() => {}); }
-  /** the sky at her hour. Time stands still until the next sky is there */
-  light(n: Now, dt: number) {
-    const A = this.air, goal = this.hour.value ?? clock(); let gap = goal - this.h; if (gap > 12) gap -= 24; if (gap < -12) gap += 24; const h = (this.h + clamp(gap, -9 * dt, 9 * dt) + 24) % 24, [p, q] = moment(h); if (A.sky.has(p) && A.sky.has(q)) this.h = h; else void this.sky(h); const [a, b, k] = moment(this.h), has = (m: Name): Name => (A.sky.has(m) ? m : "day"); n.a = has(a); n.b = has(b); n.t = n.a === n.b ? 0 : k;
-    this.dark = n.a === n.b ? (n.a === "night" ? 1 : 0) : (n.a === "night" ? 1 - k : 0) + (n.b === "night" ? k : 0); n.moon = n.lit = this.dark; n.sunny = 1;
-  }
-  /** the name of the sky one sees at her hour, for pictures of it */
-  mood(): Name { const m = moodNow(); return this.air.sky.has(m) ? m : "day"; }
-  at(t: number, dt: number): Now {
-    const A = this.air, n = still(), f = this.fly, S = A.stage; this.t = t; this.light(n, dt); n.heart = 1; n.wind = .42 + .10 * Math.sin(t * .23);
-    // a finger turns her around the palace; afterwards it drifts by itself
-    this.azV *= Math.exp(-dt / .7); if (!this.held) this.az += this.azV * dt; const idle = smooth(3, 7, t - this.touched), far = Math.max(0, Math.abs(this.az) - 62); if (!this.held) { this.az -= Math.sign(this.az) * far * (1 - Math.exp(-dt * 4)); this.az += (13 * Math.sin(t * .09) - this.az) * (1 - Math.exp(-dt * .35)) * idle; this.el += (0 - this.el) * (1 - Math.exp(-dt * .5)) * idle; }
-    const face = mix(FACE[n.a] ?? -10, FACE[n.b] ?? -10, n.t), H = S.cssH, W = S.cssW; const want = this.over ?? this.free, slow = 1 - Math.exp(-dt * 4.5); want.forEach((q, i) => { this.fr[i] += (q - this.fr[i]) * slow; }); const [top, low, left, right] = this.fr, lo = -5.1, hi = 26.8, px = Math.max(4, Math.min((H - top - low) / (hi - lo), ((W - left - right) * .95) / 12.9)), mid = (hi + lo) / 2, c = (top + (H - low)) / 2 - H / 2, s0 = -((left + (W - right)) / 2 - W / 2) / px, a0 = ((face + this.az) * Math.PI) / 180, tall = W / H < .9; n.view = { az: face + this.az, el: 1.5 + this.el, x: s0 * Math.cos(a0), y: mid + c / px, z: s0 * Math.sin(a0), w: .1, h: (H / px) * (tall ? .90 : .92), fov: 44, room: 0, roll: 0 };
-    this.open += 0; this.door += (this.open - this.door) * (1 - Math.exp(-dt * 2.6)); const m = f.home(n, t, dt, this.door); if (this.dark > .01) { const k = this.dark * (.75 + .5 * U.uLit.value.z); A.glows.fill([[0, 20.6, 0, 11.5, .42 * k, .085 * k, .17 * k, 0]]); A.glows.mesh.visible = true; } m.swarm = this.dark * .75; m.swarmUp = t * .012; m.garba = 0; f.sprinkle(.8 - .35 * this.dark, t);
-    // balloons she has sent up
-    const L = A.loose.list, T = A.threads.list; L.length = T.length = 0; this.up = this.up.filter((u) => t - u.t < 16); for (const u of this.up) { const s = t - u.t, g = clamp(s / .5), rise = Math.max(0, s - .35), e = 1 - (1 - g) ** 3; u.b.r = .30 * (e + .14 * Math.sin(g * Math.PI)); u.b.y = u.b.y + (.55 + .5 * smooth(0, 3, rise)) * dt * (rise > 0 ? 1.6 : 0); u.b.x = u.x + .35 * Math.sin(rise * .7 + u.k) * Math.min(1, rise); u.b.z = u.z; u.b.ax = .10 * Math.sin(s * 1.1 + u.k); u.b.az = .10 * Math.cos(s * .9 + u.k); const q = u.b.r * 1.5; u.s.a.set(u.b.x - u.b.ax * q, u.b.y - q, u.b.z - u.b.az * q); u.s.b.set(u.s.a.x - .12 * Math.sin(s * 1.3), u.s.a.y - 1.1, u.s.a.z); L.push(u.b); T.push(u.s); }
-    // the last evening of the year, or a day to celebrate: the sky over the clouds is full of it
-    if (this.dark > .6 && (newYear() || feast.hello) && t > this.party) { this.party = t + .7 + Math.random() * 1.5; f.light(ray(A.cam, (Math.random() * 2 - 1) * .85, .15 + Math.random() * .75), t + Math.random() * .3); }
-    this.count = this.base + f.more; return m;
+  /** where they stand on the screen, if so much of it is taken */
+  box(free: Free4): Box { const S = this.air.stage, [t, b, l, r] = free, w = S.cssW, h = S.cssH; return [Math.max(.03, l / w), t / h, 1 - Math.max(.03, r / w), 1 - b / h]; }
+  at(t: number, dt: number): Look {
+    const l = this.l.clean(), P = this.pair, f2 = this.air.ground.u.uFeet2.value; this.t = t; for (const f of f2) f.y = 0; this.light(l, dt);
+    this.azV *= Math.exp(-dt / .6); if (!this.held) { this.az += this.azV * dt; const far = Math.max(0, Math.abs(this.az) - 34), idle = smooth(2.5, 7, t - this.touched); this.az -= Math.sign(this.az) * far * (1 - Math.exp(-dt * 4)); this.az += (1.7 * Math.sin(t * .13) - this.az) * (1 - Math.exp(-dt * .5)) * idle; this.el += (0 - this.el) * (1 - Math.exp(-dt * .6)) * idle; }
+    const slow = 1 - Math.exp(-dt * 3.4); this.free.forEach((q, i) => { this.fr[i] += (q - this.fr[i]) * slow; }); this.fire += ((this.lamp ? .12 + .88 * smooth(.15, .7, this.dark) : 0) - this.fire) * (1 - Math.exp(-dt * 4)); P.k = 1; P.fire = this.fire * (this.dark > .02 || this.lamp ? 1 : 0) * smooth(.0, .3, this.dark + .0); P.at(dt); P.view(l, this.air.stage.aspect, this.box(this.fr), this.az, this.el, 1); l.wet = 1.1; l.air = .5; l.stars = 1; this.more.u.uSet.value = t; this.more.u.uWave.value = -1;
+    // the last evening of the year, or a day to celebrate
+    const s = this.sparks; s.mesh.visible = this.dark > .35; s.u.uNow.value = t; if (this.dark > .6 && (newYear() || feast.hello) && t > this.party) { this.party = t + .5 + Math.random() * 1.3; const q = ray(this.air.cam, (Math.random() * 2 - 1) * .9, .25 + Math.random() * .65); s.burst(q.at.clone().addScaledVector(q.d, 40 + Math.random() * 20), t + .1 + Math.random() * .3); } void mix; return l;
   }
 }

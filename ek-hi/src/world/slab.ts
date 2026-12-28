@@ -21,7 +21,7 @@ export class Slab {
     this.u = { uBase: { value: srgb(o.base) }, uArt: { value: o.front ?? none() }, uArt2: { value: o.back ?? none() }, uGold: { value: o.gold ?? 0 }, uDim: { value: new Vector4(w, h, t, 1) }, uGrain: { value: o.grain }, /** 1: old and tall, with salt on its foot */ uAge: { value: 0 }, /** a photograph instead of paint: front and back */ uPhoto: { value: null as Texture | null }, uPhotoK: { value: 0 }, uPhotoBox: { value: new Vector4(0, 0, 1, 1) }, uGlow: { value: 0 }, uFoot: { value: 1 }, uAir: { value: 0 }, uFar: { value: new Vector3() }, uCut: { value: 0 } };
     const all = { ...U, ...shade.u, uLens: lens, ...this.u };
     this.mesh = new Mesh(g, new RawShaderMaterial({ glslVersion: GLSL3, uniforms: all, vertexShader: `${HEAD}in vec3 position,normal;uniform mat4 modelMatrix,projectionMatrix,viewMatrix;out vec3 vW,vN,vP,vO,vX,vY;void main(){vP=position;vO=normal;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;mat3 m=mat3(modelMatrix);vN=m*normal;vX=normalize(m*vec3(1.,0.,0.));vY=normalize(m*vec3(0.,1.,0.));gl_Position=projectionMatrix*viewMatrix*w;}`, fragmentShader: `${HEAD}${FILM}${LIGHT}${SHADE}${ENAMEL}${LENS}
-in vec3 vW,vN,vP,vO,vX,vY;out vec4 o;uniform vec3 cameraPosition,uBase,uFar;uniform sampler2D uArt,uArt2,uGrain,uPhoto;uniform vec4 uDim,uPhotoBox;uniform float uGold,uAge,uPhotoK,uGlow,uFoot,uAir,uCut;
+in vec3 vW,vN,vP,vO,vX,vY;out vec4 o;uniform vec3 cameraPosition,uBase,uFar;uniform sampler2D uArt,uArt2,uGrain,uPhoto;uniform vec4 uDim,uPhotoBox;uniform float uGold,uAge,uPhotoK,uGlow,uFoot,uAir,uCut;uniform vec4 uFire;
 void main(){vec3 n=normalize(vN),V=normalize(cameraPosition-vW);bool front=vO.z>.55,back=vO.z<-.55;vec2 q=vec2(vP.x/uDim.x+.5,vP.y/uDim.y);if(back)q.x=1.-q.x;
   vec4 p=vec4(0.);vec2 g=vec2(0.);if(front||back){vec2 e=vec2(1./uDim.x,1./uDim.y)*uDim.x*.0035;vec2 a=dFdx(q),b=dFdy(q);
 #define ART(u) (front?textureGrad(uArt,u,a,b):textureGrad(uArt2,u,a,b))
@@ -35,6 +35,7 @@ void main(){vec3 n=normalize(vN),V=normalize(cameraPosition-vW);bool front=vO.z>
   vec3 c=enamel(mix(base,paint,p.a*(1.-uGold)),n,V,rough_,sh,ao*(1.-.25*smoothstep(.02,.2,length(g))),.22);
   if(uGold>.001&&p.a>.004)c=mix(c,gilt(paint,n,V,.26,sh,ao),p.a*uGold);
   if(uGlow>0.)c+=paint*p.a*uGlow;
+  if(uFire.w>0.){vec3 l=uFire.xyz-vW;float d=length(l);l/=d;float near=uFire.w/(.25+d*d);vec3 h=normalize(l+V);c+=(mix(base,paint,p.a*(1.-uGold))*max(dot(n,l),0.)*.9+vec3(.10)*pow(max(dot(n,h),0.),60.))*vec3(1.,.56,.24)*near*3.0;}
   vec3 s=film(c);
   if(uPhotoK>.001&&(front||back)){vec2 t=(vP.xy/uDim.xy+vec2(.5,0.)-uPhotoBox.xy)/uPhotoBox.zw;if(back)t.x=1.-t.x;vec2 i=min(t,1.-t)*uPhotoBox.zw*uDim.xy;float on=smoothstep(0.,uDim.x*.004,min(i.x,i.y));if(on>0.){vec3 im=texture(uPhoto,t).rgb;vec3 R=reflect(-V,n);float full=dot(uSunC,vec3(.4))*.35+dot(uUp,vec3(.2))+dot(uSide,vec3(.2)),got=dot(uSunC,vec3(.4))*max(dot(n,uSunDir),0.)*sh+(dot(uUp,vec3(.2))+dot(uSide,vec3(.2)))*ao;float fr=.03+.5*pow(1.-max(dot(n,V),0.),5.);vec3 a=im*mix(1.,pow(clamp(got/full,.2,1.2),.35),.6)*(1.-fr*.5)+film(glance(R)*fr)*.45;s=mix(s,a,on*uPhotoK);}}
   s=mix(s,uFar,uAir);o=vec4(s+(hash(gl_FragCoord.xy)-.5)/220.,melt(length(cameraPosition-vW)));}` })); this.mesh.frustumCulled = false;

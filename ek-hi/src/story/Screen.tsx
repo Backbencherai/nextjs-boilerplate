@@ -1,53 +1,43 @@
+import { signal, type ReadonlySignal } from "@preact/signals";
 import { useEffect, useRef } from "preact/hooks";
+import { late, skip, veil, way } from "../app/director";
 import { I } from "../app/icons";
-import { count, late, said, sign, skip, veil, way } from "../app/director";
 import { lost } from "../app/phone";
 import { mode, quiet } from "../app/state";
-import { AT } from "./opening";
-import { LEGS, START, TOTAL } from "./flight";
+import { LEGS, START, TOTAL, type Place, type Tag } from "./film";
 
-/* What stands on the picture while she flies: how many balloons there are, a sentence in the mist, and the sign of the house. */
+/* What stands on the picture while the film runs: a sentence on the salt, what is being counted, and how far she is. */
+/** every word stands up like a tile */
 export const Words = ({ text }: { text: string }) => <>{text.split(" ").map((w, i) => <span key={i} style={{ "--i": i }}>{w} </span>)}</>;
-const N = new Intl.NumberFormat("en-US");
-/** the number of the house: how many balloons hold it up */
-export const Plate = ({ n, big }: { n: number; big?: boolean }) => <p class={`en num${big ? " big" : ""}`} aria-label={`${n} balloons`}><b>{N.format(n)}</b><small>{n === 1 ? "balloon" : "balloons"}</small></p>;
-/** at home the plate can also turn around and say something */
-export const Speaking = ({ n, text, sub, id }: { n: number; text?: string; sub?: string; id: number }) => <div class={`en spk${text ? " on" : ""}`}><p class="num" aria-label={`${n} balloons`} aria-hidden={!!text}><b>{N.format(n)}</b><small>balloons</small></p><p class="msg" role="status" key={id}>{text && <><b dir="auto" /* a long sentence still fits into one line */ style={text.length < 27 ? { "--fs": `calc((100vw - 166px) / ${(text.length * .57).toFixed(2)})` } : undefined}>{text}</b>{sub && <small dir="auto">{sub}</small>}</>}</p></div>;
-export const Loud = () => <button type="button" class="rd" onClick={() => (quiet.value = !quiet.value)} aria-label={quiet.value ? "Sound on" : "Sound off"}><I n={quiet.value ? "mute" : "sound"} /></button>;
-/** the sign of the house */
-export const Sign = () => <div class="sg" aria-label="Hawai Mahal, a castle in the air, for two"><div class="en"><i /><i /><i /><i /><p lang="hi">हवाई महल</p><h1>Hawai Mahal</h1><span>a castle in the air, for two</span><em>No. 22000</em></div></div>;
+export const N = new Intl.NumberFormat("en-US");
+/** where the words go, and what is counted; the director writes it down for every picture */
+export const place = signal<Place>("below"), tagN = signal(""), tagU = signal(""), dark = signal(false);
+export function tell(p: Place, t: Tag | null) { if (place.value !== p) place.value = p; const n = t ? N.format(t.n) : ""; if (t && tagN.value !== n) tagN.value = n; const u = t ? t.unit : ""; if (tagU.value !== u) tagU.value = u; }
+/** a tile that lies on its side: a number on one half, what it counts on the other */
+export const Count = ({ n, unit, on = true }: { n: ReadonlySignal<string> | string; unit: string; on?: boolean }) => <p class={`tl ct${on ? "" : " off"}`} aria-hidden={!on}><b>{n}</b><i /><small>{unit}</small></p>;
+export const Loud = () => <button type="button" class="tl rd" onClick={() => (quiet.value = !quiet.value)} aria-label={quiet.value ? "Sound on" : "Sound off"}><I n={quiet.value ? "mute" : "sound"} /></button>;
 
-/** a thread, and on it the balloon that shows how far she is */
-function Thread() {
+/** a row of tiles that falls while she goes on */
+const ROW = 44;
+function Row() {
   const el = useRef<HTMLDivElement>(null);
-  useEffect(() => { let on = true, was = -1; const go = () => { if (!on) return; requestAnimationFrame(go); const p = (way.value?.pos ?? 0) / TOTAL; if (Math.abs(p - was) < 2e-4) return; was = p; el.current?.style.setProperty("--p", String(p)); }; go(); return () => { on = false; }; }, []);
-  return <div class="th" ref={el} aria-hidden="true">{START.slice(1).map((s) => <u key={s} style={{ left: `${(s / TOTAL) * 100}%` }} />)}<i /><b><svg width="15" height="24" viewBox="0 0 15 24"><path d="M7.500 17.500l-1.700 2.300h3.400z" fill="#a50d28" /><ellipse cx="7.500" cy="8.800" rx="7" ry="8.500" fill="#e1122f" /><ellipse cx="5" cy="5.500" rx="1.900" ry="2.700" fill="#fff" opacity=".6" transform="rotate(24 5 5.500)" /></svg></b></div>;
+  useEffect(() => { let on = true, was = -1; const go = () => { if (!on) return; requestAnimationFrame(go); const p = Math.floor(((way.value?.pos ?? 0) / TOTAL) * (ROW + .999)); if (p === was) return; const c = el.current?.children; if (c) for (let i = 0; i < c.length; i++) c[i].classList.toggle("on", i < p); was = p; }; go(); return () => { on = false; }; }, []);
+  const marks = START.slice(1).map((s) => Math.round((s / TOTAL) * ROW)); return <div class="rw" ref={el} aria-hidden="true">{Array.from({ length: ROW }, (_, i) => <i key={i} class={marks.includes(i) ? "m" : ""} />)}</div>;
 }
-/** nothing of ours lies on a photo: the number and the hints leave for a moment when one comes past */
-function useManners(on: boolean) {
-  const el = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!on) return; let live = true, n = 0; const go = () => {
-      if (!live) return; requestAnimationFrame(go); if (++n % 6) return; const A = way.value?.areas ?? [], W = innerWidth, H = innerHeight, m = 14;
-      el.current?.querySelectorAll(".num,.tip").forEach((e) => { const r = e.getBoundingClientRect(); e.toggleAttribute("data-off", A.some(([a, b, c, d]) => (a + 1) / 2 * W < r.right + m && (c + 1) / 2 * W > r.left - m && (1 - d) / 2 * H < r.bottom + m && (1 - b) / 2 * H > r.top - m)); });
-    }; go(); return () => { live = false; el.current?.querySelectorAll("[data-off]").forEach((e) => e.removeAttribute("data-off")); };
-  }, [on]); return el;
-}
-export function AirScreen() {
-  const polite = useManners(mode.value === "fly"); const w = way.value!, m = mode.value, fly = m === "fly", told = fly ? w.told.value : null, s = told ?? (fly ? w.say.value : said.value), wait = m === "open" && late.value ? "The other 21,999 are on their way." : null, tip = fly && !told ? w.tip.value : null, was = useRef(""), n = count.value, big = m === "open" && n > 1 && n < 22000 || (m === "open" && said.value?.key === String(2.7)), hint = fly && w.i === 0 && !w.moved.value && w.p < .05, house = sign.value, text = wait ?? s?.text ?? "", key = wait ? "wait" : s?.key ?? "none";
-  if (tip) was.current = tip; void AT;
+export function FilmScreen() {
+  const w = way.value, m = mode.value, fly = m === "fly" && !!w, told = fly ? w!.told.value : null, s = told ?? (fly ? w!.say.value : null), id = fly ? w!.leg.value : "title", tip = fly && !told ? w!.tip.value : null, was = useRef(""), unit = tagU.value, last = useRef(""), hint = fly && id === "title" && !w!.moved.value && w!.say.value?.from === -1, text = s?.text ?? "", key = s?.key ?? "none", where = told ? (place.value === "above" ? "above" : "below") : place.value;
+  if (tip) was.current = tip; if (unit) last.current = unit; void LEGS;
   return (
-    <div class={`ar ${m}${text ? " words" : ""}${house ? " house" : ""}${fly ? ` l-${LEGS[w.i].id}` : ""}`} data-air="1" ref={polite}>
-      <div class="ar-mist" />
-      <header class="hd"><Plate n={n} big={big} /><span class="hd-b"><Loud /><button type="button" class="rd t" onClick={skip}>Skip</button></span></header>
-      {house && <Sign />}
-      <div class="ar-low">
-        <div class={`say${text ? " on" : ""}${told ? " told" : ""}`} role="status" key={key}>{text && <p dir="auto"><Words text={text} /></p>}{s && "sub" in s && s.sub && !wait && <small dir="auto">{s.sub}</small>}</div>
+    <div class={`fm ${m} l-${id} at-${where}${text ? " words" : ""}`} data-air="1">
+      <div class="fm-mist" />
+      <header class="hd"><Count n={tagN} unit={last.current} on={fly && !!unit} /><span class="hd-b"><Loud /><button type="button" class="tl rd t" onClick={skip}>Skip</button></span></header>
+      <div class="fm-say">
+        <div class={`say${told ? " told" : ""}${text.length < 6 ? " big" : ""}`} role="status" key={key}>{text && <p dir="auto"><Words text={text} /></p>}{s?.sub && <small dir="auto">{s.sub}</small>}</div>
         <p class={`tip${tip ? " on" : ""}`} aria-hidden={!tip}><I n="finger" s={18} />{was.current}</p>
-        <p class={`hint${hint ? " on" : ""}`}><i /><span>Scroll, and we fly</span></p>
-        {fly && w.waiting.value && <p class="wait">Waiting for a good wind</p>}{lost.value && <p class="wait">One moment, the wind has turned</p>}
+        {hint && <p class="hint"><i />Scroll</p>}
+        {fly && w!.waiting.value && <p class="wait">One moment, more tiles are coming</p>}{lost.value && <p class="wait">One moment, everything stands up again</p>}
       </div>
-      {fly && <Thread />}
+      {fly && <Row />}{late.value && <p class="wait mid">One moment</p>}
     </div>
   );
 }

@@ -1,0 +1,15 @@
+import { AdditiveBlending, BufferAttribute, BufferGeometry, DynamicDrawUsage, GLSL3, Points, RawShaderMaterial, Vector3 } from "three";
+import { HEAD } from "../engine/glsl";
+
+/* Fireworks. Every burst is a ball of sparks that the chip lets fly, fall and go out; water shows them once more. */
+const RAYS = 104, TAIL = 6, SPARKS = RAYS * TAIL, BURSTS = 7, COL: [number, number, number][] = [[1, .32, .42], [1, .74, .28], [.45, .85, 1], [1, .45, .85], [.62, 1, .55], [.85, .65, 1], [1, .93, .75]];
+export class Sparks {
+  readonly mesh: Points; readonly u = { uNow: { value: 0 } }; private n = 0; private A: BufferAttribute; private B: BufferAttribute;
+  constructor() {
+    const N = SPARKS * BURSTS, d = new Float32Array(N * 3), g = new BufferGeometry(); for (let i = 0; i < N; i++) { const k = Math.floor((i % SPARKS) / TAIL), y = 1 - (2 * (k + .5)) / RAYS, r = Math.sqrt(1 - y * y), f = k * 2.399963, v = .80 + .20 * (((k * 7919) % 101) / 101); d.set([Math.cos(f) * r * v, y * v, Math.sin(f) * r * v], i * 3); }
+    this.A = new BufferAttribute(new Float32Array(N * 4).fill(-99), 4); this.B = new BufferAttribute(new Float32Array(N * 4), 4); this.A.setUsage(DynamicDrawUsage); this.B.setUsage(DynamicDrawUsage); g.setAttribute("position", new BufferAttribute(d, 3)); g.setAttribute("aA", this.A); g.setAttribute("aB", this.B);
+    this.mesh = new Points(g, new RawShaderMaterial({ glslVersion: GLSL3, transparent: true, depthWrite: false, blending: AdditiveBlending, premultipliedAlpha: true, uniforms: this.u, vertexShader: `${HEAD}in vec3 position;in vec4 aA,aB;uniform mat4 projectionMatrix,viewMatrix;uniform float uNow;out vec4 vC;void main(){float id=float((gl_VertexID%${SPARKS})/${TAIL}),q=float(gl_VertexID%${TAIL}),t=uNow-aA.w,l=t/(1.5+.9*hash1(id+3.));if(t<=0.||l>=1.){gl_Position=vec4(2.);gl_PointSize=0.;return;}t=max(.0,t-q*.045*(.4+t));float go=(1.-exp(-t*2.1))/2.1*2.3;vec3 p=aA.xyz+position*go*aB.w*2.2;p.y-=.55*aB.w*t*t*.45;float tw=l>.55?.35+.65*step(.45,hash(vec2(id,floor(t*22.)))):1.;vC=vec4(mix(vec3(1.),aB.rgb,smoothstep(0.,.18,l)),(1.-l)*(1.-l*.4)*tw*exp(-q*.42));vec4 e=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*e;gl_PointSize=max(2.,projectionMatrix[1][1]*620./-e.z*.085*aB.w*(1.-.55*l)*(1.-q*.09));}`, fragmentShader: `${HEAD}in vec4 vC;out vec4 o;void main(){float r=length(gl_PointCoord-.5)*2.;float a=exp(-r*r*7.)*1.6+exp(-r*2.6)*.30;a*=smoothstep(1.,.7,r);o=vec4(vC.rgb*a*vC.a,0.);}` })); this.mesh.frustumCulled = false; this.mesh.renderOrder = 55;
+  }
+  /** one of them, at this place in the sky, at this moment */
+  burst(p: Vector3, at: number, big = 2.6 + Math.random() * 1.9) { const j = (this.n++ % BURSTS) * SPARKS, c = COL[Math.floor(Math.random() * COL.length)], c2 = COL[Math.floor(Math.random() * COL.length)], two = Math.random() < .4; for (let i = 0; i < SPARKS; i++) { const q = two && Math.floor(i / TAIL) % 3 === 0 ? c2 : c; this.A.setXYZW(j + i, p.x, p.y, p.z, at); this.B.setXYZW(j + i, q[0], q[1], q[2], big); } this.A.needsUpdate = this.B.needsUpdate = true; }
+}

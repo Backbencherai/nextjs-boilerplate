@@ -14,7 +14,7 @@ function holes(name: string) { const c = document.createElement("canvas"), w = (
 export class Name {
   readonly slab: Slab; readonly here = new Vector3(); private to = new Vector3();
   constructor(readonly air: Air, x: number, z: number) { this.here.set(x, 0, z); const a = face(holes(us.her)); this.slab = new Slab(W, H, T, { base: "#B9122E", front: a, back: a, round: .012, grain: air.grain }); this.slab.u.uCut.value = 1; this.slab.group.position.copy(this.here); this.slab.sync(); air.scene.add(this.slab.group); this.slab.visible = false; }
-  show(on: boolean) { this.slab.visible = on; if (on) this.slab.sync(); const f = this.air.ground.u; f.uFeet.value[0].set(this.here.x, this.here.z, W / 2, T / 2); f.uFeet2.value[0].set(0, on ? .8 : 0); }
+  show(on: boolean) { this.slab.visible = on; if (on) { this.slab.sync(); const f = this.air.ground.u; f.uFeet.value[0].set(this.here.x, this.here.z, W / 2, T / 2); f.uFeet2.value[0].set(0, .8); } }
   /** p: 0 to 1 */
   at(p: number, l: Look, aspect: number) {
     const s = l.shot, wide = clamp((aspect - .7) / .9), low = smooth(.10, .58, p), gone = smooth(.76, .93, p), el = mix(mix(30, 8.4, Math.pow(low, .55)), .4, gone); l.a = "sunset"; l.b = p < .15 ? "sunset" : "dusk"; l.t = smooth(.74, .96, p); l.sun = [0, Math.max(1.2, el)]; l.sunny = 1 - .8 * gone; l.shadow = 1 - gone;

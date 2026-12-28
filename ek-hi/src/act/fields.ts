@@ -44,15 +44,22 @@ export class Fields {
   private box(i: number, aspect: number): [Box, Side] { const f = this.list[i], r = f.hw / f.hl, left = i % 2 === 0; if (aspect < .8) return [[.07, .105, .93, r > 1 ? .56 : .715], "below"]; if (aspect < 1.12) return [[.14, .10, .86, .74], "below"]; const w = r > 1 ? .56 : .44; return [left ? [.07, .12, .07 + w, .88] : [.93 - w, .12, .93, .88], left ? "right" : "left"]; }
   private view(i: number, l: Look, aspect: number, el: number, near = 1) { const f = this.list[i], [b, side] = this.box(i, aspect), d = above(l, aspect, f.x, f.z, f.hw, f.hl, b, el, 30); if (near !== 1) { l.shot.at.lerp(l.shot.to, 1 - near); l.focus = d * near; } l.soft = 0; l.sway = .10; l.deep = 24; l.reach = l.wide = Math.max(1.6, Math.hypot(f.hw, f.hl) * 1.25); return side; }
   /** p: 0 to the number of photos; before: how the act before it ended */
-  at(p: number, l: Look, aspect: number, before: Look) {
+  at(p: number, l: Look, aspect: number, before: Look, dt = 0) {
     const n = this.list.length, i = (this.i = Math.min(n - 1, Math.floor(p))), q = (this.q = clamp(p - i)), f = this.list[i], low = f.how === "down" ? 50 : 40;
-    this.list.forEach((o, k) => { const on = o.ready && Math.abs(k - p + .5) < 1.7; o.tiles.visible = on; if (on) { const x = clamp((p - k - RUN[0]) / (RUN[1] - RUN[0])); o.tiles.u.uWave.value = p - k <= RUN[0] ? -1 : mix(0, o.last, x * (1.15 - .15 * x)); } }); this.thread.visible = true;
+    this.list.forEach((o, k) => { const on = o.ready && Math.abs(k - p + .5) < 1.7; o.tiles.visible = on; if (on) { const x = clamp((p - k - RUN[0]) / (RUN[1] - RUN[0])), v = p - k <= RUN[0] ? -1 : mix(0, o.last, x * (1.15 - .15 * x)); o.tiles.u.uWave.value = v; if (this.re && this.re.i === k) { const r = this.re; r.t += dt; const up = clamp(r.t / .55), w = clamp((r.t - .75) / 1.9); o.tiles.u.uWave.value = up < 1 ? mix(v, -1, up * up * (3 - 2 * up)) : mix(-1, o.last, w); if (w >= 1 || x < 1) this.re = null; } } }); this.thread.visible = true;
     // the news travels: from the middle of one act to the beginning of the next
     const m = Math.floor(p + 1 - RUN[1]), k = clamp((p + 1 - RUN[1] - m) / (1 - RUN[1] + RUN[0])); this.thread.u.uWave.value = m < 0 ? -1 : m >= n ? this.marks[n] : mix(this.marks[m], this.marks[m + 1], k);
     const here = this.a, there = this.b, go = smooth(0, .27, q); if (q < .27) { const side = this.view(i, there.clean(), aspect, low, .92); if (i === 0) between(l, before, there, go); else { this.view(i - 1, here.clean(), aspect, 87, .97); between(l, here, there, go); } const up = Math.sin(go * Math.PI) * .10; l.shot.at.y += up; this.side = go < .5 && i ? this.box(i - 1, aspect)[1] : side; }
     else { const k2 = smooth(.27, .62, q); this.side = this.view(i, l, aspect, mix(low, 87, k2), mix(.92, 1, k2) * mix(1, .97, smooth(.62, 1, q))); }
     this.area = q > .5 ? this.rect(i, aspect, l) : q < .12 && i ? this.rect(i - 1, aspect, l) : null;
   }
+  private re: { i: number; t: number } | null = null;
+  /** the photo she looks at stands up and falls into place once more */
+  again() { if (this.re || !this.area) return false; const i = this.q > .5 ? this.i : this.i - 1; if (i < 0) return false; this.re = { i, t: 0 }; return true; }
+  /** the first one can already be seen from the road */
+  wait() { const f = this.list[0]; f.tiles.visible = f.ready; f.tiles.u.uWave.value = -1; this.thread.visible = true; this.thread.u.uWave.value = -1; }
+  /** how far all of them are: one for every photo */
+  get done() { const w = (f: One) => clamp(f.tiles.u.uWave.value / f.last), k = this.i; return k + w(this.list[k]); }
   /** the photo as it lies on the screen */
   private rect(i: number, aspect: number, l: Look): Box { const f = this.list[i], s = l.shot, d = s.at.distanceTo(s.to), t = Math.tan((s.fov * Math.PI) / 360), w = f.hw / (d * t * aspect), h = f.hl / (d * t), x = s.shiftX + (f.x - s.to.x) / (d * t * aspect), y = s.shiftY - (f.z - s.to.z) / (d * t); return [(x - w + 1) / 2, (1 - y - h) / 2, (x + w + 1) / 2, (1 - y + h) / 2]; }
 }

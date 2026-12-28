@@ -14,6 +14,8 @@ export class Look {
   /** how much a tilted phone moves the eye, in units */ sway = .1;
   /** for the sounds: 0 near a small thing, 1 high above */ air = 0;
   clean(): this { const s = this.shot; s.fov = 34; s.near = .02; s.far = 9000; s.shiftX = s.shiftY = s.roll = 0; this.a = this.b = "dawn"; this.t = 0; this.sun = null; this.scale = 1; this.wet = this.mirror = 0; this.glit = 1; this.focus = 3; this.soft = 0; this.blur = .042; this.reach = this.wide = 2; this.deep = 40; this.shadow = 1; this.white = 0; this.dim = this.sunny = 1; this.moon = 0; this.stars = 1; this.sway = .1; this.air = 0; return this; }
+  /** the near plane follows the height, so that far away things never flicker */
+  near(): this { const s = this.shot; s.near = Math.max(.01, Math.min(.4, s.at.y * .06)); return this; }
 }
 /** where something may be on the screen: from the left, from the top, to the right, to the bottom, in parts of it */
 export type Box = [number, number, number, number];
@@ -26,4 +28,9 @@ export function above(l: Look, aspect: number, x: number, z: number, hw: number,
 /** from one view to another. k: 0 the first, 1 the second */
 export function between(l: Look, a: Look, b: Look, k: number) {
   const s = l.shot, p = a.shot, q = b.shot; s.at.lerpVectors(p.at, q.at, k); s.to.lerpVectors(p.to, q.to, k); s.fov = mix(p.fov, q.fov, k); s.shiftX = mix(p.shiftX, q.shiftX, k); s.shiftY = mix(p.shiftY, q.shiftY, k); s.roll = mix(p.roll, q.roll, k); l.focus = mix(a.focus, b.focus, k); l.soft = mix(a.soft, b.soft, k); l.blur = mix(a.blur, b.blur, k); l.mid.lerpVectors(a.mid, b.mid, k); l.reach = mix(a.reach, b.reach, k); l.wide = mix(a.wide, b.wide, k); l.deep = Math.max(a.deep, b.deep); l.wet = mix(a.wet, b.wet, k); l.mirror = mix(a.mirror, b.mirror, k); l.sway = mix(a.sway, b.sway, k); l.shadow = mix(a.shadow, b.shadow, k); return l;
+}
+/** from high up down to something small, or back: heights shrink by halves, not by metres. Gives how far along the straight line one is */
+export function dive(l: Look, a: Look, b: Look, k: number): number {
+  if (k <= 0) { between(l, a, a, 0); return 0; } if (k >= 1) { between(l, b, b, 0); return 1; } between(l, a, b, k); const s = l.shot, p = a.shot, q = b.shot, y = Math.exp(mix(Math.log(p.at.y), Math.log(q.at.y), k)), m = Math.max(0, Math.min(1, (p.at.y - y) / (p.at.y - q.at.y))), n = Math.min(1, m / .72);
+  s.at.lerpVectors(p.at, q.at, m); s.at.y = y; s.to.lerpVectors(p.to, q.to, n * n * (3 - 2 * n)); s.shiftX = mix(p.shiftX, q.shiftX, m); s.shiftY = mix(p.shiftY, q.shiftY, m); l.focus = s.at.distanceTo(s.to); return m;
 }

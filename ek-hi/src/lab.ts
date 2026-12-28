@@ -9,7 +9,9 @@ import { Vector3 } from "three";
 import { Stage } from "./engine/stage";
 import { Air } from "./story/air";
 import { above, Look } from "./story/look";
+import { Film, leg } from "./story/film";
 import { Start } from "./story/start";
+import type { Leg } from "./content";
 import type { Name } from "./sky/mood";
 
 const q = new URLSearchParams(location.search), num = (k: string, d: number) => Number(q.get(k) ?? d), canvas = document.getElementById("c") as HTMLCanvasElement;
@@ -23,5 +25,7 @@ void (async () => {
   if (act === "name") { const n = new InLight(air, 0, 0); n.show(true); paint = () => { n.at(p, l, stage.aspect); air.draw(l); }; await Promise.all([air.hour("sunset"), air.hour("dusk")]); }
   if (act === "garba") { const n = new Garba(air, 0, 0); await n.load(); n.show(true); paint = () => { n.at(p, l, stage.aspect); air.draw(l); }; await Promise.all([air.hour("night"), air.hour("dusk")]); }
   if (act === "last") { const c = new Carpet(air), n = new Last(air, c, 0, 0); c.tiles.u.uSet.value = 9; await n.load(stage.aspect); n.show(true); if (q.has("since")) n.since = num("since", 0); const d = n.since; paint = () => { n.since = d; n.push = num("push", 0); n.at(p, l, stage.aspect, 0); air.draw(l); }; await Promise.all([air.hour("night")]); }
+  if (act === "home") { const { Pair } = await import("./act/pair"), { Home, chosen } = await import("./home/home"), P = new Pair(air, 0, 0), h = new Home(air, P); chosen.value = num("h", 12); await h.sky(); h.enter(0); h.free = [num("top", 84), num("low", 250), num("left", 0), num("right", 0)]; for (let i = 0; i < 90; i++) h.at(i / 10, .1); if (q.has("az")) (h as unknown as { az: number }).az = num("az", 0); if (q.has("tap")) { air.draw(h.at(9, 0)); h.tap(-.4, -.35, 8); h.tap(.5, -.42, 8.1); h.sparks.burst(new Vector3(-3, 9, -14), 8.4); h.sparks.burst(new Vector3(4, 12, -18), 8.8); } paint = () => { const n = h.at(9.6, 0); air.draw(n); }; }
+  if (act === "film") { const f = new Film(air), id = (q.get("leg") ?? "title") as Leg, none = async () => {}; await f.begin(none); if (id !== "title" && id !== "road") await f.load(none); else await air.hour("day"); if (q.has("since") && f.last) f.last.since = num("since", 0); const d = f.last?.since ?? -1; paint = () => { if (f.last) { f.last.since = d; f.last.push = num("push", 0); } const n = f.at(leg(id), p, 0); air.draw(n); Object.assign(window, { film: f }); }; }
   paint(); stage.gl.getContext().finish(); paint(); stage.gl.getContext().finish(); say(`${stage.gl.info.render.triangles} triangles`); Object.assign(window, { lab: { stage, air, l, paint }, done: true });
 })().catch((e) => { setTimeout(() => { throw e; }); });
