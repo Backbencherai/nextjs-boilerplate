@@ -34,11 +34,13 @@ void main(){
 }`;
 const FRAG = (soft: boolean) => `${HEAD}${FILM}${LIGHT}${TURF}
 in vec3 vN,vW,vV;flat in vec4 vC;${soft ? "in vec4 vL;in float vK;" : "in vec2 vL;"}in float vA;out vec4 o;
-uniform sampler2D uL1,uL2,uGrain;uniform vec4 uTops;uniform float uTopLamp,uInside,uTime,uFoggy,uCut;uniform vec3 uLow,uShift;uniform vec4 uNear; // a light that is held close (where, how strong)
+uniform sampler2D uL1,uL2,uGrain;uniform vec4 uTops;uniform float uTopLamp,uInside,uTime,uFoggy,uCut,uBuild;uniform vec3 uLow,uShift;uniform vec4 uNear; // a light that is held close (where, how strong)
 void main(){
   vec3 N=normalize(vN),V=normalize(vV);if(!gl_FrontFacing&&vC.a>3.5)N=-N;
   ${soft ? "vec4 L=vL;float K=vK;" : "vec4 L=texture(uL1,vL);float K=texture(uL2,vL).r;"}
   L*=L*uTops;K*=K*uTopLamp;
+  // as long as it has no roof the sky falls into every room, and onto every piece that is still on its way
+  if(uBuild<7.7){float open=1.-smoothstep(5.4,7.7,uBuild);L.x=max(L.x,open*(.40+.26*N.y+.10*N.z));L.w=max(L.w,open*.26*sat(dot(N,uSunDir)));}
   vec3 lit=L.x*(uSkyC+uFlash)+L.y*uDayC+L.z*uSetC+L.w*uRiseC+K*uLampC;vec3 q=vW-uShift;float kind=vC.a;vec3 base=vC.rgb;
   // plaster and stone are never one single colour
   vec3 w=abs(N);vec2 g=w.y>.6?q.xz:w.x>w.z?q.zy:q.xy;vec2 gr=texture(uGrain,g*.37).rg,g2=texture(uGrain,g*2.9+.37).rg;float near=smoothstep(26.,5.,length(vV));
