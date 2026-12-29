@@ -17,8 +17,8 @@ let looks: Looks | null = null;
 /** the mirror itself. There is only one, and it lives where everything else is drawn */
 export const glass = () => (flat.value || !stage || !frames ? null : (looks ??= new Looks(stage.gl, frames.hall.grain)));
 /** what the mirror makes of a picture */
-export function seen(c: HTMLCanvasElement, look: number): HTMLCanvasElement {
-  const m = glass(); if (m) { const t: Texture = sheet(c), out = m.still(t, c.width, c.height, look, 2.4); t.dispose(); return out; } if (look !== 1) return c;
+export function seen(c: HTMLCanvasElement, look: number, many = 31): HTMLCanvasElement {
+  const m = glass(); if (m) { const t: Texture = sheet(c), out = m.still(t, c.width, c.height, look, 2.4, many); t.dispose(); return out; } if (look !== 1) return c;
   // no chip that could do it: at least the silver is old
   const [o, g] = canvas(c.width, c.height); g.drawImage(c, 0, 0); const d = g.getImageData(0, 0, o.width, o.height), p = d.data; for (let i = 0; i < p.length; i += 4) { const l = p[i] * .2126 + p[i + 1] * .7152 + p[i + 2] * .0722; p[i] = (l * .8 + p[i] * .2) * 1.04; p[i + 1] = l * .8 + p[i + 1] * .2; p[i + 2] = (l * .8 + p[i + 2] * .2) * .92; } g.putImageData(d, 0, 0); return o;
 }

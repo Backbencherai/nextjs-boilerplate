@@ -22,6 +22,8 @@ export function head(g: G, text: string, w: number, h: number, top: number, face
 export function put(g: G, t: Fit, x: number, y: number) { g.font = t.f; const y0 = y - ((t.l.length - 1) * t.lh) / 2 + t.s * .34; t.l.forEach((l, i) => g.fillText(l, x, y0 + i * t.lh)); }
 /** gold leaf: it is never the same colour twice */
 export function gold(g: G, x0: number, y0: number, x1: number, y1: number) { const f = g.createLinearGradient(x0, y0, x1, y1); [["#a86a1c", 0], ["#e9bd62", .16], ["#fbe6a6", .27], ["#c98d32", .42], ["#b1761f", .55], ["#f1cc78", .70], ["#d9a548", .82], ["#9a5f18", 1]].forEach(([c, k]) => f.addColorStop(k as number, c as string)); return f; }
+/** gold that is meant to be read: it never gets dark */
+export function bright(g: G, x0: number, y0: number, x1: number, y1: number) { const f = g.createLinearGradient(x0, y0, x1, y1); [["#f0cf86", 0], ["#fff0c6", .22], ["#ecc26c", .46], ["#fbe4a4", .72], ["#e9bd66", 1]].forEach(([c, k]) => f.addColorStop(k as number, c as string)); return f; }
 /** letters around a circle. mid: where their middle is; flip: they stand on the inside, below */
 export function round(g: G, text: string, mid: number, R: number, flip = false, wide = 2.4) { const L = [...text], ww = L.map((q) => g.measureText(q).width + wide), s = flip ? -1 : 1, all = ww.reduce((a, q) => a + q, 0); let a = mid - (s * all) / 2 / R; L.forEach((q, i) => { a += (s * ww[i]) / 2 / R; g.save(); g.rotate(a); g.translate(0, -R); if (flip) g.rotate(Math.PI); g.fillText(q, 0, 0); g.restore(); a += (s * ww[i]) / 2 / R; }); }
 /** a flame that stands on x, y. k: how strongly it burns; warm: how much of its light falls on the paper */

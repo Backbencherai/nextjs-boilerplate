@@ -6,7 +6,7 @@ export type Shot = { id: string; at: number; text: string; /** how the mirror sa
 export type What = "poster" | "postcard" | "polaroid";
 /** photo: number of one of our photos, or the id of one that was taken here */
 export type Item = { what: What; look: number; photo: string; size: string; n: number; text: string };
-export type Order = { id: string; at: number; name: string; note: string; items: Item[]; step: number; mine: boolean; /** what it has been paid with so far */ paid?: string[] };
+export type Order = { id: string; at: number; name: string; note: string; items: Item[]; step: number; mine: boolean; /** how many long looks it has been paid with so far */ paid?: number };
 export const STEPS = ["Ordered", "Being printed", "On its way", "In your hands"];
 
 let db: Promise<IDBDatabase> | null = null;

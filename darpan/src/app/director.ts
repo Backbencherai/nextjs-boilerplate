@@ -73,6 +73,8 @@ function scene(dt: number): Look | null {
   if (m === "fly") { const w = way.value!; by = Math.min(1, by + dt * (w.moved.value ? 1 : .30)); w.tick(dt, by < .99 ? 0 : 1); const l = film.at(w.i, w.p, dt); if (place.value !== film.side) place.value = film.side; if (w.over) { rest += dt; if (rest > 1.6) landed(true); } else rest = 0; return l; }
   return show ? show(T, dt) : home.value!.at(T, dt);
 }
+/** what stood on the page stands there again (after the camera has taken a picture of something else) */
+export let repaint = () => {};
 /** how the air sounds */
 function weather(l: Look) { const k = page.value ? .4 : 1; winds({ hall: l.hall * k, wind: Math.min(1, Math.abs(l.wind)) * k, birds: l.birds * k, night: l.night * k, water: l.water * k, flame: l.burn * l.flutter * k, speed: eye.carry.speed }); }
 /** a page with a window draws its own picture into it */
@@ -106,7 +108,7 @@ export async function start(canvas: HTMLCanvasElement, errand: Errand | null = n
   stage.resize(innerWidth, innerHeight); watch(canvas, () => reopen(m() === "first" ? stood?.pos ?? null : m() === "open" ? 0 : m() === "fly" ? way.value!.pos : -1)); if (stood) F.tell("", { now: true });
 
   eye = new Eye(stage); eye.lean = lean; const room = () => { stage.resize(innerWidth, innerHeight); eye.carry.screen(innerWidth, innerHeight); }; room(); eye.carry.x = innerWidth / 2; eye.carry.y = innerHeight * .475; addEventListener("resize", room); film = new Film(eye); await film.first(); start0 = new Start(film); const w = new Way(film); w.cue = cue; way.value = w;
-  const quick = import.meta.env.DEV && location.search.includes("quick"), paint = (l: Look, dt = 0) => { eye.time = T; eye.draw(l, dt); }; if (quick) stage.lock(.1); paint(start0.at(0, first)); if (!quick) await warm(film.hall.scene); said("the hall after");
+  const quick = import.meta.env.DEV && location.search.includes("quick"), paint = (l: Look, dt = 0) => { eye.time = T; eye.draw(l, dt); }; repaint = () => { const l = scene(0); if (l) paint(l); }; if (quick) stage.lock(.1); paint(start0.at(0, first)); if (!quick) await warm(film.hall.scene); said("the hall after");
   let last = performance.now(), halt = false, saved = 0; const frame = (now: number) => {
     requestAnimationFrame(frame); const ms = now - last; last = now; if (halt || document.hidden || lost.value) return; if (mode.value === "home" && covered.value) return;
     // behind a page it hardly moves: a few pictures a second are enough there
