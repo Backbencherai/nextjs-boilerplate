@@ -15,12 +15,12 @@ export const opening: Say[] = [
 export type Pearl = { id: string; text?: string; sub?: string };
 export const pearls: Pearl[] = [
   { id: "014", text: "Water holds on to water. That's called cohesion.", sub: "We call it this." }, { id: "062", text: "One drop can hold a whole laugh.", sub: "I checked. It's still in there." }, { id: "058", text: "Us, behaving.", sub: "A very rare drop." }, { id: "060", text: "Us, as usual.", sub: "Far more common." },
-  { id: "046", text: "Some drops I look into again and again.", sub: "I know exactly why." }, { id: "063" }, { id: "049", text: "And if the sun takes all the others,", sub: "I'm keeping this one." }, { id: "064" }, { id: "059" }, { id: "061" }, { id: "039" }, { id: "054" },
+  { id: "046", text: "Some drops I look into again and again.", sub: "I know exactly why." }, { id: "063" }, { id: "049", text: "And if the sun takes all the others,", sub: "I'm keeping this one." }, { id: "064" }, { id: "059" }, { id: "061" }, { id: "053" }, { id: "054" },
 ];
 /** in which order the eye goes to them */
 export const visits = [0, 1, 2, 3, 4, 6];
-/** one photo, half of it in each drop */
-export const halves: { id: string; a: [number, number, number]; b: [number, number, number]; both: [number, number, number, number] } = { id: "038", a: [.427, .335, .165], b: [.773, .29, .165], both: [.60, .335, .165, .135] };
+/** one photo, half of it in each drop: the round piece on the left, the one on the right, and the one with both of them */
+export const halves: { id: string; a: [number, number, number]; b: [number, number, number]; both: [number, number, number]; /** its light */ light: number } = { id: "039", a: [.41, .365, .165], b: [.674, .536, .20], both: [.5645, .485, .285], light: 1.14 };
 /** the photo that lies in the water once it is quiet */
 export const quiet = { tall: "016", wide: "049" };
 /** the big ones: the drop in the morning, and the ring. The same picture, because it is the same water */

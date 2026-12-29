@@ -1,4 +1,4 @@
-"""Everything that grows beside the track, leaf by leaf: grown here, photographed by Blender from the side, and packed into one sheet.
+"""Everything that grows around the pond, leaf by leaf: grown here, photographed by Blender from the side, and packed into one sheet.
 Every plant gives two pictures: its own colours (with the outline), and how light falls on it: red the open sky, green a sun behind it on
 the right (the light shines through the leaves), blue a sun in front of it on the left. So the browser can put any hour of the day on them.
     python studio/plants.py OUT name[,name] [samples] [scale]"""
@@ -114,7 +114,7 @@ def bush(seed, H=1.5, W=1.3, cols=GREEN, leaf=(.075, .038), n=11000, flowers=Non
     return g, H * 1.3
 
 def grass(seed, H=1.0, W=.7, n=900, cols=("#7d8f3a", "#91a146", "#667d30", "#a4a558"), wide=.012, plume=0, bend=.55, stalk="#c3b77a", pc=("#f0e6d2", "#e4d7c0", "#fbf4e6")):
-    """a tuft; with plumes it is the white kaash grass that stands along every railway after the rains"""
+    """a tuft; with plumes it is the white kaash grass that stands by the water after the rains"""
     g = Grow(seed); R = g.R; at = np.stack([R.normal(0, W * .35, n), np.zeros(n), R.normal(0, W * .22, n)], 1); d = U(np.stack([at[:, 0] / W * 1.0 + R.normal(0, .22, n), np.ones(n), at[:, 2] / W + R.normal(0, .2, n)], 1)); L = H * R.uniform(.45, 1.0, n) * (.8 if plume else 1.0); g.leaves(at, d, R.normal(size=(n, 3)) * [1, .2, 1], L, wide * R.uniform(.7, 1.3, n), tones(R, n, cols), bend=bend * R.uniform(.2, 1.2, n), shape="blade", cut=6)
     for _ in range(plume):
         o = np.array([R.normal(0, W * .3), 0, R.normal(0, W * .2)]); h = H * R.uniform(.9, 1.35); s = R.normal(0, .10) + .10; t = np.linspace(0, 1, 14)[:, None]; p = o + np.array([0, h, 0]) * (t - .10 * t ** 5) + np.array([(s * 1.4 + .10) * h, 0, R.normal(0, .06) * h]) * t ** 3; g.tube(p, np.linspace(.0045, .002, 14), lin(stalk), 4); m = 1100; k = R.uniform(.60, 1.0, m); i0 = np.minimum((k * 13).astype(int), 12); f = (k * 13 - i0)[:, None]; b = p[i0] * (1 - f) + p[i0 + 1] * f; T = U(p[-1] - p[-3]); o2 = U(R.normal(size=(m, 3))); fl = np.sin(np.pi * np.clip((k - .58) / .44, 0, 1)) ** .6

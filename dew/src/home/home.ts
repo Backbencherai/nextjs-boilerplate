@@ -101,7 +101,7 @@ export class Home {
   }
   /** the drop at the tip: a whole minute to grow, and then it lets go */
   private minute(t: number, q: number) {
-    const { left, q: gone } = minute(), now = Math.floor(Date.now() / 60000), d = this.tip, u = d.u, fall = gone < .62 && q > 1; if (now !== this.fell) { this.fell = now; if (q > 1 && !page.value) this.falls?.(); } if (!fall) this.held(now);
+    const { left, q: gone } = minute(), now = Math.floor(Date.now() / 60000), d = this.tip, u = d.u, fall = gone < .62 && q > 1; if (now !== this.fell) { this.fell = now; if (q > 1 && !page.value && this.marks[this.marks.length - 1][1] < this.air.stage.cssH) this.falls?.(); } if (!fall) this.held(now);
     // the one that falls is large. Right after it there is only a small one, and that takes its time
     const big = .046 + .072 * Math.pow(gone / 60, .62), heavy = smooth(4, 0, left), size = fall ? .118 : (gone < 2.4 && q > 1 ? .046 * smooth(.5, 2.4, gone) : big) * smooth(0, 1.4, q), long = 1 + .12 * heavy; u.uSize.value = Math.max(.0005, size); d.shape(hanging(fall ? 0 : 1 - .62 * heavy ** 1.5, 1.75 * long, long)); this.film.leaf.on(0, .985, u.uAt.value); u.uAt.value.y -= size * (fall ? 1.42 : 1.3) * long + (fall ? 5.2 * gone * gone : 0); u.uAt.value.z += .004;
     const h = t - this.tipHit; u.uShake.value.set((h < 3 ? .15 * Math.exp(-h * 2.2) : 0) + (gone > .6 && gone < 3 ? .06 * Math.exp(-(gone - .6) * 2) : 0) + .004, h < 3 ? h * 17 : t * 4, 0, 0); u.uPic.value.x = smooth(.050, .072, size); u.uPic.value.y = 1.04; d.mesh.visible = size > .002;

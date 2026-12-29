@@ -1,4 +1,4 @@
-"""The skies over the railway, seen from the ground: heaps of cloud with flat feet, all computed (sky.c), nothing is a photograph.
+"""Skies seen from the ground, for the light over the garden: heaps of cloud with flat feet, all computed (sky.c), nothing is a photograph.
    mkdir -p studio/out && gcc -O3 -march=native -fopenmp studio/sky.c -o studio/out/sky -lm && python studio/skies.py [small] [names]
    Every panorama covers 200 degrees from left to right and from 3 degrees under the horizon to 47 above it."""
 import sys, os, subprocess, time, numpy as np, cv2

@@ -11,6 +11,7 @@ import { halves } from "../content";
 import { buzz } from "../lib/haptic";
 import { shareLink } from "../lib/share";
 import { load, save } from "../lib/store";
+import { ratio } from "../photos";
 import { Halves, Room, useDialog } from "./parts";
 import { middle, now, SAID, scene, TOUCH, type Fit, type Place } from "./side/scene";
 import { link } from "./two";
@@ -19,9 +20,9 @@ import { link } from "./two";
 const LINE = ["Now nobody can say where one ends", "and the other one begins."], NONE: Fit = { k: 1, x: 0, y: 0 };
 /** two small phones that show what is going to happen */
 function Try() {
-  const [src, set] = useState(""), [x, , r0, r1] = halves.both, w = 172 / (2 * (r0 + r1)), top = 15; useEffect(() => { void thumb(halves.id, 640).then(set).catch(() => {}); }, []);
+  const [src, set] = useState(""), [x, y, r] = halves.both, w = 172 / (2 * r), top = 77 - (y * w) / ratio(halves.id); useEffect(() => { void thumb(halves.id, 640).then(set).catch(() => {}); }, []);
   // the round piece of the photo as a background: how wide all of it is, and where the piece begins (--u: one unit of this small picture)
-  const at = { backgroundImage: src ? `linear-gradient(#a9b98f 10%, rgba(150,170,124,.55) 17%, rgba(120,146,96,0) 34%), url("${src}")` : "none", backgroundSize: `100% 100%, calc(${w.toFixed(1)}*var(--u)) auto`, backgroundPosition: `0 0, calc(${(86 - x * w).toFixed(1)}*var(--u)) calc(${top}*var(--u))` };
+  const at = { backgroundImage: src ? `url("${src}")` : "none", backgroundSize: `calc(${w.toFixed(1)}*var(--u)) auto`, backgroundPosition: `calc(${(86 - x * w).toFixed(1)}*var(--u)) calc(${top.toFixed(1)}*var(--u))` };
   return <div class={`sd-t${src ? " on" : ""}`} aria-hidden="true">{["l", "r"].map((s) => <span key={s} class={s}><span><i style={at} /></span></span>)}</div>;
 }
 /** the picture itself. Nothing is on it but water, and what one needs for a moment */

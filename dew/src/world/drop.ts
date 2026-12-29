@@ -1,6 +1,7 @@
 import { BufferAttribute, BufferGeometry, DataTexture, FloatType, GLSL3, Matrix3, Mesh, NearestFilter, RawShaderMaterial, RGBAFormat, Texture, Vector3, Vector4 } from "three";
 import { sizeOf } from "../engine/tex";
 import { FOCUS, GARDEN, HEAD } from "../engine/glsl";
+import { mix, smooth } from "../story/track";
 import type { Garden } from "./garden";
 import { WATER } from "./water";
 
@@ -12,6 +13,9 @@ export const ball = (at: number, size = 1, tall = 1): Shape => (r, y) => { const
 export const thread = (a: number, b: number, ra: number, rb: number): Shape => (r, y) => { const t = Math.min(1, Math.max(0, (y - a) / (b - a))), dy = y - (a + (b - a) * t); return Math.sqrt(r * r + dy * dy) - (ra + (rb - ra) * t); };
 /** a drop that hangs. neck: 1 it is held, 0 it lets go; long: how far up the thread reaches */
 export const hanging = (neck: number, long = 1.62, tall = 1): Shape => { const b = ball(0, 1, tall), t = thread(.55, long, .42 * neck + .012, .035 * neck + .006); return (r, y) => smin(b(r, y), t(r, y), .55); };
+
+/** a round piece of a photo: the middle (parts of its width and height), and how large (part of its width) */
+export type Piece = [number, number, number];
 
 const N = 72, M = 72;
 /* A drop of water, large enough to look into. It is turned on a lathe: its outline is worked out from its shape for every picture,
@@ -42,10 +46,12 @@ void main(){vec3 rd=normalize(vW-uEye),n=normalize(vN);float side=dot(n,rd);if(s
   float turn=abs(atan(s.y,s.x)-2.42);skin_+=(uKeyC*.17+fill(vec3(0.,1.,.2))*.25)*smoothstep(.80,.855,l)*smoothstep(.955,.905,l)*smoothstep(.46,.20,turn)*(uBall.w>.01?smoothstep(.05,.45,abs(length(vW-c0)/r0-length(vW-c1)/r1)):1.);
   if(uPic.x>0.){float k=1.06+uBulge*l*l;vec2 s2=s*k;vec3 p=photo(uPhoto,uCrop,s2);
     if(uBall.w>.01){// two drops, a face in each: while they melt together their pictures become one
-      vec3 a=(vW-c0)/r0,b=(vW-c1)/r1;a/=max(1.,length(a));b/=max(1.,length(b));vec2 sa=vec2(dot(a,X),dot(a,Y)),sb=vec2(dot(b,X),dot(b,Y));float la=length(sa),lb=length(sb);vec3 pa=photo(uPhoto,uCrop,sa*(1.06+uBulge*min(la*la,1.4))),pb=photo(uPhoto2,uCrop2,sb*(1.06+uBulge*min(lb*lb,1.4)));p=mix(pa,pb,smoothstep(-.3,.3,la-lb));l=min(la,lb);
+      vec3 a=(vW-c0)/r0,b=(vW-c1)/r1;vec2 sa=vec2(dot(a,X),dot(a,Y)),sb=vec2(dot(b,X),dot(b,Y));float la=length(sa),lb=length(sb);vec3 pa=photo(uPhoto,uCrop,sa*(1.06+uBulge*min(la*la,1.4))),pb=photo(uPhoto2,uCrop2,sb*(1.06+uBulge*min(lb*lb,1.4)));p=mix(pa,pb,smoothstep(-.3,.3,la-lb));
+      // where the rim is, whatever shape they have just now
+      float f=dot(normalize(vN),rd);l=sqrt(max(0.,1.-f*f));
     }else if(uPic.z>0.)p=mix(p,photo(uPhoto2,uCrop2,s2),uPic.z);
     // the picture is in the middle; round it the garden runs along the rim
-    float m=uPic.x*smoothstep(.95,.74,l);c=mix(c,p*uPic.y*uTint.rgb+c*uTint.a,m);}
+    float m=uPic.x*(uBall.w>.01?smoothstep(.985,.81,l):smoothstep(.95,.74,l));c=mix(c,p*uPic.y*uTint.rgb+c*uTint.a,m);}
   c=c*(1.-F)+skin_;o=vec4(c,blur(vZ));}` })); this.mesh.frustumCulled = false; this.mesh.renderOrder = 6; this.shape(ball(0));
   }
   /** the outline of this shape, seen from the middle of the axis */
@@ -56,5 +62,15 @@ void main(){vec3 rd=normalize(vW-uEye),n=normalize(vN);float side=dot(n,rd);if(s
     } this.t.needsUpdate = true;
   }
   /** round crop of a photo: middle (parts of its width and height) and radius (parts of its width) */
-  pic(t: Texture, c: [number, number, number], second = false) { const i = sizeOf(t); (second ? this.u.uPhoto2 : this.u.uPhoto).value = t; (second ? this.u.uCrop2 : this.u.uCrop).value.set(c[0], c[1], c[2], (c[2] * i.width) / i.height); }
+  pic(t: Texture, c: Piece, second = false) { const i = sizeOf(t); (second ? this.u.uPhoto2 : this.u.uPhoto).value = t; (second ? this.u.uCrop2 : this.u.uCrop).value.set(c[0], c[1], c[2], (c[2] * i.width) / i.height); }
+}
+
+/** Two drops become one. k: 0 they touch, 1 it is done (water swings a little beyond it). Each of them begins with its own face, and what is
+   left in the end is one picture. Gives back how far the middle of each is from the middle of both */
+export function join(d: Drop, k: number, cut: { a: Piece; b: Piece; both: Piece }): number {
+  const q = Math.min(1, k), half = (1 - q) * .98, s = 1 + .26 * q, one = ball(-half, s), two = ball(half, s), soft = (.25 + q * 1.1) * (1 - smooth(.72, 1, k)) + .02, w = smooth(0, .55, q), img = d.u.uPhoto.value!, c = cut.both;
+  d.shape((r, y) => smin(one(r, y), two(r, y), soft), 3.2); d.u.uBall.value.set(half, s, -half, s); d.u.uBulge.value = .20 * (1 - w);
+  // what one of them shows at its edge has to go on in the other
+  [cut.b, cut.a].forEach((f, j) => { const r = mix(f[2], c[2], q); d.pic(img, [mix(f[0], c[0] + (j ? -1 : 1) * (half / s) * 1.06 * r, w), mix(f[1], c[1], w), r], j > 0); });
+  return half;
 }

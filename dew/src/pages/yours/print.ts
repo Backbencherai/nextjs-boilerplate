@@ -41,7 +41,7 @@ const line = (text: string) => document.fonts.load(`400 60px Line`, text).catch(
 export async function worded(text: string, hour: When, seed = 5, S = 640) { await Promise.all([ready(), line(text)]); return glass(S, S, hour, seed, (g, c) => write(g, text || " ", S / 2, S / 2, S * .74, S * .50, S * .30, c)); }
 /** both names next to each other, each of them in the middle of its own half: see `PAIR` */
 export async function pair(a: string, b: string, W = 1200) { const H = W / PAIR.r; await Promise.all([ready(), line(a + b)]); return glass(W, H, "rise", 8, (g, c) => { write(g, a, W * PAIR.a[0], H / 2, W * .30, H * .30, W * .115, c); write(g, b, W * PAIR.b[0], H / 2, W * .30, H * .30, W * .115, c); g.strokeStyle = c; g.lineWidth = W * .0075; g.lineJoin = "round"; heart(g, W / 2, H / 2 + W * .004, W * .020); g.stroke(); }); }
-export const PAIR = { r: 1.2, a: [.305, .5, .19], b: [.695, .5, .19], both: [.5, .5, .19, .175] } as const;
+export const PAIR = { r: 1.2, a: [.305, .5, .19], b: [.695, .5, .19], both: [.5, .585, .365] } as const;
 /** a heart in one line */
 export async function love(hour: When, S = 640) { await ready(); return glass(S, S, hour, 21, (g, c) => { g.strokeStyle = c; g.lineWidth = S * .040; g.lineJoin = g.lineCap = "round"; heart(g, S / 2, S * .52, S * .27); g.stroke(); }); }
 
