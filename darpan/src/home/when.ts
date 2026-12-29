@@ -19,7 +19,7 @@ export function lightOf(w: When, h = clock()): Light {
   if (w === "night") return { ...base, sky: .020, sun: .05 + .13 * moonLit(), low: .46, moonlit: 1, blue: 1, lamps: 1, flame: .84, ev: 1.52, pic: .84, air: .7 };
   if (w === "dawn") return { ...base, sky: .110, sun: .05, low: .10, blue: .62, lamps: .9, flame: .66, ev: 1.46, pic: .90, seen: 4, r: .16, g: .13, b: .19 };
   if (w === "rise") return { ...base, sky: .120, sun: .62, low: .12 + .10 * Math.max(0, Math.min(3.8, h - 6.4)), white: .04, lamps: .5, flame: .30, ev: 1.42, pic: 1, seen: 2, glow: .04, sat: 1.16, r: .62, g: .47, b: .33 };
-  if (w === "day") return { ...base, sky: .190, sun: .52, low: .62, white: .55, lamps: .4, flame: .22, ev: 1.34, pic: 1, seen: 1.6, glow: .034, sat: 1.14, r: .72, g: .78, b: .84 };
+  if (w === "day") return { ...base, sky: .270, sun: .52, low: .62, white: .55, lamps: .4, flame: .20, ev: 1.36, pic: 1, seen: 1.1, glow: .034, sat: 1.14, r: .72, g: .78, b: .84 };
   if (w === "gold") return { ...base, sky: .085, sun: .62, low: .20, white: -.32, lamps: .6, flame: .36, ev: 1.42, pic: 1, seen: 2.5, glow: .045, sat: 1.20, r: .70, g: .38, b: .16 };
   return { ...base, sky: .030, sun: 0, low: .3, blue: .85, lamps: 1, flame: .88, ev: 1.52, pic: .88, r: .040, g: .048, b: .105 };
 }

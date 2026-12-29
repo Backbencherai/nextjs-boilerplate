@@ -3,7 +3,7 @@ import { random } from "../lib/random";
 import { along, arch, inside, type Point } from "./arch";
 import { Flames, tremble } from "./flame";
 import { ABOVE, BAND, BESIDE, COVE, dress, EDGE, FRONT, HALL, LONG, onto, OPENING, ROOF, Skin, VERT, WALL, type Light } from "./hall";
-import { Niches, NAMES, NICHE, spot, type Cell } from "./niches";
+import { Niches, NAMES, NICHE, type Cell } from "./niches";
 import { Cut, Drawing } from "./ornament";
 import { empty, Pieces, type Set3 } from "./pieces";
 
@@ -32,7 +32,6 @@ export class Wall {
   constructor(readonly light: Light, maps: { relief: Texture; grain: Texture }, private readonly room: Record<string, IUniform>) {
     this.come = { value: { x: 0, y: 1.42, z: 0, w: 99 } as { x: number; y: number; z: number; w: number } }; this.mat = new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: VERT, fragmentShader: WALL, uniforms: { ...light, uCome: this.come, uDull: this.dull, uRelief: { value: maps.relief }, uGrain: { value: maps.grain } } as never, side: 2 }); this.niches = new Niches(light as never); this.flames = new Flames(NAMES.length, light.uFocus as never, light.uDeep as never); this.flames.mesh.renderOrder = 8;
   }
-  /** how far the round mirror leans back */ tip = .60;
   /** how much light one lamp gives to the wall, and from where */ glow = .034; off = .34; lift = .1;
   build(p: Plan) {
     if (this.plan?.key === p.key) return; this.plan = p; for (const o of [...this.group.children]) this.group.remove(o); this.skin?.geometry.dispose(); this.pieces?.mesh.geometry.dispose(); (this.pieces?.mesh.material as RawShaderMaterial | undefined)?.dispose();
@@ -62,7 +61,7 @@ export class Wall {
     this.pieces = new Pieces(all, { ...this.light, ...this.room, uLow: this.low } as Record<string, IUniform>); this.pieces.u.uCome = this.come as never; this.pieces.u.uWay = this.way; (this.pieces.mesh.material as RawShaderMaterial).uniforms.uCome = this.come as never; (this.pieces.mesh.material as RawShaderMaterial).uniforms.uWay = this.way as never; this.pieces.mesh.renderOrder = 4;
     this.niches.place(p.cells); this.group.add(this.skin, this.pieces.mesh, this.niches.group, this.flames.mesh);
   }
-  /** small mirrors in the dome of a niche, turned the way the dome is bent; and the glass of the old mirror itself */
+  /** small mirrors in the dome of a niche, turned the way the dome is bent */
   private vault(c: Cell, to: Set3, seed: number) {
     const { half, deep, dome, spring, wall, tilt } = NICHE, rnd = random(90 + seed), T = Math.cos(tilt), S = Math.sin(tilt), hole = shift(line(c, -.012), c.x), m = new Matrix4(), q = new Quaternion(), n = new Vector3(), u = new Vector3(), v = new Vector3(), at = (th: number, f: number) => { const x = -half * Math.cos(th) * Math.cos(f), y = wall * .8 + deep * Math.sin(th) * Math.cos(f), z = spring + dome * Math.sin(f); return { x, y, z, X: c.x + x * c.s, Y: c.foot + ((z * T + y * S) / T) * c.s }; };
     // what stands in front of the dome
@@ -70,7 +69,6 @@ export class Wall {
     const put = (th: number, f: number, cut: Cut, w: number, h: number, tint: number) => { const a = at(th, f), b = at(th + .01, f), X = (a.X - c.x) / c.s, Y = (a.Y - c.foot) / c.s; if (!inside(hole, a.X, a.Y) || hides(X, Y)) return; n.set(-a.x / (half * half), -(a.z - spring) / (dome * dome), (a.y - wall * .8) / (deep * deep)).normalize(); u.set(b.x - a.x, b.z - a.z, -(b.y - a.y)).normalize(); v.crossVectors(n, u); m.makeBasis(u, v, n); q.setFromRotationMatrix(m); to.at.push(a.X, a.Y, -.016); to.turn.push(q.x, q.y, q.z, q.w); to.form.push(w * c.s, h * c.s, cut, tint); to.luck.push(rnd(), rnd(), rnd(), rnd()); };
     const N = 11; for (let i = 0; i < N; i++) { const th = ((i + .5) / N) * Math.PI; if (th < .3 || th > Math.PI - .3) continue; put(th, .13, Cut.Round, .0135, .0135, 1 + (i % 3)); put(th, .33, Cut.Petal, .0125, .030, 0); for (const d of [-.055, .055]) put(th + d, .25, Cut.Round, .0062, .0062, 0); put(th, .56, Cut.Kite, .0115, .021, 0); put(th, .74, Cut.Round, .0078, .0078, 4); }
     for (let i = 1; i < N; i++) { const th = (i / N) * Math.PI; for (const f of [.10, .22, .34, .46, .58, .70, .82]) if (th > .3 && th < Math.PI - .3) put(th, f, Cut.Round, .0056, .0056, 0); }
-    if (NAMES[seed] === "mirror") { const [X, Y] = spot(c, .5, .5725), a = this.tip; q.setFromAxisAngle(n.set(1, 0, 0), -a); to.at.push(X, Y, -.012); to.turn.push(q.x, q.y, q.z, q.w); to.form.push(.1480 * c.s, .1500 * c.s, Cut.Round, 0); to.luck.push(.5, .5, 0, 0); }
   }
   /** how far the wall has come out of the dark, from the middle of the arch */
   wave(r: number, soft = .6, far = .30) { this.come.value.w = r; this.way.value.x = soft; this.way.value.y = far; }
