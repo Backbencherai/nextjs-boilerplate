@@ -1,0 +1,12 @@
+/* Candle gold, ivory, wine red lacquer, and the black behind the glass. What one can press is a small mirror in a rim of gold. */
+:root{--ivory:#fbeccb;--soft:#e2c795;--gold:#eec173;--deep:#a4682a;--wine:#3b0b11;--wood:#1c0d07;--night:#0b0503;--silver:#d5dadb;--line:rgba(238,193,115,.30);--safe-t:env(safe-area-inset-top);--safe-b:env(safe-area-inset-bottom);--show:Rosarivo,Georgia,serif;--hand:"La Belle Aurore",cursive}
+@font-face{font-family:"La Belle Aurore";src:url(/fonts/hand.woff2) format("woff2");font-display:block}
+@font-face{font-family:Deva;src:url(/fonts/deva.woff2) format("woff2");font-display:block}
+#ui{position:fixed;inset:0;z-index:4;pointer-events:none;color:var(--ivory)}#ui>*{pointer-events:auto}#yt{position:fixed;left:-9999px;width:1px;height:1px;overflow:hidden}
+.i{display:block;flex:none}
+.mi{position:relative;display:inline-grid;place-items:center;min-width:46px;height:46px;border-radius:23px;color:var(--ivory);background:linear-gradient(152deg,rgba(255,228,176,.20),rgba(255,214,150,.03) 42%,rgba(255,206,130,.02) 60%,rgba(255,214,150,.13)),rgba(26,12,7,.66);box-shadow:inset 0 0 0 1.500px rgba(240,196,118,.58),inset 0 0 0 4px rgba(14,6,3,.42),inset 0 0 0 5px rgba(240,196,118,.15),0 8px 18px -8px rgba(0,0,0,.7);transition:transform .2s cubic-bezier(.3,1.6,.5,1),background-color .25s}
+.mi.t{padding:0 21px;font-weight:600}.mi:active{transform:scale(.94)}.mi:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.veil{position:fixed;inset:0;z-index:30;pointer-events:none!important;opacity:0;background:#050201;transition:opacity .4s}.veil.on{opacity:1}
+.ts{position:fixed;left:50%;bottom:calc(26px + var(--safe-b));transform:translateX(-50%);z-index:40;margin:0;max-width:min(88vw,440px);padding:12px 20px;border-radius:24px;background:rgba(28,12,7,.96);box-shadow:inset 0 0 0 1.500px var(--line),0 14px 30px -12px #000;color:var(--ivory);font-weight:550;text-align:center}
+/* a photo is only there once it has arrived: no names of files, no torn corners */
+.art{opacity:0;transition:opacity .45s}.art.on{opacity:1}

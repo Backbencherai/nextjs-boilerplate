@@ -1,0 +1,24 @@
+{
+  "name": "darpan",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Darpan: a hall of mirrors in complete darkness, and one flame at the tip of a finger.",
+  "scripts": {
+    "dev": "vite --port 3197 --strictPort",
+    "build": "tsc --noEmit && vite build",
+    "build:single": "npm run build && node scripts/pack.mjs",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@preact/signals": "^2.12.0",
+    "preact": "^11.3.0",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@preact/preset-vite": "^2.10.6",
+    "@types/three": "^0.188.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}

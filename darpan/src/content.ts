@@ -1,0 +1,36 @@
+/* Everything personal lives in this file: the names, what is said on the way, the letters. */
+export const us = { from: "Adarsh", her: "Dewanshi", pet: "Dewuu", /** the way they stand on the old mirror, if there is an old way to write them */ fromOld: "आदर्श", herOld: "देवांशी" };
+/** a day to celebrate has its own greeting. Only in pages that were made for somebody */
+export const feast = { hello: "" };
+/** "Jiya Dhadak Dhadak": /music.mp3 if there is one, otherwise from YouTube, otherwise a small music box */
+export const song = { box: false, file: "/music.mp3", youtube: ["XzYriUsG7Ro", "iasxMdSu7Jo", "lAGux3uoGco", "I6ZHmeT_8rQ"], title: "Jiya Dhadak Dhadak", startAt: 0 };
+
+export type Leg = "names" | "magic" | "kaleido" | "garba" | "break" | "moon" | "endless" | "morning";
+export type Say = { /** part of this piece of the way, 0 to 1 */ from: number; to: number; text: string; /** quieter, below it */ sub?: string };
+/** what is said while the hall comes out of the dark. In seconds since the match */
+export const opening: Say[] = [
+  { from: 2.7, to: 4.9, text: "There you are." }, { from: 5.8, to: 9.4, text: "One small flame,", sub: "and the whole dark turns to look at you." }, { from: 11.4, to: 14.8, text: "Every mirror in here knows what to show you." }, { from: 17.2, to: 22.2, text: "Darpan", sub: "is a very old word for mirror." },
+];
+/** the photos of the film */
+export const main = { /** in the great arch, whole at last */ arch: "014", /** in the hand mirror */ hand: "039", /** the light on the wall */ wall: "049", /** what the kaleidoscope was hiding */ scope: "062", /** the garba night: in the middle, and around it */ garba: ["042", "040", "041"], /** in the piece that is still whole */ whole: "064" };
+/** every splinter has its own */
+export const splinters = ["059", "058", "061", "046", "063", "038", "060", "015", "016", "053", "054", "056", "040", "041", "044", "kiss", "hands", "037", "039", "047"];
+/** one after another, between the two mirrors */
+export type Seen = { id: string; text?: string; sub?: string };
+export const row: Seen[] = [
+  { id: "063", text: "I looked at you.", sub: "You winked. That was that." }, { id: "058" }, { id: "016", text: "Here I'm looking at you", sub: "with my eyes closed." }, { id: "059" }, { id: "053", text: "Shiv and Parvati, for one evening." }, { id: "054" }, { id: "060", text: "And here nobody was looking.", sub: "Lucky for us." }, { id: "041" }, { id: "kiss", text: "This one I'd walk back to any day." }, { id: "hands" },
+];
+export const says: Record<Leg, Say[]> = {
+  names: [{ from: .13, to: .30, text: "This is my name.", sub: "In the old books, आदर्श just means mirror." }, { from: .345, to: .50, text: "In the dark, a mirror is nothing.", sub: "Cold glass, waiting for somebody." }, { from: .56, to: .735, text: "And this is yours.", sub: "देवांशी. A part of what shines." }, { from: .80, to: .965, text: "So whatever shines in me, that's you." }],
+  magic: [{ from: .10, to: .32, text: "Some old mirrors keep a secret.", sub: "From the front you would never know." }, { from: .38, to: .56, text: "You only have to let light fall on them." }, { from: .72, to: .95, text: "Then they tell the wall everything.", sub: "I'm exactly like that when you walk in." }],
+  kaleido: [{ from: .10, to: .30, text: "Three mirrors and a few broken bangles." }, { from: .36, to: .58, text: "Turn it, and everything falls apart", sub: "into something beautiful. Every single time." }, { from: .78, to: .95, text: "That's us on a normal day." }],
+  garba: [{ from: .12, to: .34, text: "17 October.", sub: "A thousand little mirrors, all dancing." }, { from: .44, to: .66, text: "Every one of them caught a light." }, { from: .74, to: .93, text: "I caught you." }],
+  break: [{ from: .08, to: .20, text: "Some days it breaks.", sub: "Loudly. You know which ones." }, { from: .28, to: .46, text: "Look closer.", sub: "Every single piece still has us in it." }, { from: .52, to: .68, text: "It broke all around us.", sub: "Never between us." }, { from: .80, to: .965, text: "And we put it back together. With gold,", sub: "so that everyone can see it was worth it." }],
+  moon: [{ from: .07, to: .20, text: "And when the light goes out?" }, { from: .33, to: .55, text: "The biggest mirror of all hangs outside.", sub: "It has no light of its own, either." }, { from: .66, to: .92, text: "When you miss me, look up.", sub: "I'm looking into it, too." }],
+  endless: [{ from: .02, to: .10, text: "Put two mirrors face to face," }, { from: .115, to: .18, text: "and nobody has ever found the end." }, { from: .90, to: .985, text: "I hope we never do." }],
+  morning: [{ from: .30, to: .52, text: "The mirrors never kept the night.", sub: "They only waited for you to come in." }, { from: .66, to: 1.01, text: "Good morning, {pet}." }],
+};
+/** what a finger can do on the way. It is only said until she has done it */
+export const tips: Partial<Record<Leg, { from: number; to: number; text: string }[]>> = {
+  names: [{ from: .02, to: .11, text: "Carry the light with your finger" }], kaleido: [{ from: .60, to: .72, text: "Swipe sideways to turn it" }], break: [{ from: .22, to: .275, text: "Tap a piece" }], moon: [{ from: .57, to: .65, text: "Tap the moon" }],
+};
