@@ -15,11 +15,14 @@ import { PATH, STEP, chosen } from "./home";
 import { clock, moonSays, whenIs } from "./when";
 
 /* What stands on the wall: a greeting, and a name on every plate. */
+
+/** what time it is in the hall: outside's, or the one that was picked in the settings */
+const hour = () => (chosen.value ? { night: 23.2, dawn: 5.5, rise: 8, day: 12.6, gold: 17.4, lights: 19.8 }[chosen.value] : clock());
 export function hello(d = new Date()) {
-  const { pet } = us, h = clock(), y = d.getFullYear(); if (feast.hello) return feast.hello; if (d.getMonth() === 0 && d.getDate() === 1) return `Happy ${y}, ${pet}.`; if (d.getMonth() === 11 && d.getDate() === 31 && h >= 17) return `One last evening of ${y}, ${pet}.`;
+  const { pet } = us, h = hour(), y = d.getFullYear(); if (feast.hello) return feast.hello; if (d.getMonth() === 0 && d.getDate() === 1) return `Happy ${y}, ${pet}.`; if (d.getMonth() === 11 && d.getDate() === 31 && h >= 17) return `One last evening of ${y}, ${pet}.`;
   return h >= 22.5 || h < 4.5 ? `Still awake, ${pet}?` : `Good ${h < 11.8 ? "morning" : h < 16.8 ? "afternoon" : "evening"}, ${pet}.`;
 }
-export const today = (d = new Date()) => (whenIs(clock()) === "night" ? moonSays() : days[Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 864e5) % days.length]);
+export const today = (d = new Date()) => (whenIs(hour()) === "night" ? moonSays() : days[Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 864e5) % days.length]);
 const Bar = () => <span class="hm-b"><Loud /><button type="button" class="mi" aria-label="Settings" onClick={() => { play("tap"); go({ id: "menu" }); }}><I n="menu" /></button></span>;
 
 /** whoever made this hall for somebody else is only looking around in it */
