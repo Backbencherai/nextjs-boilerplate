@@ -1,12 +1,164 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Dew</title>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Dew</title>
+<meta name="description" content="One drop of dew, and what is in it.">
+<meta name="theme-color" content="#1b2a36">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3CradialGradient id='g' cx='.36' cy='.30' r='.85'%3E%3Cstop offset='0' stop-color='%23fdfbf1'/%3E%3Cstop offset='.45' stop-color='%23bfe0c4'/%3E%3Cstop offset='1' stop-color='%23437a55'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='15' fill='%2310271b'/%3E%3Cpath d='M32 8c1 8 17 17 17 31a17 17 0 01-34 0C15 25 31 16 32 8z' fill='url(%23g)'/%3E%3Cpath d='M32 50s-9-5.600-9-11.600a4.900 4.900 0 019-2.700 4.900 4.900 0 019 2.700C41 44.400 32 50 32 50z' fill='%2310271b' opacity='.82'/%3E%3C/svg%3E">
 <style>
 @font-face{font-family:"Instrument Serif";src:url(/fonts/serif.woff2) format("woff2");font-display:block}
 @font-face{font-family:"Instrument Serif";font-style:italic;src:url(/fonts/italic.woff2) format("woff2");font-display:block}
 @font-face{font-family:"Instrument Sans";font-weight:400 700;src:url(/fonts/sans.woff2) format("woff2");font-display:block}
 @font-face{font-family:Line;src:url(/fonts/line.woff2) format("woff2");font-display:block}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#0b1a16;font:450 16px/1.45 "Instrument Sans",system-ui,sans-serif}button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}#fi{position:fixed;inset:0;z-index:5}
-</style></head><body><canvas id="c"></canvas><div id="ui"></div><section id="fi"></section>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#141f28;font:450 16px/1.45 "Instrument Sans",system-ui,sans-serif;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#fi{position:fixed;inset:0;z-index:5;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;color:#f3f7f1}
+#fi img{position:absolute;left:50%;top:0;height:100%;width:auto;min-width:100%;object-fit:cover;transform:translateX(-50%);max-width:none;pointer-events:none;transition:opacity .5s}
+#fi.live img{opacity:0}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+.fi-in{position:absolute;left:0;right:0;bottom:0;padding:90px 28px calc(52px + env(safe-area-inset-bottom));text-align:center;display:flex;flex-direction:column;align-items:center;gap:22px;background:linear-gradient(to top,rgba(10,20,28,.62),rgba(10,20,28,.40) 55%,rgba(10,20,28,0));transition:opacity .5s;pointer-events:none}
+.fi-in h1{margin:0;font:400 clamp(30px,8.4vw,38px)/1.08 "Instrument Serif",Georgia,serif;letter-spacing:-.005em;text-wrap:balance;text-shadow:0 1px 14px rgba(8,18,26,.5);opacity:0;transition:opacity .9s,transform 1.1s;transform:translateY(8px)}
+.fi-go{position:relative;display:inline-flex;align-items:center;gap:12px;height:56px;padding:0 26px 0 20px;border-radius:28px;font-weight:550;font-size:17px;pointer-events:auto;background:radial-gradient(120% 90% at 24% 6%,rgba(255,255,255,.34),rgba(255,255,255,.06) 46%,rgba(255,255,255,.08) 78%,rgba(255,255,255,.24)),rgba(22,38,46,.30);box-shadow:inset 0 1px 1px rgba(255,255,255,.6),inset 0 -1px 2px rgba(255,255,255,.28),0 8px 20px -8px rgba(0,10,16,.6);text-shadow:0 1px 3px rgba(0,16,22,.5);opacity:0;transition:opacity .9s .25s,transform .2s}
+.fi-go:active{transform:scale(.96)}.fi-go:focus-visible,.fi-to:focus-visible{outline:2px solid #ffd27a;outline-offset:4px}
+.fi-go svg{flex:none;animation:rub 2.6s 1.5s ease-in-out infinite}@keyframes rub{0%,60%,100%{transform:none}15%{transform:translateX(5px)}30%{transform:translateX(-5px)}45%{transform:translateX(4px)}}
+.fi-to{pointer-events:auto;padding:8px 14px;margin:-6px 0 -10px;font-weight:550;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+#fi.said h1,#fi.said .fi-go{opacity:1;transform:none}
+#fi.yes .fi-in{opacity:0}#fi.yes .fi-go,#fi.yes .fi-to{pointer-events:none}#fi.gone{display:none}#fi.torn .fi-go{display:none}#fi.over{pointer-events:none}
+.fi-wait{position:absolute;left:50%;bottom:calc(64px + env(safe-area-inset-bottom));width:12px;height:12px;margin-left:-6px;border-radius:0 50% 50% 50%;background:radial-gradient(circle at 60% 66%,#fff,#a8c4d2 70%);opacity:0;transform:rotate(45deg);pointer-events:none}#fi.wait .fi-wait{animation:drip 1.7s ease-in infinite}@keyframes drip{0%{opacity:0;transform:translateY(-26px) rotate(45deg) scale(.4)}35%{opacity:1;transform:translateY(-20px) rotate(45deg)}100%{opacity:0;transform:translateY(34px) rotate(45deg)}}
+@media (min-aspect-ratio:9/10){.fi-in{padding-bottom:max(34px,6vh);gap:18px}.fi-in h1{font-size:clamp(32px,3.4vw,60px)}}
+@media (min-width:700px) and (min-height:700px){.fi-in{padding-bottom:84px;gap:28px}.fi-in h1{font-size:clamp(46px,4.2vw,66px)}.fi-go{height:64px;border-radius:32px;font-size:19px;padding:0 32px 0 26px}}
+@media (max-height:460px){.fi-in{padding:50px 24px 20px;gap:10px}.fi-in h1{font-size:28px}.fi-go{height:46px;font-size:16px}}
+@media (prefers-reduced-motion:reduce){.fi-go svg{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui"></div>
+<section id="fi" aria-label="Dew">
+  <img id="fi-p" alt="" src="/first.webp" draggable="false">
+  <canvas id="gl" aria-hidden="true"></canvas>
+  <div class="fi-in" id="in">
+    <h1 id="line" role="status">Someone wrote on your window.</h1>
+    <button class="fi-go" id="go" type="button"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="#f3f7f1" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.500 14.800V7.200a2.100 2.100 0 014.200 0v6l5 1.100a3 3 0 012.300 3.400l-.7 4.200a3.600 3.600 0 01-3.500 3h-4.300a4 4 0 01-3.100-1.500L6.300 18a1.900 1.900 0 012.700-2.600z"/><path d="M4.200 5.200c1.700-1.300 3.300-1.300 4.300.2M17 5.400c1.400-1.500 4.300-1.700 6.800-.2" opacity=".75"/></svg><span id="word">Wipe it clear</span></button>
+  </div>
+  <i class="fi-wait"></i>
+</section>
 <script>
-(function(){var done,F=window.__first={state:"make",touched:false,straight:false,on:null,begun:new Promise(function(r){done=r}),live:function(){F.state="wait"},away:function(){F.state="gone";document.getElementById("fi").remove()},tell:function(){}};document.getElementById("fi").addEventListener("click",function(){F.touched=true;if(F.on)F.on("touch",1);done()})})();
-</script><script type="module" src="/src/main.tsx"></script></body></html>
+/* The first page works by itself, long before the rest has arrived: a window at night, misted over, and somebody's finger has
+   been there. Whoever wipes it looks straight into the garden behind it. */
+(function () {
+  var d = document, W = window, $ = function (i) { return d.getElementById(i); }, box = $("fi"), pic = $("fi-p"), cv = $("gl"), line = $("line"), go = $("go"), word = $("word"), done, finger = 0;
+  var calm = null, shiver = true; try { calm = JSON.parse(localStorage.getItem("dew-calm") || "null"); shiver = JSON.parse(localStorage.getItem("dew-shiver") || "true"); } catch (_) {} if (calm === null) calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var NAME = "Dewuu"; /* a page that came with a link carries another name */
+  try { var m = /^#u=([\w-]+)\./.exec(decodeURIComponent(location.hash)); if (m) { var v = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g, "+").replace(/_/g, "/")), function (c) { return c.charCodeAt(0); }))); if (v[2] || v[1]) NAME = String(v[2] || v[1]).slice(0, 18); } } catch (_) {}
+  var F = W.__first = { state: "make", touched: false, straight: false, on: null, begun: new Promise(function (r) { done = r; }),
+    /** the real garden stands behind the glass now */ live: function () { if (F.state !== "make") return; F.state = "wait"; box.classList.add("live"); box.classList.remove("wait"); if (over) done(); },
+    away: function () { F.state = "gone"; box.classList.add("over", "yes"); if (!over) finish(); if (!gl) hide(); },
+    /* other words on this page. to: a shorter way; now: nobody has to wipe anything; torn: there is nothing to see */
+    tell: function (a, o) { if (a) line.textContent = a; if (!o) return; if (o.torn) { box.classList.add("torn"); F.state = "torn"; return; } if (o.now) { straight(); return; } if (o.to) { var t = d.createElement("button"); t.type = "button"; t.className = "fi-to"; t.textContent = o.to; ["pointerdown", "pointerup"].forEach(function (k) { t.addEventListener(k, function (e) { e.stopPropagation(); }); }); t.addEventListener("click", function () { touch(); straight(); }); go.after(t); } } };
+  function straight() { F.straight = true; finish(); done(); }
+  function touch() { try { var A = W.AudioContext || W.webkitAudioContext; if (!W.__audio && A) W.__audio = new A(); W.__audio && W.__audio.resume(); } catch (_) {} F.touched = true; if (F.on) F.on("touch", 1); }
+  function buzz(p) { try { if (F.touched && shiver && !calm && navigator.vibrate) navigator.vibrate(p); } catch (_) {} }
+
+  /* ---- what is written in the mist: white is where a finger has been */
+  var w = 0, h = 0, K = .5, mask = d.createElement("canvas"), g = mask.getContext("2d"), dirty = true, dots = [], ends = [], wrote = 0, pen = 0, heart = [], hearted = 0, cells = [], CX = 9, CY = 15, clear = 0, runs = [], over = false, gone = 0, sayAt = 0;
+  /* a fingertip: full in the middle, soft at its edge. Where it goes twice nothing gets harder, only the most counts */
+  var tip = d.createElement("canvas"); tip.width = tip.height = 64; (function () { var q = tip.getContext("2d"), r = q.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, "#fff"); r.addColorStop(.5, "#fff"); r.addColorStop(.78, "#777"); r.addColorStop(1, "#000"); q.fillStyle = "#000"; q.fillRect(0, 0, 64, 64); q.fillStyle = r; q.fillRect(0, 0, 64, 64); })();
+  function dab(x, y, r, a) { g.globalAlpha = a; g.drawImage(tip, (x - r) * K, (y - r) * K, 2 * r * K, 2 * r * K); dirty = true; }
+  function rub(x0, y0, x1, y1, r, a) { var n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / (r * .24))); for (var i = 1; i <= n; i++) dab(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, r, a); }
+  /* her name, written by hand: every line of it from where the finger comes down to where it lifts. One is the height of a small letter */
+  var HAND = [[.16, 1.74, .11, 1.2, .08, .6, .10, .02], [-.16, 1.62, .22, 1.80, .72, 1.70, 1.10, 1.30, 1.14, .74, .84, .24, .36, -.02, -.10, .05], [1.52, .50, 1.86, .56, 2.12, .72, 2.06, .98, 1.80, 1.05, 1.56, .82, 1.50, .46, 1.62, .08, 1.94, -.06, 2.26, .16], [2.52, 1.02, 2.56, .50, 2.68, .06, 2.86, .06, 3.02, .44, 3.10, .78, 3.14, .40, 3.26, .04, 3.46, .08, 3.62, .54, 3.66, 1.06], [4.00, 1.02, 3.98, .50, 4.08, .08, 4.32, .00, 4.56, .26, 4.68, .66, 4.72, 1.04, 4.71, .56, 4.76, .14, 4.92, .00], [5.18, 1.00, 5.14, .48, 5.25, .06, 5.50, -.02, 5.74, .26, 5.86, .68, 5.90, 1.06, 5.88, .54, 5.95, .10, 6.18, -.02]];
+  function curve(a, put) { var n = a.length / 2, P = function (i) { i = Math.max(0, Math.min(n - 1, i)); return [a[i * 2], a[i * 2 + 1]]; }; for (var i = 0; i < n - 1; i++) { var p0 = P(i - 1), p1 = P(i), p2 = P(i + 1), p3 = P(i + 2); for (var k = 0; k < 14; k++) { var t = k / 14, u = t * t, v = u * t, f = function (c) { return .5 * (2 * p1[c] + (p2[c] - p0[c]) * t + (2 * p0[c] - 5 * p1[c] + 4 * p2[c] - p3[c]) * u + (3 * p1[c] - p0[c] - 3 * p2[c] + p3[c]) * v); }; put(f(0), f(1)); } } put(a[n * 2 - 2], a[n * 2 - 1]); }
+  function thin(a, W, H) { for (var more = true; more;) { more = false; for (var pass = 0; pass < 2; pass++) { var off = []; for (var y = 1; y < H - 1; y++) for (var x = 1; x < W - 1; x++) { var i = y * W + x; if (!a[i]) continue; var p = [a[i - W], a[i - W + 1], a[i + 1], a[i + W + 1], a[i + W], a[i + W - 1], a[i - 1], a[i - W - 1]], n = 0, t = 0; for (var k = 0; k < 8; k++) { n += p[k]; if (!p[k] && p[(k + 1) % 8]) t++; } if (n < 2 || n > 6 || t !== 1) continue; if (pass ? p[0] * p[2] * p[6] || p[0] * p[4] * p[6] : p[0] * p[2] * p[4] || p[2] * p[4] * p[6]) continue; off.push(i); } if (off.length) more = true; for (var j = 0; j < off.length; j++) a[off[j]] = 0; } } }
+  /* any other name: worn down to one thin line, and the finger follows it from its left end */
+  function other() {
+    var S = 100, c = d.createElement("canvas"), q = c.getContext("2d", { willReadFrequently: true }), font = "400 " + S + "px Line, cursive"; q.font = font; var m = q.measureText(NAME), L = m.actualBoundingBoxLeft || 0, R = m.actualBoundingBoxRight || m.width, U = m.actualBoundingBoxAscent || S * .8, D = m.actualBoundingBoxDescent || S * .2, W = c.width = Math.ceil(L + R) + 12, H = c.height = Math.ceil(U + D) + 12; q.font = font; q.fillText(NAME, 6 + L, 6 + U);
+    var px = q.getImageData(0, 0, W, H).data, a = new Uint8Array(W * H), out = [], all = [], end = []; for (var i = 0; i < a.length; i++) a[i] = px[i * 4 + 3] > 110 ? 1 : 0; thin(a, W, H); for (i = W + 1; i < a.length - W - 1; i++) if (a[i]) { var n = a[i - 1] + a[i + 1] + a[i - W] + a[i + W] + a[i - W - 1] + a[i - W + 1] + a[i + W - 1] + a[i + W + 1]; all.push(i); if (n === 1) end.push(i); }
+    var by = function (p, q) { return p % W - q % W; }, had = new Uint8Array(W * H); all.sort(by); end.sort(by).concat(all).forEach(function (s) { if (had[s]) return; var st = [s], was = -9; while (st.length) { var i = st.pop(); if (had[i]) continue; had[i] = 1; var x = i % W, y = (i / W) | 0; out.push([x / S, -y / S, was < 0 || Math.abs(was % W - x) + Math.abs(((was / W) | 0) - y) > 3 ? 1 : 0]); was = i; for (var v = -1; v <= 1; v++) for (var u = -1; u <= 1; u++) { var j = i + v * W + u; if ((u || v) && a[j] && !had[j]) st.push(j); } } }); return out;
+  }
+  function lay() {
+    w = box.clientWidth; h = box.clientHeight; var tall = w / h < .9, i; mask.width = Math.round(w * K); mask.height = Math.round(h * K); g.fillStyle = "#000"; g.fillRect(0, 0, mask.width, mask.height); g.globalCompositeOperation = "lighten"; cells = []; clear = 0; dirty = true;
+    var a = [], hers = /^dewuu$/i.test(NAME.trim()); if (hers) HAND.forEach(function (l) { var on = 1; curve(l, function (x, y) { a.push([x, y, on]); on = 0; }); }); else a = other();
+    var x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; a.forEach(function (p) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); });
+    var k = Math.min((tall ? .80 * w : Math.min(.44 * w, 1.05 * h)) / (x1 - x0), (tall ? .17 : .30) * h / (y1 - y0)), cx = w * .5, cy = h * (tall ? .270 : .33), T = function (p) { var x = cx + (p[0] - (x0 + x1) / 2) * k, y = cy - (p[1] - (y0 + y1) / 2) * k; return [x + Math.sin(y * .05) * k * .012, y + Math.sin(x * .031) * k * .03 - (x - cx) * .035, p[2]]; }; dots = a.map(T); finger = hers ? k * .155 : Math.max(4.5, Math.min(12, k * .085));
+    /* where the water gathers: the lowest places of the letters */
+    ends = []; for (var u = 0; u < 9; u++) { var e0 = cx + (u / 9 - .5) * (x1 - x0) * k, e1 = e0 + (x1 - x0) * k / 9 + 6, b = null; dots.forEach(function (p) { if (p[0] >= e0 && p[0] < e1 && (!b || p[1] > b[1])) b = p; }); if (b && b[1] > cy) ends.push([b[0], b[1] + finger * .7]); }
+    var hs = Math.max(13, finger * 2.0), hx = Math.min(w - hs * 1.9, cx + (x1 - x0) / 2 * k - hs * .5), hy = cy + (y1 - y0) / 2 * k + hs * 2.15; heart = []; for (i = 0; i <= 60; i++) { var t = Math.PI * (2 * i / 60), sx = 16 * Math.pow(Math.sin(t), 3), sy = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t); heart.push([hx + sx / 16 * hs * (1 + .04 * Math.sin(t * 3)) + sy * .012 * hs, hy - sy / 16 * hs]); }
+    ends = ends.filter(function (q) { return Math.abs(q[0] - hx) > hs * 1.9; }); ends.push([hx, hy + hs * 1.06 + finger * .6]); wrote = hearted = pen = 0; runs = []; if (F.state === "gone" || calm) { pen = 1e9; }
+  }
+  function seen(x, y, r) { for (var j = 0; j < CY; j++) for (var i = 0; i < CX; i++) { var n = j * CX + i; if (cells[n]) continue; var u = (i + .5) / CX * w - x, v = (j + .5) / CY * h - y; if (u * u + v * v < r * r * 1.7) { cells[n] = 1; clear++; } } }
+  /** a drop starts to run */
+  function run(x, y, r, wait) { if (runs.length > 11) return; runs.push({ x: x, y: y, r: r, v: 0, want: 0, rest: wait, left: 40 + Math.random() * h * .26, s: 0, dx: 0 }); }
+  function flow(dt) { for (var i = runs.length - 1; i >= 0; i--) { var q = runs[i]; if (q.rest > 0) { q.rest -= dt; q.want = 0; if (q.rest <= 0) q.want = 26 + Math.random() * 90; } else if (Math.random() < dt * 1.5) { if (Math.random() < .45 && !over) q.rest = .3 + Math.random() * 1.6; else q.want = 22 + Math.random() * 130; } var to = q.rest > 0 ? 0 : q.want * (over ? 4 : 1); q.v += (to - q.v) * (1 - Math.exp(-dt * 7)); var y0 = q.y, x0 = q.x; q.y += q.v * dt; q.dx += (Math.random() - .5) * dt * 26; q.dx *= .97; q.x += q.dx * q.v * dt * .02; q.left -= q.v * dt; q.s += ((q.v > 8 ? Math.min(1.1, q.v / 90) : .12) - q.s) * (1 - Math.exp(-dt * 8)); if (q.v > 2) { rub(x0, y0 - q.r * .3, q.x, q.y - q.r * .3, q.r * 1.05, .62); q.r -= q.v * dt * .004; } if (q.left < 0 || q.r < 1.7 || q.y > h + 20) { q.r -= dt * 1.4; if (q.r < 1.6) runs.splice(i, 1); } } }
+
+  /* ---- the glass */
+  var gl = null, P, U = {}, tb, tm, asp = 2.2, ready = false, dpr = Math.min(1.5, W.devicePixelRatio || 1);
+  var FS = "#version 300 es\nprecision highp float;uniform sampler2D uBack,uMask;uniform vec2 uRes;uniform float uTime,uGone,uAsp,uDot;uniform vec4 uRun[12];in vec2 vP;out vec4 o;\n" +
+    "float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}vec3 h3(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yxz+33.33);return fract((q.xxy+q.yzz)*q.zyx);}\n" +
+    "float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1.,0.)),f.x),mix(h1(i+vec2(0.,1.)),h1(i+1.),f.x),f.y);}\n" +
+    "vec3 back(vec2 p,float l){vec2 q=vec2(.5+(p.x-uRes.x*.5)/(uRes.y*uAsp),p.y/uRes.y);return textureLod(uBack,clamp(q,vec2(.002),vec2(.998)),l).rgb;}\n" +
+    "vec3 soft(vec2 p){float r=uRes.y*.045;vec3 c=back(p,5.)*2.;for(int i=0;i<8;i++){float a=float(i)*.7854+.3;c+=back(p+vec2(cos(a),sin(a))*r*(i%2==0?1.:.55),4.6);}return c*.1;}\n" +
+    /* small drops: one in every field, never cut by its edge. xy: the place in it, z: how much of it, w: its own number */
+    "vec4 bead(vec2 p,float s,float seed,float grow){vec2 c=floor(p/s);vec3 k=h3(c+seed);float r=(.13+.31*k.z*k.z)*grow;vec2 q=(fract(p/s)-.5-(k.xy-.5)*(1.-2.*r))/max(r,.001);q.y*=.92;q+=.10*sin(q.yx*3.+k.xy*9.);float l=length(q);return vec4(q,smoothstep(1.,1.-min(.7,1.6/(r*s*uDot)),l)*step(.02,r),h1(c*1.7+seed+3.));}\n" +
+    /* what a drop on the glass looks like: the garden upside down, a dark rim above, light below, a spark */
+    "vec3 lens(vec2 p,vec2 q,float r,vec3 m){float l=min(1.,length(q));vec3 c=back(p-q*(26.+r*7.),2.6)*1.15+m*.20;c*=1.-.62*l*l*l*smoothstep(.5,-.9,q.y);c+=m*.42*smoothstep(.35,1.,l)*smoothstep(-.1,.9,q.y);return c+vec3(.85,.93,1.)*smoothstep(.34,.10,length(q-vec2(-.30,-.40)))*.75;}\n" +
+    "void main(){vec2 p=vP;float z=texture(uMask,p/uRes).r,e=n2(p*.16)*.6+n2(p*.45)*.4,c=smoothstep(.30,.62,z+(e-.5)*.26),far=textureLod(uMask,p/uRes,4.).r;" +
+    "float g=smoothstep(0.,1.,uGone*1.9-(1.-far)*.55-.35*n2(p*.012)),edge=smoothstep(.10,.36,z)*smoothstep(.86,.50,z);vec3 b=soft(p),m=b*.80+vec3(.232,.282,.342);m*=.90+.16*n2(p*.006+3.)+.05*n2(p*.05);m*=1.-.20*smoothstep(.55,1.05,length((p/uRes-.5)*vec2(1.,1.25))*1.25);" +
+    "vec4 f=bead(p,5.2,1.,1.),f2=bead(p+2.6,7.4,9.,1.);m*=1.+.10*(f.z*(f.y*.5+.1)+f2.z*(f2.y*.6+.1));m*=1.-.16*edge;float a=(.955-.05*n2(p*.02+7.))*(1.-c)*(1.-g);vec3 k=m*a;" +
+    "float s=1.-g;for(int i=0;i<2;i++){float t=i==0?15.:31.;vec4 q=bead(p+float(i)*11.,t,20.+float(i)*7.,s*(i==0?.85:.62));float much=mix(i==0?.40:.30,i==0?.10:.07,c)+edge*.45;if(q.w<much&&q.z>0.){vec3 v=lens(p,q.xy,t*.3,m);float y=q.z*.94;k=k*(1.-y)+v*y;a=a*(1.-y)+y;}}" +
+    "for(int i=0;i<12;i++){vec4 r=uRun[i];if(r.z<=0.)continue;vec2 q=p-r.xy;q.y*=q.y<0.?1./(1.+r.w*1.3):1.;q.x*=1.+.35*r.w*smoothstep(0.,-1.5*r.z,p.y-r.y);q/=r.z;float l=length(q);if(l<1.5){float y=smoothstep(1.,1.-1.6/(r.z*uDot),l);float sh=smoothstep(1.5,.7,length(q-vec2(.10,.30)))*.30*(1.-y);k*=1.-sh;a=a*(1.-sh)+sh;vec3 v=lens(p,q,r.z,m);k=k*(1.-y)+v*y;a=a*(1.-y)+y;}}" +
+    "o=vec4(k+(h1(p*uDot+fract(uTime))-.5)*.012*a,a);}";
+  function start() {
+    try {
+      gl = cv.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, powerPreference: "low-power" }); if (!gl) return; var sh = function (t, s) { var x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; };
+      P = gl.createProgram(); gl.attachShader(P, sh(gl.VERTEX_SHADER, "#version 300 es\nuniform vec2 uRes;out vec2 vP;void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);vP=(vec2(p.x,-p.y)*.5+.5)*uRes;gl_Position=vec4(p,0.,1.);}")); gl.attachShader(P, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(P); if (!gl.getProgramParameter(P, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(P)); gl.useProgram(P);
+      ["uBack", "uMask", "uRes", "uTime", "uGone", "uAsp", "uDot", "uRun"].forEach(function (n) { U[n] = gl.getUniformLocation(P, n); }); gl.uniform1i(U.uBack, 0); gl.uniform1i(U.uMask, 1); gl.bindVertexArray(gl.createVertexArray()); tb = tex(0, true); tm = tex(1, true);
+    } catch (e) { console.error(e); gl = null; }
+  }
+  function tex(n, mip) { var t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + n); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); return t; }
+  function shown() { if (!gl || ready || !pic.naturalWidth) return; asp = pic.naturalWidth / pic.naturalHeight; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tb); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, pic); gl.generateMipmap(gl.TEXTURE_2D); ready = true; }
+  function size() { cv.width = Math.round(box.clientWidth * dpr); cv.height = Math.round(box.clientHeight * dpr); lay(); }
+  var R4 = new Float32Array(48);
+  function paint(t) {
+    if (!gl || !ready) return; gl.viewport(0, 0, cv.width, cv.height); gl.useProgram(P); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tm); if (dirty) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, mask); gl.generateMipmap(gl.TEXTURE_2D); dirty = false; }
+    R4.fill(0); for (var i = 0; i < runs.length && i < 12; i++) { var q = runs[i]; R4.set([q.x, q.y, q.r * (1 - gone), q.s], i * 4); } gl.uniform4fv(U.uRun, R4); gl.uniform2f(U.uRes, w, h); gl.uniform1f(U.uTime, t); gl.uniform1f(U.uGone, gone); gl.uniform1f(U.uAsp, asp); gl.uniform1f(U.uDot, dpr); gl.disable(gl.BLEND); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+  function hide() { box.classList.add("gone"); stop = true; try { gl && gl.getExtension("WEBGL_lose_context").loseContext(); } catch (_) {} gl = null; cv.width = cv.height = 1; }
+
+  /* ---- a hand on the glass */
+  var held = null, last = 0, stop = false, since = 0, sweep = null, squeak = 0, ENOUGH = .34;
+  function at(e) { var r = box.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+  function wide() { return Math.max(34, Math.min(62, Math.min(w, h) * .105)); }
+  function down(e) { if (e.button > 0 || held || over) return; if (e.pointerType === "mouse") touch(); var p = at(e); held = { id: e.pointerId, x: p[0], y: p[1], far: 0 }; try { box.setPointerCapture(e.pointerId); } catch (_) {} dab(p[0], p[1], Math.max(10, finger * 1.5), .9); }
+  function wipe(x0, y0, x1, y1) { var r = wide(), n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / (r * .6))); rub(x0, y0, x1, y1, r * 1.22, .5); for (var i = 1; i <= n; i++) seen(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, r); if (clear > CX * CY * .05) box.classList.add("yes"); if (clear >= CX * CY * ENOUGH) finish(); }
+  function move(e) { if (!held || e.pointerId !== held.id || over) return; var p = at(e), l = Math.hypot(p[0] - held.x, p[1] - held.y); if (l < 2) return; held.far += l; wipe(held.x, held.y, p[0], p[1]); held.x = p[0]; held.y = p[1]; if (performance.now() - squeak > 170) { squeak = performance.now(); if (F.on && F.touched) F.on("wipe", Math.min(1, l / 26)); buzz(4); } }
+  function up(e) { if (!held || e.pointerId !== held.id) return; var q = held; held = null; touch(); if (over) return; if (q.far > 30) { for (var i = 0; i < 2; i++) run(q.x + (Math.random() - .5) * wide() * 1.4, q.y + wide() * .8, 3.4 + Math.random() * 2.6, .1 + Math.random() * .7); } else run(q.x, q.y + finger, 3.6 + Math.random() * 2, .3); }
+  /** three long strokes over all of it, for whoever would rather press than wipe */
+  function press() { touch(); if (over || sweep) return; sweep = { t: 0 }; box.classList.add("yes"); }
+  function finish() { if (over) return; over = true; box.classList.add("yes", "over"); buzz(12); if (F.state === "make") box.classList.add("wait"); else done(); }
+  box.addEventListener("pointerdown", down); box.addEventListener("pointermove", move); box.addEventListener("pointerup", up); box.addEventListener("pointercancel", function () { held = null; }); box.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+  go.addEventListener("pointerdown", function (e) { e.stopPropagation(); }); go.addEventListener("click", press);
+  function frame(now) {
+    if (stop) return; requestAnimationFrame(frame); var dt = Math.min(.05, (now - last) / 1000 || 0); last = now; if (!ready) { shown(); if (!ready && gl) return; } since += dt;
+    /* the finger writes */
+    if (since > .5 && wrote < dots.length) { pen += dt * dots.length / Math.max(1.5, Math.min(3, NAME.length * .46)); for (; wrote < dots.length && wrote < pen; wrote++) { var p = dots[wrote], b = dots[wrote - 1], r = finger * (1.18 + .10 * Math.sin(wrote * .11)); if (p[2] || !b) dab(p[0], p[1], r, 1); else rub(b[0], b[1], p[0], p[1], r, 1); if (p[2] && wrote) pen -= 5; } if (F.on && F.touched && Math.random() < dt * 6) F.on("wipe", .25); if (wrote >= dots.length) pen = 0; }
+    else if (wrote >= dots.length && dots.length && hearted < heart.length - 1) { pen += dt * heart.length / .62; for (; hearted < heart.length - 1 && hearted < pen - 8; hearted++) rub(heart[hearted][0], heart[hearted][1], heart[hearted + 1][0], heart[hearted + 1][1], Math.max(5.5, finger * .95), 1); if (hearted >= heart.length - 1) { ends.forEach(function (q, i) { if (i === ends.length - 1 || i % 2 === 0 || Math.random() < .35) run(q[0], q[1], 3.2 + Math.random() * 2.8, .2 + Math.random() * 3.2); }); sayAt = since + .15; } }
+    if (sayAt && since > sayAt) { sayAt = 0; box.classList.add("said"); }
+    if (sweep && !over) { var t0 = sweep.t; sweep.t += dt / 1.25; for (var j = 0; j < 7; j++) { var a = t0 + (sweep.t - t0) * j / 7, b = t0 + (sweep.t - t0) * (j + 1) / 7, P = function (s) { var y = s * 5; return [w * (.5 + .46 * Math.sin(y * 2.6 - 1.5)), h * (.10 + .64 * s)]; }, p0 = P(a), p1 = P(b); wipe(p0[0], p0[1], p1[0], p1[1]); if (over) break; } if (sweep.t >= 1) finish(); }
+    flow(dt); if (over) { gone = Math.min(1, gone + dt / 1.7); if (gone >= 1 && F.state === "gone") { paint(since); hide(); return; } }
+    if (!runs.length && !over && since > 9 && Math.random() < dt * .25) run(w * (.1 + .8 * Math.random()), h * (.15 + .4 * Math.random()), 3 + Math.random() * 2.4, .1);
+    paint(since);
+  }
+  function begin() { start(); size(); shown(); addEventListener("resize", size); requestAnimationFrame(function (t) { last = t; frame(t); }); setTimeout(function () { box.classList.add("said"); }, 5200); if (!gl) { box.classList.add("said"); } }
+  var began = false, once = function () { if (!began) { began = true; begin(); } }; if (d.fonts && d.fonts.load) { d.fonts.load("400 60px Line", NAME).then(once, once); setTimeout(once, 1500); } else once();
+})();
+</script>
+<script type="module" src="/src/main.tsx"></script>
+</body>
+</html>

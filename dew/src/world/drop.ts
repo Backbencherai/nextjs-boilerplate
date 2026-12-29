@@ -36,8 +36,8 @@ vec3 photo(sampler2D t,vec4 k,vec2 s){vec3 c=texture(t,vec2(k.x+s.x*k.z,1.-(k.y-
 void main(){vec3 rd=normalize(vW-uEye),n=normalize(vN);float side=dot(n,rd);if(side>-.02)n=normalize(n-rd*(side+.02));
   // which of the round parts is it?
   vec3 up=uTurn*vec3(0.,1.,0.),c0=uAt+up*uBall.x*uSize,c1=uAt+up*uBall.z*uSize;float r0=uBall.y*uSize,r1=max(uBall.w,1e-3)*uSize,two=step(.01,uBall.w)*step(length(vW-c1)/r1,length(vW-c0)/r0);vec3 C=mix(c0,c1,two);float R=mix(r0,r1,two);vec3 q=(vW-C)/R;if(uBall.w>.01)q/=max(1.,length(q));float px=length(fwidth(vW))*.7/R,lod=clamp(log2(px*90.),0.,5.),F;
-  vec3 skin_=skinOf(rd,n,px,max(lod,1.5),F,uSpark),c=inside(rd,n,q,lod,1.);
-  vec3 V=normalize(uEye-(uBall.w>.01?mix(c0,c1,.5):C)),X=normalize(cross(vec3(0.,1.,0.),V)),Y=cross(V,X);vec2 s=vec2(dot(q,X),dot(q,Y));float l=length(s);
+  vec3 skin_=skinOf(rd,n,px,max(lod,1.5),F,uSpark),c;
+  vec3 V=normalize(uEye-(uBall.w>.01?mix(c0,c1,.5):C)),X=normalize(cross(vec3(0.,1.,0.),V)),Y=cross(V,X);vec2 s=vec2(dot(q,X),dot(q,Y));float l=length(s);c=inside(rd,n,q,lod+2.6*smoothstep(.70,.97,l),1.);
   // the bright sky in the corner, bent along the rim. It never reaches the faces
   float turn=abs(atan(s.y,s.x)-2.42);skin_+=(uKeyC*.17+fill(vec3(0.,1.,.2))*.25)*smoothstep(.80,.855,l)*smoothstep(.955,.905,l)*smoothstep(.46,.20,turn)*(uBall.w>.01?smoothstep(.05,.45,abs(length(vW-c0)/r0-length(vW-c1)/r1)):1.);
   if(uPic.x>0.){float k=1.06+uBulge*l*l;vec2 s2=s*k;vec3 p=photo(uPhoto,uCrop,s2);

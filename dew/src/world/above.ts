@@ -15,26 +15,28 @@ export function rainbow(n = 256) {
   // stronger than nature by a little, and never below nothing
   let most = 0; for (let i = 0; i < n; i++) { const m = (out[i * 4] + out[i * 4 + 1] + out[i * 4 + 2]) / 3, low = Math.min(out[i * 4], out[i * 4 + 1], out[i * 4 + 2], 0); for (let j = 0; j < 3; j++) { out[i * 4 + j] = Math.max(0, m + (out[i * 4 + j] - low - (m - low)) * 1.12); most = Math.max(most, out[i * 4 + j]); } out[i * 4 + 3] = 1; } for (let i = 0; i < n * 4; i++) if (i % 4 < 3) out[i] /= most; return out;
 }
-export class Above {
-  readonly mesh: Mesh; readonly u = { uSky: { value: null as Texture | null }, uBow: { value: null as DataTexture | null }, uTan: { value: new Vector2() }, uX: { value: new Vector3() }, uY: { value: new Vector3() }, uZ: { value: new Vector3() }, uTime: { value: 0 }, /** the middle of the ring */ uRing: { value: new Vector3(0, -.5, -1).normalize() }, /** its radius, how strong it is, how much of its lower half there is, a light that runs round it */ uLook: { value: new Vector4(.30, 1, 1, -1) },
-    /** fog: how much, and how far it has run past us. how bright the clouds are */ uFog: { value: new Vector4(0, 0, 1, 0) }, uPhoto: { value: null as Texture | null }, uCrop: { value: new Vector4(.5, .5, .4, .3) }, uPic: { value: new Vector2(0, 1) }, uFogC: { value: new Vector3(1.0, .93, .88) } };
-  constructor() {
-    this.mesh = new Mesh(new PlaneGeometry(2, 2), new RawShaderMaterial({ glslVersion: GLSL3, depthTest: false, depthWrite: false, uniforms: this.u, vertexShader: "in vec3 position;uniform vec3 uX,uY,uZ;uniform vec2 uTan;out vec3 vD;out vec2 vS;void main(){vec2 t=position.xy*uTan;vD=uX*t.x+uY*t.y-uZ;vS=position.xy*uTan/uTan.y;gl_Position=vec4(position.xy,1.,1.);}",
-      fragmentShader: `${HEAD}in vec3 vD;in vec2 vS;out vec4 o;uniform sampler2D uSky,uBow,uPhoto;uniform vec3 uRing,uFogC;uniform vec4 uLook,uFog,uCrop;uniform vec2 uPic;uniform float uTime;
+/** the fog between the pond and the sky: the same in both pictures, so that one can become the other inside it */
+export const FOGS = /* glsl */ `uniform vec3 uFogC;uniform vec4 uFog;uniform float uTime;
 float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);}
 float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*n2(p);p=p*mat2(1.62,1.18,-1.18,1.62)+3.7;a*=.5;}return s;}
-vec3 bow(float a){float x=(a/uLook.x*41.9-36.)/20.;if(x<0.||x>1.)return vec3(0.);return texture(uBow,vec2(x,.5)).rgb*smoothstep(0.,.10,x)*smoothstep(1.,.93,x);}
+vec3 fogged(vec3 c,vec2 s){if(uFog.x<=0.)return c;vec2 p=s*1.15+vec2(sin(uTime*.12)*.12,uFog.y);float f=fbm(p*vec2(1.2,.62)+fbm(p*vec2(1.6,.8)-uFog.y*.5)*.9),g=fbm(p*vec2(3.1,1.25)+vec2(4.,uFog.y*.8));float t=smoothstep(1.05-uFog.x*1.25,1.50-uFog.x*1.05,f*.95+g*.30+.18);t=max(t,smoothstep(.82,1.,uFog.x));return mix(c,uFogC*(.20+.92*f+.30*g)*(.92+.25*s.y)+vec3(1.,.66,.34)*exp(-length(s-vec2(.10,.42))*1.9)*(.55+.9*f),t);}
+`;
+export class Above {
+  readonly mesh: Mesh; readonly u = { uSky: { value: null as Texture | null }, uBow: { value: null as DataTexture | null }, uTan: { value: new Vector2() }, uX: { value: new Vector3() }, uY: { value: new Vector3() }, uZ: { value: new Vector3() }, uTime: { value: 0 }, /** the middle of the ring */ uRing: { value: new Vector3(0, -.5, -1).normalize() }, /** its radius, how strong it is, how much of its lower half there is, a light that runs round it */ uLook: { value: new Vector4(.30, 1, 1, -1) },
+    /** fog: how much, and how far it has run past us. how bright the clouds are */ uFog: { value: new Vector4(0, 0, 1, 0) }, uPhoto: { value: null as Texture | null }, uCrop: { value: new Vector4(.5, .5, .4, .3) }, uPic: { value: new Vector2(0, 1) }, uFogC: { value: new Vector3(1.55, 1.12, .74) } };
+  constructor() {
+    this.mesh = new Mesh(new PlaneGeometry(2, 2), new RawShaderMaterial({ glslVersion: GLSL3, depthTest: false, depthWrite: false, uniforms: this.u, vertexShader: "in vec3 position;uniform vec3 uX,uY,uZ;uniform vec2 uTan;out vec3 vD;out vec2 vS;void main(){vec2 t=position.xy*uTan;vD=uX*t.x+uY*t.y-uZ;vS=position.xy*uTan/uTan.y;gl_Position=vec4(position.xy,1.,1.);}",
+      fragmentShader: `${HEAD}in vec3 vD;in vec2 vS;out vec4 o;uniform sampler2D uSky,uBow,uPhoto;uniform vec3 uRing;uniform vec4 uLook,uCrop;uniform vec2 uPic;${FOGS}vec3 bow(float a){float x=(a/uLook.x*41.9-36.)/20.;if(x<0.||x>1.)return vec3(0.);return texture(uBow,vec2(x,.5)).rgb*smoothstep(0.,.10,x)*smoothstep(1.,.93,x);}
 void main(){vec3 d=normalize(vD);float yaw=degrees(atan(d.x,-d.z)),el=degrees(asin(clamp(d.y,-1.,1.)));vec2 q=vec2((yaw+75.)/150.,1.-(28.-el)/100.);vec3 s=texture(uSky,clamp(q,vec2(.002),vec2(.998))).rgb;s*=s;vec3 c=s/(1.004-s)*uFog.z;
   float a=acos(clamp(dot(d,uRing),-1.,1.)),k=uLook.y;
   // where the ring is it has just rained: a dark grey veil behind it, brighter inside than outside
   if(k>0.){float veil=k*smoothstep(uLook.x*2.1,uLook.x*.7,a);c=mix(c,c*vec3(.50,.55,.68),veil*.62);vec3 U=normalize(cross(vec3(0.,1.,0.),-uRing)),W=cross(-uRing,U);vec2 p=vec2(dot(d,U),dot(d,W))/dot(d,uRing)/tan(uLook.x);float l=length(p),low=mix(smoothstep(-.02,.10,p.y+.02*sin(p.x*9.)),1.,uLook.z);
     c+=vec3(.13,.13,.15)*k*smoothstep(1.02,.80,l)*low;
     if(uPic.x>0.){// the photo stands in the mist inside the ring; its edge is air
-      float e=fbm(p*2.6+uTime*.05)-.5,m=uPic.x*smoothstep(.97,.70,l+e*.16);vec2 z=p*1.10;vec3 f=texture(uPhoto,vec2(uCrop.x+z.x*uCrop.z,1.-(uCrop.y-z.y*uCrop.w))).rgb;f=f*f*(.6+.4*f)*1.05*uPic.y;c=mix(c,f,m);c+=vec3(.10,.085,.07)*m*smoothstep(.35,.75,fbm(p*1.6-uTime*.04))*.55;}
+      float e=fbm(p*2.6+uTime*.05)-.5,m=smoothstep(0.,1.,uPic.x*1.25-.25*fbm(p*3.+4.))*smoothstep(.97,.74,l+e*.10);vec2 z=p*1.20;vec3 f=texture(uPhoto,vec2(uCrop.x+z.x*uCrop.z,1.-(uCrop.y-z.y*uCrop.w))).rgb;f=f*f*(.6+.4*f)*1.05*uPic.y;c=mix(c,f,m);c+=vec3(.10,.085,.07)*m*smoothstep(.35,.75,fbm(p*1.6-uTime*.04))*.40*smoothstep(.35,.9,l);}
     float run=uLook.w<0.?0.:exp(-sq(atan(sin(atan(p.x,p.y)-uLook.w*6.2832),cos(atan(p.x,p.y)-uLook.w*6.2832))*1.7));c+=bow(a)*k*low*(1.05+run*2.6)*(.86+.28*fbm(p*3.));}
   // fog that streams past while we rise
-  if(uFog.x>0.){vec2 p=vS*1.15+vec2(sin(uTime*.12)*.12,uFog.y);float f=fbm(p*vec2(1.2,.62)+fbm(p*vec2(1.6,.8)-uFog.y*.5)*.9),g=fbm(p*vec2(3.1,1.25)+vec2(4.,uFog.y*.8));float t=smoothstep(1.05-uFog.x*1.25,1.50-uFog.x*1.05,f*.95+g*.30+.18);t=max(t,smoothstep(.82,1.,uFog.x));c=mix(c,uFogC*(1.05+1.35*f+.3*g)*(.95+.25*vS.y),t);}
-  o=vec4(c,0.);}` })); this.mesh.frustumCulled = false; this.mesh.renderOrder = 100;
+  o=vec4(fogged(c,vS),0.);}` })); this.mesh.frustumCulled = false; this.mesh.renderOrder = 100;
     const t = new DataTexture(rainbow(), 256, 1, RGBAFormat, FloatType); t.minFilter = t.magFilter = NearestFilter; t.needsUpdate = true; void LinearFilter; this.u.uBow.value = t;
   }
   async load() { this.u.uSky.value ??= await tex("/sky/above.webp", { sharp: 4 }); }

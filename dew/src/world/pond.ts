@@ -19,7 +19,7 @@ vec2 slope(vec2 p){vec2 s=vec2(0.);for(int i=0;i<${RINGS};i++){vec4 r=uRings[i];
 void main(){vec3 V=normalize(uEye-vW);float far=length(vW.xz-uEye.xz);vec2 s=slope(vW.xz)/(1.+far*.12);vec3 N=normalize(vec3(-s.x,1.,-s.y));float nv=max(dot(N,V),.004),F=.02+uPic.w+(.98-uPic.w)*pow(1.-nv,5.),seen=0.;vec3 r=reflect(-V,N);r.y=abs(r.y);float lod=clamp(1.2+log2(1.+far)*.7,0.,4.);
   vec3 c=uDeep*(fill(vec3(0.,1.,0.))*1.2+uKeyC*.1)*uCalm.y;
   if(uPic.x>0.){vec3 w=refract(-V,N,.75);vec2 q=vW.xz+w.xz/max(-w.y,.2)*uPic.z-uSpot.xy;q=vec2(dot(q,uTilt),dot(q,vec2(-uTilt.y,uTilt.x)));vec2 t=q/uSpot.zw;vec2 e=t*t;float in_=smoothstep(1.,.62,pow(e.x*e.x+e.y*e.y,.25));if(in_>0.){seen=in_*uPic.x;vec2 p=t*vec2(.5,.5)+.5;vec3 z=texture(uPhoto,vec2(uCut.x+p.x*uCut.z,1.-(uCut.y+p.y*uCut.w))).rgb;c=mix(c,z*z*(.6+.4*z)*uPic.y,in_*uPic.x);}}
-  c=mix(c,min(sharp(r,lod),vec3(12.)),clamp(F*uCalm.z*(1.-.78*seen),0.,1.));float d=max(dot(r,uSun),0.);c+=uSunC*F*(pow(d,900.)*60.+pow(d,60.)*.5)*uCalm.z;d=max(dot(r,uKey),0.);c+=uKeyC*F*pow(d,500.)*6.;
+  c=mix(c,min(sharp(r,lod),vec3(12.)),clamp(F*uCalm.z*(1.-.78*seen),0.,1.));float d=max(dot(r,uSun),0.);c+=uSunC*F*(pow(d,900.)*60.+pow(d,60.)*.5)*uCalm.z;d=max(dot(r,uKey),0.);c+=uKeyC*F*(pow(d,500.)*6.+uPic.w*6.*pow(d,7.));
   o=vec4(c,blur(vZ));}` })); this.mesh.frustumCulled = false; this.mesh.renderOrder = 0;
   }
   /** something touches the water here */

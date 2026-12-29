@@ -1,10 +1,13 @@
 """The garden around the drop: a pond with lotus, trees that grew leaf by leaf, grass, mist. Photographed all the way round at every hour.
 What comes out is light, not a picture (OpenEXR numbers): from it are made the sharp world that every drop turns upside down, and the soft one behind it.
-    python studio/garden.py OUT eye hour[,hour] [width] [samples]        eye: leaf (under the tree) or pond (just over the water)"""
+    python studio/garden.py OUT eye hour[,hour] [width] [samples]        eye: leaf (under the tree) or pond (just over the water)
+VIEW=-48,48,-34,50 python studio/garden.py ...  only this part of it (degrees: left, right, down, up), as wide as `width` says"""
 import sys, os, math, time; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from plants import *
 import lotus
 SKY = os.environ.get("SKYRAW", "/tmp/claude-0/s/583698761883/scratchpad/dx/sky/")
+VIEW = [float(v) for v in os.environ["VIEW"].split(",")] if os.environ.get("VIEW") else None
+def size(W): return (W, W // 2) if not VIEW else (W, int(round(W * (VIEW[3] - VIEW[2]) / (VIEW[1] - VIEW[0]))))
 EYES = {"leaf": (0, 1.5, 0), "pond": (-1.2, .17, -7.2)}
 # sky, how far it is turned, how bright, where the sun stands then (degrees), how strong and which colour, how bright the sky itself is
 HOURS = {
@@ -100,6 +103,8 @@ def build(eye, lamps=False):
     c = bpy.data.cameras.new("cam"); c.type = "PANO"
     try: c.panorama_type = "EQUIRECTANGULAR"
     except Exception: c.cycles.panorama_type = "EQUIRECTANGULAR"
+    if VIEW:
+        q = c if hasattr(c, "longitude_min") else c.cycles; q.longitude_min, q.longitude_max, q.latitude_min, q.latitude_max = (math.radians(v) for v in VIEW)
     c.clip_start = .02; c.clip_end = 1000; o = bpy.data.objects.new("cam", c); o.location = to_b(np.array(EYES[eye], float)); o.rotation_euler = (math.pi / 2, 0, 0); s.collection.objects.link(o); s.camera = o; v = s.view_layers[0]; v.use_pass_z = True; v.use_pass_normal = False; print("built", round(time.time() - t0), "s", flush=True); return s
 def dome(h, W=2048):
     """the whole sky as light, from the panorama of that hour: mirrored behind the back, fading into one colour over the head"""
@@ -112,13 +117,13 @@ def dome(h, W=2048):
 def hour(name, eye, out, W, spp):
     s = bpy.context.scene; h = HOURS[name]; d = dome(h); np.save(out + "dome-%s.npy" % name, d.astype(np.float16)); im = bpy.data.images.new("dome" + name, d.shape[1], d.shape[0], float_buffer=True); im.colorspace_settings.name = "Non-Color"; im.pixels.foreach_set(np.concatenate([np.roll(d, -d.shape[1] // 4, 1), np.ones((*d.shape[:2], 1), np.float32)], -1)[::-1].ravel()); im.update(); t = s.world.node_tree; [t.nodes.remove(n) for n in list(t.nodes) if n.type == "TEX_ENVIRONMENT"]; e = t.nodes.new("ShaderNodeTexEnvironment"); e.image = im; t.links.new(e.outputs[0], t.nodes["Background"].inputs[0]); t.nodes["Background"].inputs[1].default_value = 1
     L = bpy.data.lights["sun"]; L.energy = h["power"]; L.color = h["col"]; L.angle = math.radians(.8 if name != "rain" else 40); a, q = (math.radians(v) for v in h["sun"]); sunto([math.sin(a) * math.cos(q), math.sin(q), -math.cos(a) * math.cos(q)])
-    s.render.resolution_x, s.render.resolution_y, s.render.resolution_percentage = W, W // 2, 100; s.cycles.samples = spp; s.cycles.sample_clamp_indirect = 4; s.cycles.sample_clamp_direct = 40; t0 = time.time(); p = out + "%s-%s.exr" % (eye, name); s.render.image_settings.file_format = "OPEN_EXR"
+    s.render.resolution_x, s.render.resolution_y, s.render.resolution_percentage = *size(W), 100; s.cycles.samples = spp; s.cycles.sample_clamp_indirect = 4; s.cycles.sample_clamp_direct = 40; t0 = time.time(); p = out + "%s-%s.exr" % (eye, name); s.render.image_settings.file_format = "OPEN_EXR"
     s.render.filepath = p; bpy.ops.render.render(write_still=True); im2 = bpy.data.images.load(p); a = np.empty(im2.size[0] * im2.size[1] * 4, np.float32); im2.pixels.foreach_get(a); a = a.reshape(im2.size[1], im2.size[0], 4)[::-1].copy(); bpy.data.images.remove(im2); os.remove(p)
     from denoise import denoise
     f = denoise(a[..., :3]); np.save(out + "%s-%s.npy" % (eye, name), f.astype(np.float16)); print(eye, name, f.shape, "mean", f.mean((0, 1)).round(3), round(time.time() - t0), "s", flush=True); return f
 def far(eye, out, W):
     """how far away everything is: a picture where distance is the colour"""
-    s = bpy.context.scene; mats = {}; m = bpy.data.materials.new("far"); m.use_nodes = True; t = m.node_tree; t.nodes.clear(); c = t.nodes.new("ShaderNodeCameraData"); e = t.nodes.new("ShaderNodeEmission"); o = t.nodes.new("ShaderNodeOutputMaterial"); t.links.new(c.outputs["View Distance"], e.inputs[1]); t.links.new(e.outputs[0], o.inputs[0]); s.view_layers[0].material_override = m; bpy.data.lights["sun"].energy = 0; b = s.world.node_tree.nodes["Background"]; [s.world.node_tree.links.remove(l) for l in list(b.inputs[0].links)]; b.inputs[0].default_value = (1, 1, 1, 1); b.inputs[1].default_value = 2000; s.cycles.samples = 1; s.cycles.pixel_filter_type = "BOX"; s.render.resolution_x, s.render.resolution_y = W, W // 2; s.cycles.sample_clamp_direct = 0; s.cycles.sample_clamp_indirect = 0; s.cycles.max_bounces = 0; p = out + "%s-far.exr" % eye; s.render.filepath = p; bpy.ops.render.render(write_still=True); im = bpy.data.images.load(p); a = np.empty(im.size[0] * im.size[1] * 4, np.float32); im.pixels.foreach_get(a); a = a.reshape(im.size[1], im.size[0], 4)[::-1, :, 0].copy(); os.remove(p); np.save(out + "%s-far.npy" % eye, a.astype(np.float32)); print("far", a.min(), np.median(a), flush=True)
+    s = bpy.context.scene; mats = {}; m = bpy.data.materials.new("far"); m.use_nodes = True; t = m.node_tree; t.nodes.clear(); c = t.nodes.new("ShaderNodeCameraData"); e = t.nodes.new("ShaderNodeEmission"); o = t.nodes.new("ShaderNodeOutputMaterial"); t.links.new(c.outputs["View Distance"], e.inputs[1]); t.links.new(e.outputs[0], o.inputs[0]); s.view_layers[0].material_override = m; bpy.data.lights["sun"].energy = 0; b = s.world.node_tree.nodes["Background"]; [s.world.node_tree.links.remove(l) for l in list(b.inputs[0].links)]; b.inputs[0].default_value = (1, 1, 1, 1); b.inputs[1].default_value = 2000; s.cycles.samples = 1; s.cycles.pixel_filter_type = "BOX"; s.render.resolution_x, s.render.resolution_y = size(W); s.cycles.sample_clamp_direct = 0; s.cycles.sample_clamp_indirect = 0; s.cycles.max_bounces = 0; p = out + "%s-far.exr" % eye; s.render.filepath = p; bpy.ops.render.render(write_still=True); im = bpy.data.images.load(p); a = np.empty(im.size[0] * im.size[1] * 4, np.float32); im.pixels.foreach_get(a); a = a.reshape(im.size[1], im.size[0], 4)[::-1, :, 0].copy(); os.remove(p); np.save(out + "%s-far.npy" % eye, a.astype(np.float32)); print("far", a.min(), np.median(a), flush=True)
 if __name__ == "__main__":
     out, eye, hours = sys.argv[1], sys.argv[2], sys.argv[3].split(","); W = int(sys.argv[4]) if len(sys.argv) > 4 else 1024; spp = int(sys.argv[5]) if len(sys.argv) > 5 else 16; build(eye, "lights" in hours)
     for n in hours: hour(n, eye, out, W, spp)

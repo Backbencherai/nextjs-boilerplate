@@ -35,7 +35,7 @@ export const says: Record<Leg, Say[]> = {
   lotus: [{ from: .16, to: .38, text: "On a lotus leaf, a drop holds on to nothing." }, { from: .44, to: .60, text: "Until it meets another one." }, { from: .73, to: .95, text: "Now nobody can say where one ends", sub: "and the other begins." }],
   crown: [{ from: .20, to: .40, text: "When a drop lands, the water gives it a crown.", sub: "It's gone in a blink." }, { from: .46, to: .62, text: "So I stopped time for you." }, { from: .70, to: .89, text: "There. Now you can wear it." }],
   still: [{ from: .14, to: .42, text: "When everything in me is loud," }, { from: .62, to: .90, text: "I think of you." }],
-  up: [{ from: .16, to: .46, text: "They say dew never stays." }, { from: .54, to: .86, text: "It doesn't leave.", sub: "It goes up." }],
+  up: [{ from: .11, to: .33, text: "They say dew never stays." }, { from: .42, to: .74, text: "It doesn't leave.", sub: "It goes up." }],
   ring: [{ from: .07, to: .27, text: "From the ground you only ever see half a rainbow." }, { from: .33, to: .50, text: "From up here it's a full circle." }, { from: .56, to: .68, text: "It was never a bow." }, { from: .73, to: .93, text: "It's a ring." }],
   rain: [{ from: .13, to: .27, text: "And then it all comes back." }, { from: .33, to: .52, text: "17 October.", sub: "Every light that night wanted to be near you." }, { from: .57, to: .73, text: "I kept every drop of it." }, { from: .78, to: .92, text: "Yes, this one too." }],
   again: [{ from: .16, to: .40, text: "Every night, out of thin air, it starts again." }, { from: .46, to: .62, text: "So do I." }, { from: .76, to: 1.01, text: "Good morning, {pet}." }],
