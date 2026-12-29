@@ -25,20 +25,23 @@ export const START: number[] = []; export let TOTAL = 0; for (const l of LEGS) {
 const V = new Vector3(), Q = new Quaternion(), E = new Euler(), S = new Vector3();
 /** the size of the hand mirror, in metres */ export const HM = .105;
 /** where it is held in the hall, and in the room of the magic light */ const HERE = new Vector3(0, 1.42, 3.0), THERE = new Vector3(0, 1.42, 1.5);
+/** somebody only wants to see it through a window: then this is the window */
+let given: Box | null = null; export const through = (b: Box | null) => { given = b; };
 /** on a wide screen the words may stand beside the picture */
-const beside = (A: number): Box => (A >= 1.2 ? [.45, .04, .97, .96] : free(A));
+const beside = (A: number): Box => given ?? (A >= 1.2 ? [.45, .04, .97, .96] : free(A)), open = (A: number): Box => given ?? free(A);
 export class Film {
   readonly hall = new HallAct(); hand!: Hand; magic!: Magic; scope!: Scope; garba!: Garba; broken!: Breaking; moon!: Moon; endless!: Endless; /** how far she has turned the kaleidoscope herself */ private spun = 0; private photo: Record<string, Texture> = {}; private a = new Look(); private b = new Look(); private c = new Look();
   /** so many pieces of the way are ready */ far = 0; /** the photo in the great arch */ private shown = "";
-  /** where the words stand */ side: "below" | "left" = "below";
+  /** where the words stand */ side: "below" | "left" = "below"; /** how far the hand mirror has been put down (only while somebody makes a hall of their own) */ low = 0; private other: Texture | null = null;
   constructor(readonly eye: Eye) {}
   /** somebody else has put a photo into the arch */ forget() { this.shown = ""; }
+  /** this one hangs in the arch for a while, whatever belongs there. null: the right ones again */ lend(t: Texture | null) { this.other = t; this.shown = ""; }
   /** from the beginning */ again() { this.spun = 0; this.broken?.reset(); this.moon?.reset(); }
   async pic(id: string) { return (this.photo[id] ??= await tex(`/photos/${id}.webp`, { mips: true })); }
   /** the hall, as soon as possible */
   async first() { await this.hall.load(this.eye); const p = await this.pic(main.arch); this.hall.hall.mirror.photo(p); this.arch(main.arch); this.hall.look(this.eye); this.hall.hall.come(0); }
   /** a photo in the great arch: as large as it has to be, both faces in it */
-  arch(id: string) { this.shown = id; const t = this.photo[id], m = this.hall.hall.mirror, { width, height } = sizeOf(t), wide = Math.max(1.97, 2.36 * (width / height)); m.photo(t, wide); m.u.uPic.value.set(0, 1.42, wide, 1); }
+  arch(id: string) { this.shown = id; const t = this.other ?? this.photo[id], m = this.hall.hall.mirror, { width, height } = sizeOf(t), wide = Math.max(1.97, 2.36 * (width / height)); m.photo(t, wide); m.u.uPic.value.set(0, 1.42, wide, 1); }
   /** everything else, in the order in which it comes. rest: what to wait for between two pieces */
   async load(rest: () => Promise<void>, warm: (s: Scene) => Promise<void> = async () => {}) {
     const { light } = this.eye, h = this.hall, done = async (s: Scene) => { this.hand.group.visible = true; await warm(s); this.hand.group.visible = false; await rest(); this.far++; };
@@ -51,23 +54,24 @@ export class Film {
     { const e = (this.endless = new Endless(this.eye, h)), list: Texture[] = []; for (const r of row) { list.push(this.photo[r.id] ?? (await tex(`/photos/${r.id}.webp`, { mips: true, wide: small ? 620 : undefined }))); await rest(); } e.photos(list); await done(e.scene); }
     { await this.pic(main.day); await rest(); h.dawn(this.eye); await rest(); this.far++; }
   }
-  private async names() { const f = (a: string) => (/[\u0900-\u097f]/.test(a) ? "Deva" : "Rosarivo"), a = us.fromOld || us.from, b = us.herOld || us.her; await Promise.all([a, b].map((n) => document.fonts.load(`40px ${f(n)}`, n).catch(() => {}))); this.hand.name(lettering(a, f(a))); this.hand.write(lettering(b, f(b))); }
+  /** cut into the back, and written with light into the glass */
+  async names(a = us.fromOld || us.from, b = us.herOld || us.pet) { const f = (n: string) => (/[\u0900-\u097f]/.test(n) ? "Deva" : "Rosarivo"); await Promise.all([a, b].map((n) => document.fonts.load(`40px ${f(n)}`, n).catch(() => {}))); this.hand.name(lettering(a, f(a))); this.hand.write(lettering(b, f(b))); }
 
   /** the whole arch, as large as the words allow */
-  whole(l: Look, near = 1) { const A = this.eye.aspect; l.act = this.hall; l.shot.fov = 60; const d = fit(l, A, A < .9 ? 1.18 : 1.5, 1.40, free(A), true) * near, y = 1.50; l.eye(0, y + .02, Math.min(6.1, d)).on(0, y, 0).sharp(.12); l.deep = Math.max(.6, l.shot.at.z - 1.15); l.restX = .74; l.restY = A < .9 ? -.30 : -.36; if (A >= 1.2) l.restX = .46; l.hall = 1; return l; }
+  whole(l: Look, near = 1) { const A = this.eye.aspect; l.act = this.hall; l.shot.fov = given ? 74 : 60; const d = fit(l, A, A < .9 || given ? 1.18 : 1.5, 1.40, open(A), true) * near, y = 1.50; l.eye(0, y + .02, Math.min(6.1, d)).on(0, y, 0).sharp(.12); l.deep = Math.max(.6, l.shot.at.z - 1.15); l.restX = .74; l.restY = A < .9 ? -.30 : -.36; if (A >= 1.2) l.restX = .46; l.hall = 1; return l; }
   /** the hand mirror in front of everything. y: turned around itself (0: the glass, PI: the back), x: tipped, z: rolled */
   private hold(room: Object3D, at: Vector3, y: number, x: number, z = 0, up = 0) { const g = this.hand.group; if (g.parent !== room) room.add(g); g.visible = true; this.hand.at.compose(V.copy(at).setY(at.y + up * HM), Q.setFromEuler(E.set(x, y, z)), S.set(HM, HM, HM)); }
   /** close to it: the disc as large as it can be */
   private close(l: Look, at: Vector3) { const A = this.eye.aspect, tall = A < 1.2, box = beside(A); l.shot.fov = 40; const d = fit(l, A, 1.10 * HM, (tall ? 1.75 : 1.36) * HM, box), low = tall ? (A < .9 ? .62 : .40) : .22; l.eye(at.x, at.y - low * HM, at.z + d).on(at.x, at.y - low * HM, at.z); l.sharp(-.02); l.soft = 1.0; l.deep = d * .80; l.sway = .5; const t = Math.tan((20 * Math.PI) / 180) * d; l.restX = l.shot.shiftX + (tall ? .92 : 1.12) * HM / (t * A) * .92; l.restY = l.shot.shiftY + ((low - 1.42) * HM) / t; return l; }
   /** her flame hangs right in front of the glass, and once more in it */
-  private front(l: Look, k = 1) { const A = this.eye.aspect, t = l.shot.at.z - l.shot.to.z, h = Math.tan(Math.PI / 9) * t; l.restX = mix(l.restX, l.shot.shiftX + (.66 * HM) / (h * A), k); l.restY = mix(l.restY, l.shot.shiftY + (.16 * HM) / h, k); }
+  private front(l: Look, k = 1) { const A = this.eye.aspect, t = l.shot.at.z - l.shot.to.z, h = Math.tan(Math.PI / 9) * t; l.restX = mix(l.restX, l.shot.shiftX + (.66 * HM) / (h * A), k); l.restY = mix(l.restY, l.shot.shiftY - (.60 * HM) / h, k); }
   /** p: 0 to 1 within this piece; dt: since the last picture */
-  at(i: number, p: number, dt: number): Look { const l = this.c.clean(); if (this.broken) { this.broken.shards.mesh.visible = false; this.hand.glass.visible = true; } this.side = "below"; this.play[LEGS[i].id]?.(l, p, dt); if (this.eye.aspect < 1.2) this.side = "below"; return l; }
+  at(i: number, p: number, dt: number): Look { const l = this.c.clean(); if (this.broken) { this.broken.shards.mesh.visible = false; this.hand.glass.visible = true; } /* the hand mirror is only there where somebody holds it */ if (this.hand) this.hand.group.visible = false; this.side = "below"; this.play[LEGS[i].id]?.(l, p, dt); if (this.eye.aspect < 1.2) this.side = "below"; return l; }
   private play: Partial<Record<Leg, (l: Look, p: number, dt: number) => void>> = {
     names: (l, p) => {
-      if (this.shown !== main.arch || this.hall.hall.mirror.u.uPic.value.w < 1) this.arch(main.arch); const H = this.hall.hall, h = this.hand, t = this.eye.time, W = this.whole(this.a.clean()), N = this.b.clean(), out = smooth(.965, .998, p); if (p > .09) this.side = "left"; H.come(99); H.lamps.on.fill(1 - out); H.mirror.u.uTurn.value.z = mix(3.4, -1, smooth(.0, .11, p));
+      if (this.shown !== main.arch || this.hall.hall.mirror.u.uPic.value.w < 1) this.arch(main.arch); const H = this.hall.hall, h = this.hand, t = this.eye.time, W = this.whole(this.a.clean()), N = this.b.clean(), out = smooth(.965, .998, p); if (p > .09) this.side = "left"; H.come(99); H.lamps.on.fill(1 - out); H.mirror.u.uTurn.value.z = mix(3.4, -1, smooth(.0, .11, p) * (1 - this.low));
       this.close(N, HERE).act = this.hall; const read = 1 - smooth(.30, .40, p), X = N.restX, Y = N.restY; N.light = mix(.075, .125, read) * (1 - out); N.restX = mix(X, mix(N.shot.shiftX, X, .64), read); N.restY = mix(Y, mix(N.shot.shiftY, Y, .60), read); this.front(N, smooth(.38, .46, p) * (1 - smooth(.73, .79, p))); N.hall = .7; N.ev = 1.5;
-      const come = ease.both(clamp(p / .13)), turn = ease.both(clamp((p - .30) / .20)), back = 1 - come, y = mix(Math.PI + .55 * back, 0, turn) + .16 * Math.sin(t * .5) * (1 - turn * .55) + (turn < 1 ? .20 * Math.sin(turn * Math.PI) : 0); this.hold(this.hall.scene, HERE, y, .10 * Math.sin(t * .37) * .5 - .5 * back, .05 * Math.sin(t * .41), -3.6 * back); h.group.visible = p > .02; between(l, W, N, come); l.focus = mix(W.focus, N.focus, ease.both(clamp((p - .02) / .10))); l.act = this.hall;
+      const come = ease.both(clamp(p / .13)) * (1 - this.low), turn = ease.both(clamp((p - .30) / .20)), back = 1 - come, y = mix(Math.PI + .55 * back, 0, turn) + .16 * Math.sin(t * .5) * (1 - turn * .55) + (turn < 1 ? .20 * Math.sin(turn * Math.PI) : 0); this.hold(this.hall.scene, HERE, y, .10 * Math.sin(t * .37) * .5 - .5 * back, .05 * Math.sin(t * .41), -3.6 * back); h.group.visible = p > .02; between(l, W, N, come); l.focus = mix(W.focus, N.focus, ease.both(clamp((p - .02) / .10)) * (1 - this.low)); l.act = this.hall;
       const { uAge, uPic, uMore } = h.u, word = smooth(.55, .62, p) * (1 - smooth(.755, .81, p)), show = smooth(.775, .88, p) * (1 - out); uAge.value.set(.6, .15 * (1 - out), l.deep * .055, 1 - .9 * show); uMore.value.y = word * (1 + .08 * Math.sin(t * 5) * Math.sin(t * 1.7)); uPic.value.w = show; h.u.uGlow.value.set(0, 0, 0); l.seen = 1 - .97 * out;
     },
     magic: (l, p) => {
@@ -111,7 +115,7 @@ export class Film {
       const E = this.endless, A = this.eye.aspect, H = this.hall.hall, n = row.length, on = smooth(0, .03, p), [a, b] = PASS, w = (b - a) / n, u = (p - a) / w, calm = .74, fast = (1 + calm) / w; H.come(99); H.lamps.on.fill(on); l.act = E;
       // slow in front of every picture, quick from one to the next
       if (u < 0) { const x = p / a, x2 = x * x, x3 = x2 * x; E.gone = (2 * x3 - 3 * x2 + 1) * -2.45 + (x3 - 2 * x2 + x) * a * 2.5 + (x3 - x2) * a * fast; } else if (u > n) { const h = 1 - b, x = (p - b) / h, x2 = x * x, x3 = x2 * x; E.gone = n + (x3 - 2 * x2 + x) * h * fast + (-2 * x3 + 3 * x2) * 1.55 + (x3 - x2) * h * 5; } else { const i = Math.min(n - 1, Math.floor(u)), f = u - i; E.gone = i + f + (calm * Math.sin(2 * Math.PI * f)) / (2 * Math.PI); }
-      l.shot.fov = 60; const box = free(A), d = fit(l, A, .665, .905, box, true); E.fit = d; const z = E.place(); l.shot.shiftX = 0; const t = this.eye.time, y = 1.36; l.eye(.05 * Math.sin(t * .27), y + .02 * Math.sin(t * .5), z).on(.02 * Math.sin(t * .2), y, z - 3); l.focus = d; l.soft = .34; l.near(.05); l.deep = d * .46; l.light = .55 * on; l.restX = A < .9 ? .72 : .44; l.restY = A < .9 ? -.57 : -.44; l.sway = .16; l.ev = 1.4; l.hall = 1; const end = smooth(.945, .996, p); H.lamps.on.fill(on * (1 - end)); l.light *= 1 - .985 * end; l.seen = 1 - .97 * end;
+      l.shot.fov = 60; const box = open(A), d = fit(l, A, .665, .905, box, true); E.fit = d; const z = E.place(); l.shot.shiftX = 0; const t = this.eye.time, y = 1.36; l.eye(.05 * Math.sin(t * .27), y + .02 * Math.sin(t * .5), z).on(.02 * Math.sin(t * .2), y, z - 3); l.focus = d; l.soft = .34; l.near(.05); l.deep = d * .46; l.light = .55 * on; l.restX = A < .9 ? .72 : .44; l.restY = A < .9 ? -.57 : -.44; l.sway = .16; l.ev = 1.4; l.hall = 1; const end = smooth(.945, .996, p); H.lamps.on.fill(on * (1 - end)); l.light *= 1 - .985 * end; l.seen = 1 - .97 * end;
     },
     morning: (l, p) => {
       // it has got dark in all the rooms. Then the first sun comes in, and every small mirror passes a piece of it on

@@ -7,6 +7,7 @@ import { calm, go, page, shiver } from "../app/state";
 import { days, feast, us, waits } from "../content";
 import { url } from "../engine/assets";
 import { buzz } from "../lib/haptic";
+import { builder, change } from "../pages/yours/become";
 import { Loud, Words } from "../story/Screen";
 import { PATH, STEP, chosen } from "./home";
 import { clock, moonSays, whenIs } from "./when";
@@ -19,9 +20,12 @@ export function hello(d = new Date()) {
 export const today = (d = new Date()) => (whenIs(clock()) === "night" ? moonSays() : days[Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 864e5) % days.length]);
 const Bar = () => <span class="hm-b"><Loud /><button type="button" class="mi" aria-label="Settings" onClick={() => { play("tap"); go({ id: "menu" }); }}><I n="menu" /></button></span>;
 
+/** whoever made this hall for somebody else is only looking around in it */
+const Mine = () => <button type="button" class="hm-mk" onClick={() => { play("tap"); change(); }}><I n="pen" s={18} />Change it, or send it</button>;
+
 let asked = 0;
 export function HomeScreen() {
-  const h = home.value!, top = useRef<HTMLElement>(null), nav = useRef<HTMLElement>(null), open = page.value !== null, told = h.told.value, was = useRef(open), [into, dive] = useState(false); void chosen.value;
+  const h = home.value!, top = useRef<HTMLElement>(null), nav = useRef<HTMLElement>(null), open = page.value !== null, told = h.told.value, was = useRef(open), made = builder(), [into, dive] = useState(false); void chosen.value;
   // so much of the screen is taken by words; the wall gets the rest
   useLayoutEffect(() => { const look = () => { const a = top.current; if (!a) return; h.room(Math.ceil(a.getBoundingClientRect().bottom), innerHeight < 470 ? 2 : 8); }; look(); const o = new ResizeObserver(look); o.observe(top.current!); addEventListener("resize", look); void document.fonts?.ready.then(look); return () => { o.disconnect(); removeEventListener("resize", look); }; }, []);
   // the names go where the plates are
@@ -36,7 +40,7 @@ export function HomeScreen() {
   return (
     <div class={`hm${open ? " away" : ""}${into ? " into" : ""}`} data-air="1" inert={open} style={{ "--in": `${Math.max(0, h.first - .15).toFixed(2)}s` }} onClick={(e) => { if (e.target === e.currentTarget && !into) h.say(waits[asked++ % waits.length]); }}>
       <div class="hm-mist" />
-      <header class="hm-top" ref={top}><div class="hm-say say" role="status" key={told?.key ?? 0}><p dir="auto"><Words text={told?.text ?? hello()} /></p>{!told && <small dir="auto">{today()}</small>}</div></header><Bar />
+      <header class="hm-top" ref={top}><div class="hm-say say" role="status" key={told?.key ?? 0}><p dir="auto"><Words text={told?.text ?? hello()} /></p>{!told && <small dir="auto">{made ? `This is what ${us.pet} will come home to.` : today()}</small>}</div>{made && <Mine />}</header><Bar />
       <nav class="hm-d" ref={nav} aria-label="Rooms">{ROOMS.map((r, i) => <button type="button" key={r.id} class="hm-r" style={wait(PATH.indexOf(i) + .6)} onClick={() => enter(i)}><i /><b>{r.name}</b></button>)}<button type="button" class="hm-a" style={wait(0)} onClick={() => enter(8)}><i /><b>Photos</b></button></nav>
     </div>
   );
@@ -44,5 +48,5 @@ export function HomeScreen() {
 /** when this browser has no depth: the same niches, only flat */
 export function FlatHome() {
   const [bg, set] = useState(""), open = page.value !== null; useEffect(() => { void url("/art/niche-a.webp").then(set).catch(() => {}); }, []);
-  return <div class={`hm flat${open ? " away" : ""}`} inert={open}><header class="hm-top"><div class="hm-say say"><p dir="auto"><Words text={hello()} /></p><small dir="auto">{today()}</small></div></header><Bar /><nav class="hm-g" aria-label="Rooms"><button type="button" class="mi t hm-f0" onClick={() => { play("plink"); go({ id: "photos" }); }}><I n="image" s={19} />Photos</button>{ROOMS.map((r, i) => <button type="button" key={r.id} class="hm-f" onClick={() => { play("plink"); go(pageOf(r)); }}><i style={bg ? { backgroundImage: `url("${bg}")`, backgroundPosition: `${((i % 4) / 3) * 100}% ${i > 3 ? 100 : 0}%` } : {}} /><b>{r.name}</b></button>)}</nav></div>;
+  return <div class={`hm flat${open ? " away" : ""}`} inert={open}><header class="hm-top"><div class="hm-say say"><p dir="auto"><Words text={hello()} /></p><small dir="auto">{builder() ? `This is what ${us.pet} will come home to.` : today()}</small></div>{builder() && <Mine />}</header><Bar /><nav class="hm-g" aria-label="Rooms"><button type="button" class="mi t hm-f0" onClick={() => { play("plink"); go({ id: "photos" }); }}><I n="image" s={19} />Photos</button>{ROOMS.map((r, i) => <button type="button" key={r.id} class="hm-f" onClick={() => { play("plink"); go(pageOf(r)); }}><i style={bg ? { backgroundImage: `url("${bg}")`, backgroundPosition: `${((i % 4) / 3) * 100}% ${i > 3 ? 100 : 0}%` } : {}} /><b>{r.name}</b></button>)}</nav></div>;
 }

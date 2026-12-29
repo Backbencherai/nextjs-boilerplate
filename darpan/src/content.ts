@@ -16,7 +16,7 @@ export const main = { /** in the great arch, whole at last */ arch: "014", /** i
 /** every splinter has its own */
 export const splinters = ["058", "046", "061", "053", "049", "063", "016", "041", "060", "054", "039", "056", "040", "014", "kiss", "044", "043", "hands", "057", "015"];
 /** one after another, between the two mirrors */
-export type Seen = { id: string; text?: string; sub?: string };
+export type Seen = { id: string; text?: string; sub?: string; /** the last one: behind it hangs the same one again, and again, without an end */ echo?: boolean };
 export const row: Seen[] = [
   { id: "063", text: "I looked at you.", sub: "You winked. That was that." }, { id: "058" }, { id: "016", text: "Here I'm looking at you", sub: "with my eyes closed." }, { id: "059" }, { id: "053", text: "Shiv and Parvati, for one evening." }, { id: "054" }, { id: "060", text: "And here nobody was looking.", sub: "Lucky for us." }, { id: "041" }, { id: "kiss", text: "This one I'd walk back to any day." }, { id: "hands" },
 ];

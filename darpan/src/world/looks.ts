@@ -1,3 +1,4 @@
+import { lacquer } from "./lacquer";
 import { GLSL3, LinearFilter, Mesh, NoColorSpace, OrthographicCamera, PlaneGeometry, RawShaderMaterial, Scene, Vector4, WebGLRenderTarget, type Texture, type WebGLRenderer } from "three";
 import { HEAD } from "../engine/glsl";
 
@@ -8,6 +9,7 @@ const FRAG = /* glsl */ `${HEAD}in vec2 v;out vec4 o;uniform sampler2D uSrc,uGra
 uniform vec4 uPart;  // the part of the picture that is used: left, low, width, height
 uniform vec4 uHow;   // which look, the time, width by height, whether left and right are changed
 uniform float uMany; // how many small mirrors fit next to each other
+uniform vec3 uLac;
 const vec3 L=vec3(.2126,.7152,.0722);
 vec3 src(vec2 p){p=abs(p);p=1.-abs(1.-p);if(uHow.w>.5)p.x=1.-p.x;return texture(uSrc,uPart.xy+p*uPart.zw).rgb;}
 vec3 soft(vec2 p,float w){vec3 c=src(p)*.28;for(int i=0;i<6;i++){float a=float(i)*1.0472;c+=src(p+vec2(cos(a),sin(a)*uHow.z)*w)*.12;}return c;}
@@ -25,7 +27,7 @@ vec3 many(vec2 p){
   for(int j=-1;j<2;j++)for(int i=-1;i<2;i++){float r=row+float(j),k=mod(r,2.);vec2 c=vec2(floor(q.x-k*.5)+float(i)+.5+k*.5,(r+.5)*.866),d=q-c;float l=dot(d,d);if(l<bd){bd=l;at=d;best=c;}}
   float r=sqrt(bd),h=hash(best+7.),h2=hash(best*1.7+3.);vec2 tilt=(vec2(h,h2)-.5)*.0085;vec2 c0=vec2(best.x,best.y*A)/N,s=c0+at*vec2(1.,A)/N*1.02+tilt*vec2(1.,A);vec3 c=src(s);c=warm(c)*(.97+.16*h)+.012;
   float blink=pow(max(0.,sin(uHow.y*(.5+h)+h2*40.)),160.);c+=vec3(1.,.86,.6)*(blink*.42+.07*smoothstep(.30,.0,length(at-vec2(-.14,.16))));
-  float R=.468;c*=1.-.30*smoothstep(R-.10,R,r);float rim=smoothstep(R-.012,R+.01,r);vec3 g=gold(.5+.5*dot(at/max(r,.001),normalize(vec2(-.6,.8))));c=mix(c,g,rim);float out_=smoothstep(R+.045,R+.065,r);vec3 lac=vec3(.30,.035,.05)*(.75+.5*texture(uGrain,q*.4).r);
+  float R=.468;c*=1.-.30*smoothstep(R-.10,R,r);float rim=smoothstep(R-.012,R+.01,r);vec3 g=gold(.5+.5*dot(at/max(r,.001),normalize(vec2(-.6,.8))));c=mix(c,g,rim);float out_=smoothstep(R+.045,R+.065,r);vec3 lac=(uLac+vec3(0.,.018,.026))*(.75+.5*texture(uGrain,q*.4).r);
   // where three of them meet there is a gold dot
   float dot_=1e3;for(int i=0;i<6;i++){float a=float(i)*1.0472+.5236;dot_=min(dot_,length(at-vec2(cos(a),sin(a))*.577));}c=mix(c,mix(gold(.8),lac,smoothstep(.055,.075,dot_)),out_);return c;}
 // pieces of cut glass, each in a colour of the picture, or in one of four jewels
@@ -52,7 +54,7 @@ vec3 endless(vec2 p){
 void main(){vec3 c=uHow.x<.5?warm(src(v)):uHow.x<1.5?silver(v):uHow.x<2.5?many(v):uHow.x<3.5?scope(v):endless(v);o=vec4(clamp(c,0.,1.),1.);}`;
 export type Part = readonly [number, number, number, number];
 export class Looks {
-  readonly u = { uSrc: { value: null as Texture | null }, uGrain: { value: null as Texture | null }, uPart: { value: new Vector4(0, 0, 1, 1) }, uHow: { value: new Vector4(0, 0, .75, 0) }, uMany: { value: 31 } }; private readonly scene = new Scene(); private readonly cam = new OrthographicCamera(); private rt: WebGLRenderTarget | null = null; private readonly mesh: Mesh;
+  readonly u = { uSrc: { value: null as Texture | null }, uGrain: { value: null as Texture | null }, uPart: { value: new Vector4(0, 0, 1, 1) }, uHow: { value: new Vector4(0, 0, .75, 0) }, uMany: { value: 31 }, uLac: lacquer.uLac }; private readonly scene = new Scene(); private readonly cam = new OrthographicCamera(); private rt: WebGLRenderTarget | null = null; private readonly mesh: Mesh;
   constructor(readonly gl: WebGLRenderer, grain: Texture) { this.u.uGrain.value = grain; this.mesh = new Mesh(new PlaneGeometry(2, 2), new RawShaderMaterial({ glslVersion: GLSL3, depthTest: false, depthWrite: false, blending: 0, uniforms: this.u as never, vertexShader: "in vec3 position;out vec2 v;void main(){v=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}", fragmentShader: FRAG })); this.mesh.frustumCulled = false; this.scene.add(this.mesh); }
   private target(w: number, h: number) { const t = new WebGLRenderTarget(w, h, { depthBuffer: false, minFilter: LinearFilter, magFilter: LinearFilter }); t.texture.colorSpace = NoColorSpace; return t; }
   /** what hangs in the frame */

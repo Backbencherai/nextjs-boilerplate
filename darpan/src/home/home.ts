@@ -1,6 +1,7 @@
 import { signal } from "@preact/signals";
 import { Vector3, type Texture } from "three";
 import { WallAct } from "../acts/wall";
+import { them } from "../app/guest";
 import { calm, page } from "../app/state";
 import { main } from "../content";
 import { light as small } from "../engine/light";
@@ -32,7 +33,7 @@ export class Home {
   constructor(readonly eye: Eye, readonly film: Film) {}
 
   async load(warm?: (s: import("three").Scene) => Promise<void>) {
-    this.act = new WallAct(this.eye, this.film.hall); const tall = photos.filter((p) => !p.long && !p.r && p.round && !NOT.has(p.id)).map((p) => p.id), first = tall.includes(main.day) ? main.day : tall[0] ?? main.day; this.list = [first, ...tall.filter((id) => id !== first && id !== main.arch)]; const day = Math.floor(Date.now() / 864e5), rest = this.list.splice(1); this.list.push(...rest.map((_, i) => rest[(i * 5 + day) % rest.length]).filter((id, i, l) => l.indexOf(id) === i)); for (const id of rest) if (!this.list.includes(id)) this.list.push(id);
+    this.act = new WallAct(this.eye, this.film.hall); const seen = photos.filter((p) => !p.long && p.round && (them.here ? !p.said : !p.r && !NOT.has(p.id))).map((p) => p.id), tall = seen.length ? seen : photos.slice(0, 1).map((p) => p.id), first = tall.includes(main.day) ? main.day : tall[0] ?? main.day; this.list = [first, ...tall.filter((id) => id !== first && id !== main.arch)]; const day = Math.floor(Date.now() / 864e5), rest = this.list.splice(1); this.list.push(...rest.map((_, i) => rest[(i * 5 + day) % rest.length]).filter((id, i, l) => l.indexOf(id) === i)); for (const id of rest) if (!this.list.includes(id)) this.list.push(id);
     const frames = ["058", "061", "016"].filter((id) => photos.some((p) => p.id === id)); await this.act.wall.niches.load(frames.length === 3 ? frames : photos.filter((p) => p.round).slice(0, 3).map((p) => p.id)); this.fit(); await this.pic(first); await warm?.(this.act.scene);
   }
   /** the photo that hangs in the arch */

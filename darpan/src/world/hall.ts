@@ -9,13 +9,14 @@ import { tremble } from "./flame";
 import { Lamps } from "./lamps";
 import { Mosaic } from "./mosaic";
 import { empty, Pieces, type Set3 } from "./pieces";
+import { lacquer } from "./lacquer";
 
 /* The hall: one wall with a great arch, two long walls, a ceiling that bends down to them, a floor of black stone. In metres. */
 export const HALL = { w: 2.3, h: 3.05, top: 4.0, bend: .95, d: 6.4, /** the opening */ a: .94, foot: .34, spring: 1.66, tip: 2.62, deep: .24 };
 const H = HALL;
 export const OPENING = arch(H.a, H.foot, H.spring, H.tip);
 /** what all things in one room have in common: the flames, the room itself, the focus */
-export const candlelight = () => ({ uFire: { value: [new Vector4(0, 1.3, 3.4, 1), new Vector4(0, 0, 0, 0), new Vector4(0, 0, 0, 0), new Vector4(0, 0, 0, 0)] }, uRoom: { value: new Vector4(H.w, H.top, H.d, .05) }, uSway: { value: new Vector4(0, 0, 1, 0) }, uFocus: { value: new Vector4(4.2, .5, 1, 1) }, uDeep: { value: new Vector4(0, 99, 0, 0) }, uDay: { value: new Vector4(0, 0, 0, 0) }, uBeam: { value: new Vector4(1, .66, .33, 0) }, uOpen: { value: new Vector4(0, 0, 0, 0) } });
+export const candlelight = () => ({ ...lacquer, uFire: { value: [new Vector4(0, 1.3, 3.4, 1), new Vector4(0, 0, 0, 0), new Vector4(0, 0, 0, 0), new Vector4(0, 0, 0, 0)] }, uRoom: { value: new Vector4(H.w, H.top, H.d, .05) }, uSway: { value: new Vector4(0, 0, 1, 0) }, uFocus: { value: new Vector4(4.2, .5, 1, 1) }, uDeep: { value: new Vector4(0, 99, 0, 0) }, uDay: { value: new Vector4(0, 0, 0, 0) }, uBeam: { value: new Vector4(1, .66, .33, 0) }, uOpen: { value: new Vector4(0, 0, 0, 0) } });
 export type Light = ReturnType<typeof candlelight>;
 /** the lamps in front of the wall */
 const LAMPS = Array.from({ length: 9 }, (_, i) => ({ x: (i - 4) * .40, y: 0, z: .30 + .05 * Math.abs(i - 4) * .5, size: .058, turn: (i - 4) * -.06 }));
@@ -75,14 +76,14 @@ const HEADS = /* glsl */ `${HEAD}${DEEP}${CANDLE}${FOCUS}
 in vec3 vP,vN,vX,vUv;in float vZ;out vec4 o;uniform vec3 cameraPosition;uniform sampler2D uRelief,uGrain;uniform vec4 uCome;
 float arrived(){return 1.-smoothstep(uCome.w-.55,uCome.w-.05,distance(vP,uCome.xyz));}
 `;
-export const WALL = /* glsl */ `${HEADS}uniform float uDull; // by day at home: how much more the colour counts than the gold
+export const WALL = /* glsl */ `${HEADS}uniform vec3 uLac,uVault;uniform float uDull; // by day at home: how much more the colour counts than the gold
 void main(){if(vP.z>uDeep.y)discard;vec3 N=normalize(vN),X=normalize(vX),Y=cross(N,X),v=normalize(vP-EYE);if(dot(N,v)>0.)N=-N;
   vec4 r=texture(uRelief,vUv.xy/.52);vec2 n2=(r.xy-.5)*2.;vec4 g=texture(uGrain,vUv.xy*3.1);vec3 n=normalize(N*1.05-X*(n2.x*1.15+(g.r-.5)*.10)+Y*(n2.y*1.15+(g.g-.5)*.10));float deep=r.b;
   // gold leaf on what stands out; in the depth old lacquer, wine red on the walls and blue like the night above
-  float leaf=vUv.z>1.5&&vUv.z<2.5||vUv.z>3.5?1.:smoothstep(.34,.58,deep+(g.b-.5)*.20);vec3 lac=vUv.z>2.5&&vUv.z<3.5?vec3(.030,.066,.235):vec3(.300,.016,.022);
+  float leaf=vUv.z>1.5&&vUv.z<2.5||vUv.z>3.5?1.:smoothstep(.34,.58,deep+(g.b-.5)*.20);vec3 lac=vUv.z>2.5&&vUv.z<3.5?uVault:uLac;
   vec3 au=metal(vP,v,n,vec3(1.,.69,.30),.38,(.35+.65*deep)*(1.-.62*uDull)),pl=(lit(vP,n,.12)+WARM*uRoom.w*burning()*.6+day(vP,n,N)*(1.+1.9*uDull))*lac*(.35+.65*deep)*(.8+.4*g.a)+metal(vP,v,normalize(N+(n-N)*.35),vec3(.045),.24,.5);
   if(vUv.z>3.5){ // dark enamel, quite smooth
-    vec3 m=normalize(N+vec3((g.r-.5)*.02,(g.g-.5)*.02,0.));au=(lit(vP,m,.1)+WARM*uRoom.w*burning()*.6+day(vP,m,N))*vec3(.050,.012,.016)+metal(vP,v,m,vec3(.045),.16,.8);leaf=1.;}
+    vec3 m=normalize(N+vec3((g.r-.5)*.02,(g.g-.5)*.02,0.));au=(lit(vP,m,.1)+WARM*uRoom.w*burning()*.6+day(vP,m,N))*(uLac*.15+vec3(.005,.009,.012))+metal(vP,v,m,vec3(.045),.16,.8);leaf=1.;}
   o=vec4(aged((mix(pl,au*(.75+.5*g.b),leaf*.94)+spots(vP,N)*(vUv.z>3.5?0.:.5+.5*deep))*arrived()),blur(vZ));
 }`;
 /** black stone, polished, with a thin inlay */

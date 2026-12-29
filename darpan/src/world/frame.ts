@@ -7,7 +7,7 @@ import { SEEN } from "./pieces";
    somebody has written on. It can be turned round like a real one, and everything in it catches the light while it turns. */
 const VERT = /* glsl */ `${HEAD}in vec3 position,face;uniform mat4 projectionMatrix,viewMatrix,modelMatrix;uniform vec4 uSize;out vec3 vP,vL;flat out vec3 vF,vX,vY,vZ3;out float vZ;
 void main(){vec3 l;if(face.x>1.5)l=vec3(position.x*uSize.z*1.25,uSize.y+uSize.z*(.90+position.y),0.);else l=position*vec3(uSize.xy+uSize.z,uSize.w);vL=l;vF=face;vec4 w=modelMatrix*vec4(l,1.);vP=w.xyz;mat3 m=mat3(modelMatrix);vX=m[0];vY=m[1];vZ3=m[2];vec4 v=viewMatrix*w;vZ=-v.z;gl_Position=projectionMatrix*v;}`;
-const FRAG = /* glsl */ `${HEAD}${CANDLE}${FOCUS}${SEEN}${PRINT}in vec3 vP,vL;flat in vec3 vF,vX,vY,vZ3;in float vZ;out vec4 o;uniform vec3 cameraPosition;uniform sampler2D uPhoto,uBack,uRelief,uGrain;
+const FRAG = /* glsl */ `${HEAD}${CANDLE}${FOCUS}${SEEN}${PRINT}in vec3 vP,vL;flat in vec3 vF,vX,vY,vZ3;in float vZ;out vec4 o;uniform vec3 cameraPosition;uniform sampler2D uPhoto,uBack,uRelief,uGrain;uniform vec3 uLac;
 uniform vec4 uSize;  // half the photo, how wide the frame is, half its depth
 uniform vec4 uPart;  // left, top, width and height of the part of the photo one sees
 uniform vec4 uShow;  // how much of the photo is there, its light, how much of the writing, how far it is turned away
@@ -44,7 +44,7 @@ void main(){
         else if(t<.76){ // the carved band. Between the scrolls sit small mirrors
           float N=max(2.,floor(L*2./(F*2.1)+.5)),w=2.*L/N,id=floor((s+L)/w);vec2 at=vec2(s+L-(id+.5)*w,d-F*.465)/(F*.205);float ar=length(at);vec2 tilt=(vec2(hash(vec2(id,b.x*3.+b.y*7.+9.)),hash(vec2(id+31.,b.x*5.+b.y*3.+4.)))-.5)*.30;vec2 g=side?vec2(at.y*b.x,at.x):vec2(at.x,at.y*b.y);
           if(ar<1.&&abs(s)<L){if(ar>.74){c=rim(v,g,ar,.74);}else c=bulge(v,g/.74+tilt/.34,.34)*(1.-.45*smoothstep(.60,.74,ar));n=vec3(9.);}
-          else{vec4 r=texture(uRelief,vec2(s,d+F*1.5)/(F*3.7));vec2 e=(r.xy-.5)*2.;n=vec3(-e.x*1.1*vec2(b.y,b.x)+b*(e.y*1.1+(t-.46)*1.3),1.);au=smoothstep(.30,.52,r.b)*smoothstep(1.0,1.12,ar);au=max(au,smoothstep(1.28,1.18,ar));deep=.4+.6*r.b;lac=vec3(.29,.012,.018);}}
+          else{vec4 r=texture(uRelief,vec2(s,d+F*1.5)/(F*3.7));vec2 e=(r.xy-.5)*2.;n=vec3(-e.x*1.1*vec2(b.y,b.x)+b*(e.y*1.1+(t-.46)*1.3),1.);au=smoothstep(.30,.52,r.b)*smoothstep(1.0,1.12,ar);au=max(au,smoothstep(1.28,1.18,ar));deep=.4+.6*r.b;lac=uLac*.96;}}
         else{float m=(t-.88)/.12;n=vec3(b*m,sqrt(max(0.,1.-m*m))+.08);deep=.9;}
         if(n.x<8.){vec3 N=to(n);c=mix((lit(vP,N,.1)+day(vP,N,Z))*lac,metal(vP,v,N,GOLD,.27,deep),au);c*=mix(.45,1.,smoothstep(0.,F*.03,abs(a.x-a.y)));}
         c*=mix(.35,1.,smoothstep(R*1.0,R*1.16,length(cq)));}}

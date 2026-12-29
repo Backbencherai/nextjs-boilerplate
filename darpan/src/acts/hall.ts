@@ -19,6 +19,8 @@ export class HallAct implements Act {
   private bounce(f: { set(x: number, y: number, z: number, w: number): unknown }[], low: number, k: number) { f[1].set(-1.35, 2.1 - low * 4.0, .55, .62 * k); f[2].set(-1.9, 2.1 - low * 4.5, 1.7, .50 * k); f[3].set(.9, .5, 2.6, .30 * k); }
   /** all mirrors look around once, in full light */
   look(e: Eye) { const h = this.hall, on = [...h.lamps.on], f = e.light.uFire.value[0], was = f.clone(); f.set(0, 1.4, 1.6, .8); h.come(99); h.lamps.on.fill(1); h.tick(1); e.light.uRoom.value.set(...this.room); h.see(e.stage.gl, this.scene, new Vector3(0, 1.6, 2.4)); f.copy(was); on.forEach((v, i) => (h.lamps.on[i] = v)); h.tick(1); }
+  /** the lacquer has another colour now, so the mirrors have to look around again */
+  recolour(e: Eye) { this.look(e); if (this.noon) { this.noon.rt.dispose(); this.noon = undefined; this.dawn(e); } }
   /** the mirrors show the room by day, or the room by night */
   sees(l: Look) { const p = this.hall.probe, day = l.sun > .001 && l.moonlit < .5 ? this.noon : undefined; p.u.uEnv.value = (day ?? p).rt.texture; p.u.uEnvAt.value.set(0, 1.6, 2.4, (day ?? p).full / Math.max(.01, l.seen)); return !!day; }
   tick(t: number, _dt: number, l: Look) { const m = this.hall.mirror.mesh; if (m.parent !== this.hall.group) this.hall.group.add(m); const day = this.sees(l); this.sun.mesh.visible = day; this.hall.tick(t, l.wind); if (day) this.bounce(this.hall.light.uFire.value, l.low, l.sun); }

@@ -17,6 +17,7 @@ import * as music from "./music";
 import { awake, lost, reopen, stoodAt, tooHeavy, watch, whenAway } from "./phone";
 import { air as winds, heard, hushAll, mute, play, sleep, unlock } from "./sound";
 import { calm, go, mode, mouse, page, quiet, shiver } from "./state";
+import { paint as lacquered } from "../world/lacquer";
 import { touch } from "./touch";
 
 /* Brings everything together: the match in the dark, the hall that wakes up, the way through the mirrors, and the wall of
@@ -115,7 +116,7 @@ export async function start(canvas: HTMLCanvasElement, errand: Errand | null = n
     const dim = mode.value === "home" && page.value !== null && !show; if (dim && (saved += ms) < 44) return; const dt = Math.min(.06, Math.max(0, (dim ? saved : ms) / 1000)); saved = 0;
     T += dt * (calm.value && mode.value === "home" ? .5 : 1); for (const k of [0, 1]) lean[k] += ((calm.value ? 0 : raw[k]) - lean[k]) * (1 - Math.exp(-dt * 3.2)); const l = scene(dt); if (!dim) stage.pace(ms, !there); if (!l) return; if (mode.value !== "first") eye.carry.tick(dt, l.restX, l.restY, l.follow, mouse); paint(l, dt); weather(l);
   }; requestAnimationFrame(frame); touch(canvas); F.live();
-  if (import.meta.env.DEV) Object.assign(window, { __dp: { stage, eye, way: w, film, home, hour: chosen, mode, page, music, calm, quiet, covered, go, poke, skip, landed, again, raw, lean, start0, LEGS, START, get s() { return s; }, set s(v: number) { s = v; }, get T() { return T; }, set T(v: number) { T = v; }, get there() { return there; }, begin, stop: () => (halt = true), run: () => (halt = false), step(n = 1, dt = 1 / 30) { let l: Look | null = null; for (let i = 0; i < n; i++) { T += dt; l = scene(dt); if (l && mode.value !== "first") eye.carry.tick(dt, l.restX, l.restY, l.follow, false); } if (l) paint(l, dt); return l; }, at(leg: number, p: number) { mode.value = "fly"; w.jump(START[leg] + LEGS[leg].len * p); } } });
+  if (import.meta.env.DEV) Object.assign(window, { __dp: { hue: lacquered, stage, eye, way: w, film, home, hour: chosen, mode, page, music, calm, quiet, covered, go, poke, skip, landed, again, raw, lean, start0, LEGS, START, get s() { return s; }, set s(v: number) { s = v; }, get T() { return T; }, set T(v: number) { T = v; }, get there() { return there; }, begin, stop: () => (halt = true), run: () => (halt = false), step(n = 1, dt = 1 / 30) { let l: Look | null = null; for (let i = 0; i < n; i++) { T += dt; l = scene(dt); if (l && mode.value !== "first") eye.carry.tick(dt, l.restX, l.restY, l.follow, false); } if (l) paint(l, dt); return l; }, at(leg: number, p: number) { mode.value = "fly"; w.jump(START[leg] + LEGS[leg].len * p); } } });
 
   // everything else gets ready in the order in which it is needed
   const pause = async () => { await breath(mode.value === "open" ? 90 : 30); };
