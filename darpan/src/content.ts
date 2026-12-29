@@ -43,3 +43,29 @@ export const days = [
 ];
 /** when she taps the wall itself */
 export const waits = ["That tickles.", "You're the only one allowed to touch the glass.", "Tap one of the niches. Or just stay. I like it when you stay.", "The gold is real. Well, the feelings are."];
+
+/** six letters, each for its own moment. photo: what comes with it. own: written by whoever made this page for somebody */
+export type Letter = { when: string; text: string[]; photo?: string; own?: boolean };
+export const letters: Letter[] = [
+  { when: "you miss me", photo: "037", text: ["Find the nearest mirror and look into it. Go on, I'll wait.", "See that face? I've been thinking about it since this morning. Yesterday, too. It's a whole thing.", "Keep looking after it until I'm standing next to it again.", "And then call me. My side of the screen is very empty without you."] },
+  { when: "you can't sleep", photo: "016", text: ["Mirrors don't sleep, either. They only stop seeing things once the light is out, and nobody ever tells them off for it.", "So you don't have to sleep. Just stop looking for a while. That's all a mirror does.", "Put your head on my shoulder. I won't move. I have excellent shoulder discipline."] },
+  { when: "we had a fight", photo: "060", text: ["A mirror can crack from one side to the other and still show both of us. I checked.", "So let it be cracked for a minute. Be angry. I probably left something stupid lying around in a sentence.", "The gold is already warm over here. Say one word and I'll start mending.", "The word can be \"idiot\". That counts."] },
+  { when: "today was too much", photo: "049", text: ["Mirrors never carry anything. Whatever falls into them, they let go of again.", "Try that for ten minutes. Put down the bag, the phone, and what somebody said today.", "Then come here. I'm carrying tonight. I've got two arms and no plans.", "You did enough. You'd done enough by lunchtime."] },
+  { when: "you don't feel beautiful", photo: "046", text: ["Then the mirror is wrong, and I'll have a word with it.", "It only knows you standing still, looking for mistakes. Poor thing. It has never seen you laugh at your own joke before the joke is over.", "I have. So I'm the better mirror. Ask me.", "The answer is yes. It has been yes every single time."] },
+  { when: "something wonderful happened", photo: "062", text: ["Tell me! Right now, loudly, and in the wrong order.", "Good news is like one small flame in a hall full of mirrors. You carry it in, and suddenly it's everywhere.", "I want to be the first wall it lands on.", "Then we celebrate, and you tell it again from the beginning. With all the voices."] },
+];
+/** the paper that two people sign on two phones */
+export const deed = {
+  title: "Two mirrors, one light", intro: "Two mirrors that stand face to face have agreed on this, and there is no end to it:",
+  terms: ["Whoever has the light shares it. Nobody sits in the dark alone.", "Grumpy is allowed. Going to sleep angry isn't.", "If something breaks, we both look for the pieces. And we mend it with gold.", "The prettier one gets the better side of every photo. We both know who."],
+  valid: "Valid from the second name on. And then again, and again, and again.",
+};
+/** what one can ask the mirror, and what it says. The answer is written on the polaroid. {from} is whoever made this */
+export const asks: { q: string; a: string[] }[] = [
+  { q: "How do I look?", a: ["Like the reason mirrors were invented.", "Ten out of ten. The scale is broken.", "Careful. I might not give you back.", "Even better than this morning."] },
+  { q: "Who's the prettiest?", a: ["You. Next question.", "I've seen a lot of faces. This one wins.", "You really have to ask?", "Still you. It's always you."] },
+  { q: "What is {from} thinking?", a: ["About you. It's always about you.", "How to get one more hour with you.", "Nothing but you since breakfast.", "That you should come closer."] },
+  { q: "Are we cute?", a: ["Illegally.", "The cutest thing I've held all day.", "I'd show this to the moon.", "Yes. Both of you. Don't fight about it."] },
+  { q: "What do we do now?", a: ["Ice cream. Then the long way home.", "Nothing at all. Together. For hours.", "One more photo. With a silly face.", "A kiss on the cheek. Left one first."] },
+  { q: "Will it stay like this?", a: ["No. It gets better.", "I looked ahead. You're both laughing.", "Mirrors don't lie. Yes.", "As long as somebody brings the light."] },
+];
