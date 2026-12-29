@@ -34,3 +34,12 @@ export const says: Record<Leg, Say[]> = {
 export const tips: Partial<Record<Leg, { from: number; to: number; text: string }[]>> = {
   names: [{ from: .02, to: .11, text: "Carry the light with your finger" }], kaleido: [{ from: .60, to: .72, text: "Swipe sideways to turn it" }], break: [{ from: .22, to: .275, text: "Tap a piece" }], moon: [{ from: .57, to: .65, text: "Tap the moon" }],
 };
+
+/** one small line below the greeting, another one every day */
+export const days = [
+  "The mirrors asked about you.", "Objects in this mirror are even cuter up close.", "I told the wall you were coming. It has been sparkling all day.", "Mirrors can't lie. So, yes. You are.", "Everything in here is facing you. Me too.",
+  "No fingerprints today. Please leave some.", "The mirror says hi. It never says hi to me.", "Eight little lamps, one reason.", "I polished everything. It still only shines when you're in it.", "Somebody in here is very pretty. The mirrors won't say who.",
+  "You look lovely. The mirror told me.", "Careful, the glass is blushing.", "Small flame, big crush.", "The wall missed you. It wasn't the only one.",
+];
+/** when she taps the wall itself */
+export const waits = ["That tickles.", "You're the only one allowed to touch the glass.", "Tap one of the niches. Or just stay. I like it when you stay.", "The gold is real. Well, the feelings are."];

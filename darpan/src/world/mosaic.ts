@@ -25,7 +25,7 @@ void main(){
   vec3 c=around(vP,r)*vec3(.93,.93,.87);
   // the flame, exactly where it would be seen in this mirror
   for(int i=0;i<4;i++){if(uFire[i].w<.002)continue;vec3 l=uFire[i].xyz-vP;float t=dot(l,r);if(t<0.)continue;vec3 q=vP+r*t-uFire[i].xyz;float h=.10;vec2 f=vec2(dot(q,normalize(cross(r,vec3(0.,1.,0.)))),q.y)/h;float m=uFire[i].w*uSet.w*(1.-k);c+=little(f)*m*34.+vec3(1.,.36,.07)*m*.34*exp(-dot(q,q)*30.);}
-  if(r.z>.05&&uPic.w>0.){vec2 at=vP.xy+r.xy/r.z*uSet.x,uv=(at-uPic.xy)/vec2(uPic.z,uPic.z*uSet.z)+.5;vec2 b=smoothstep(vec2(0.),vec2(.015),uv)*smoothstep(vec2(0.),vec2(.015),1.-uv);float in_=b.x*b.y;vec3 p=print(textureLod(uPhoto,uv,0.).rgb)*uPic.w;c=mix(c,p+c*(.10*(1.-k)+.02),in_*smoothstep(.0,.55,k));}
+  if(r.z>.05&&uPic.w>0.){vec2 at=vP.xy+r.xy/r.z*uSet.x,uv=(at-uPic.xy)/vec2(uPic.z,uPic.z*uSet.z)+.5;vec2 b=smoothstep(vec2(0.),vec2(.015),uv)*smoothstep(vec2(0.),vec2(.015),1.-uv);float in_=b.x*b.y;vec3 p=print(textureLod(uPhoto,uv,0.).rgb)*uPic.w;c=mix(c,p+c*(.10*(1.-k)+(uOpen.w>0.?0.:.02)),in_*smoothstep(.0,.55,k));}
   c*=1.+edge*.8;float gap=smoothstep(-aa,aa,d+e*.022*(1.-smoothstep(.8,1.,k)))*(1.-smoothstep(.86,1.,k));c=mix(c,vec3(.012,.007,.004),gap);
   o=vec4(c*smoothstep(0.,.25,vHere),blur(vZ));
 }`;

@@ -18,12 +18,16 @@ float cut(vec2 q,vec2 s,int c){
 `;
 /** what a mirror sees apart from the flames: the walls in their light, and all the other mirrors as points */
 export const SEEN = /* glsl */ `
+uniform float uLow; // where the room ends below (0, unless somebody says otherwise)
 uniform samplerCube uEnv;uniform vec4 uEnvAt;uniform float uSoft; // the picture of the room; where it was taken, and in how much light; how soft
+uniform vec4 uOpen; // at home the hall is open to a courtyard behind her: the light of its sky, how low the sun stands there
+// the sky above the courtyard, the stones below it, and the pillars in front
+vec3 outside(vec3 q,vec3 r){float h=r.y/max(.25,r.z),a=abs(fract(q.x/2.1+.5)-.5)*2.1,top=2.95-1.35*sq(max(0.,a-.10));vec3 sky=uOpen.rgb*mix(vec3(1.25,1.05,.86),vec3(.62,.80,1.12),smoothstep(-.05,.95,h))*(1.+.9*exp(-sq((h-.10)*3.4)));vec3 stone=uOpen.rgb*vec3(.40,.27,.19)*(.7+.6*step(.5,fract(q.x*.7+h*3.)));return mix(stone,sky,smoothstep(-.03,.05,h))*smoothstep(1.02,.90,a+.0)*smoothstep(.10,-.10,q.y-top)*step(uLow+.02,q.y);}
 vec3 around(vec3 p,vec3 r){
-  vec3 hi=vec3(uRoom.x,uRoom.y,uRoom.z),lo=vec3(-uRoom.x,0.,-.2),t3=max((hi-p)/r,(lo-p)/r);float t=min(t3.x,min(t3.y,t3.z));vec3 q=p+r*t;
-  if(uEnvAt.w>.001){vec3 c=textureLod(uEnv,q-uEnvAt.xyz,uSoft).rgb*burning()/uEnvAt.w;if(uDay.y>.001&&q.x>uRoom.x-.02)c+=vec3(1.,.84,.62)*uDay.y*5.*window(q.zy,.02,.33);return c;}
+  vec3 hi=vec3(uRoom.x,uRoom.y,uRoom.z),lo=vec3(-uRoom.x,uLow,-.2),t3=max((hi-p)/r,(lo-p)/r);float t=min(t3.x,min(t3.y,t3.z));vec3 q=p+r*t;
+  if(uEnvAt.w>.001){vec3 c=textureLod(uEnv,q-uEnvAt.xyz,uSoft).rgb*burning()/uEnvAt.w;if(uDay.y>.001&&q.x>uRoom.x-.02)c+=mix(SUN,vec3(1.),.45)*uDay.y*5.*window(q.zy,.02,.33);if(uOpen.w>0.&&q.z>uRoom.z-.02)c+=outside(q,r)*uOpen.w;return c;}
   vec3 b=abs(fract(q*3.1)-.5);float pat=.35+.65*smoothstep(.05,.45,b.x+b.y+b.z-.35),s=0.;for(int i=0;i<4;i++){vec3 l=uFire[i].xyz-q;s+=uFire[i].w/(dot(l,l)+.35);}
-  return vec3(1.,.60,.26)*(s*.16+uRoom.w*burning()*.3)*pat*(q.y<.02?.35:1.);
+  return vec3(1.,.60,.26)*(s*.16+uRoom.w*burning()*.3)*pat*(q.y<uLow+.02?.35:1.);
 }
 `;
 export const VERT = /* glsl */ `${HEAD}${DEEP}

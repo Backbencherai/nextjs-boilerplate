@@ -113,7 +113,7 @@ export async function start(canvas: HTMLCanvasElement, errand: Errand | null = n
 
   // everything else gets ready in the order in which it is needed
   const pause = async () => { await breath(mode.value === "open" ? 90 : 30); };
-  void (async () => { await film.load(pause, quick ? undefined : warm); home.value = new Home(eye, film); await home.value.load(); await pause(); there = true; stage.fresh(); said("the whole way after"); if (wantHome) { wantHome = false; landed(); } })().catch((e) => { console.error(e); });
+  void (async () => { await film.load(pause, quick ? undefined : warm); home.value = new Home(eye, film); await home.value.load(quick ? undefined : warm); await pause(); there = true; stage.fresh(); said("the whole way after"); if (wantHome) { wantHome = false; landed(); } })().catch((e) => { console.error(e); });
   // the way she holds the phone is the middle, wherever that is: in a chair, or lying in bed
   const aim = (x: number, y: number) => { raw[0] = Math.max(-1, Math.min(1, x)); raw[1] = Math.max(-1, Math.min(1, y)); }; let g0 = NaN, b0 = 0; const lie = (a: number) => (a > 180 ? a - 360 : a < -180 ? a + 360 : a);
   if (mouse) addEventListener("pointermove", (e) => aim((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1), { passive: true }); else addEventListener("deviceorientation", (e) => { if (e.gamma === null || e.beta === null) return; if (Number.isNaN(g0)) { g0 = e.gamma; b0 = e.beta; } const x = lie(e.gamma - g0), y = lie(e.beta - b0); g0 += x * .006; b0 += y * .006; aim(x / 24, y / 24); });

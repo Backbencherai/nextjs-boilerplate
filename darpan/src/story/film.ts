@@ -32,6 +32,7 @@ export class Film {
   /** so many pieces of the way are ready */ far = 0; /** the photo in the great arch */ private shown = "";
   /** where the words stand */ side: "below" | "left" = "below";
   constructor(readonly eye: Eye) {}
+  /** somebody else has put a photo into the arch */ forget() { this.shown = ""; }
   /** from the beginning */ again() { this.spun = 0; this.broken?.reset(); this.moon?.reset(); }
   async pic(id: string) { return (this.photo[id] ??= await tex(`/photos/${id}.webp`, { mips: true })); }
   /** the hall, as soon as possible */
