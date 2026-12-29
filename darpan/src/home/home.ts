@@ -26,7 +26,7 @@ const FOV = 34, TAN = Math.tan((FOV * Math.PI) / 360), V = new Vector3(), KEYS =
 export class Home {
   readonly told = signal<{ text: string; key: number } | null>(null); /** the names are there */ readonly up = signal(false); /** what the page needs above and below (px) */ free = [118, 10];
   /** where the niches are on the screen, and at the end the arch: middle across, foot of the plate, how large (px) */ readonly marks: number[][] = Array.from({ length: 9 }, () => [0, 0, 0]); act!: WallAct; plan!: Plan;
-  private l = new Look(); private a = new Look(); private b = new Look(); private last = new Look(); private now: Light = lightOf("night"); private since = -99; private soft = false; private into = { i: -1, from: -9, back: -9 }; private list: string[] = []; private at_ = 0; private have = new Map<string, Texture>(); private turn = -99; private next = 9e9; private swapped = true; private lit = 0;
+  private l = new Look(); private a = new Look(); private b = new Look(); private last = new Look(); private now: Light = lightOf("night"); private since = -99; private soft = false; private into = { i: -1, from: -9, back: -9 }; private list: string[] = []; private at_ = 0; private have = new Map<string, Texture>(); private turn = -99; private next = 9e9; private swapped = true; private lit = 0; /** how far a page lies in front of it */ private behind = 0;
   /** so many seconds until the first lamp burns */ get first() { return calm.value ? 0 : this.soft ? 2.5 : .55; }
   /** a lamp catches fire */ kindled: ((i: number) => void) | null = null; /** the mirrors turn */ turned: (() => void) | null = null;
   constructor(readonly eye: Eye, readonly film: Film) {}
@@ -37,6 +37,8 @@ export class Home {
   }
   /** the photo that hangs in the arch */
   get shown() { return this.list[this.at_] ?? main.day; }
+  /** this photo, if it is here already */
+  has(id: string) { return this.have.get(id) ?? null; }
   private async pic(id: string) { const t = this.have.get(id); if (t) return t; const n = await tex(`/photos/${id}.webp`, { mips: true, sharp: 4, wide: small ? 700 : undefined }); this.have.set(id, n); while (this.have.size > 3) { const [k, old] = [...this.have].find(([k]) => k !== id && k !== this.shown)!; old.dispose(); this.have.delete(k); } return n; }
   private hang(id: string) { const t = this.have.get(id); if (!t) return false; const m = this.film.hall.hall.mirror, { width, height } = sizeOf(t), wide = Math.max(1.97, 2.36 * (width / height)); m.photo(t, wide); m.u.uPic.value.set(0, 1.42, wide, 1); this.film.forget(); return true; }
   /** the wall is as large as the screen */
@@ -52,6 +54,10 @@ export class Home {
     else { this.now = { ...lightOf(chosen.value ?? whenIs()) }; if (calm.value) n.on.fill(1); if (!this.hang(this.shown)) void this.pic(this.shown).then(() => this.hang(this.shown)); } this.film.hall.hall.mirror.u.uTurn.value.set(0, 1.42, 9, .9); this.next = t + 12;
   }
   private copy(to: Look, l: Look) { between(to, l, l, 0); to.act = l.act; }
+  /** she was somewhere else and comes back: the lamps still burn */
+  resume(t: number) { this.soft = false; this.since = t - 99; this.up.value = true; this.lit = 8; this.turn = -99; this.swapped = true; this.next = t + 9; this.hang(this.shown); this.film.hall.hall.mirror.u.uTurn.value.set(0, 1.42, 9, .9); }
+  /** the photo that she looked at last hangs in the arch */
+  async keep(id: string) { const i = this.list.indexOf(id); if (i < 0 || i === this.at_) return; try { await this.pic(id); } catch { return; } this.at_ = i; this.turn = -99; this.swapped = true; this.hang(id); }
   leave() { this.up.value = false; this.eye.carry.rate = 1.9; this.eye.carry.loose = 1; }
   /** she goes into niche i (8: the arch) */ dive(i: number) { this.into = { i, from: this.eye.time, back: -9 }; } out() { this.into.back = this.eye.time; }
   drag(_x: number, _y: number) {}
@@ -77,6 +83,8 @@ export class Home {
     if (this.turn > -9) { const e = t - this.turn, away = 1.5, back = 1.9; if (e < away) m.uTurn.value.set(.1, 1.30, mix(3.4, -.75, ease.both(clamp(e / away))), .9); else { if (!this.swapped) { this.swapped = true; this.at_ = (this.at_ + 1) % this.list.length; this.hang(this.shown); m.uPic.value.w = g.pic; } m.uTurn.value.set(-.1, 1.55, mix(-.75, 3.4, ease.both(clamp((e - away) / back))), .9); if (e > away + back) { this.turn = -99; this.next = t + 11; m.uTurn.value.z = 9; } } }
     // into a niche and out again
     const io = this.into; if (io.i >= 0) { const out = io.back > 0, k = out ? 1 - ease.both(clamp((t - io.back) / (still ? .01 : .75))) : ease.both(clamp((t - io.from) / (still ? .01 : .62))); if (out && k <= 0) io.i = -1; else { this.close(this.a.clean(), io.i); for (const key of ["ev", "sat", "seen", "sky", "sun", "low", "white", "moonlit", "blue", "drift", "light"] as const) this.a[key] = l[key]; this.a.ev *= .80; this.a.light *= .60; if (io.i === 8) this.aside(this.a); else { this.a.restX = l.restX; this.a.restY = l.restY; } this.copy(this.b, l); between(l, this.b, this.a, k); l.act = this.act; } }
+    // a page is open: behind it the niche is still there, only dark and far out of focus
+    this.behind += ((page.value ? 1 : 0) - this.behind) * (still ? 1 : 1 - Math.exp(-dt * 6)); const b = this.behind; if (b > .004) { l.ev *= 1 - .52 * b; l.focus *= 1 - .72 * b; l.soft = mix(l.soft, 2.4, b); l.burn *= 1 - b; l.light *= 1 - .35 * b; l.glow = mix(l.glow, .12, b); }
     return l;
   }
   /** her flame goes from niche to niche. q: seconds since it began */

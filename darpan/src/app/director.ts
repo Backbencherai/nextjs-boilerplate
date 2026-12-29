@@ -1,5 +1,7 @@
 import { effect, signal } from "@preact/signals";
+import { Scene } from "three";
 import { PASS } from "../acts/endless";
+import { FrameAct } from "../acts/frame";
 import { row, type Leg } from "../content";
 import { Stage } from "../engine/stage";
 import { chosen, Home } from "../home/home";
@@ -22,7 +24,7 @@ import { touch } from "./touch";
 type First = { state: "make" | "wait" | "gone" | "torn"; touched: boolean; /** she wants to go where a link leads, without the film */ straight: boolean; on: ((what: string, k: number) => void) | null; begun: Promise<void>; /** her flame, in dots of the screen */ flame: { x: number; y: number; size: number; tall: number; lean: number; bow: number; burnt: number }; lit: number; live(): void; away(): void; tell(line: string, o?: { to?: string; now?: boolean; torn?: boolean }): void };
 declare global { interface Window { __first: First } }
 
-export let stage: Stage, eye: Eye, film: Film;
+export let stage: Stage, eye: Eye, film: Film, /** the photos on their chains */ frames: FrameAct;
 export const way = signal<Way | null>(null);
 export const home = signal<Home | null>(null);
 export const flat = signal(false);
@@ -76,7 +78,7 @@ function weather(l: Look) { const k = page.value ? .4 : 1; winds({ hall: l.hall 
 /** a page with a window draws its own picture into it */
 export type Show = (t: number, dt: number) => Look | null;
 let show: Show | null = null, shown: (() => void) | undefined;
-export function setShow(f: Show | null, end?: () => void) { shown?.(); shown = end; show = f; if (home.value) { if (f) home.value.leave(); else if (mode.value === "home") home.value.enter(T); } }
+export function setShow(f: Show | null, end?: () => void) { shown?.(); shown = end; show = f; if (home.value) { if (f) home.value.leave(); else if (mode.value === "home") home.value.resume(T); } }
 
 function begin() { rest = 0; s = 0; clock.value = 0; mode.value = "open"; film.again(); music.level(.10, 1); }
 /** the film is over, or she wants to go straight home. soft: she stands there already */
@@ -105,15 +107,17 @@ export async function start(canvas: HTMLCanvasElement, errand: Errand | null = n
 
   eye = new Eye(stage); eye.lean = lean; const room = () => { stage.resize(innerWidth, innerHeight); eye.carry.screen(innerWidth, innerHeight); }; room(); eye.carry.x = innerWidth / 2; eye.carry.y = innerHeight * .475; addEventListener("resize", room); film = new Film(eye); await film.first(); start0 = new Start(film); const w = new Way(film); w.cue = cue; way.value = w;
   const quick = import.meta.env.DEV && location.search.includes("quick"), paint = (l: Look, dt = 0) => { eye.time = T; eye.draw(l, dt); }; if (quick) stage.lock(.1); paint(start0.at(0, first)); if (!quick) await warm(film.hall.scene); said("the hall after");
-  let last = performance.now(), halt = false; const frame = (now: number) => {
-    requestAnimationFrame(frame); const ms = now - last; last = now; if (halt || document.hidden || lost.value) return; const dt = Math.min(.06, Math.max(0, ms / 1000)); if (mode.value === "home" && covered.value) return;
-    T += dt * (calm.value && mode.value === "home" ? .5 : 1); for (const k of [0, 1]) lean[k] += ((calm.value ? 0 : raw[k]) - lean[k]) * (1 - Math.exp(-dt * 3.2)); const l = scene(dt); stage.pace(ms, !there); if (!l) return; if (mode.value !== "first") eye.carry.tick(dt, l.restX, l.restY, l.follow, mouse); paint(l, dt); weather(l);
+  let last = performance.now(), halt = false, saved = 0; const frame = (now: number) => {
+    requestAnimationFrame(frame); const ms = now - last; last = now; if (halt || document.hidden || lost.value) return; if (mode.value === "home" && covered.value) return;
+    // behind a page it hardly moves: a few pictures a second are enough there
+    const dim = mode.value === "home" && page.value !== null && !show; if (dim && (saved += ms) < 44) return; const dt = Math.min(.06, Math.max(0, (dim ? saved : ms) / 1000)); saved = 0;
+    T += dt * (calm.value && mode.value === "home" ? .5 : 1); for (const k of [0, 1]) lean[k] += ((calm.value ? 0 : raw[k]) - lean[k]) * (1 - Math.exp(-dt * 3.2)); const l = scene(dt); if (!dim) stage.pace(ms, !there); if (!l) return; if (mode.value !== "first") eye.carry.tick(dt, l.restX, l.restY, l.follow, mouse); paint(l, dt); weather(l);
   }; requestAnimationFrame(frame); touch(canvas); F.live();
   if (import.meta.env.DEV) Object.assign(window, { __dp: { stage, eye, way: w, film, home, hour: chosen, mode, page, music, calm, quiet, covered, go, poke, skip, landed, again, raw, lean, start0, LEGS, START, get s() { return s; }, set s(v: number) { s = v; }, get T() { return T; }, set T(v: number) { T = v; }, get there() { return there; }, begin, stop: () => (halt = true), run: () => (halt = false), step(n = 1, dt = 1 / 30) { let l: Look | null = null; for (let i = 0; i < n; i++) { T += dt; l = scene(dt); if (l && mode.value !== "first") eye.carry.tick(dt, l.restX, l.restY, l.follow, false); } if (l) paint(l, dt); return l; }, at(leg: number, p: number) { mode.value = "fly"; w.jump(START[leg] + LEGS[leg].len * p); } } });
 
   // everything else gets ready in the order in which it is needed
   const pause = async () => { await breath(mode.value === "open" ? 90 : 30); };
-  void (async () => { await film.load(pause, quick ? undefined : warm); home.value = new Home(eye, film); await home.value.load(quick ? undefined : warm); await pause(); there = true; stage.fresh(); said("the whole way after"); if (wantHome) { wantHome = false; landed(); } })().catch((e) => { console.error(e); });
+  void (async () => { await film.load(pause, quick ? undefined : warm); home.value = new Home(eye, film); await home.value.load(quick ? undefined : warm); await pause(); frames = new FrameAct(eye, film.hall); there = true; stage.fresh(); said("the whole way after"); if (!quick) { const s = new Scene(); s.add(frames.frame.hook); await warm(s); s.remove(frames.frame.hook); } if (wantHome) { wantHome = false; landed(); } })().catch((e) => { console.error(e); });
   // the way she holds the phone is the middle, wherever that is: in a chair, or lying in bed
   const aim = (x: number, y: number) => { raw[0] = Math.max(-1, Math.min(1, x)); raw[1] = Math.max(-1, Math.min(1, y)); }; let g0 = NaN, b0 = 0; const lie = (a: number) => (a > 180 ? a - 360 : a < -180 ? a + 360 : a);
   if (mouse) addEventListener("pointermove", (e) => aim((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1), { passive: true }); else addEventListener("deviceorientation", (e) => { if (e.gamma === null || e.beta === null) return; if (Number.isNaN(g0)) { g0 = e.gamma; b0 = e.beta; } const x = lie(e.gamma - g0), y = lie(e.beta - b0); g0 += x * .006; b0 += y * .006; aim(x / 24, y / 24); });

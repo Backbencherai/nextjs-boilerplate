@@ -35,8 +35,9 @@ void main(){
     a=smoothstep(px,-px,d);float edge=smoothstep(-.030,-.006,d),wave=.5+.5*sin(q.x*21.+vL.x*9.+sin(q.y*17.)*1.4);pass=pow(vInk+.02,vec3(.42+.10*wave+.5*edge));c=pow(vInk,vec3(.6))*B*(.035+edge*(.10+1.15*pow(sat(.5-.5*dot(nn,normalize(l.xy+1e-4))),3.)))+W*edge*1.6*pow(sat(dot(normalize(vec3(nn,.8)),h)),40.)*uLamp.z*(.2+B);}
   if(uPass<.5)o=vec4(mix(vec3(1.),pass,a),1.);else o=vec4(c,1.)*a;
 }`;
+const clamp = (v: number) => Math.max(-1, Math.min(1, v));
 export class Bits {
-  readonly rt: WebGLRenderTarget; readonly u = { uLamp: { value: new Vector4(.2, -.4, 1, 0) } }; /** how far the chamber has been turned */ turn = 0;
+  readonly rt: WebGLRenderTarget; readonly u = { uLamp: { value: new Vector4(.2, -.4, 1, 0) } }; /** how far the chamber has been turned */ turn = 0; /** nothing falls: the pattern stays as it is */ still = false;
   private list: Bit[] = []; private scene = new Scene(); private back: Mesh; private cam = new OrthographicCamera(-1, 1, 1, -1, 0, 1); private at: InstancedBufferAttribute; private rest = 0; private was = 0; /** how loud they fall right now */ stir = 0;
   constructor(size: number, readonly n = 72, seed = 3) {
     this.rt = new WebGLRenderTarget(size, size, { samples: 0, type: HalfFloatType, format: RGBAFormat, colorSpace: NoColorSpace, depthBuffer: false, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter }); const rnd = random(seed), form = new Float32Array(n * 4), luck = new Float32Array(n * 4), ink = new Float32Array(n * 3);
@@ -46,16 +47,27 @@ export class Bits {
     this.back = new Mesh(new PlaneGeometry(2, 2), new RawShaderMaterial({ glslVersion: GLSL3, uniforms: this.u as never, depthTest: false, depthWrite: false, vertexShader: "in vec3 position;out vec2 vP;void main(){vP=position.xy;gl_Position=vec4(position.xy,0.,1.);}", fragmentShader: `${HEAD}in vec2 vP;out vec4 o;uniform vec4 uLamp;void main(){vec2 e=vP-uLamp.xy;float d=dot(e,e);o=vec4((vec3(.060,.012,.014)+vec3(1.,.50,.17)*(.60*exp(-d*2.1)+1.15*exp(-d*9.)+.05))*uLamp.z,1.);}` })); this.back.frustumCulled = false; this.back.renderOrder = -1; this.scene.add(this.back);
     for (let i = 0; i < 240; i++) this.step(1 / 60, .6);
   }
+  /** where every piece lies, three bytes for each of them */
+  lies() { const b = new Uint8Array(this.list.length * 3); this.list.forEach((p, i) => { b[i * 3] = Math.round((clamp(p.x) * .5 + .5) * 255); b[i * 3 + 1] = Math.round((clamp(p.y) * .5 + .5) * 255); b[i * 3 + 2] = Math.round((((p.a % 6.2832) + 6.2832) % 6.2832) / 6.2832 * 255); }); return b; }
+  /** and exactly like that again */
+  lay(b: Uint8Array) { this.list.forEach((p, i) => { if (i * 3 + 2 >= b.length) return; p.x = (b[i * 3] / 255) * 2 - 1; p.y = (b[i * 3 + 1] / 255) * 2 - 1; p.a = (b[i * 3 + 2] / 255) * 6.2832; p.u = p.v = p.w = 0; }); this.rest = 0; this.calm = 9; this.tilt = 0; }
   /** a tap: everything jumps */
-  shake(k = 1) { for (const b of this.list) { b.u += (Math.random() - .5) * 3.4 * k; b.v += (Math.random() * .9 + .2) * 2.4 * k; b.w += (Math.random() - .5) * 14 * k; } }
-  private step(h: number, spin: number) {
-    const L = this.list, n = L.length; let stir = 0; for (const b of L) { b.v -= 2.9 * h; const slow = Math.exp(-h * 1.1); b.u *= slow; b.v *= slow; b.w *= Math.exp(-h * 1.6); b.x += b.u * h; b.y += b.v * h; b.a += b.w * h; }
-    for (let i = 0; i < n; i++) { const a = L[i]; for (let j = i + 1; j < n; j++) { const b = L[j], dx = b.x - a.x, dy = b.y - a.y, r = (a.r + b.r) * .80, d2 = dx * dx + dy * dy; if (d2 >= r * r || d2 < 1e-9) continue; const d = Math.sqrt(d2), nx = dx / d, ny = dy / d, deep = (r - d) * .34; a.x -= nx * deep; a.y -= ny * deep; b.x += nx * deep; b.y += ny * deep; const v = (b.u - a.u) * nx + (b.v - a.v) * ny; if (v < 0) { const q = -v * .58; a.u -= nx * q; a.v -= ny * q; b.u += nx * q; b.v += ny * q; const t = -(b.u - a.u) * ny + (b.v - a.v) * nx; a.w += t * .9; b.w += t * .9; stir += q; } }
+  shake(k = 1) { this.wake(); for (const b of this.list) { b.u += (Math.random() - .5) * 3.4 * k; b.v += (Math.random() * .9 + .2) * 2.4 * k; b.w += (Math.random() - .5) * 14 * k; } }
+  /** how long nothing has moved them, and how far they have been tilted since they lie still */
+  private calm = 0; private tilt = 0; private wake() { this.calm = this.tilt = 0; this.still = false; }
+  /** quiet: 1 = they hold on to each other and do not move any more */
+  private step(h: number, spin: number, quiet = 0) {
+    const L = this.list, n = L.length; let stir = 0; for (const b of L) { b.v -= 2.9 * h * (1 - quiet); const slow = Math.exp(-h * (1.1 + 60 * quiet * quiet)); b.u *= slow; b.v *= slow; b.w *= Math.exp(-h * (1.6 + 60 * quiet * quiet)); b.x += b.u * h; b.y += b.v * h; b.a += b.w * h; }
+    for (let i = 0; i < n; i++) { const a = L[i]; for (let j = i + 1; j < n; j++) { const b = L[j], dx = b.x - a.x, dy = b.y - a.y, r = (a.r + b.r) * .80, d2 = dx * dx + dy * dy; if (d2 >= r * r || d2 < 1e-9) continue; const d = Math.sqrt(d2), nx = dx / d, ny = dy / d, deep = (r - d) * .34 * (1 - quiet); a.x -= nx * deep; a.y -= ny * deep; b.x += nx * deep; b.y += ny * deep; const v = (b.u - a.u) * nx + (b.v - a.v) * ny; if (v < 0) { const q = -v * .58; a.u -= nx * q; a.v -= ny * q; b.u += nx * q; b.v += ny * q; const t = -(b.u - a.u) * ny + (b.v - a.v) * nx; a.w += t * .9; b.w += t * .9; stir += q; } }
       const d = Math.hypot(a.x, a.y), most = 1 - a.r * .74; if (d > most) { const nx = a.x / d, ny = a.y / d; a.x = nx * most; a.y = ny * most; const v = a.u * nx + a.v * ny; if (v > 0) { a.u -= nx * v * 1.22; a.v -= ny * v * 1.22; stir += v * .6; } /* the wall takes it along */ const go = spin * most - (-a.u * ny + a.v * nx), k = 1 - Math.exp(-h * 11); a.u += -ny * go * k; a.v += nx * go * k; a.w += (spin * 1.6 - a.w) * k * .5; } }
-    this.stir = Math.max(this.stir * Math.exp(-h * 5), Math.min(1, stir * .16));
+    this.stir = Math.max(this.stir * Math.exp(-h * 5), Math.min(1, stir * .16) * (1 - quiet) ** 2);
   }
   /** time goes by. turn: how far the chamber is turned now */
-  tick(dt: number, turn: number) { const spin = dt > 0 ? Math.max(-7, Math.min(7, (turn - this.was) / Math.max(dt, .008))) : 0; this.was = turn; this.turn = turn; this.rest = Math.min(.05, this.rest + dt); while (this.rest >= 1 / 120) { this.step(1 / 120, spin); this.rest -= 1 / 120; } }
+  tick(dt: number, turn: number) { const spin = dt > 0 ? Math.max(-7, Math.min(7, (turn - this.was) / Math.max(dt, .008))) : 0; this.was = turn; this.turn = turn; if (this.still) { this.stir = 0; return; }
+    // slowly turned, the whole heap goes along, until it is too steep: then it slides
+    if (Math.abs(spin) > .5) this.calm = Math.min(this.calm, .3); this.calm += dt; const quiet = Math.max(0, Math.min(1, (this.calm - .7) / 1.1));
+    if (quiet >= 1) { const by = spin * dt; this.stir *= Math.exp(-dt * 5); if (!by) return; this.tilt += by; const c = Math.cos(by), s = Math.sin(by); for (const b of this.list) { const x = b.x; b.x = x * c - b.y * s; b.y = x * s + b.y * c; b.a += by; } if (Math.abs(this.tilt) > .34) this.wake(); return; }
+    this.rest = Math.min(.05, this.rest + dt); while (this.rest >= 1 / 120) { this.step(1 / 120, spin, quiet); this.rest -= 1 / 120; } }
   jump(turn: number) { this.was = this.turn = turn; }
   draw(gl: WebGLRenderer) { const a = this.at; this.list.forEach((b, i) => a.setXYZ(i, b.x, b.y, b.a)); a.needsUpdate = true; const was = gl.getRenderTarget(); gl.setRenderTarget(this.rt); gl.setClearColor(0x000000, 0); gl.clear(); gl.render(this.scene, this.cam); gl.setClearColor(0x000000, 1); gl.setRenderTarget(was); }
 }
