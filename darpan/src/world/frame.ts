@@ -34,8 +34,8 @@ void main(){
     vec2 q=vL.xy,H=uSize.xy,a=abs(q)-H;float d=max(a.x,a.y);bool side=a.x>a.y;vec2 b=side?vec2(sign(q.x),0.):vec2(0.,sign(q.y));float face=sat(-dot(v,Z));
     if(d<0.){float w=F*.24,e=smoothstep(-w,-w*.90,d);vec2 uv=q/H*.5+.5-b*e*.010;vec3 r=reflect(v,to(vec3(b*e*.24+(texture(uGrain,q*2.1).rg-.5)*.006,1.))),p=print(texture(uPhoto,vec2(uPart.x+uv.x*uPart.z,1.-uPart.y-(1.-uv.y)*uPart.w)).rgb)*uShow.y;float fr=.03+.97*pow(1.-face,4.),turned=uShow.w;
       c=(p*uShow.x+vec3(.045,.020,.009)*(1.-uShow.x))*mix(.34,1.,smoothstep(.05,.80,face))*(1.+.28*e)+around(vP,r)*mix(fr*mix(.25,1.,turned),.86,1.-uShow.x);
-      // the flame runs over the glass while it turns, and it always sits in the slanted edge
-      for(int i=0;i<4;i++){if(uFire[i].w<.002)continue;vec3 l=normalize(uFire[i].xyz-vP);float k=1.-dot(r,l);c+=vec3(1.,.70,.36)*uFire[i].w*(34.*smoothstep(.010,.001,k)+2.2*exp(-k*42.))*(e*.5+turned*(1.-e)*.8);}
+      // a small flame runs over the glass while it turns (never a bright disc: there are faces), and it always sits in the slanted edge
+      for(int i=0;i<4;i++){if(uFire[i].w<.002)continue;vec3 m=uFire[i].xyz-vP,l=normalize(m);float k=1.-dot(r,l);m=(r*max(0.,dot(m,r))-m)*vec3(1.,.42,1.);c+=vec3(1.,.70,.36)*uFire[i].w*((34.*smoothstep(.010,.001,k)+2.2*exp(-k*42.))*e*.5+(4.*exp(-dot(m,m)*2600.)+.5*exp(-k*70.))*turned*(1.-e)*.8);}
       c*=1.-.62*smoothstep(-F*.13,0.,d);}
     else{vec2 cq=abs(q)-H-F*.47;float R=F*.40,cr=length(cq)/R;
       if(cr<1.)c=cr>.76?rim(v,cq*sign(q)/R,cr,.76):bulge(v,cq*sign(q)/R/.76,.30)*(1.-.5*smoothstep(.66,.76,cr));

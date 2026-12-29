@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { home } from "../app/director";
 import { I } from "../app/icons";
+import { Pic } from "../app/Pic";
 import { pageOf, ROOMS } from "../app/rooms";
 import { play } from "../app/sound";
 import { calm, go, page, shiver } from "../app/state";
@@ -8,6 +9,7 @@ import { days, feast, us, waits } from "../content";
 import { url } from "../engine/assets";
 import { buzz } from "../lib/haptic";
 import { builder, change } from "../pages/yours/become";
+import { photos } from "../photos";
 import { Loud, Words } from "../story/Screen";
 import { PATH, STEP, chosen } from "./home";
 import { clock, moonSays, whenIs } from "./when";
@@ -47,6 +49,6 @@ export function HomeScreen() {
 }
 /** when this browser has no depth: the same niches, only flat */
 export function FlatHome() {
-  const [bg, set] = useState(""), open = page.value !== null; useEffect(() => { void url("/art/niche-a.webp").then(set).catch(() => {}); }, []);
-  return <div class={`hm flat${open ? " away" : ""}`} inert={open}><header class="hm-top"><div class="hm-say say"><p dir="auto"><Words text={hello()} /></p><small dir="auto">{builder() ? `This is what ${us.pet} will come home to.` : today()}</small></div>{builder() && <Mine />}</header><Bar /><nav class="hm-g" aria-label="Rooms"><button type="button" class="mi t hm-f0" onClick={() => { play("plink"); go({ id: "photos" }); }}><I n="image" s={19} />Photos</button>{ROOMS.map((r, i) => <button type="button" key={r.id} class="hm-f" onClick={() => { play("plink"); go(pageOf(r)); }}><i style={bg ? { backgroundImage: `url("${bg}")`, backgroundPosition: `${((i % 4) / 3) * 100}% ${i > 3 ? 100 : 0}%` } : {}} /><b>{r.name}</b></button>)}</nav></div>;
+  const [bg, set] = useState(""), open = page.value !== null, pic = photos.find((p) => p.id === "014") ?? photos.find((p) => !p.said); useEffect(() => { void url("/art/niche-a.webp").then(set).catch(() => {}); }, []);
+  return <div class={`hm flat${open ? " away" : ""}`} inert={open}><header class="hm-top"><div class="hm-say say"><p dir="auto"><Words text={hello()} /></p><small dir="auto">{builder() ? `This is what ${us.pet} will come home to.` : today()}</small></div>{builder() && <Mine />}</header><Bar /><button type="button" class="hm-f0" onClick={() => { play("plink"); go({ id: "photos" }); }}><i>{pic && <Pic id={pic.id} h={900} now />}</i><b>Photos</b></button><nav class="hm-g" aria-label="Rooms">{ROOMS.map((r, i) => <button type="button" key={r.id} class="hm-f" onClick={() => { play("plink"); go(pageOf(r)); }}><i style={bg ? { backgroundImage: `url("${bg}")`, backgroundPosition: `${((i % 4) / 3) * 100}% ${i > 3 ? 100 : 0}%` } : {}} /><b>{r.name}</b></button>)}</nav></div>;
 }

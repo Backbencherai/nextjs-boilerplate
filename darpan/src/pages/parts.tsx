@@ -2,8 +2,10 @@ import type { ComponentChildren, RefObject } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { flat, setShow } from "../app/director";
 import { I } from "../app/icons";
+import { ROOMS } from "../app/rooms";
 import { play } from "../app/sound";
 import { back } from "../app/state";
+import { url } from "../engine/assets";
 import type { Look } from "../story/look";
 import { Words } from "../story/Screen";
 
@@ -45,10 +47,12 @@ export function Room({ name, side, children, foot, class: cls = "" }: { name: st
   const el = useDialog<HTMLElement>();
   return <section class={`rm${flat.value ? " flat" : ""}${foot ? " two" : ""} ${cls}`} role="dialog" aria-modal="true" aria-label={name} tabIndex={-1} ref={el}><Head name={name} side={side} /><div class="rm-g"><div class="rm-b">{children}</div></div>{foot && <footer class="rm-f"><div>{foot}</div></footer>}</section>;
 }
+/** without depth: the niche one has come through, as a picture */
+function Niche({ i }: { i: number }) { const [bg, set] = useState(""); useEffect(() => { void url("/art/niche-a.webp").then(set).catch(() => {}); }, []); return <div class="wn-i" aria-hidden="true"><i style={bg ? { backgroundImage: `url("${bg}")`, backgroundPosition: `${((i % 4) / 3) * 100}% ${i > 3 ? 100 : 0}%` } : {}} /></div>; }
 /** a page with something to look at: up there the picture, everything else below or beside it */
 export function Window({ name, side, children, over, class: cls = "", make }: { name: string; side?: ComponentChildren; children: ComponentChildren; /** what lies in front of the picture */ over?: ComponentChildren; class?: string; make: () => Scene | null }) {
-  const el = useDialog<HTMLElement>(), box = useRef<HTMLDivElement>(null); useScene(make, box);
-  return <section class={`wn${flat.value ? " flat" : ""} ${cls}`} role="dialog" aria-modal="true" aria-label={name} tabIndex={-1} ref={el}><div class="wn-o" ref={box}>{over}</div><Head name={name} side={side} /><div class="wn-p">{children}</div></section>;
+  const el = useDialog<HTMLElement>(), box = useRef<HTMLDivElement>(null), i = ROOMS.findIndex((r) => r.name === name); useScene(make, box);
+  return <section class={`wn${flat.value ? " flat" : ""} ${cls}`} role="dialog" aria-modal="true" aria-label={name} tabIndex={-1} ref={el}><div class="wn-o" ref={box}>{flat.value && i >= 0 && i < 7 && <Niche i={i} />}{over}</div><Head name={name} side={side} /><div class="wn-p">{children}</div></section>;
 }
 /** two or more halves of one plate: one of them has been chosen */
 export function Halves<T extends string>({ of, now, pick, label }: { of: [T, ComponentChildren][]; now: T; pick: (v: T) => void; label: string }) { return <div class="hv" role="radiogroup" aria-label={label}>{of.map(([v, t]) => <button key={v} type="button" role="radio" aria-checked={now === v} onClick={() => { if (v !== now) { play("switch"); pick(v); } }}>{t}</button>)}</div>; }
