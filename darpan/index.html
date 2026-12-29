@@ -27,6 +27,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .fi-to{pointer-events:auto;padding:8px 14px;font-weight:550;color:#e9cf9d;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
 #fi.said .fi-t,#fi.said .fi-b{opacity:1}
 #fi.lit .fi-t,#fi.lit .fi-b{opacity:0;transition-duration:.35s;transition-delay:0s}#fi.lit .fi-b *{pointer-events:none}
+#fi.tells .fi-t{opacity:1;transition-duration:.6s}
 #fi.torn .fi-go{display:none}
 #fi.over{pointer-events:none;opacity:0}#fi.gone{display:none}
 .fi-w{position:absolute;left:0;right:0;bottom:calc(52px + env(safe-area-inset-bottom));margin:0;text-align:center;font-size:15px;color:#d9b67c;opacity:0;transition:opacity 1s;pointer-events:none}#fi.wait .fi-w{opacity:1;transition-delay:3.500s}
@@ -53,9 +54,9 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
     /** the hall stands behind this page now */ live: function () { if (F.state !== "make") return; F.state = "wait"; box.classList.remove("wait"); if (on) done(); },
     away: function () { F.state = "gone"; if (!on) strike(true); box.classList.remove("wait"); setTimeout(function () { box.classList.add("over"); setTimeout(hide, 800); }, 60); },
     /* other words on this page. to: a shorter way; now: nobody has to strike anything; torn: there is nothing to see */
-    tell: function (a, o) { if (a) line.textContent = a; if (!o) return; if (o.torn) { box.classList.add("torn"); F.state = "torn"; return; } if (o.now) { straight(); return; } if (o.to) { var t = d.createElement("button"); t.type = "button"; t.className = "fi-to"; t.textContent = o.to; t.addEventListener("click", function () { touch(); straight(); }); low.appendChild(t); } } };
+    tell: function (a, o) { if (a) line.textContent = a; if (!o) return; if (o.torn) { box.classList.add("torn"); F.state = "torn"; return; } if (o.now) { if (a) box.classList.add("tells"); straight(); return; } if (o.to) { var t = d.createElement("button"); t.type = "button"; t.className = "fi-to"; t.textContent = o.to; t.addEventListener("click", function () { touch(); straight(); }); low.appendChild(t); } } };
   /* this hall was made for somebody: their name is in the address, so it can be said at once */
-  try { var m = /^#u=([\w-]+)\./.exec(decodeURIComponent(location.hash)); if (m) { var n = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g, "+").replace(/_/g, "/")), function (c) { return c.charCodeAt(0); }))), who = String(n[2] || n[1] || "").slice(0, 18), from = String(n[0] || "").slice(0, 24); if (who) { line.textContent = who + ", it's dark in here."; if (from) { var sm = d.createElement("small"); sm.textContent = from + " left you a match."; line.appendChild(sm); } } } } catch (_) {}
+  try { var m = /^#u=([\w-]+)\./.exec(decodeURIComponent(location.hash)); if (m) { var n = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g, "+").replace(/_/g, "/")), function (c) { return c.charCodeAt(0); }))), who = String(n[2] || n[1] || "").slice(0, 18), from = String(n[0] || "").slice(0, 24); if (who) { line.textContent = who + ", it's dark in here."; if (from) { var sm = d.createElement("small"); sm.textContent = from + " left you a match."; line.appendChild(sm); } } } else if (location.hash === "#make") line.textContent = "Set one up for your person."; else if (location.hash === "#real=me") line.textContent = "Find a mirror and hold me up to it."; } catch (_) {}
   function straight() { F.straight = true; strike(true); done(); }
   /* sound is allowed as soon as a finger has let go of the screen */
   function touch() { try { var A = W.AudioContext || W.webkitAudioContext; if (!W.__audio && A) W.__audio = new A(); W.__audio && W.__audio.resume(); } catch (_) {} F.touched = true; if (F.on) F.on("touch", 1); }

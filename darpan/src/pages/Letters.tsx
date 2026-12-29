@@ -67,7 +67,7 @@ function Reading({ n, i, art }: { n: number; i: number; art: Record<string, stri
 const Caption = ({ l, was }: { l: Letter; was?: boolean }) => <span class="ev-t"><small>{l.own ? `From ${us.from}` : was ? "Still true when" : "Open when"}</small><b>{l.own ? "right now" : l.when}</b></span>;
 /** six letters for six moments, and maybe one that somebody wrote by hand */
 export function LettersPage({ n }: { n?: number }) {
-  const own = letters.findIndex((l) => l.own), no = (i: number) => (own >= 0 && i > own ? i - 1 : i) % 6, [read, set] = useState<number[]>(() => load("darpan-read", [])), art = useArt(ENV), open = n !== undefined && !!letters[n];
+  const own = letters.findIndex((l) => l.own), no = (i: number) => (own < 0 ? i : i === own ? 5 : i > own ? i - 1 : i) % 6, [read, set] = useState<number[]>(() => load("darpan-read", [])), art = useArt(ENV), open = n !== undefined && !!letters[n];
   const take = (i: number) => { play("in", .6); if (shiver.value) buzz(8); const r = [...new Set([...read, i])]; set(r); save("darpan-read", r); go({ id: "letters", n: i }); };
   return <><div class={open ? "under" : ""} inert={open}><Room name="Letters" class="ls"><p class="lead">I wrote them in front of a mirror. So you'll need one to read them. It's in there.</p>
     <ul class="evs">{letters.map((l, i) => <li key={l.when} style={{ "--i": i }}><button type="button" class={`ev${read.includes(i) ? " was" : ""}`} onClick={() => take(i)}><span class="ev-e">{art[ENV[0]] && <img src={art[`letter-${no(i)}`]} alt="" />}</span><Caption l={l} was={read.includes(i)} /></button></li>)}</ul>

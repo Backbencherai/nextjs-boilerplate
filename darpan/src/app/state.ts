@@ -13,7 +13,7 @@ export const shiver = signal(load("darpan-shiver", true));
 /** less movement: from the phone's own settings, or because she wants it */
 export const calm = signal(load("darpan-calm", matchMedia("(prefers-reduced-motion: reduce)").matches));
 export const mouse = matchMedia("(hover: hover) and (pointer: fine)").matches;
-export const device = mouse ? "computer" : "phone";
+export const device = mouse ? "computer" : Math.min(screen.width, screen.height) >= 700 ? "tablet" : "phone";
 export const tall = signal(innerWidth / innerHeight < .9);
 export const wide = computed(() => !tall.value);
 addEventListener("resize", () => { const t = innerWidth / innerHeight < .9; if (t !== tall.value) tall.value = t; });

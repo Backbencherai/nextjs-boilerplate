@@ -72,6 +72,7 @@ function scene(dt: number): Look | null {
     if (s < OPEN) return start0.at(s, first); way.value!.start(); by = 0; mode.value = "fly"; return film.at(0, 0, dt);
   }
   if (m === "fly") { const w = way.value!; by = Math.min(1, by + dt * (w.moved.value ? 1 : .30)); w.tick(dt, by < .99 ? 0 : 1); const l = film.at(w.i, w.p, dt); if (place.value !== film.side) place.value = film.side; if (w.over) { rest += dt; if (rest > 1.6) landed(true); } else rest = 0; return l; }
+  /* nobody holds the hand mirror here */ if (film.hand) film.hand.group.visible = false;
   return show ? show(T, dt) : home.value!.at(T, dt);
 }
 /** what stood on the page stands there again (after the camera has taken a picture of something else) */
