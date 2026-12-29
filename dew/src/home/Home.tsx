@@ -36,7 +36,7 @@ export function HomeScreen() {
   }, []);
   // she is back from a room: out of the drop again
   useEffect(() => { if (was.current && !open) { h.out(); dive(false); play("up", .5); } was.current = open; }, [open]);
-  const enter = (i: number) => { if (into) return; dive(true); play("plink", 1); play("in", .7, .10); if (shiver.value) buzz([8, 40, 14]); h.dive(i); setTimeout(() => go(pageOf(ROOMS[i])), calm.value ? 30 : 470); };
+  const enter = (i: number) => { if (into) return; dive(true); play("plink", 1); play("in", .7, .10); if (shiver.value) buzz([8, 40, 14]); h.dive(i); setTimeout(() => go(pageOf(ROOMS[i])), calm.value ? 30 : 600); };
   return (
     <div class={`hm${open ? " away" : ""}${into ? " into" : ""}`} data-air="1" inert={open}>
       <div class="hm-mist" />

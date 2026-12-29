@@ -10,6 +10,7 @@ import type { Side } from "../story/look";
 import { Look } from "../story/look";
 import { FACE, OPEN, RUN, Start, SUN, SWELL } from "../story/open";
 import { Way } from "../story/way";
+import { Pane } from "../world/pane";
 import type { Errand } from "./errand";
 import * as music from "./music";
 import { awake, lost, reopen, stoodAt, tooHeavy, watch, whenAway } from "./phone";
@@ -71,9 +72,16 @@ function scene(dt: number): Look | null {
 /** how the air sounds */
 function weather(l: Look) { const k = page.value ? .4 : 1; winds({ wind: l.wind * k, birds: l.birds * k, night: l.night * k, rain: l.rain * k, pond: l.pond * k }); }
 /** a page with a window draws its own picture into it */
-export type Show = (t: number, dt: number) => Look;
+export type Show = (t: number, dt: number) => Look | null;
 let show: Show | null = null, shown: (() => void) | undefined;
-export function setShow(f: Show | null, end?: () => void) { shown?.(); shown = end; show = f; if (home.value) { if (f) home.value.leave(); else if (mode.value === "home") home.value.enter(T); } }
+let latest: Look | null = null, pane: Pane | null = null, over: ((t: number, dt: number) => boolean) | null = null;
+/** the misted window. There is only one, and every room brings its own mist */
+export const glass = () => (pane ??= new Pane(stage));
+/** something that is drawn over home for a moment. It says itself when it is over */
+export const setOver = (f: typeof over) => { over = f; };
+export function setShow(f: Show | null, end?: () => void) { shown?.(); shown = end; over = null;
+  // what she has just seen stays behind the glass
+  if (f && latest && !flat.value) { air.draw(latest); glass().behind(stage.canvas); latest = null; } show = f; if (home.value) { if (f) home.value.leave(); else if (mode.value === "home") home.value.enter(T); } }
 
 function begin() { rest = 0; s = 0; clock.value = 0; mode.value = "open"; film.walk = 0; music.level(.10, 1); }
 /** the film is over, or she wants to go straight home. soft: she stands there already */
@@ -104,8 +112,8 @@ export async function start(canvas: HTMLCanvasElement, errand: Errand | null = n
   const quick = import.meta.env.DEV && location.search.includes("quick"), paint = (l: Look) => { air.time = T; air.draw(l); }; if (quick) stage.lock(.1); paint(start0.at(0, first, stage.aspect)); if (!quick) void warm(); said("the night after");
   let last = performance.now(), halt = false; const frame = (now: number) => {
     requestAnimationFrame(frame); const ms = now - last; last = now; if (halt || document.hidden || lost.value) return; const dt = Math.min(.06, Math.max(0, ms / 1000)); if (mode.value === "home" && covered.value) return;
-    T += dt * (calm.value && mode.value === "home" ? .5 : 1); for (const k of [0, 1]) lean[k] += ((calm.value ? 0 : raw[k]) - lean[k]) * (1 - Math.exp(-dt * 3.2)); const l = scene(dt); if (!l) return; stage.pace(ms, !there); air.time = T; paint(l); weather(l);
-  }; requestAnimationFrame(frame); touch(canvas); F.live(); if (import.meta.env.DEV) { Object.assign(window, { __dw: { stage, air, way: w, film, home, hour: chosen, mode, page, music, calm, quiet, covered, go, poke, skip, landed, again, raw, lean, start0, LEGS, START, get s() { return s; }, set s(v: number) { s = v; }, get T() { return T; }, set T(v: number) { T = v; }, get there() { return there; }, begin, stop: () => (halt = true), run: () => (halt = false), step(n = 1, dt = 1 / 30) { let l: Look | null = null; for (let i = 0; i < n; i++) { T += dt; l = scene(dt); air.time = T; } if (l) paint(l); return l; }, at(leg: number, p: number) { mode.value = "fly"; w.jump(START[leg] + LEGS[leg].len * p); } } }); }
+    T += dt * (calm.value && mode.value === "home" ? .5 : 1); for (const k of [0, 1]) lean[k] += ((calm.value ? 0 : raw[k]) - lean[k]) * (1 - Math.exp(-dt * 3.2)); const l = scene(dt); stage.pace(ms, !there); air.time = T; if (!l) return; paint(l); latest = mode.value === "home" && !show ? l : null; if (over && !over(T, dt)) over = null; weather(l);
+  }; requestAnimationFrame(frame); touch(canvas); F.live(); if (import.meta.env.DEV) { Object.assign(window, { __dw: { stage, air, way: w, film, home, hour: chosen, mode, page, music, calm, quiet, covered, go, poke, skip, landed, again, raw, lean, start0, glass, LEGS, START, get s() { return s; }, set s(v: number) { s = v; }, get T() { return T; }, set T(v: number) { T = v; }, get there() { return there; }, begin, stop: () => (halt = true), run: () => (halt = false), step(n = 1, dt = 1 / 30) { let l: Look | null = null; for (let i = 0; i < n; i++) { T += dt; l = scene(dt); air.time = T; } if (l) { paint(l); latest = mode.value === "home" && !show ? l : null; } return l; }, at(leg: number, p: number) { mode.value = "fly"; w.jump(START[leg] + LEGS[leg].len * p); } } }); }
 
   // everything else gets ready in the order in which it is needed
   const pause = async () => { await warm(); await breath(mode.value === "open" ? 90 : 30); };
