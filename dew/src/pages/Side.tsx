@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
-import { Code } from "../app/Code";
+import { Code, CODE_MOST } from "../app/Code";
 import { change, flat, setShow } from "../app/director";
 import { I } from "../app/icons";
 import * as music from "../app/music";
@@ -11,7 +11,6 @@ import { halves } from "../content";
 import { buzz } from "../lib/haptic";
 import { shareLink } from "../lib/share";
 import { load, save } from "../lib/store";
-import { ratio } from "../photos";
 import { Halves, Room, useDialog } from "./parts";
 import { middle, now, SAID, scene, TOUCH, type Fit, type Place } from "./side/scene";
 import { link } from "./two";
@@ -20,9 +19,9 @@ import { link } from "./two";
 const LINE = ["Now nobody can say where one ends", "and the other one begins."], NONE: Fit = { k: 1, x: 0, y: 0 };
 /** two small phones that show what is going to happen */
 function Try() {
-  const [src, set] = useState(""), [x, y, r0, r1] = halves.both, r = r0 + r1, q = ratio(halves.id); useEffect(() => { void thumb(halves.id, 640).then(set).catch(() => {}); }, []);
-  // the round piece of the photo as a background: how large all of it is, and where the piece begins
-  const at = { backgroundImage: src ? `url("${src}")` : "none", backgroundSize: `${100 / (2 * r)}% auto`, backgroundPosition: `${((x - r) / (1 - 2 * r)) * 100}% ${((y + .06 - r * q) / (1 - 2 * r * q)) * 100}%` };
+  const [src, set] = useState(""), [x, , r0, r1] = halves.both, w = 172 / (2 * (r0 + r1)), top = 15; useEffect(() => { void thumb(halves.id, 640).then(set).catch(() => {}); }, []);
+  // the round piece of the photo as a background: how wide all of it is, and where the piece begins (--u: one unit of this small picture)
+  const at = { backgroundImage: src ? `linear-gradient(#a9b98f 10%, rgba(150,170,124,.55) 17%, rgba(120,146,96,0) 34%), url("${src}")` : "none", backgroundSize: `100% 100%, calc(${w.toFixed(1)}*var(--u)) auto`, backgroundPosition: `0 0, calc(${(86 - x * w).toFixed(1)}*var(--u)) calc(${top}*var(--u))` };
   return <div class={`sd-t${src ? " on" : ""}`} aria-hidden="true">{["l", "r"].map((s) => <span key={s} class={s}><span><i style={at} /></span></span>)}</div>;
 }
 /** the picture itself. Nothing is on it but water, and what one needs for a moment */
@@ -52,7 +51,7 @@ export function SidePage({ code }: { code?: string }) {
   const send = async () => { if (!url) return; play("tap"); const r = await shareLink("Put your phone next to mine and open this:", url); if (r === "copied") say("Copied. Paste it in your chat."); };
   if (live) return <Live place={place} end={end} swap={() => setPlace(place === "l" ? "r" : "l")} />;
   return <Room name="Side by side" class="sb" foot={flat.value ? undefined : <><Halves label="Where this phone lies" of={[["l", "Left"], ["r", "Right"], ["o", "Only this one"]]} now={place} pick={setPlace} /><button type="button" class="bt go w" onClick={start}><I n="drop" s={20} />{place === "o" ? "Let them roll" : `Start, this one lies ${place === "l" ? "left" : "right"}`}</button></>}>
-    <div class="sb-a"><Try /><div><h2>Two phones, one picture</h2><p>Lay them next to each other. Half of us is on this one, half of us on the other one. Then leave it to the drops.</p></div></div>
-    {flat.value ? <p class="sb-n">This needs a phone that can draw water. This one can't, sorry.</p> : place === "o" ? <p class="sb-n">With only one phone, both halves are on this screen.</p> : url ? <div class="sb-c"><Code text={url} label="A code that opens the other half" /><button type="button" class="ln" onClick={() => void send()}>Send a link instead</button></div> : <p class="sb-n">Once this website is online, the other phone finds its half with a code. Until then, choose {"\u201c"}Only this one{"\u201d"}.</p>}
+    <div class="sb-a"><Try /><div class="sb-t"><h2>Two phones, one picture</h2><p>Lay them next to each other. Half of us is on this one, half of us on the other one. Then leave it to the drops.</p></div>
+    {flat.value ? <p class="sb-n">This needs a phone that can draw water. This one can't, sorry.</p> : place === "o" ? <p class="sb-n">With only one phone, both halves are on this screen.</p> : url && url.length > CODE_MOST ? <div class="sb-l"><p>The other phone gets its half with a link.</p><button type="button" class="bt" onClick={() => void send()}><I n="share" s={19} />Send the link</button></div> : url ? <div class="sb-c"><Code text={url} label="A code that opens the other half" /><button type="button" class="ln" onClick={() => void send()}>Send a link instead</button></div> : <p class="sb-n">Once this website is online, the other phone finds its half with a code. Until then, choose {"\u201c"}Only this one{"\u201d"}.</p>}</div>
   </Room>;
 }

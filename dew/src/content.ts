@@ -9,7 +9,7 @@ export type Leg = "hang" | "point" | "fall" | "web" | "lotus" | "crown" | "still
 export type Say = { /** part of this piece of the way, 0 to 1 */ from: number; to: number; text: string; /** quieter, below it */ sub?: string };
 /** what is said while the night makes the first drop. In seconds */
 export const opening: Say[] = [
-  { from: .9, to: 4.3, text: "Every night, when nobody is looking," }, { from: 5.0, to: 8.7, text: "the world makes something small and perfect", sub: "out of thin air." }, { from: 10.3, to: 14.4, text: "It even has your name." }, { from: 18.2, to: 21.2, text: "Good morning." },
+  { from: 1.5, to: 4.5, text: "Every night, when nobody is looking," }, { from: 5.0, to: 8.7, text: "the world makes something small and perfect", sub: "out of thin air." }, { from: 10.3, to: 14.4, text: "It even has your name." }, { from: 18.2, to: 21.2, text: "Good morning." },
 ];
 /** photos that hang in the web, the first one in the middle. text: only for the ones the eye goes to */
 export type Pearl = { id: string; text?: string; sub?: string };

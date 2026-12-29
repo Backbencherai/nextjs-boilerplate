@@ -13,7 +13,7 @@ export const lying = (id: string) => (known(id) ? ratio(id) > 1.1 : id[0] === "w
 /** the ones where a drop would cut somebody in half */
 const FLAT = new Set(["038"]); const fitsDrop = (id: string) => !known(id) || (!!photo(id).round && !FLAT.has(id));
 /** can this be made here, from this photo? */
-export const can = (what: Item["what"], look: number, id: string) => (what === "poster" && look === 0 ? films() && fitsDrop(id) : (what === "poster" && look === 1) || (what === "polaroid" && look === 1) ? films() : true);
+export const can = (what: Item["what"], look: number, id: string) => (what === "poster" && look === 0 ? films() && fitsDrop(id) : (what === "poster" && look === 1) || (what === "polaroid" && look === 1) ? films() && !photo(id).said : true);
 /** everything lies or stands like the photo on it, so that nobody is cut in half */
 export const shapeOf = (it: Pick<Item, "what" | "photo">) => { const l = lying(it.photo); return it.what === "poster" ? (l ? 1.414 : .7072) : it.what === "postcard" ? (l ? 1.41 : .709) : l ? 1.216 : .822; };
 export const SIZES = { poster: [["A4", "21 x 29.7 cm"], ["A3", "30 x 42 cm"], ["A2", "42 x 59 cm"]], postcard: [["A6", "14.8 x 10.5 cm"]], polaroid: [["Classic", "8.8 x 10.7 cm"], ["Big", "12 x 14.6 cm"]] } as const;

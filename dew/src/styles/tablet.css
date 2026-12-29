@@ -1,0 +1,14 @@
+/* A tablet that is held upright: the same rooms, only that nobody has to look for the words */
+@media (min-width:700px) and (max-aspect-ratio:9/10){
+.rm h2,.wn h2{font-size:42px}.wn-p,.rm-f,.rm-b{font-size:20px}.wn-p>p,.wn-p .lead{max-width:560px}.lead{font-size:30px}.nn{font-size:18px}
+.bt{min-height:60px;padding:0 28px;border-radius:30px;font-size:19px}.duo .bt{padding:0 14px}.hv{border-radius:32px}.hv button{min-height:52px;padding:0 24px;border-radius:26px;font-size:18.500px}.ln{font-size:19px;padding:12px 14px}.rm .dr,.wn .dr{min-width:58px;height:58px;border-radius:29px}
+.cps{gap:11px}.cps button{min-height:54px;border-radius:27px;font-size:18px}.sz button{font-size:19px}.sz small{font-size:15.500px}.fld>span{font-size:18px}.fld input,.fld textarea,.fld select{min-height:60px;font-size:20px;border-radius:19px}.fp{min-height:70px}.fp small{font-size:16.500px}
+.rm-f{padding:22px 28px calc(28px + var(--safe-b))}.rm-f>div{max-width:620px;gap:16px}.wn-p>.duo{max-width:520px}.code{width:300px}.code figcaption{font-size:17px}
+.nt{font-size:42px}.ph-b{gap:14px}.ph-b .bt{padding:0 26px}
+.ls .rm-b{max-width:760px}.evs{grid-template-columns:repeat(2,minmax(0,1fr));gap:38px 30px;margin-top:36px}.ev-t{margin-top:12px}.ev-t small{font-size:17px}.ev-t b{font-size:37px}.lt-p{max-width:680px}.lt-t h2{font-size:54px}.lt-t p{font-size:22px}.lt-t .lt-s{font-size:44px}.lt-t figure{width:min(100%,420px)}
+.dd-f{max-width:690px}.dd h2{font-size:36px}
+.bo-w,.bo-m,.bo-b{max-width:520px}.bo-t{font-size:17px;min-width:104px}.bo-t i{width:60px;height:60px}.bo-t b{width:40px;height:40px}.bo-s{width:104px;height:104px}.bo-l button{width:74px;height:92px}
+.pr-n,.pr-o{max-width:600px}.pr-o{gap:18px}.pics{gap:12px}.pics button{width:80px;height:100px}.bag,.ords{max-width:620px;gap:36px}.bag-l h3{font-size:31px}.bag-l p{font-size:18px}.tg h2{font-size:44px}.tg h2 small,.tg-l li{font-size:18.500px}.tg-l small{font-size:16.500px}.tg-t b{font-size:31px}.none{max-width:480px}.none h2{font-size:42px}
+.sb-a{gap:28px}.sb-a p{max-width:560px;font-size:20px}.sd-t{--u:1.55px}.sb-c .code{width:236px;text-align:center}.sb-c{margin-top:0}
+.mn-2{max-width:640px;gap:34px}.mn-g{grid-template-columns:96px 1fr auto;gap:24px;padding:18px 2px}.mn-g .ball{width:96px;height:96px}.mn-g>span{font-size:18.500px}.mn-g b{font-size:34px}.mn-c{padding:22px 28px 10px}.mn-v,.mn-r{min-height:72px}.mn-s{font-size:17px!important}.hrs>div{max-width:560px}.hrs button{height:62px}.hrs i{width:44px;height:44px}.hrs p{font-size:19px}.hrs p b{font-size:29px}
+}

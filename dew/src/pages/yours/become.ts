@@ -25,12 +25,12 @@ export function become(made: Made) {
   const put = (id: string, make: () => Promise<HTMLCanvasElement>) => give(`/photos/${id}.webp`, async () => blobOf(await make()));
   const all = s.moments.map((f, i) => ({ ...f, id: `g${i + 1}` })); all.forEach((f, i) => put(f.id, () => (f.pic ? smooth(picBlob(f.pic)) : worded(f.title, LIT[i], 3 + i))));
   put("both", () => pair(short(s.a), short(s.b))); put("love", () => love("rise")); put("pet", () => worded(pet, "rise", 9)); put("n1", () => worded("You", "lights", 11)); put("n2", () => worded("Me", "lights", 12)); put("n3", () => worded("Us", "lights", 13));
-  const list: Photo[] = [...all.map((f): Photo => ({ id: f.id, r: 1, round: ROUND, top: 0, note: f.text || f.title })), { id: "both", r: PAIR.r, round: [.5, .5, .40], note: `${s.b} and ${s.a}, on one window.` }, { id: "love", r: 1, round: ROUND, top: 0, note: "I only wanted to clean the window." }, { id: "pet", r: 1, round: ROUND, top: 0, note: "What I write on every misted glass." }];
+  const list: Photo[] = [...all.map((f): Photo => ({ id: f.id, r: 1, round: ROUND, top: 0, note: f.text || f.title, said: !f.pic })), { id: "both", r: PAIR.r, said: true, round: [.5, .5, .40], note: `${s.b} and ${s.a}, on one window.` }, { id: "love", r: 1, said: true, round: ROUND, top: 0, note: "I only wanted to clean the window." }, { id: "pet", r: 1, said: true, round: ROUND, top: 0, note: "What I write on every misted glass." }];
   // photos first, wherever one of them can be
   const seen = all.filter((f) => f.pic).map((f) => f.id), at = (i: number, or: string) => (seen.length ? seen[i % seen.length] : or);
   pearls.splice(0, pearls.length, ...all.map((f): Pearl => (f.pic ? { id: f.id, text: f.text || undefined } : { id: f.id, text: f.text || undefined })), ...["love", at(0, "pet"), "both", at(1, "love"), "pet", at(2, "both"), "love"].map((id): Pearl => ({ id }))); visits.splice(0, visits.length, 0, 1, 2, 3, 4);
   Object.assign(halves, { id: "both", a: [...PAIR.a], b: [...PAIR.b], both: [...PAIR.both] }); quiet.tall = quiet.wide = at(0, "pet"); main.first = at(0, "love"); main.ring = at(0, "love"); main.home = at(0, "both"); lights.splice(0, 3, at(1, "n1"), seen.length > 1 ? at(2, "n2") : "n2", "n3");
-  replace([...list, ...lights.filter((id) => id[0] === "n").map((id): Photo => ({ id, r: 1, round: ROUND, top: 0, note: { n1: "You.", n2: "Me.", n3: "Us." }[id] ?? "" }))]);
+  replace([...list, ...lights.filter((id) => id[0] === "n").map((id): Photo => ({ id, r: 1, said: true, round: ROUND, top: 0, note: { n1: "You.", n2: "Me.", n3: "Us." }[id] ?? "" }))]);
   letters.forEach((l, i) => (l.photo = at(i, ""))); if (s.letter) letters.unshift({ when: "", own: true, text: s.letter.split(/\n+/).map((q) => q.trim()).filter(Boolean), photo: at(0, "both") });
   // these were only true for us
   Object.assign(says.rain[1], { text: "Every light we ever saw together", sub: "is still in there." }); const end = says.again[says.again.length - 1];

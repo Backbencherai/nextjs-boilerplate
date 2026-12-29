@@ -21,7 +21,8 @@ import { holder, names, other } from "./two";
    mornings: one a day, for as long as it takes. */
 const NAMES: Record<What, string> = { poster: "Poster", postcard: "Postcard", polaroid: "Polaroid" };
 /** pages out of the scrapbook are whole as they are: nothing is cut out of them */
-const PICS = () => photos.filter((p) => !p.r), tick = (p: number | number[]) => { if (shiver.value) buzz(p); };
+/** all but the pages out of our scrapbook: those are long and narrow, and full of writing */
+const PICS = () => photos.filter((p) => !p.r || p.r > .6), tick = (p: number | number[]) => { if (shiver.value) buzz(p); };
 type View = "shop" | "bag" | "orders";
 /** one thing of the shop, small */
 function Small({ it }: { it: Item }) {
