@@ -13,7 +13,7 @@ export type Pic = ImageBitmap | HTMLImageElement | HTMLCanvasElement;
 export const films = () => !flat.value && !!stage && !!film && film.far >= 3;
 /** so many dots at once are enough for any phone. The rest is made larger afterwards */
 const MOST = 4.4e6, small = (w: number, h: number) => { const k = Math.min(1, Math.sqrt(MOST / (w * h))); return [Math.round(w * k), Math.round(h * k)] as const; };
-function texture(c: HTMLCanvasElement) { const t = new CanvasTexture(c); t.colorSpace = NoColorSpace; t.generateMipmaps = true; t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.premultiplyAlpha = false; t.userData = { width: c.width, height: c.height }; return t; }
+export function texture(c: HTMLCanvasElement) { const t = new CanvasTexture(c); t.colorSpace = NoColorSpace; t.generateMipmaps = true; t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.premultiplyAlpha = false; t.userData = { width: c.width, height: c.height }; return t; }
 /** what stood on the page before stands there again */
 const back = () => glass().paint(air.time);
 /** one picture after the other: they all need the same camera */

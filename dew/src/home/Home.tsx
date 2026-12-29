@@ -7,9 +7,10 @@ import { calm, go, page, shiver } from "../app/state";
 import { days, feast, minutes, us, waits } from "../content";
 import { url } from "../engine/assets";
 import { buzz } from "../lib/haptic";
+import { builder, change } from "../pages/yours/become";
 import { drops as fits, place } from "../photos";
 import { Loud, Words } from "../story/Screen";
-import { clock, minute } from "./home";
+import { clock, minute } from "./when";
 
 /* What stands on the leaf: a greeting, a name below each drop, and how long the next one still needs. */
 export function hello(d = new Date()) {
@@ -23,10 +24,11 @@ function Next() { const [n, set] = useState(() => Math.ceil(minute().left)); use
 
 let falls = 0, asked = 0;
 export function HomeScreen() {
+  const made = builder();
   const h = home.value!, top = useRef<HTMLElement>(null), nav = useRef<HTMLElement>(null), tip = useRef<HTMLButtonElement>(null), open = page.value !== null, told = h.told.value, was = useRef(open), [into, dive] = useState(false);
   // so much of the screen is taken by words; the leaf gets the rest
   useLayoutEffect(() => {
-    const look = () => { const a = top.current; if (!a) return; const W = innerWidth, H = innerHeight, q = a.getBoundingClientRect(), wide = W / H >= .9; h.free = wide ? [H < 470 ? 6 : Math.max(14, H * .035), H < 470 ? 0 : Math.max(10, H * .02), Math.max(q.right + 12, W * .40), Math.max(20, Math.min(150, W * .10))] : [q.bottom + 8, 8, 0, 0]; };
+    const look = () => { const a = top.current; if (!a) return; const W = innerWidth, H = innerHeight, q = a.getBoundingClientRect(), wide = W / H >= .9; h.free = wide ? [H < 470 ? 6 : Math.max(14, H * .035), H < 470 ? 0 : Math.max(10, H * .02), Math.max(q.right + 12, W * .40), H < 470 ? 128 : Math.max(20, Math.min(150, W * .10))] : [q.bottom + 8, 8, 0, 0]; };
     look(); const o = new ResizeObserver(look); o.observe(top.current!); addEventListener("resize", look); void document.fonts?.ready.then(look); return () => { o.disconnect(); removeEventListener("resize", look); };
   }, []);
   // the names go where the drops are
@@ -40,7 +42,7 @@ export function HomeScreen() {
   return (
     <div class={`hm${open ? " away" : ""}${into ? " into" : ""}`} data-air="1" inert={open}>
       <div class="hm-mist" />
-      <header class="hm-top" ref={top}><div class="hm-say say" role="status" key={told?.key ?? 0}><p dir="auto"><Words text={told?.text ?? hello()} /></p>{!told && <small dir="auto">{today()}</small>}</div></header><Bar />
+      <header class="hm-top" ref={top}><div class="hm-say say" role="status" key={told?.key ?? 0}><p dir="auto"><Words text={told?.text ?? hello()} /></p>{!told && <small dir="auto">{made ? `This is what ${us.pet} will come home to.` : today()}</small>}</div>{made && <button type="button" class="dr t hm-m" onClick={() => { play("tap"); change(); }}><I n="pen" s={19} />Change it, or send it</button>}</header><Bar />
       <nav class="hm-d" ref={nav} aria-label="Rooms">{ROOMS.map((r, i) => <button type="button" key={r.id} class="hm-r" onClick={() => enter(i)}><i /><b style={{ "--i": i }}>{r.name}</b></button>)}</nav>
       <button type="button" class="hm-n" ref={tip} onClick={() => { play("plink", .8); h.tapTip(); h.say(waits[asked++ % waits.length]); }}><Next /></button>
     </div>

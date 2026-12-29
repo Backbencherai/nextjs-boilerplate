@@ -1,11 +1,11 @@
 import { effect, signal } from "@preact/signals";
-import type { Leg } from "../content";
+import { visits, type Leg } from "../content";
 import { Stage } from "../engine/stage";
 import { chosen, Home } from "../home/home";
 import { buzz } from "../lib/haptic";
 import { load, save } from "../lib/store";
 import { Air } from "../story/air";
-import { Film, LEGS, START } from "../story/film";
+import { Film, LEGS, START, VISIT } from "../story/film";
 import type { Side } from "../story/look";
 import { Look } from "../story/look";
 import { FACE, OPEN, RUN, Start, SUN, SWELL } from "../story/open";
@@ -49,7 +49,7 @@ const CUES: Cue[] = [[.1, "night", 1], [3.9, "dew", 1], [10.4, "name", 1, [6, 60
 /** the sounds of the way */
 const ON: Partial<Record<Leg, Cue[]>> = {
   hang: [[.12, "air", .6], [.50, "air", .5]], point: [[.08, "swell", .5], [.52, "heart", .8, [30, 110, 20]], [.90, "let", 1, [18, 40, 8]]], fall: [[.02, "fall", 1], [.40, "in", 1, 12], [.60, "turn", 1, [8, 60, 8]]],
-  web: [[.105, "web", 1, [26, 40, 14, 50, 8]], ...[0, 1, 2, 3, 4, 5].map((i): Cue => [.27 + i * .1 + .012, "look", i, 6])], lotus: [[.10, "roll", 1], [.60, "melt", 1, [14, 40, 22]], [.68, "face", .8]],
+  web: [[.105, "web", 1, [26, 40, 14, 50, 8]]], lotus: [[.10, "roll", 1], [.60, "melt", 1, [14, 40, 22]], [.68, "face", .8]],
   crown: [[.15, "crown", 1, [34, 30, 14]], [.29, "stop", 1], [.62, "gold", 1, [8, 50, 12]], [.90, "splash", .8, 18]], still: [[.37, "calm", 1]], up: [[.05, "up", 1]], ring: [[.03, "bow", .7], [.33, "whole", 1, [10, 60, 10, 60, 16]], [.70, "face", 1, [30, 110, 20]]],
   rain: [[.04, "rainy", 1], [.27, "plink", 1, 8], [.54, "plink", 1, 8], [.75, "plink", 1, 8]], again: [[.10, "dew", .8], [.55, "name", .9], [.70, "sun", .7]],
 };
@@ -101,7 +101,7 @@ export function poke(x: number, y: number) {
 /** what still has to be done when she arrives */
 let job: Errand | null = null;
 export async function start(canvas: HTMLCanvasElement, errand: Errand | null = null) {
-  job = errand; music.master(load("dew-loud", 70) / 70); const F = window.__first, host = document.getElementById("yt"); if (host) music.prepare(host); whenAway((gone) => { sleep(gone); music.away(gone); }); mute(quiet.value); quiet.subscribe((q) => { mute(q); if (mode.value !== "first") { if (q) music.stop(); else music.start(); } });
+  job = errand; visits.forEach((_, i) => ON.web!.push([VISIT[0] + ((VISIT[1] - VISIT[0]) * i) / visits.length + .012, "look", i, 6])); music.master(load("dew-loud", 70) / 70); const F = window.__first, host = document.getElementById("yt"); if (host) music.prepare(host); whenAway((gone) => { sleep(gone); music.away(gone); }); mute(quiet.value); quiet.subscribe((q) => { mute(q); if (mode.value !== "first") { if (q) music.stop(); else music.start(); } });
   // the finger that wipes the glass also allows the sound
   let tapped = false; F.on = (what, k) => { if (what === "touch") { unlock(); if (!tapped) { tapped = true; if (!quiet.value) { music.level(.03, .1); music.start(); } } } else heard(() => play(what, k)); }; if (F.touched) F.on("touch", 1);
   let ok = !tooHeavy() && !(import.meta.env.DEV && location.search.includes("flat")); if (ok) try { stage = new Stage(canvas); } catch { ok = false; } if (!ok) { flat.value = true; if (import.meta.env.DEV) Object.assign(window, { __dw: { go, page, mode, flat, calm, quiet, music } }); F.tell("", { now: true }); F.live(true); F.away(); mode.value = "home"; const j = job; job = null; j?.run?.(); return; }

@@ -1,10 +1,12 @@
 import type { ComponentChildren, RefObject } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
-import { covered, flat, glass, setOver, setShow } from "../app/director";
+import { air, covered, flat, glass, setOver, setShow } from "../app/director";
 import { I } from "../app/icons";
 import { play } from "../app/sound";
 import { back, calm } from "../app/state";
-import { chosen, whenIs } from "../home/home";
+import { chosen } from "../home/home";
+import { whenIs } from "../home/when";
+import type { Look } from "../story/look";
 import { clamp, ease, smooth } from "../story/track";
 import type { Pane } from "../world/pane";
 
@@ -29,7 +31,7 @@ export function useDialog<T extends HTMLElement>() {
 export function useWide() { const q = "(min-aspect-ratio:9/10) and (min-width:700px)", [w, set] = useState(() => matchMedia(q).matches); useEffect(() => { const m = matchMedia(q), f = () => set(m.matches); m.addEventListener("change", f); return () => m.removeEventListener("change", f); }, []); return w; }
 
 export type Free = [number, number, number, number];
-export type Glass = { /** goes on moving; otherwise it stands still as soon as the name is written */ live?: boolean; /** once, and whenever the screen has another size. free: what is left between the name and the lower part (above, below, left, right) */ lay?: (p: Pane, free: Free) => void; /** before every picture. q: seconds since one came in */ tick?: (p: Pane, t: number, dt: number, q: number) => void; end?: (p: Pane) => void };
+export type Glass = { /** goes on moving; otherwise it stands still as soon as the name is written */ live?: boolean; /** once, and whenever the screen has another size. free: what is left between the name and the lower part (above, below, left, right) */ lay?: (p: Pane, free: Free) => void; /** before every picture. q: seconds since one came in */ tick?: (p: Pane, t: number, dt: number, q: number) => void; /** what really stands behind the glass, as long as there is something */ scene?: (t: number, dt: number) => Look | null; end?: (p: Pane) => void };
 /** mist of this hour */
 const TONES = { night: [.49, .575, .625], dawn: [.70, .645, .665], rise: [.655, .710, .610], day: [.640, .735, .685], gold: [.735, .675, .545], lights: [.675, .620, .560] } as const;
 export function useGlass(make: () => Glass, name: RefObject<HTMLElement | null>, box?: RefObject<HTMLElement | null>, /** where the words are */ text: RefObject<HTMLElement | null>[] = []) {
@@ -43,7 +45,7 @@ export function useGlass(make: () => Glass, name: RefObject<HTMLElement | null>,
     setShow((t, dt) => {
       if (t0 < 0) { t0 = t; lay(); } const q = t - t0; u.uMist.value = still ? 1 : smooth(0, .42, q); u.uDim.value = 1 - .64 * (still ? 1 : smooth(0, .5, q));
       if (wrote < 1 && q > .22 && document.fonts.check("40px Line")) { if (!sent) { sent = true; play("wipe", .5); } wrote = Math.min(1, wrote + dt / .62); write(ease.both(wrote) * .5 + wrote * .5); } if (wrote >= 1 && !ran) { ran = true; if (!still) drip(); }
-      p.flow(dt); g.tick?.(p, t, dt, q); p.paint(t);
+      p.flow(dt); g.tick?.(p, t, dt, q); const l = g.scene?.(t, dt); if (l) { air.time = t; air.draw(l); } p.paint(t, !!l);
       // nothing moves any more: then nobody has to draw
       if (!g.live) { stop = p.runs.length || wrote < 1 || fresh ? 0 : stop + 1; if (stop > 2 || (q > 5 && !fresh)) covered.value = true; } fresh = false; return null;
     }, () => {

@@ -41,7 +41,7 @@ const swell = (a: number, b: number, c: number, d: number, p: number) => smooth(
 
 export class Film {
   leaf!: Leaf; dew!: Dew; big!: Drop; lives: Life[] = []; web?: Web; pad?: Pad; one?: Drop[]; both?: Drop; small?: Balls; pond?: Pond; crown?: Crown; above?: Above; view?: View; petals?: Petals; rain?: Balls; three?: Drop[]; lamps?: Lamps; shower?: Shower; mist: Balls;
-  /** so many pieces of the way are ready */ far = 0; side: Side = "below"; /** she walks around the crown */ walk = 0; private walks = 0; private a = new Look(); private b = new Look(); private c = new Look(); private struck = -1; private trembled = -9; private ringed = -9; private glint = -9; private tapAt = -9; private seeds: number[][] = []; private photo: Record<string, Texture> = {};
+  /** so many pieces of the way are ready */ far = 0; side: Side = "below"; /** where on the screen things have to be, when it is not the whole screen */ given: Box | null = null; /** she walks around the crown */ walk = 0; private walks = 0; private a = new Look(); private b = new Look(); private c = new Look(); private struck = -1; private trembled = -9; private ringed = -9; private glint = -9; private tapAt = -9; private seeds: number[][] = []; private photo: Record<string, Texture> = {};
   constructor(readonly air: Air) { this.mist = new Balls(air.garden, 90); const r = random(9); for (let i = 0; i < 90; i++) this.seeds.push([(r() - .5) * 1.5, r(), -.9 + 1.25 * r(), .0016 + .0052 * r() ** 2, r()]); }
   private async pic(id: string) { return (this.photo[id] ??= await tex(`/photos/${id}.webp`, { mips: true })); }
   /** the leaf at night, as soon as possible */
@@ -49,7 +49,7 @@ export class Film {
     const { garden, scene } = this.air; await document.fonts.load("400 60px Line", us.pet).catch(() => {}); this.leaf = new Leaf(garden); await Promise.all([garden.hour("leaf-night"), garden.water(), this.leaf.load()]); this.dew = new Dew(garden, this.leaf); this.write(us.pet); this.big = new Drop(garden); this.big.mesh.visible = false; scene.add(this.leaf.mesh, this.dew.shade, this.dew.mesh, this.big.mesh, this.mist.mesh); this.mist.mesh.visible = false; this.hang(0);
   }
   /** the drops of a night, with this word among them */
-  write(word: string) { this.lives = night(this.leaf.rim, /^dewuu$/i.test(word.trim()) ? handwritten(.72, .30, [0, .285]) : threaded(word, ["400", "Line"], .70, .30, [0, .285])); const r = random(3); this.dew.fill(this.lives, (d) => (d.word ? [r() * 1.0 + (1 - d.y1) * .5, 1.5] : [-1, 1])); }
+  write(word: string, many?: number) { this.lives = night(this.leaf.rim, /^dewuu$/i.test(word.trim()) ? handwritten(.72, .30, [0, .285]) : threaded(word, ["400", "Line"], .70, .30, [0, .285]), many); const r = random(3); this.dew.fill(this.lives, (d) => (d.word ? [r() * 1.0 + (1 - d.y1) * .5, 1.5] : [-1, 1])); }
   /** what the rest of the start needs */
   async second() { const { garden } = this.air; await Promise.all([garden.hour("leaf-dawn"), garden.hour("leaf-rise"), this.pic(main.first).then((t) => this.big.pic(t, round(main.first)))]); this.far = 3; }
   /** everything else, in the order in which it comes. rest: what to wait for between two pieces */
@@ -80,7 +80,7 @@ export class Film {
   close(l: Look, aspect: number, at: Vector3, box = free(aspect, "below"), near = 1, r = .076) { const d = fit(l, aspect, r, r * 1.10, aspect < .9 ? [.09, box[1] + .05, .91, box[3]] : box) * near; l.shot.at.set(at.x - .012, at.y - .035, at.z + d); l.shot.to.set(at.x, at.y + .004, at.z); l.soft = .7; return l.sharp(-.03); }
   /** p: 0 to 1 within this piece; dt: since the last picture */
   at(i: number, p: number, dt: number): Look {
-    const l = this.c.clean(), A = this.air.stage.aspect, t = this.air.time, id = LEGS[i].id, wide = A >= 1.2, box = (s: Side) => { this.side = wide ? (s === "below" ? "left" : s === "above" ? "left" : s) : s === "left" || s === "right" ? "below" : s; return free(A, this.side); }; this.walks = this.walk; this.play[id](l, p, A, t, dt, box); return l;
+    const l = this.c.clean(), A = this.air.stage.aspect, t = this.air.time, id = LEGS[i].id, wide = A >= 1.2, box = (s: Side) => { this.side = wide ? (s === "below" ? "left" : s === "above" ? "left" : s) : s === "left" || s === "right" ? "below" : s; return this.given ?? free(A, this.side); }; this.walks = this.walk; this.play[id](l, p, A, t, dt, box); return l;
   }
 
   /** a picture to keep of the drop at the tip. box: where on it the drop may be */
@@ -155,11 +155,11 @@ export class Film {
   private swims(t: number, hw: number, hh: number, much: number) { PETALS.forEach(([x, z, size, turn, pink], i) => { const a = t * .05 + i * 2.1; this.petals!.set(i, x * hw + Math.sin(a) * .03, .004 + .004 * Math.sin(t * .9 + i), z * hh + Math.cos(a * .8) * .03, size * (.55 + .45 * much), turn + Math.sin(t * .11 + i) * .22, .05 * Math.sin(t * .8 + i * 1.7), pink); }); this.petals!.lay(); }
   // 8. it goes up. For once the eye leaves the small things and sees the whole pond; then it rises with the mist
   private ups(l: Look, p: number, A: number, t: number, _dt: number, box: (s: Side) => Box) {
-    const a = this.above!, v = this.view!, wide = A >= 1.2; box("below"); this.show(...(p < .60 ? (["mist"] as const) : [])); a.u.uLook.value.y = 0; a.u.uPic.value.x = 0; l.wind = .3 + .5 * smooth(.3, .7, p); const run = p * 8 + t * .10;
+    const a = this.above!, v = this.view!, wide = A >= 1.2, b = box("below"); this.show(...(p < .60 ? (["mist"] as const) : [])); a.u.uLook.value.y = 0; a.u.uPic.value.x = 0; l.wind = .3 + .5 * smooth(.3, .7, p); const run = p * 8 + t * .10;
     if (p < .60) {
       const go = ease.both(clamp(p / .52)), rise = ease.in(clamp((p - .30) / .30), 2); l.high = "pond"; l.a = l.b = "pond-rise"; l.ev = .92; l.sat = 1.16; l.con = 1.2; l.soft = 1; l.birds = .9; l.pond = .8 * (1 - rise); l.sway = .05; l.shot.fov = wide ? 40 : 56; const yaw = (mix(wide ? -9 : -13, wide ? 1 : 6, go) * Math.PI) / 180, el = (mix(-1.5, wide ? 13 : 16, rise) * Math.PI) / 180; l.shot.at.set(0, 0, 0); l.shot.to.set(Math.sin(yaw) * Math.cos(el), Math.sin(el), -Math.cos(yaw) * Math.cos(el)); l.focus = 1.4; if (wide) l.shot.shiftX = -.10;
       v.u.uFog.value.set(smooth(.28, .58, p) * 1.02, run, 1, smooth(.1, .4, p)); this.mist.u.uDark.value = 2.2; v.u.uMist.value = mix(.55, 1.2, smooth(.05, .45, p)); this.risen(t + p * 5, smooth(.06, .16, p) * (1 - smooth(.36, .46, p)), yaw); if (p < .09) l.veil(FOG[0], FOG[1], FOG[2], 1 - smooth(0, .09, p));
-    } else { l.high = "above"; const f = 1 - .36 * smooth(.61, .70, p) - .68 * smooth(.70, .97, p); a.u.uFog.value.set(Math.max(0, f), run, 1, 0); this.high(l, 10, 62); l.ev = 1; l.birds = .2 * (1 - smooth(.6, .8, p)); }
+    } else { l.high = "above"; const f = 1 - .36 * smooth(.61, .70, p) - .68 * smooth(.70, .97, p); a.u.uFog.value.set(Math.max(0, f), run, 1, 0); this.high(l, 10, A < .9 ? 62 : 58); if (wide) l.shot.shiftX = b[0] + b[2] - 1; l.ev = 1; l.birds = .2 * (1 - smooth(.6, .8, p)); }
   }
   /** the drops of last night go up into the air, one by one */
   private risen(t: number, much: number, yaw: number) { const m = this.mist, c = Math.cos(yaw), s = Math.sin(yaw); this.seeds.forEach(([x, u, z, r, k], i) => { const y = ((u + t * (.045 + .05 * k)) % 1) * 1.7 - .85, d = 1.0 + (z + .9) * 1.1, a = x * d * .72 + Math.sin(t * .7 + i) * .02; m.set(i, a * c + d * s, y, a * s - d * c, r * 1.15 * much * smooth(-.85, -.6, y) * (1 - smooth(.45, .85, y))); m.go[i * 3] = m.go[i * 3 + 1] = m.go[i * 3 + 2] = 0; }); m.lay(much > .01 ? this.seeds.length : 0); }
@@ -168,7 +168,7 @@ export class Film {
   // 9. the bow that is a ring
   private rings(l: Look, p: number, A: number, t: number, _dt: number, box: (s: Side) => Box) {
     const a = this.above!, b = box("below"), wide = A >= 1.2, down = ease.both(clamp((p - .27) / .20)), whole = smooth(.33, .52, p), inn = smooth(.66, .84, p); this.show(); l.high = "above"; const fov = A < .9 ? 62 : 58, half = Math.tan((fov * Math.PI) / 360), w = (b[2] - b[0]) * half * A, h = (b[3] - b[1]) * half, big = Math.atan(Math.min(w * .93, h * .90)), first = Math.atan(half * (A < .9 ? Math.min(.62, A * 1.02) : .74)), r = mix(first, big, down);
-    this.high(l, mix(10, 31, down), fov); l.shot.shiftX = (b[0] + b[2] - 1) * down; l.shot.shiftY = (1 - b[1] - b[3]) * down; const m = (-mix(A < .9 ? 17 : 22, 31, down) * Math.PI) / 180; a.u.uRing.value.set(0, Math.sin(m), -Math.cos(m)); const g = t - this.glint, run = g < 2.4 ? g / 2.4 : swell(.40, .42, .54, .56, p) > .5 ? (p - .41) / .14 : p > .68 && p < .80 ? (p - .68) / .12 : -1; a.u.uLook.value.set(r, smooth(.02, .14, p) * (1 - smooth(.965, 1, p)), whole, run); a.u.uFog.value.set(.28 * (1 - smooth(0, .10, p)), 7 + t * .10, 1, 0); a.u.uPic.value.set(inn, 1.0); l.ev = 1; l.wind = .35; void wide;
+    this.high(l, mix(10, 31, down), fov); l.shot.shiftX = (b[0] + b[2] - 1) * (wide ? 1 : down); l.shot.shiftY = (1 - b[1] - b[3]) * down; const m = (-mix(A < .9 ? 17 : 22, 31, down) * Math.PI) / 180; a.u.uRing.value.set(0, Math.sin(m), -Math.cos(m)); const g = t - this.glint, run = g < 2.4 ? g / 2.4 : swell(.40, .42, .54, .56, p) > .5 ? (p - .41) / .14 : p > .68 && p < .80 ? (p - .68) / .12 : -1; a.u.uLook.value.set(r, smooth(.02, .14, p) * (1 - smooth(.965, 1, p)), whole, run); a.u.uFog.value.set(.28 * (1 - smooth(0, .10, p)), 7 + t * .10, 1, 0); a.u.uPic.value.set(inn, 1.0); l.ev = 1; l.wind = .35;
     const out = smooth(.955, 1, p); if (out > 0) { a.u.uFog.value.x = .9 * out; l.veil(.055, .065, .11, out * out); }
   }
   // 10. it comes back, in a night full of lights

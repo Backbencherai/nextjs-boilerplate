@@ -7,10 +7,10 @@ import { FOGS } from "./above";
    picture is from studio/garden.py; the water in it moves, and the mist rises. */
 const L = -48, R = 48, D = -34, U = 50;
 export class View {
-  readonly mesh: Mesh; readonly u = { uView: { value: null as Texture | null }, uTan: { value: new Vector2() }, uX: { value: new Vector3() }, uY: { value: new Vector3() }, uZ: { value: new Vector3() }, uTime: { value: 0 }, uFog: { value: new Vector4(0, 0, 1, 0) }, uFogC: { value: new Vector3(1.55, 1.12, .74) }, /** where the sun stands; how much mist lies on the water */ uSunAt: { value: new Vector3() }, uMist: { value: 1 } };
+  readonly mesh: Mesh; readonly u = { uView: { value: null as Texture | null }, uTan: { value: new Vector2() }, /** where the middle of the picture sits on the screen */ uOff: { value: new Vector2() }, uX: { value: new Vector3() }, uY: { value: new Vector3() }, uZ: { value: new Vector3() }, uTime: { value: 0 }, uFog: { value: new Vector4(0, 0, 1, 0) }, uFogC: { value: new Vector3(1.55, 1.12, .74) }, /** where the sun stands; how much mist lies on the water */ uSunAt: { value: new Vector3() }, uMist: { value: 1 } };
   constructor(sun: [number, number]) {
     const [a, e] = sun.map((v) => (v * Math.PI) / 180); this.u.uSunAt.value.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e));
-    this.mesh = new Mesh(new PlaneGeometry(2, 2), new RawShaderMaterial({ glslVersion: GLSL3, depthTest: true, depthWrite: false, uniforms: this.u, vertexShader: "in vec3 position;uniform vec3 uX,uY,uZ;uniform vec2 uTan;out vec3 vD;out vec2 vS;void main(){vec2 t=position.xy*uTan;vD=uX*t.x+uY*t.y-uZ;vS=position.xy*uTan/uTan.y;gl_Position=vec4(position.xy,1.,1.);}",
+    this.mesh = new Mesh(new PlaneGeometry(2, 2), new RawShaderMaterial({ glslVersion: GLSL3, depthTest: true, depthWrite: false, uniforms: this.u, vertexShader: "in vec3 position;uniform vec3 uX,uY,uZ;uniform vec2 uTan,uOff;out vec3 vD;out vec2 vS;void main(){vec2 t=(position.xy-uOff)*uTan;vD=uX*t.x+uY*t.y-uZ;vS=position.xy*uTan/uTan.y;gl_Position=vec4(position.xy,1.,1.);}",
       fragmentShader: `${HEAD}in vec3 vD;in vec2 vS;out vec4 o;uniform sampler2D uView;uniform vec3 uSunAt;uniform float uMist;${FOGS}
 vec3 seen(vec2 a){vec3 s=texture(uView,clamp(vec2((a.x-(${L.toFixed(1)}))/${(R - L).toFixed(1)},1.-(${U.toFixed(1)}-a.y)/${(U - D).toFixed(1)}),vec2(.001),vec2(.999))).rgb;s*=s;return s/(1.004-s);}
 void main(){vec3 d=normalize(vD);vec2 a=vec2(degrees(atan(d.x,-d.z)),degrees(asin(clamp(d.y,-1.,1.))));vec3 more=vec3(0.);float far=acos(clamp(dot(d,uSunAt),-1.,1.));
@@ -24,5 +24,5 @@ void main(){vec3 d=normalize(vD);vec2 a=vec2(degrees(atan(d.x,-d.z)),degrees(asi
   o=vec4(fogged(c,vS),0.);}` })); this.mesh.frustumCulled = false; this.mesh.renderOrder = 100;
   }
   async load() { this.u.uView.value ??= await tex("/garden/pond-view.webp", { mips: true }); }
-  see(cam: PerspectiveCamera, time: number) { const e = cam.matrixWorld.elements, t = Math.tan((cam.fov * Math.PI) / 360); this.u.uTan.value.set(t * cam.aspect, t); this.u.uX.value.set(e[0], e[1], e[2]); this.u.uY.value.set(e[4], e[5], e[6]); this.u.uZ.value.set(e[8], e[9], e[10]); this.u.uTime.value = time; }
+  see(cam: PerspectiveCamera, time: number) { const e = cam.matrixWorld.elements, q = cam.projectionMatrix.elements, t = Math.tan((cam.fov * Math.PI) / 360); this.u.uTan.value.set(t * cam.aspect, t); this.u.uOff.value.set(-q[8], -q[9]); this.u.uX.value.set(e[0], e[1], e[2]); this.u.uY.value.set(e[4], e[5], e[6]); this.u.uZ.value.set(e[8], e[9], e[10]); this.u.uTime.value = time; }
 }

@@ -14,17 +14,12 @@ import { clamp, ease, mix, smooth } from "../story/track";
 import { Dew, ground, type Life } from "../world/dew";
 import { ball, Drop, hanging } from "../world/drop";
 import type { Hour } from "../world/garden";
+import { minute, whenIs, type When } from "./when";
 
 /* The leaf she comes home to. It hangs in the garden at her own hour. Eight large drops lie on it, each with something in it,
    and at its tip a drop grows that falls every full minute: at the same moment on every phone in the world. */
-export type When = "night" | "dawn" | "rise" | "day" | "gold" | "lights";
-export const WHENS: [When, string][] = [["dawn", "First light"], ["rise", "Morning"], ["day", "Noon"], ["gold", "Golden hour"], ["lights", "Evening"], ["night", "Night"]];
 /** she may stop the clock */
 export const chosen = signal<When | null>(kept<When | null>("dew-hour", null)); chosen.subscribe((v) => save("dew-hour", v));
-export const clock = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60; };
-export const whenIs = (h = clock()): When => (h < 4.7 || h >= 21.7 ? "night" : h < 6.4 ? "dawn" : h < 10.2 ? "rise" : h < 16.2 ? "day" : h < 18.8 ? "gold" : "lights");
-/** seconds until the next full minute, and how far this one is */
-export const minute = () => { const q = (Date.now() % 60000) / 1000; return { left: 60 - q, q }; };
 
 const V = new Vector3(), W = new Vector3();
 /** these look better as whole pictures */
@@ -77,7 +72,7 @@ export class Home {
   tap(x: number, y: number, t: number): Answer | null { const { cssW, cssH } = this.air.stage, i = this.near((x + 1) * .5 * cssW, (1 - y) * .5 * cssH, 1.25); if (i === ROOMS.length) { this.tipHit = t; return { play: [["plink", .9]], shake: 10 }; } if (i >= 0) return null; this.poked = t; this.hit.forEach((_, j) => (this.hit[j] = t + .02 * j)); return { play: [["harp", Math.floor((1 - y) * 6)]], shake: 5 }; }
 
   /** how this hour looks */
-  private light(l: Look, h: Hour) {
+  light(l: Look, h: Hour) {
     l.a = l.b = h; l.con = 1.22; l.sat = 1.12; l.soft = .5; l.wind = .2;
     if (h === "leaf-night") { l.ev = 1.42; l.dim = .62; l.disc = .115; l.bright = 3.2; l.sat = .96; l.night = 1; l.wind = .12; } else if (h === "leaf-dawn") { l.ev = 1.18; l.disc = .062; l.birds = .3; l.night = .25; } else if (h === "leaf-rise") { l.ev = .92; l.birds = .8; }
     else if (h === "leaf-day") { l.ev = .86; l.birds = .5; } else if (h === "leaf-gold") { l.ev = .90; l.birds = .4; l.sat = 1.10; } else { l.ev = 1.16; l.con = 1.14; l.sat = 1.14; l.night = .7; }

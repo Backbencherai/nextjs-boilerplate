@@ -20,7 +20,7 @@ export const pearls: Pearl[] = [
 /** in which order the eye goes to them */
 export const visits = [0, 1, 2, 3, 4, 6];
 /** one photo, half of it in each drop */
-export const halves = { id: "038", a: [.427, .335, .165], b: [.773, .29, .165], both: [.60, .335, .165, .135] } as const;
+export const halves: { id: string; a: [number, number, number]; b: [number, number, number]; both: [number, number, number, number] } = { id: "038", a: [.427, .335, .165], b: [.773, .29, .165], both: [.60, .335, .165, .135] };
 /** the photo that lies in the water once it is quiet */
 export const quiet = { tall: "016", wide: "049" };
 /** the big ones: the drop in the morning, and the ring. The same picture, because it is the same water */
