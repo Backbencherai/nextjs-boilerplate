@@ -22,12 +22,16 @@ export function seen(c: HTMLCanvasElement, look: number, many = 31): HTMLCanvasE
   // no chip that could do it: at least the silver is old
   const [o, g] = canvas(c.width, c.height); g.drawImage(c, 0, 0); const d = g.getImageData(0, 0, o.width, o.height), p = d.data; for (let i = 0; i < p.length; i += 4) { const l = p[i] * .2126 + p[i + 1] * .7152 + p[i + 2] * .0722; p[i] = (l * .8 + p[i] * .2) * 1.04; p[i + 1] = l * .8 + p[i + 1] * .2; p[i + 2] = (l * .8 + p[i + 2] * .2) * .92; } g.putImageData(d, 0, 0); return o;
 }
-/** nobody stands in front of it yet: old silver, a hundred lights far behind, and something breathed onto the glass */
-export async function empty(wide: boolean): Promise<HTMLCanvasElement> {
-  await ready(); const R = wide ? SHAPE.wide : SHAPE.tall, W = wide ? 1040 : 780, H = Math.round(W / R), [c, g] = canvas(W, H), r = random(11), f = g.createRadialGradient(W * .5, H * .42, 0, W * .5, H * .5, Math.max(W, H) * .8); f.addColorStop(0, "#5a4124"); f.addColorStop(.45, "#33261a"); f.addColorStop(1, "#120d0a"); g.fillStyle = f; g.fillRect(0, 0, W, H); g.globalCompositeOperation = "lighter";
+/** what a mirror sees in a dark hall: a hundred lights, far behind */
+export function dim(wide: boolean) {
+  const R = wide ? SHAPE.wide : SHAPE.tall, W = wide ? 1040 : 780, H = Math.round(W / R), [c, g] = canvas(W, H), r = random(11), f = g.createRadialGradient(W * .5, H * .42, 0, W * .5, H * .5, Math.max(W, H) * .8); f.addColorStop(0, "#5a4124"); f.addColorStop(.45, "#33261a"); f.addColorStop(1, "#120d0a"); g.fillStyle = f; g.fillRect(0, 0, W, H); g.globalCompositeOperation = "lighter";
   // flames that are out of focus are round
   for (let i = 0; i < 120; i++) { const row = Math.floor(r() * 5), x = r() * W, y = H * (.16 + row * .155 + (r() - .5) * .07), s = (9 + 30 * r() * r()) * (wide ? 1 : .95), a = .05 + .20 * r() * r(), o = g.createRadialGradient(x, y, 0, x, y, s); o.addColorStop(0, `rgba(255,${176 + 40 * r()},${70 + 50 * r()},${a})`); o.addColorStop(.86, `rgba(255,170,70,${a * 1.25})`); o.addColorStop(1, "rgba(255,150,50,0)"); g.fillStyle = o; g.beginPath(); g.arc(x, y, s, 0, 7); g.fill(); }
-  const o = seen(c, 1), q = o.getContext("2d")!; q.textAlign = "center"; q.textBaseline = "middle"; q.font = `400 ${wide ? 104 : 96}px ${HAND}`; q.shadowColor = "rgba(255,190,90,.9)"; q.fillStyle = "#fff3d2"; for (const b of [46, 14]) { q.shadowBlur = b; q.fillText("Come closer.", W / 2, H * .47); } return o;
+  g.globalCompositeOperation = "source-over"; return { c, g, W, H };
+}
+/** nobody stands in front of it yet: old silver, and something breathed onto the glass */
+export async function empty(wide: boolean): Promise<HTMLCanvasElement> {
+  await ready(); const { c, W, H } = dim(wide), o = seen(c, 1), q = o.getContext("2d")!; q.textAlign = "center"; q.textBaseline = "middle"; q.font = `400 ${wide ? 104 : 96}px ${HAND}`; q.shadowColor = "rgba(255,190,90,.9)"; q.fillStyle = "#fff3d2"; for (const b of [46, 14]) { q.shadowBlur = b; q.fillText("Come closer.", W / 2, H * .47); } return o;
 }
 export type Pics = HTMLCanvasElement[];
 export const both = () => `${us.her} and ${us.from}`;

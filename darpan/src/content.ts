@@ -60,6 +60,8 @@ export const deed = {
   terms: ["Whoever has the light shares it. Nobody sits in the dark alone.", "Grumpy is allowed. Going to sleep angry isn't.", "If something breaks, we both look for the pieces. And we mend it with gold.", "The prettier one gets the better side of every photo. We both know who."],
   valid: "Valid from the second name on. And then again, and again, and again.",
 };
+/** what stands on the screen while it is held up to a mirror at home. It is read there, next to a face */
+export const real = { lines: ["Hi, {me}.", "A bit closer.", "See the one holding me?", "That's who it's all for."], smile: "Now smile.", photo: "{you}'s favourite face", turn: "Now turn me round." };
 /** what one can ask the mirror, and what it says. The answer is written on the polaroid. {from} is whoever made this */
 export const asks: { q: string; a: string[] }[] = [
   { q: "How do I look?", a: ["Like the reason mirrors were invented.", "Ten out of ten. The scale is broken.", "Careful. I might not give you back.", "Even better than this morning."] },

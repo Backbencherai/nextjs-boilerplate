@@ -2,7 +2,7 @@ import { computed, signal } from "@preact/signals";
 import { load, save } from "../lib/store";
 
 /** what lies open on top of the picture */
-export type Page = { id: "photos"; n?: number; /** all of them at once */ all?: boolean } | { id: "letters"; n?: number } | { id: "deed" } | { id: "booth" } | { id: "prints"; photo?: string; /** straight to the orders */ orders?: boolean } | { id: "scope"; code?: string } | { id: "moon"; /** something that came with a link */ code?: string } | { id: "real"; code?: string } | { id: "yours" } | { id: "menu" };
+export type Page = { id: "photos"; n?: number; /** all of them at once */ all?: boolean } | { id: "letters"; n?: number } | { id: "deed" } | { id: "booth"; /** one that has just been taken somewhere else */ shot?: string } | { id: "prints"; photo?: string; /** straight to the orders */ orders?: boolean } | { id: "scope"; code?: string } | { id: "moon"; /** something that came with a link */ code?: string } | { id: "real"; code?: string } | { id: "yours" } | { id: "menu" };
 export type Mode = "first" | "open" | "fly" | "home";
 
 export const mode = signal<Mode>("first");
