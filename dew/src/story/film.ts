@@ -193,7 +193,7 @@ export class Film {
   tap(x: number, y: number, i: number, p: number): Answer | null {
     const id = LEGS[i].id, cam = this.air.cam, t = this.air.time;
     if (id === "hang" || id === "point" || (id === "fall" && p < .5) || id === "lotus") { this.trembled = t; return { play: [["plink", 1]], shake: 8, knows: true }; }
-    if (id === "web") { const q = meets(cam, x, y, "z"); if (!q) return null; this.web!.touch(q.x, q.y, 1.9, .26); const g = this.web!.u.uGlow.value; let n = -1, m = .3; SPOTS.forEach(([a, b], k) => { const d = Math.hypot(a - q.x, b - q.y); if (d < m) { m = d; n = k; } }); if (n >= 0) g[n] = 1; return { play: [["harp", 1, Math.hypot(q.x, q.y)]], shake: 7, knows: true }; }
+    if (id === "web") { const q = meets(cam, x, y, "z"); if (!q) return null; this.web!.touch(q.x, q.y, 1.9, .26); const g = this.web!.u.uGlow.value; let n = -1, m = .3; SPOTS.forEach(([a, b], k) => { const d = Math.hypot(a - q.x, b - q.y); if (d < m) { m = d; n = k; } }); if (n >= 0) g[n] = 1; return { play: [["harp", Math.max(0, 11 - Math.hypot(q.x, q.y) * 10)]], shake: 7, knows: true }; }
     if ((id === "crown" && p > .12) || id === "still") { const q = meets(cam, x, y, "y"); if (!q || q.length() > 9) return null; this.spot.copy(q); this.ringed = t; return { play: [["drop", .8]], shake: 7, knows: id === "still" }; }
     if (id === "ring" && p > .3) { this.glint = t; return { play: [["bow", 1]], shake: 9, knows: true }; }
     if (id === "rain") { this.tapAt = t; this.trembled = t; return { play: [["plink", 1], ["plink", .6, .13]], shake: 8 }; } return null;
