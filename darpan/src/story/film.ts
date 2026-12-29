@@ -55,7 +55,8 @@ export class Film {
     { await this.pic(main.day); await rest(); h.dawn(this.eye); await rest(); this.far++; }
   }
   /** cut into the back, and written with light into the glass */
-  async names(a = us.fromOld || us.from, b = us.herOld || us.pet) { const f = (n: string) => (/[\u0900-\u097f]/.test(n) ? "Deva" : "Rosarivo"); await Promise.all([a, b].map((n) => document.fonts.load(`40px ${f(n)}`, n).catch(() => {}))); this.hand.name(lettering(a, f(a))); this.hand.write(lettering(b, f(b))); }
+  /** the two names on and in the hand mirror. Whoever asks last is right, however long the letters take to load */ private asked = 0;
+  async names(a = us.fromOld || us.from, b = us.herOld || us.pet) { const my = ++this.asked, f = (n: string) => (/[\u0900-\u097f]/.test(n) ? "Deva" : "Rosarivo"); await Promise.all([a, b].map((n) => document.fonts.load(`40px ${f(n)}`, n).catch(() => {}))); if (my !== this.asked) return; this.hand.name(lettering(a, f(a))); this.hand.write(lettering(b, f(b))); }
 
   /** the whole arch, as large as the words allow */
   whole(l: Look, near = 1) { const A = this.eye.aspect; l.act = this.hall; l.shot.fov = given ? 74 : 60; const d = fit(l, A, A < .9 || given ? 1.18 : 1.5, 1.40, open(A), true) * near, y = 1.50; l.eye(0, y + .02, Math.min(6.1, d)).on(0, y, 0).sharp(.12); l.deep = Math.max(.6, l.shot.at.z - 1.15); l.restX = .74; l.restY = A < .9 ? -.30 : -.36; if (A >= 1.2) l.restX = .46; l.hall = 1; return l; }

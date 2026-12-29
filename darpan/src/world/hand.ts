@@ -73,8 +73,8 @@ export class Hand {
     this.glass = new Mesh(S.geo(), new RawShaderMaterial({ ...own, fragmentShader: MIRROR })); this.group.add(this.metal, this.glass); this.group.traverse((m) => (m.frustumCulled = false));
   }
   /** the word on the back. wide: at most so much of the disc */
-  name(w: Written, wide = .80, tall = .34) { const k = Math.min(wide, tall / w.ratio); this.u.uWord.value = w.t; this.u.uName.value.set(k, k * w.ratio, 1.25, k * w.ratio / 256); }
+  name(w: Written, wide = .80, tall = .34) { const k = Math.min(wide, tall / w.ratio); this.u.uWord.value?.dispose(); this.u.uWord.value = w.t; this.u.uName.value.set(k, k * w.ratio, 1.25, k * w.ratio / 256); }
   /** the word of light in the glass */
-  write(w: Written, wide = 1.10, tall = .42) { const k = Math.min(wide, tall / w.ratio); this.u.uWrit.value = w.t; this.u.uMore.value.z = k; this.u.uMore.value.w = w.ratio; }
+  write(w: Written, wide = 1.10, tall = .42) { const k = Math.min(wide, tall / w.ratio); this.u.uWrit.value?.dispose(); this.u.uWrit.value = w.t; this.u.uMore.value.z = k; this.u.uMore.value.w = w.ratio; }
   photo(t: Texture, [x, y, r]: [number, number, number]) { const { width, height } = sizeOf(t); this.u.uPhoto.value = t; this.u.uMore.value.x = height / width; const p = this.u.uPic.value; p.x = x; p.y = 1 - y; p.z = r * 2; }
 }
