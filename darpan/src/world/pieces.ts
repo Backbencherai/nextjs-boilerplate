@@ -1,5 +1,5 @@
 import { BufferAttribute, GLSL3, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, RawShaderMaterial, Vector4, type IUniform } from "three";
-import { CANDLE, FOCUS, HEAD } from "../engine/glsl";
+import { CANDLE, DEEP, FOCUS, HEAD } from "../engine/glsl";
 
 /* Small mirrors, each one a real piece: cut to a shape, set into a rim of gold, a little bent and a little crooked.
    What is in it is worked out for every dot: the flame where it would really stand, the room, the other mirrors. */
@@ -18,15 +18,15 @@ float cut(vec2 q,vec2 s,int c){
 `;
 /** what a mirror sees apart from the flames: the walls in their light, and all the other mirrors as points */
 export const SEEN = /* glsl */ `
-uniform samplerCube uEnv;uniform vec4 uEnvAt;uniform float uSoft; // the picture of the room; where it was taken; how soft
+uniform samplerCube uEnv;uniform vec4 uEnvAt;uniform float uSoft; // the picture of the room; where it was taken, and in how much light; how soft
 vec3 around(vec3 p,vec3 r){
   vec3 hi=vec3(uRoom.x,uRoom.y,uRoom.z),lo=vec3(-uRoom.x,0.,-.2),t3=max((hi-p)/r,(lo-p)/r);float t=min(t3.x,min(t3.y,t3.z));vec3 q=p+r*t;
-  if(uEnvAt.w>.001)return textureLod(uEnv,q-uEnvAt.xyz,uSoft).rgb*burning()/uEnvAt.w;
+  if(uEnvAt.w>.001){vec3 c=textureLod(uEnv,q-uEnvAt.xyz,uSoft).rgb*burning()/uEnvAt.w;if(uDay.y>.001&&q.x>uRoom.x-.02)c+=vec3(1.,.84,.62)*uDay.y*5.*window(q.zy,.02,.33);return c;}
   vec3 b=abs(fract(q*3.1)-.5);float pat=.35+.65*smoothstep(.05,.45,b.x+b.y+b.z-.35),s=0.;for(int i=0;i<4;i++){vec3 l=uFire[i].xyz-q;s+=uFire[i].w/(dot(l,l)+.35);}
   return vec3(1.,.60,.26)*(s*.16+uRoom.w*burning()*.3)*pat*(q.y<.02?.35:1.);
 }
 `;
-const VERT = /* glsl */ `${HEAD}
+export const VERT = /* glsl */ `${HEAD}${DEEP}
 in vec3 position;in vec3 iAt;in vec4 iTurn;in vec4 iForm;in vec4 iLuck;
 uniform mat4 projectionMatrix,viewMatrix;uniform vec3 cameraPosition;
 uniform vec4 uCome; // where it all begins, and how far the wave has come
@@ -40,16 +40,17 @@ void main(){
   float far=distance(iAt,uCome.xyz)+iLuck.w*uWay.x*.6,k=clamp((uCome.w-far)/uWay.x,0.,1.),b=1.-k;vHere=k;
   if(b>0.){vec3 ax=normalize(X*(iLuck.x-.5)+Y*(iLuck.y-.5)+N*.001);float w=b*b*(6.+9.*iLuck.z);X=spin(X,ax,w);Y=spin(Y,ax,w);N=spin(N,ax,w);}
   vec3 at=iAt+turn(iTurn,vec3((iLuck.x-.5)*.9,(iLuck.y-.5)*.9-b*.5,1.))*b*b*uWay.y*(.4+iLuck.z);
-  vX=X;vY=Y;vN=N;vAt=at;vP=at+X*vQ.x+Y*vQ.y;vec4 v=viewMatrix*vec4(vP,1.);vZ=-v.z;gl_Position=k<=0.?vec4(0.,0.,-9.,1.):projectionMatrix*v;
+  /*move*/
+  vX=X;vY=Y;vN=N;vAt=at;vP=at+X*vQ.x+Y*vQ.y;vec4 v=viewMatrix*vec4(vP-vec3(0.,0.,uDeep.x),1.);vZ=-v.z;gl_Position=k<=0.||iAt.z>uDeep.y?vec4(0.,0.,-9.,1.):projectionMatrix*v;
 }`;
-const FRAG = /* glsl */ `${HEAD}${CANDLE}${FOCUS}${SEEN}${CUTS}
+export const FRAG = /* glsl */ `${HEAD}${DEEP}${CANDLE}${FOCUS}${SEEN}${CUTS}
 in vec2 vQ;in vec3 vP;flat in vec4 vForm;flat in vec4 vLuck;flat in vec3 vX,vY,vN,vAt;in float vZ;flat in float vHere;out vec4 o;
 uniform vec3 cameraPosition;uniform vec4 uLook; // how crooked, how bent, how large the flame is in them, how old the silver is
 vec3 glassy(int t){return t==0?vec3(.93,.93,.87):t==1?vec3(.95,.055,.07):t==2?vec3(.05,.62,.26):t==3?vec3(.06,.20,.88):vec3(1.,.50,.06);}
 void main(){
   vec2 s=vec2(vForm.x,vForm.y);int c=int(vForm.z+.5),t=int(vForm.w+.5);float e=min(abs(s.x),s.y),rim=clamp(e*.24,.0012,.0046),d=cut(vQ,s,c);
   if(d>rim*1.8)discard;float h=e*.02;vec2 g=vec2(cut(vQ+vec2(h,0.),s,c)-d,cut(vQ+vec2(0.,h),s,c)-d);g/=max(length(g),1e-7);
-  vec3 v=normalize(vP-cameraPosition),N=dot(vN,v)>0.?-vN:vN;vec3 col;float aa=max(fwidth(d),1e-5);
+  vec3 v=normalize(vP-EYE),N=dot(vN,v)>0.?-vN:vN;vec3 col;float aa=max(fwidth(d),1e-5);
   // the rim: a thin roll of gold around it
   float a=clamp(d/rim,0.,1.)*2.-1.;vec2 out2=g*a;vec3 nr=normalize(vX*out2.x+vY*out2.y+N*(sqrt(max(0.,1.-a*a))+.18));
   vec3 gold=d>-aa?metal(vP,v,nr,vec3(1.,.70,.31),.34,.75)*mix(.12,1.,smoothstep(rim*1.7,rim*.75,d)):vec3(0.);
@@ -57,23 +58,24 @@ void main(){
   if(d<aa){
     vec2 q=vQ/e,tilt=(vLuck.xy-.5)*uLook.x*2.;float bend=uLook.y*(.6+.8*vLuck.z)*(c==0?1.35:1.),edge=smoothstep(-e*.26,-e*.10,d);vec2 n2=tilt+q*bend+g*edge*.30;vec3 n=normalize(vX*n2.x+vY*n2.y+N),r=reflect(v,n);
     vec3 m=around(vP,r);
-    vec3 eye=normalize(cameraPosition-vAt);
+    if(uDay.y>.001){float s=sunny(vP);if(s>.01)m+=SUN*uDay.y*s*90.*smoothstep(.9965,.9992,dot(r,sunward()));m+=spots(vP,N)*.3;}
+    vec3 eye=normalize(EYE-vAt);
     for(int i=0;i<4;i++){if(uFire[i].w<.002)continue;vec3 l=normalize(uFire[i].xyz-vAt),hv=normalize(l+eye);float hn=dot(hv,N);if(hn<.05)continue;vec2 at=(vec2(dot(hv,vX),dot(hv,vY))/hn-tilt)/bend;
       vec3 ax=vec3(0.,1.,0.)-2.*N.y*N,dir=reflect(-eye,N);dir=-eye;vec3 D=ax-dir*(dot(ax,N)/min(dot(dir,N),-.12));vec2 up=vec2(dot(D,vX),dot(D,vY));up/=max(length(up),1e-4);
       vec2 f=q-at;f=vec2(dot(f,vec2(up.y,-up.x)),dot(f,up))/uLook.z;m+=little(f)*uFire[i].w*46.;m+=WARM*uFire[i].w*.30*exp(-dot(q-at,q-at)*2.2);}
     vec3 tint=glassy(t);tint*=t==0?1.:1.25;float old=1.-uLook.w*(.25+.75*smoothstep(-e*.5,0.,d))*(.4+.6*hash(floor(vP.xy*900.)+vAt.z));m*=tint*old*(edge>0.?mix(1.,1.25,edge):1.);
     col=mix(m,gold,smoothstep(-aa*.7,aa*.7,d));
   }else col=gold;
-  o=vec4(col*smoothstep(0.,.25,vHere),blur(vZ));
+  o=vec4(aged(col*smoothstep(0.,.25,vHere)),blur(vZ));
 }`;
 export type Set3 = { at: number[]; turn: number[]; form: number[]; luck: number[] };
 export const empty = (): Set3 => ({ at: [], turn: [], form: [], luck: [] });
 export class Pieces {
   readonly mesh: Mesh; readonly count: number;
   readonly u = { uCome: { value: new Vector4(0, 1.5, 0, 99) }, uWay: { value: { x: .5, y: .35 } as { x: number; y: number } }, uLook: { value: new Vector4(.055, .20, .95, .35) }, uSoft: { value: .6 } };
-  constructor(set: Set3, shared: Record<string, IUniform>, frag = FRAG) {
+  constructor(set: Set3, shared: Record<string, IUniform>, frag = FRAG, vert = VERT) {
     const g = new InstancedBufferGeometry(); g.setAttribute("position", new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); this.count = set.at.length / 3; g.instanceCount = this.count;
     g.setAttribute("iAt", new InstancedBufferAttribute(new Float32Array(set.at), 3)); g.setAttribute("iTurn", new InstancedBufferAttribute(Int16Array.from(set.turn, (v) => Math.round(v * 32767)), 4, true)); g.setAttribute("iForm", new InstancedBufferAttribute(new Float32Array(set.form), 4)); g.setAttribute("iLuck", new InstancedBufferAttribute(Uint8Array.from(set.luck, (v) => Math.round(v * 255)), 4, true));
-    this.mesh = new Mesh(g, new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: VERT, fragmentShader: frag, uniforms: { ...shared, ...this.u } as Record<string, IUniform>, side: 2, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })); this.mesh.frustumCulled = false;
+    this.mesh = new Mesh(g, new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: vert, fragmentShader: frag, uniforms: { ...shared, ...this.u } as Record<string, IUniform>, side: 2, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })); this.mesh.frustumCulled = false;
   }
 }

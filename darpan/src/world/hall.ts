@@ -1,6 +1,6 @@
 import { BufferAttribute, BufferGeometry, DoubleSide, GLSL3, HalfFloatType, LinearFilter, Matrix4, Mesh, NoColorSpace, Object3D, PerspectiveCamera, Quaternion, RawShaderMaterial, Scene, Shape, ShapeUtils, Vector2, Vector3, Vector4, WebGLRenderTarget, type IUniform, type Texture } from "three";
 import type { Stage } from "../engine/stage";
-import { CANDLE, FOCUS, HEAD } from "../engine/glsl";
+import { CANDLE, DEEP, FOCUS, HEAD } from "../engine/glsl";
 import { random } from "../lib/random";
 import { along, arch, inside, type Point } from "./arch";
 import { Cut, Drawing, type Piece } from "./ornament";
@@ -15,7 +15,7 @@ export const HALL = { w: 2.3, h: 3.05, top: 4.0, bend: .95, d: 6.4, /** the open
 const H = HALL;
 export const OPENING = arch(H.a, H.foot, H.spring, H.tip);
 /** what all things in one room have in common: the flames, the room itself, the focus */
-export const candlelight = () => ({ uFire: { value: [new Vector4(0, 1.3, 3.4, 1), new Vector4(0, 0, 0, 0), new Vector4(0, 0, 0, 0), new Vector4(0, 0, 0, 0)] }, uRoom: { value: new Vector4(H.w, H.top, H.d, .05) }, uSway: { value: new Vector4(0, 0, 1, 0) }, uFocus: { value: new Vector4(4.2, .5, 1, 1) } });
+export const candlelight = () => ({ uFire: { value: [new Vector4(0, 1.3, 3.4, 1), new Vector4(0, 0, 0, 0), new Vector4(0, 0, 0, 0), new Vector4(0, 0, 0, 0)] }, uRoom: { value: new Vector4(H.w, H.top, H.d, .05) }, uSway: { value: new Vector4(0, 0, 1, 0) }, uFocus: { value: new Vector4(4.2, .5, 1, 1) }, uDeep: { value: new Vector4(0, 99, 0, 0) }, uDay: { value: new Vector4(0, 0, 0, 0) } });
 export type Light = ReturnType<typeof candlelight>;
 /** the lamps in front of the wall */
 const LAMPS = Array.from({ length: 9 }, (_, i) => ({ x: (i - 4) * .40, y: 0, z: .30 + .05 * Math.abs(i - 4) * .5, size: .058, turn: (i - 4) * -.06 }));
@@ -37,7 +37,7 @@ export function onto(list: Piece[], f: Face, to: Set3, seed = 1, lift = .0015) {
 }
 
 function drawings() {
-  const all = empty(), F = .13, X = H.a + .245, tipY = H.tip + .20;
+  const all: Set3 & { front: number; cove: number } = { ...empty(), front: 0, cove: 0 }, F = .13, X = H.a + .245, tipY = H.tip + .20;
   // the wall with the arch
   const out = (o: number) => arch(H.a, H.foot, H.spring, H.tip, 9, .05, o), edge = out(.012), one = new Drawing(3, (x, y, r) => !inside(edge, x, y) && !(Math.abs(x) < H.a + .01 && y < H.foot + .3) && Math.abs(x) < H.w - r);
   for (const p of along(out(.028), .026)) one.put(Cut.Round, p.x, p.y, .0095, undefined, 0, 0);
@@ -46,11 +46,11 @@ function drawings() {
   for (const s of [-1, 1]) { one.band(s * (X + F / 2), .10, H.h - .30, F, QU, 1); one.rose(s * (H.a - .085), H.tip - .115, .185, 16, 1); one.scroll(s * (H.a - .43), H.tip + .035, .115, s, s > 0 ? .2 : Math.PI - .2, 1.25, 2); one.scroll(s * (H.a + .015), H.tip - .43, .105, -s, s > 0 ? 1.9 : Math.PI - 1.9, 1.2, 2); }
   one.band(-X - F, tipY, 2 * (X + F), F, 0, 1); one.frieze(-H.w, tipY + F * .55 + .01, H.w * 2, .115); for (const s of [-1, 1]) one.band(s < 0 ? -H.w : H.a + .03, .60, H.w - H.a - .03, .085, 0, 2);
   for (const s of [-1, 1]) one.diaper(s > 0 ? X + F + .02 : -H.w + .02, .70, s > 0 ? H.w - .02 : -X - F - .02, tipY - .08, .30, .46);
-  one.dust(-X, .62, X, tipY - .06, 2600); one.dust(-H.w, .66, -X - F, tipY, 700); one.dust(X + F, .66, H.w, tipY, 700); onto(one.list, FRONT, all, 11);
+  one.dust(-X, .62, X, tipY - .06, 2600); one.dust(-H.w, .66, -X - F, tipY, 700); one.dust(X + F, .66, H.w, tipY, 700); onto(one.list, FRONT, all, 11); all.front = all.at.length / 3;
   // where the wall bends into the ceiling
   const gone = (s: number) => H.bend * (1 - Math.cos((s / LONG) * QU)), two = new Drawing(5, (x, y, r) => y > r && y < LONG - r && Math.abs(x) < H.w - gone(y) - r), long = new Drawing(5, (x, y, r) => y > r && y < LONG - r && x > gone(y) + r && x < H.d - r);
   for (const [d, a, b] of [[two, -H.w, H.w], [long, 0, H.d]] as const) { d.band(a, .055, b - a, .085, 0, 3); d.band(a, LONG - .055, b - a, .085, 0, 1); d.diaper(a, .12, b, LONG - .12, .345, .53); } two.dust(-H.w, .1, H.w, LONG - .1, 700);
-  onto(two.list, COVE, all, 12); onto(long.list, COVER, all, 13); onto(long.list.map((p) => ({ ...p, x: -p.x, a: -p.a, w: p.cut === Cut.Mango ? -p.w : p.w })), COVEL, all, 14);
+  onto(two.list, COVE, all, 12); all.cove = all.at.length / 3; onto(long.list, COVER, all, 13); onto(long.list.map((p) => ({ ...p, x: -p.x, a: -p.a, w: p.cut === Cut.Mango ? -p.w : p.w })), COVEL, all, 14);
   // the ceiling
   const e = H.w - H.bend, roof = new Drawing(7, (x, y, r) => Math.abs(x) < e - r && y > H.bend + r && y < H.d - r); roof.lattice(-e, H.bend, e, H.d, .62); onto(roof.list, ROOF, all, 15);
   // the long walls: fields between bands
@@ -62,24 +62,24 @@ function drawings() {
 }
 
 /** surfaces that carry the mirrors: gilded plaster with a relief */
-const VERT = /* glsl */ `${HEAD}in vec3 position,normal,tangent;in vec3 uv;uniform mat4 projectionMatrix,viewMatrix;out vec3 vP,vN,vX;out vec3 vUv;out float vZ;void main(){vP=position;vN=normal;vX=tangent;vUv=uv;vec4 v=viewMatrix*vec4(position,1.);vZ=-v.z;gl_Position=projectionMatrix*v;}`;
-const HEADS = /* glsl */ `${HEAD}${CANDLE}${FOCUS}
+const VERT = /* glsl */ `${HEAD}${DEEP}in vec3 position,normal,tangent;in vec3 uv;uniform mat4 projectionMatrix,viewMatrix;out vec3 vP,vN,vX;out vec3 vUv;out float vZ;void main(){vP=position;vN=normal;vX=tangent;vUv=uv;vec4 v=viewMatrix*vec4(position-vec3(0.,0.,uDeep.x),1.);vZ=-v.z;gl_Position=projectionMatrix*v;}`;
+const HEADS = /* glsl */ `${HEAD}${DEEP}${CANDLE}${FOCUS}
 in vec3 vP,vN,vX,vUv;in float vZ;out vec4 o;uniform vec3 cameraPosition;uniform sampler2D uRelief,uGrain;uniform vec4 uCome;
 float arrived(){return 1.-smoothstep(uCome.w-.55,uCome.w-.05,distance(vP,uCome.xyz));}
 `;
 const WALL = /* glsl */ `${HEADS}
-void main(){vec3 N=normalize(vN),X=normalize(vX),Y=cross(N,X),v=normalize(vP-cameraPosition);if(dot(N,v)>0.)N=-N;
+void main(){if(vP.z>uDeep.y)discard;vec3 N=normalize(vN),X=normalize(vX),Y=cross(N,X),v=normalize(vP-EYE);if(dot(N,v)>0.)N=-N;
   vec4 r=texture(uRelief,vUv.xy/.52);vec2 n2=(r.xy-.5)*2.;vec4 g=texture(uGrain,vUv.xy*3.1);vec3 n=normalize(N*1.05-X*(n2.x*1.15+(g.r-.5)*.10)+Y*(n2.y*1.15+(g.g-.5)*.10));float deep=r.b;
   // gold leaf on what stands out; in the depth old lacquer, wine red on the walls and blue like the night above
   float leaf=vUv.z>1.5&&vUv.z<2.5?1.:smoothstep(.34,.58,deep+(g.b-.5)*.20);vec3 lac=vUv.z>2.5?vec3(.030,.066,.235):vec3(.300,.016,.022);
-  vec3 au=metal(vP,v,n,vec3(1.,.69,.30),.38,.35+.65*deep),pl=(lit(vP,n,.12)+WARM*uRoom.w*burning()*.6)*lac*(.35+.65*deep)*(.8+.4*g.a)+metal(vP,v,normalize(N+(n-N)*.35),vec3(.045),.24,.5);
-  o=vec4(mix(pl,au*(.75+.5*g.b),leaf*.94)*arrived(),blur(vZ));
+  vec3 au=metal(vP,v,n,vec3(1.,.69,.30),.38,.35+.65*deep),pl=(lit(vP,n,.12)+WARM*uRoom.w*burning()*.6+day(vP,n,N))*lac*(.35+.65*deep)*(.8+.4*g.a)+metal(vP,v,normalize(N+(n-N)*.35),vec3(.045),.24,.5);
+  o=vec4(aged((mix(pl,au*(.75+.5*g.b),leaf*.94)+spots(vP,N)*(.5+.5*deep))*arrived()),blur(vZ));
 }`;
 /** black stone, polished, with a thin inlay */
 const FLOOR = /* glsl */ `${HEADS}uniform sampler2D uUnder;uniform vec2 uRes;
-void main(){vec3 v=normalize(vP-cameraPosition);vec4 g=texture(uGrain,vUv.xy*.8);float vein=smoothstep(.10,.0,abs(texture(uGrain,vUv.xy*.23+g.xy*.10).g-.5))*.6;vec3 n=normalize(vec3((g.r-.5)*.010,1.,(g.g-.5)*.010));float f=.05+.95*pow(1.-max(0.,dot(-v,n)),5.);
+void main(){if(vP.z>uDeep.y)discard;vec3 v=normalize(vP-EYE);vec4 g=texture(uGrain,vUv.xy*.8);float vein=smoothstep(.10,.0,abs(texture(uGrain,vUv.xy*.23+g.xy*.10).g-.5))*.6;vec3 n=normalize(vec3((g.r-.5)*.010,1.,(g.g-.5)*.010));float f=.05+.95*pow(1.-max(0.,dot(-v,n)),5.);
   vec3 m=textureLod(uUnder,gl_FragCoord.xy/uRes+(g.rg-.5)*.010,0.).rgb;vec2 t=abs(fract(vUv.xy/.62)-.5)*.62;float line=smoothstep(.0055,.0035,min(.31-t.x,.31-t.y));
-  vec3 c=lit(vP,n,0.)*mix(vec3(.018,.016,.016),vec3(.10,.085,.07),vein)+m*(f+.13);c=mix(c,metal(vP,v,n,vec3(1.,.70,.31),.30,.6),line*.8);o=vec4(c*arrived(),blur(vZ));
+  vec3 c=aged((lit(vP,n,0.)+day(vP,n,vec3(0.,1.,0.)))*mix(vec3(.018,.016,.016),vec3(.10,.085,.07),vein))+m*(f+.13);c=mix(c,aged(metal(vP,v,n,vec3(1.,.70,.31),.30,.6)),line*.8);o=vec4(c*arrived(),blur(vZ));
 }`;
 class Skin {
   private p: number[] = []; private n: number[] = []; private x: number[] = []; private u: number[] = []; private i: number[] = [];
@@ -96,9 +96,9 @@ class Skin {
 export class Hall {
   readonly group = new Object3D(); readonly pieces: Pieces; readonly floor: Mesh; readonly walls: Mesh;
   readonly u: Record<string, IUniform>; readonly f: Record<string, IUniform>;
-  readonly mirror: Mosaic; readonly lamps: Lamps; readonly probe = new Probe(256); private under?: WebGLRenderTarget; private readonly low = new PerspectiveCamera();
+  readonly mirror: Mosaic; readonly lamps: Lamps; /** so many of the mirrors are on the wall with the arch; so many with the bend above it */ readonly front: number; readonly cove: number; readonly probe = new Probe(256); private under?: WebGLRenderTarget; private readonly low = new PerspectiveCamera();
   constructor(readonly light: Light, maps: { relief: Texture; grain: Texture }) {
-    this.pieces = new Pieces(drawings(), { ...light, ...this.probe.u } as Record<string, IUniform>); const come = this.pieces.u.uCome;
+    const all = drawings(); this.front = all.front; this.cove = all.cove; this.pieces = new Pieces(all, { ...light, ...this.probe.u } as Record<string, IUniform>); const come = this.pieces.u.uCome;
     this.u = { ...light, uCome: come, uRelief: { value: maps.relief }, uGrain: { value: maps.grain } } as Record<string, IUniform>; this.f = { ...this.u, uUnder: { value: null }, uRes: { value: new Vector2(1, 1) } };
     const m = new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: VERT, fragmentShader: WALL, uniforms: this.u, side: DoubleSide }), s = new Skin(), w = H.w;
     s.holed(-w, 0, w, H.h, OPENING); s.face(COVE, -w, 0, w, LONG, 1, 14, 3); s.face(ROOF, -w, H.bend, w, H.d, 1, 1, 3); s.face(LEFT, -H.d, 0, 0, H.h); s.face(RIGHT, 0, 0, H.d, H.h); s.face(COVEL, -H.d, 0, 0, LONG, 1, 14, 3); s.face(COVER, 0, 0, H.d, LONG, 1, 14, 3);
@@ -114,11 +114,11 @@ export class Hall {
   /** the mirrors get to know their hall */
   see(gl: Stage["gl"], scene: Scene, at = new Vector3(0, 1.6, 2.4)) { const f = this.light.uFire.value, w = f.reduce((a, b) => a + b.w, 0); this.floor.visible = false; this.probe.take(gl, scene, at, w); this.floor.visible = true; }
   /** what the floor shows: the same hall once more, upside down */
-  below(stage: Stage, scene: Scene, cam: PerspectiveCamera) {
+  below(stage: Stage, scene: Scene, cam: PerspectiveCamera, floors: Mesh[] = [this.floor], back = 0) {
     const w = Math.max(2, stage.width >> 1), h = Math.max(2, stage.height >> 1), l = this.low; if (!this.under || this.under.width !== w || this.under.height !== h) { this.under?.dispose(); this.under = new WebGLRenderTarget(w, h, { type: HalfFloatType, colorSpace: NoColorSpace, minFilter: LinearFilter, magFilter: LinearFilter }); this.f.uUnder.value = this.under.texture; } (this.f.uRes.value as Vector2).set(stage.width, stage.height);
     // only as much of it as there is floor to see
-    const far = new Vector3(0, 0, 0).project(cam), top = Math.min(1, Math.max(0, far.y * .5 + .5) + .02); if (top <= .021) return;
+    const far = new Vector3(0, 0, -back).project(cam), top = Math.min(1, Math.max(0, far.y * .5 + .5) + .02); if (top <= .021) return;
     l.matrixAutoUpdate = l.matrixWorldAutoUpdate = false; l.matrixWorld.makeScale(1, -1, 1).multiply(cam.matrixWorld); l.matrixWorldInverse.copy(l.matrixWorld).invert(); l.projectionMatrix.copy(cam.projectionMatrix); l.projectionMatrixInverse.copy(cam.projectionMatrixInverse);
-    const was = stage.gl.getRenderTarget(); this.floor.visible = false; this.under.scissorTest = true; this.under.scissor.set(0, 0, w, Math.ceil(h * top)); stage.gl.setRenderTarget(this.under); stage.gl.clear(); stage.gl.render(scene, l); this.floor.visible = true; stage.gl.setRenderTarget(was);
+    const was = stage.gl.getRenderTarget(); const seen = floors.map((f) => f.visible); floors.forEach((f) => (f.visible = false)); this.under.scissorTest = true; this.under.scissor.set(0, 0, w, Math.ceil(h * top)); stage.gl.setRenderTarget(this.under); stage.gl.clear(); const pic = this.mirror.u.uPic.value, w0 = pic.w; pic.w *= .42; stage.gl.render(scene, l); pic.w = w0; floors.forEach((f, i) => (f.visible = seen[i])); stage.gl.setRenderTarget(was);
   }
 }

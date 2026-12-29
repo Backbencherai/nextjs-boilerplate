@@ -12,9 +12,9 @@ export const opening: Say[] = [
   { from: 2.7, to: 4.9, text: "There you are." }, { from: 5.8, to: 9.4, text: "One small flame,", sub: "and the whole dark turns to look at you." }, { from: 11.4, to: 14.8, text: "Every mirror in here knows what to show you." }, { from: 17.2, to: 22.2, text: "Darpan", sub: "is a very old word for mirror." },
 ];
 /** the photos of the film */
-export const main = { /** in the great arch, whole at last */ arch: "014", /** in the hand mirror */ hand: "039", /** the light on the wall */ wall: "049", /** what the kaleidoscope was hiding */ scope: "062", /** the garba night: in the middle, and around it */ garba: ["042", "040", "041"], /** in the piece that is still whole */ whole: "064" };
+export const main = { /** in the great arch, whole at last */ arch: "014", /** in the hand mirror */ hand: "039", /** the light on the wall */ wall: "049", /** what the kaleidoscope was hiding */ scope: "059", /** the garba night: in the middle, and around it */ garba: ["042", "040", "041"], /** in the piece that is still whole */ whole: "064", /** in the great arch by day */ day: "062" };
 /** every splinter has its own */
-export const splinters = ["059", "058", "061", "046", "063", "038", "060", "015", "016", "053", "054", "056", "040", "041", "044", "kiss", "hands", "037", "039", "047"];
+export const splinters = ["058", "046", "061", "053", "049", "063", "016", "041", "060", "054", "039", "056", "040", "014", "kiss", "044", "043", "hands", "057", "015"];
 /** one after another, between the two mirrors */
 export type Seen = { id: string; text?: string; sub?: string };
 export const row: Seen[] = [

@@ -18,14 +18,16 @@ export class Look {
   /** how much a tilted phone moves the eye */ sway = .10;
   /** for the ears: the hum of a large hall, crickets, birds, water, the flame itself */ hall = 0; night = 0; birds = 0; water = 0; flutter = 1;
   /** how much of the room there is in the mirrors */ seen = 1;
-  clean(): this { const s = this.shot; s.fov = 50; s.near = .03; s.far = 60; s.shiftX = s.shiftY = s.roll = 0; this.ev = 1.45; this.sat = 1.06; this.con = 1.06; this.glow = .08; this.corners = .30; this.focus = 4; this.soft = .5; this.burn = 1; this.light = .8; this.deep = 3; this.restX = 0; this.restY = -.5; this.follow = 1; this.size = 1; this.wind = 0; this.k = 0; this.sway = .10; this.hall = this.night = this.birds = this.water = 0; this.flutter = 1; this.seen = 1; return this; }
+  /** daylight: from the sky, from the sun, how low it stands, how far the spots have wandered */ sky = 0; sun = 0; low = .3; drift = 0;
+  clean(): this { const s = this.shot; s.fov = 50; s.near = .03; s.far = 60; s.shiftX = s.shiftY = s.roll = 0; this.ev = 1.45; this.sat = 1.06; this.con = 1.06; this.glow = .08; this.corners = .30; this.focus = 4; this.soft = .5; this.burn = 1; this.light = .8; this.deep = 3; this.restX = 0; this.restY = -.5; this.follow = 1; this.size = 1; this.wind = 0; this.k = 0; this.sway = .10; this.hall = this.night = this.birds = this.water = 0; this.flutter = 1; this.seen = 1; this.sky = this.sun = this.drift = 0; this.low = .3; return this; }
   eye(x: number, y: number, z: number) { this.shot.at.set(x, y, z); return this; }
   on(x: number, y: number, z: number) { this.shot.to.set(x, y, z); return this; }
+  near(z: number) { this.shot.near = z; return this; }
   /** sharp where it looks */
   sharp(by = 0) { this.focus = Math.max(.02, this.shot.at.distanceTo(this.shot.to) + by); return this; }
   veil(r: number, g: number, b: number, k: number) { this.over[0] = r; this.over[1] = g; this.over[2] = b; this.k = k; return this; }
 }
-const KEYS = ["ev", "sat", "con", "glow", "corners", "focus", "soft", "burn", "light", "deep", "restX", "restY", "follow", "size", "wind", "k", "sway", "hall", "night", "birds", "water", "flutter", "seen"] as const;
+const KEYS = ["ev", "sat", "con", "glow", "corners", "focus", "soft", "burn", "light", "deep", "restX", "restY", "follow", "size", "wind", "k", "sway", "hall", "night", "birds", "water", "flutter", "seen", "sky", "sun", "low", "drift"] as const;
 /** from one view to another. k: 0 the first, 1 the second */
 export function between(l: Look, a: Look, b: Look, k: number) { const s = l.shot, p = a.shot, q = b.shot; l.act = k < .5 ? a.act : b.act; s.at.lerpVectors(p.at, q.at, k); s.to.lerpVectors(p.to, q.to, k); s.fov = mix(p.fov, q.fov, k); s.shiftX = mix(p.shiftX, q.shiftX, k); s.shiftY = mix(p.shiftY, q.shiftY, k); s.roll = mix(p.roll, q.roll, k); for (const n of KEYS) l[n] = mix(a[n], b[n], k); for (const i of [0, 1, 2]) l.over[i] = mix(a.over[i], b.over[i], k); return l; }
 /** where something may be on the screen: from the left, from the top, to the right, to the bottom, in parts of it */
