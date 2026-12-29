@@ -12,9 +12,9 @@ export class Look {
   /** the garden behind: how much of it one sees, looked at more from the left or from below, the disc of the sun, its light */ open = 1.7; turnX = 0; turnY = 0; disc = .05; /** how bright that disc is; where on the screen it stands (-1 to 1), and whether that counts */ bright = 1; lampX = 0; lampY = 0; lamp = 0; sun = 1; dim = 1; key = 1;
   /** a colour over everything */ readonly over = [0, 0, 0]; k = 0;
   /** instead of the garden: the sky above the clouds, or the whole pond at sunrise */ high: "" | "above" | "pond" = "";
-  /** how much a tilted phone moves the eye */ sway = .10;
+  /** how much a tilted phone moves the eye */ sway = .10; /** a clock of its own, in seconds: two phones that lie next to each other share the one on the wall */ clock = 0;
   /** for the ears: wind, birds, crickets, rain, a pond */ wind = .2; birds = 0; night = 0; rain = 0; pond = 0;
-  clean(): this { const s = this.shot; s.fov = 32; s.near = .02; s.far = 60; s.shiftX = s.shiftY = s.roll = 0; this.a = this.b = "leaf-rise"; this.t = 0; this.ev = 1; this.sat = 1.12; this.con = 1.2; this.glow = .10; this.corners = .22; this.focus = 2.8; this.soft = .6; this.open = 1.7; this.turnX = this.turnY = 0; this.disc = .05; this.bright = 1; this.lampX = this.lampY = this.lamp = 0; this.sun = this.dim = this.key = 1; this.k = 0; this.high = ""; this.sway = .10; this.wind = .2; this.birds = this.night = this.rain = this.pond = 0; return this; }
+  clean(): this { const s = this.shot; s.fov = 32; s.near = .02; s.far = 60; s.shiftX = s.shiftY = s.roll = 0; this.a = this.b = "leaf-rise"; this.t = 0; this.ev = 1; this.sat = 1.12; this.con = 1.2; this.glow = .10; this.corners = .22; this.focus = 2.8; this.soft = .6; this.open = 1.7; this.turnX = this.turnY = 0; this.disc = .05; this.bright = 1; this.lampX = this.lampY = this.lamp = 0; this.sun = this.dim = this.key = 1; this.k = 0; this.high = ""; this.sway = .10; this.clock = 0; this.wind = .2; this.birds = this.night = this.rain = this.pond = 0; return this; }
   eye(x: number, y: number, z: number) { this.shot.at.set(x, y, z); return this; }
   on(x: number, y: number, z: number) { this.shot.to.set(x, y, z); return this; }
   /** sharp where it looks */

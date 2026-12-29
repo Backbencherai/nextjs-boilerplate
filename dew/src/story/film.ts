@@ -83,6 +83,8 @@ export class Film {
     const l = this.c.clean(), A = this.air.stage.aspect, t = this.air.time, id = LEGS[i].id, wide = A >= 1.2, box = (s: Side) => { this.side = wide ? (s === "below" ? "left" : s === "above" ? "left" : s) : s === "left" || s === "right" ? "below" : s; return free(A, this.side); }; this.walks = this.walk; this.play[id](l, p, A, t, dt, box); return l;
   }
 
+  /** a picture to keep of the drop at the tip. box: where on it the drop may be */
+  card(box: Box): Look { const l = this.c.clean(); this.show("leaf", "dew", "big"); this.dew.u.uNight.value = 1; this.dew.u.uRun.value = 99; this.dew.u.uSize.value = 1; this.dew.u.uShine.value.set(0, -2, 0); this.leaf.own.uMist.value = .5; this.trembled = -9; this.hangs(l, 0); this.hang0(l, this.air.stage.aspect, 1.3, box); l.sway = 0; return l; }
   private hangs(l: Look, k: number) { l.a = l.b = "leaf-rise"; l.ev = .95; l.con = 1.2; l.birds = .8; l.wind = .22; void k; }
   private hang0(l: Look, A: number, t: number, box: Box, size = .07, neck = 1, tall = 1) { this.hang(t, 1, .02); const at = this.tip(size, neck, tall); this.big.u.uPic.value.set(1, 1, 0, 1); return this.close(l, A, at, box); }
   // 1. it hangs there. Then one sees what it hangs on

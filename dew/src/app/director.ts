@@ -19,7 +19,7 @@ import { calm, go, mode, mouse, page, quiet, shiver } from "./state";
 import { touch } from "./touch";
 
 /* Brings everything together: the misted glass, the night behind it, the way of the drop, and the leaf she comes home to. */
-type First = { state: "make" | "wait" | "gone" | "torn"; touched: boolean; /** she wants to go where a link leads, without the film */ straight: boolean; on: ((what: string, k: number) => void) | null; begun: Promise<void>; live(flat?: boolean): void; away(): void; tell(line: string, o?: { to?: string; now?: boolean; torn?: boolean; who?: string }): void };
+type First = { /** something else than her name, written on the glass: points and the finger. null: her name after all */ write(points: [number, number, number][] | null, r?: number): void; state: "make" | "wait" | "gone" | "torn"; touched: boolean; /** she wants to go where a link leads, without the film */ straight: boolean; on: ((what: string, k: number) => void) | null; begun: Promise<void>; live(flat?: boolean): void; away(): void; tell(line: string, o?: { to?: string; now?: boolean; torn?: boolean; who?: string }): void };
 declare global { interface Window { __first: First } }
 
 export let stage: Stage, air: Air, film: Film;
@@ -109,7 +109,7 @@ export async function start(canvas: HTMLCanvasElement, errand: Errand | null = n
   stage.resize(innerWidth, innerHeight); addEventListener("resize", () => stage.resize(innerWidth, innerHeight)); watch(canvas, () => reopen(m() === "first" ? stood?.pos ?? null : m() === "open" ? 0 : m() === "fly" ? way.value!.pos : -1)); if (stood) F.tell("", { now: true });
 
   air = new Air(stage); air.lean = lean; film = new Film(air); await film.first(); start0 = new Start(film); const w = new Way(film); w.cue = cue; way.value = w;
-  const quick = import.meta.env.DEV && location.search.includes("quick"), paint = (l: Look) => { air.time = T; air.draw(l); }; if (quick) stage.lock(.1); paint(start0.at(0, first, stage.aspect)); if (!quick) void warm(); said("the night after");
+  const quick = import.meta.env.DEV && location.search.includes("quick"), paint = (l: Look) => { air.time = l.clock || T; air.draw(l); }; if (quick) stage.lock(.1); paint(start0.at(0, first, stage.aspect)); if (!quick) void warm(); said("the night after");
   let last = performance.now(), halt = false; const frame = (now: number) => {
     requestAnimationFrame(frame); const ms = now - last; last = now; if (halt || document.hidden || lost.value) return; const dt = Math.min(.06, Math.max(0, ms / 1000)); if (mode.value === "home" && covered.value) return;
     T += dt * (calm.value && mode.value === "home" ? .5 : 1); for (const k of [0, 1]) lean[k] += ((calm.value ? 0 : raw[k]) - lean[k]) * (1 - Math.exp(-dt * 3.2)); const l = scene(dt); stage.pace(ms, !there); air.time = T; if (!l) return; paint(l); latest = mode.value === "home" && !show ? l : null; if (over && !over(T, dt)) over = null; weather(l);

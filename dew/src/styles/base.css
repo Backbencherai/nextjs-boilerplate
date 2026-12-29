@@ -6,3 +6,5 @@
 .dr::before{content:"";position:absolute;left:22%;top:15%;width:10px;height:5px;border-radius:50%;background:rgba(255,255,255,.75);filter:blur(1px);transform:rotate(-24deg);pointer-events:none}.dr.t{padding:0 20px;font-weight:550}.dr:active{transform:scale(.93)}.dr:focus-visible{outline:2px solid var(--sun);outline-offset:3px}
 .veil{position:fixed;inset:0;z-index:30;pointer-events:none!important;opacity:0;background:radial-gradient(90% 60% at 50% 30%,#e9eee9,#c4d2cb 60%,#9fb3ab);transition:opacity .4s}.veil.on{opacity:1}
 .ts{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:40;margin:0;max-width:min(88vw,440px);padding:12px 20px;border-radius:24px;background:rgba(9,26,20,.92);color:var(--dew);font-weight:500;text-align:center}
+/* a photo is only there once it has arrived: no names of files, no torn corners */
+.art{opacity:0;transition:opacity .45s}.art.on{opacity:1}
