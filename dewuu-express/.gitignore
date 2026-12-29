@@ -1,0 +1,10 @@
+/node_modules
+/dist
+*.tsbuildinfo
+# personal photos and the song: never committed (this repository is public)
+/public/photos/
+/public/music.mp3
+/dewuu-express*.html
+/preview*
+__pycache__
+/studio/out/
