@@ -1,0 +1,17 @@
+"""A heart that a finger has drawn on a misted window. The same water as on the first page.   python studio/misted.py garden/leaf-rise-done.npy OUT.png [width]"""
+import sys, os, numpy as np, cv2; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from PIL import Image
+from film import film
+W = int(sys.argv[3]) if len(sys.argv) > 3 else 480; S = 2; N = W * S; P = np.load(sys.argv[1]).astype(np.float32); h, w = P.shape[:2]; k = int(w * .15); b = P[int(h * .40):int(h * .40) + k, int(w * .30):int(w * .30) + k] * [.42, .74, .34]; b = cv2.resize(b.astype(np.float32), (N, N), interpolation=cv2.INTER_CUBIC).clip(0, 4); near = cv2.GaussianBlur(b, (0, 0), N * .012); far = cv2.GaussianBlur(b, (0, 0), N * .07)
+R = np.random.default_rng(7); y, x = np.mgrid[0:N, 0:N].astype(np.float32); u, v = x / N - .5, .5 - y / N; mist = far * .75 + np.array([.27, .36, .30]) * (.9 + .5 * np.exp(-((u + .1) ** 2 + (v - .2) ** 2) * 6))[..., None]; n = cv2.resize(R.normal(size=(90, 90)).astype(np.float32), (N, N), interpolation=cv2.INTER_CUBIC); mist = mist * (1 + .05 * n[..., None]) * (1 + .07 * cv2.GaussianBlur(R.normal(size=(N, N)).astype(np.float32), (0, 0), 1.6)[..., None])
+t = np.linspace(0, 2 * np.pi, 300); H = np.stack([16 * np.sin(t) ** 3 * (1 + .04 * np.sin(3 * t)), 13 * np.cos(t) - 5 * np.cos(2 * t) - 2 * np.cos(3 * t) - np.cos(4 * t) + 2], 1) / 16 * .235; m = np.zeros((N, N), np.uint8); q = np.stack([(H[:, 0] + .5) * N, (.5 - H[:, 1]) * N], 1); cv2.polylines(m, [np.round(q * 16).astype(np.int32)], True, 255, int(N * .078), cv2.LINE_AA, 4)
+for a, l in ((-.075, .21), (.012, .30), (.105, .15)): p0 = q[np.argmin(np.abs(H[:, 0] - a) + (H[:, 1] > 0) * 9)]; cv2.line(m, tuple(int(c) for c in p0), (int(p0[0] + 2), int(p0[1] + l * N * .62)), 255, int(N * .017), cv2.LINE_AA)
+z = cv2.GaussianBlur(m.astype(np.float32) / 255, (0, 0), N * .006); c = np.clip((z + .10 * n * 0 + .05 * cv2.GaussianBlur(R.normal(size=(N, N)).astype(np.float32), (0, 0), 5) * 5 - .32) / .30, 0, 1)[..., None]; o = mist * (1 - c) + near * c
+def bead(cx, cy, r, long=1.0):
+    global o
+    X, Y = (x - cx) / r, (y - cy) / (r * long); l = np.hypot(X, Y); a = np.clip((1 - l) * r * .9, 0, 1)[..., None]; box = (slice(max(0, int(cy - r * long) - 2), int(cy + r * long) + 3), slice(max(0, int(cx - r) - 2), int(cx + r) + 3)); sx = np.clip(x - X * (N * .16), 0, N - 1).astype(np.float32)[box]; sy = np.clip(y - Y * (N * .16), 0, N - 1).astype(np.float32)[box]; g = cv2.remap(near, sx, sy, cv2.INTER_LINEAR) * 1.25 + mist[box] * .16; L, Yb, Xb = l[box][..., None], Y[box][..., None], X[box][..., None]; g = g * (1 - .62 * L ** 3 * np.clip((.5 - Yb) / 1.4, 0, 1)) + mist[box] * .5 * np.clip((L - .35) / .65, 0, 1) * np.clip((Yb + .1), 0, 1) + np.array([.9, .97, .9]) * np.clip((.36 - np.hypot(Xb + .30, Yb + .40)) / .22, 0, 1) * 1.6; o[box] = o[box] * (1 - a[box]) + g * a[box]
+for _ in range(330):
+    cx, cy = R.uniform(0, N, 2); r = N * (.0035 + .010 * R.uniform() ** 3); e = z[min(N - 1, int(cy)), min(N - 1, int(cx))]
+    if e < .3 or R.uniform() < .12: bead(cx, cy, r)
+for a, l in ((-.075, .21), (.012, .30), (.105, .15)): p0 = q[np.argmin(np.abs(H[:, 0] - a) + (H[:, 1] > 0) * 9)]; bead(p0[0] + 2, p0[1] + l * N * .62 + N * .012, N * .020, 1.35)
+o = cv2.resize(o.astype(np.float32), (W, W), interpolation=cv2.INTER_AREA); Image.fromarray((film(o, .45, 1.15, 1.04) * 255 + .5).astype(np.uint8)).save(sys.argv[2]); print("misted", o.mean((0, 1)).round(3))

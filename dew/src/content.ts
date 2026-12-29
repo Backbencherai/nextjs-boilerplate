@@ -62,3 +62,13 @@ export const deed = {
   terms: ["Whoever is in a cloud gets fetched. Whoever is on cloud nine takes the other one along.", "One good morning every day, before the dew is gone. Yes, that's early.", "Nobody dries up in silence. We say it, even when it's silly.", "Half of every blanket, half of every fry, all of every hug."],
   valid: "Valid from the second signature on, in any weather.",
 };
+
+/** one small line below the greeting, another one every day */
+export const days = [
+  "The garden made you something again.", "One of these drops is blushing. Guess which.", "Humidity: high. Missing you: higher.", "I saved you the sunny side of the leaf.", "All of this is water. The good part is you.", "The leaf asked about you.", "Careful, it's slippery. That's how I fell, too.",
+  "The sun came up. You still did it better.", "Small things, big crush.", "You're the only weather I check.", "If the window is misty, I was here.", "Fresh this morning. Like your attitude.", "Whatever the weather says, I vote for you.", "Please don't lick the screen. I know you.",
+];
+/** when the drop at the tip has fallen: the same moment on both phones */
+export const minutes = ["That one was for both of us.", "Same drop, same second.", "Did you see it, too?", "One minute closer to you.", "Somewhere, I just looked up as well.", "And the next one is already on its way."];
+/** when somebody is impatient */
+export const waits = ["Not yet. It's still making up its mind.", "Good things take a minute.", "It only falls when it's ready. Like I did."];

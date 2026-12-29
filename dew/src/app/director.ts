@@ -1,7 +1,7 @@
 import { effect, signal } from "@preact/signals";
 import type { Leg } from "../content";
 import { Stage } from "../engine/stage";
-import { Home } from "../home/home";
+import { chosen, Home } from "../home/home";
 import { buzz } from "../lib/haptic";
 import { load, save } from "../lib/store";
 import { Air } from "../story/air";
@@ -105,7 +105,7 @@ export async function start(canvas: HTMLCanvasElement, errand: Errand | null = n
   let last = performance.now(), halt = false; const frame = (now: number) => {
     requestAnimationFrame(frame); const ms = now - last; last = now; if (halt || document.hidden || lost.value) return; const dt = Math.min(.06, Math.max(0, ms / 1000)); if (mode.value === "home" && covered.value) return;
     T += dt * (calm.value && mode.value === "home" ? .5 : 1); for (const k of [0, 1]) lean[k] += ((calm.value ? 0 : raw[k]) - lean[k]) * (1 - Math.exp(-dt * 3.2)); const l = scene(dt); if (!l) return; stage.pace(ms, !there); air.time = T; paint(l); weather(l);
-  }; requestAnimationFrame(frame); touch(canvas); F.live(); if (import.meta.env.DEV) { Object.assign(window, { __dw: { stage, air, way: w, film, home, mode, page, music, calm, quiet, covered, go, poke, skip, landed, again, raw, lean, start0, LEGS, START, get s() { return s; }, set s(v: number) { s = v; }, get T() { return T; }, set T(v: number) { T = v; }, get there() { return there; }, begin, stop: () => (halt = true), run: () => (halt = false), step(n = 1, dt = 1 / 30) { let l: Look | null = null; for (let i = 0; i < n; i++) { T += dt; l = scene(dt); air.time = T; } if (l) paint(l); return l; }, at(leg: number, p: number) { mode.value = "fly"; w.jump(START[leg] + LEGS[leg].len * p); } } }); }
+  }; requestAnimationFrame(frame); touch(canvas); F.live(); if (import.meta.env.DEV) { Object.assign(window, { __dw: { stage, air, way: w, film, home, hour: chosen, mode, page, music, calm, quiet, covered, go, poke, skip, landed, again, raw, lean, start0, LEGS, START, get s() { return s; }, set s(v: number) { s = v; }, get T() { return T; }, set T(v: number) { T = v; }, get there() { return there; }, begin, stop: () => (halt = true), run: () => (halt = false), step(n = 1, dt = 1 / 30) { let l: Look | null = null; for (let i = 0; i < n; i++) { T += dt; l = scene(dt); air.time = T; } if (l) paint(l); return l; }, at(leg: number, p: number) { mode.value = "fly"; w.jump(START[leg] + LEGS[leg].len * p); } } }); }
 
   // everything else gets ready in the order in which it is needed
   const pause = async () => { await warm(); await breath(mode.value === "open" ? 90 : 30); };
