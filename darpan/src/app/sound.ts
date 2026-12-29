@@ -2,19 +2,21 @@
 declare global { interface Window { __audio?: AudioContext | null } }
 
 let ctx: AudioContext | null = null, out: GainNode, far: GainNode, noise: AudioBuffer, brown: AudioBuffer;
-let muted = false; const LOUD = .85, rnd = (a = 0, b = 1) => a + (b - a) * Math.random();
+let muted = false; const LOUD = 1.15, rnd = (a = 0, b = 1) => a + (b - a) * Math.random();
 
 /** a hall of stone and glass: long, clear, a few hard walls at the beginning */
 function echo(c: AudioContext) {
   const n = Math.floor(c.sampleRate * 3.6), b = c.createBuffer(2, n, c.sampleRate);
   for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); let l = 0; for (let i = 0; i < n; i++) { const t = i / c.sampleRate, dark = .10 + .80 * Math.exp(-t * 1.5); l += (Math.random() * 2 - 1 - l) * dark; d[i] = l * Math.exp(-t * 1.75) * Math.min(1, t / .016) * .8; } for (const [t, k] of [[.013, .5], [.021, -.4], [.034, .34], [.047, -.26], [.071, .2]]) d[Math.floor(c.sampleRate * (t + ch * .0031))] += k; } return b;
 }
+/** nothing is ever louder than a phone can bear: what is too much gets round shoulders instead of a cut */
+function round(c: AudioContext) { const less = c.createGain(), w = c.createWaveShaper(), n = 1025, y = new Float32Array(n); less.gain.value = .25; for (let i = 0; i < n; i++) { const x = (i / (n - 1) * 2 - 1) * 4, a = Math.abs(x); y[i] = Math.sign(x) * (a < .55 ? a : .55 + .40 * Math.tanh((a - .55) / .40)); } w.curve = y; less.connect(w).connect(c.destination); return less; }
 /** call inside a tap */
 export function unlock() {
   try {
     const n = navigator as Navigator & { audioSession?: { type: string } }; if (n.audioSession) n.audioSession.type = "playback";
     if (!ctx) {
-      ctx = window.__audio ?? new AudioContext(); const press = ctx.createDynamicsCompressor(); press.threshold.value = -14; press.ratio.value = 4; press.release.value = .3; press.connect(ctx.destination);
+      ctx = window.__audio ?? new AudioContext(); const press = ctx.createDynamicsCompressor(); press.threshold.value = -14; press.ratio.value = 4; press.release.value = .3; press.connect(round(ctx));
       out = ctx.createGain(); out.gain.value = muted ? 0 : LOUD; out.connect(press); const e = ctx.createConvolver(); e.buffer = echo(ctx); far = ctx.createGain(); far.gain.value = .46; far.connect(e).connect(out);
       const len = ctx.sampleRate * 3; noise = ctx.createBuffer(1, len, ctx.sampleRate); brown = ctx.createBuffer(1, len, ctx.sampleRate); const a = noise.getChannelData(0), b = brown.getChannelData(0); let l = 0; for (let i = 0; i < len; i++) { a[i] = Math.random() * 2 - 1; l = (l + .022 * a[i]) / 1.022; b[i] = l * 3.4; }
       always();
@@ -49,7 +51,7 @@ const bell = (t: number, f: number, k: number, len = 3, wet = 1, side = 0) => { 
 const pad = (t: number, notes: number[], k: number, a: number, r: number, step = .07) => notes.forEach((m, i) => { const g = env(t + i * step, k, a, r, 1.1, .6); tone(t + i * step, midi(m), g, a + r); tone(t + i * step, midi(m), g, a + r * .7, "triangle", midi(m), 6); });
 const gust = (t: number, k: number, a: number, r: number, f: number, f2: number, f3 = f, q = .8) => { const g = env(t, k, a, r, .8); hiss(t, g, a, "bandpass", f, q, f2); hiss(t + a, g, r, "bandpass", f2, q, f3); };
 /** a drum: a skin that is struck. up: how hard */
-const drum = (t: number, k: number, f = 92, side = 0) => { tone(t, f * 1.7, env(t, k, .002, .20, .35, 1, side), .2, "sine", f); hiss(t, env(t, k * .30, .001, .03, .3, 1, side), .035, "lowpass", 1400, .8, 300); };
+const drum = (t: number, k: number, f = 92, side = 0) => { tone(t, f * 1.7, env(t, k * .9, .002, .20, .35, 1, side), .2, "sine", f); tone(t, f * 4.3, env(t, k * .30, .001, .07, .35, 1, side), .08, "triangle", f * 2.6); hiss(t, env(t, k * .30, .001, .03, .3, 1, side), .035, "lowpass", 1400, .8, 300); };
 /** two painted sticks meet */
 const stick = (t: number, k: number, side = 0) => { hiss(t, env(t, k * .7, .001, .018, .5, 1, side), .02, "bandpass", 2300, 2.2); tone(t, 1180, env(t, k * .35, .001, .045, .5, 1, side), .05, "sine", 1090); tone(t, 1790, env(t, k * .20, .001, .03, .5, 1, side), .04); };
 /** a raga of the evening, all in one scale: D, E, F sharp, A, B */
@@ -58,22 +60,22 @@ let wiped = -9, turn = 0;
 
 const S: Record<string, (t: number, k: number) => void> = {
   // hands: everything one can press is a small mirror
-  tap: (t, k) => { chip(t, rnd(2050, 2250), .085 * k, .11, .35); hiss(t, env(t, .10 * k, .001, .010, .2), .012, "bandpass", 3600, 1.2); }, switch: (t, k) => { chip(t, 1760, .07 * k, .10, .35); chip(t + .06, 2350, .065 * k, .14, .4); }, no: (t, k) => { chip(t, 880, .07 * k, .14, .3); chip(t + .12, 740, .07 * k, .18, .3); },
+  tap: (t, k) => { chip(t, rnd(2050, 2250), .16 * k, .11, .35); hiss(t, env(t, .20 * k, .001, .010, .2), .012, "bandpass", 3600, 1.2); }, switch: (t, k) => { chip(t, 1760, .12 * k, .10, .35); chip(t + .06, 2350, .11 * k, .14, .4); }, no: (t, k) => { chip(t, 880, .07 * k, .14, .3); chip(t + .12, 740, .07 * k, .18, .3); },
   /** a finger or a cloth on glass */
-  wipe: (t, k) => { if (t - wiped < .075) return; wiped = t; const f = rnd(1700, 2500), g = env(t, .26 * k, .035, .11, .25); hiss(t, g, .16, "bandpass", f, 2.4, f * rnd(1.15, 1.5)); },
+  wipe: (t, k) => { if (t - wiped < .075) return; wiped = t; const f = rnd(1700, 2500), g = env(t, .38 * k, .035, .11, .25); hiss(t, g, .16, "bandpass", f, 2.4, f * rnd(1.15, 1.5)); },
   breath: (t, k) => { const g = env(t, .20 * k, .24, .52, .3); hiss(t, g, .78, "bandpass", 520, .55, 1150); const h = env(t, .10 * k, .26, .40, .3); hiss(t, h, .7, "lowpass", 420, .6, 260, brown); },
-  page: (t, k) => gust(t, .10 * k, .12, .28, 460, 2100, 1300, .7), paper: (t, k) => { for (let i = 0; i < 3; i++) { const a = t + i * .07 + rnd(0, .02), g = env(a, .19 * k, .006, .05, .3); hiss(a, g, .06, "bandpass", rnd(1400, 2600), .9); } }, pen: (t, k) => { const g = env(t, .22 * k, .03, .09, .3); hiss(t, g, .13, "bandpass", rnd(3300, 5000), 1.6); },
-  stamp: (t, k) => { const g = env(t, .42 * k, .002, .09, .4); hiss(t, g, .10, "lowpass", 700, .8, 160, brown); tone(t, 150, env(t, .30 * k, .002, .07, .3), .07, "sine", 80); }, shutter: (t, k) => { hiss(t, env(t, .36 * k, .001, .03, .4), .04, "bandpass", 2600); hiss(t + .09, env(t + .09, .28 * k, .001, .045, .4), .05, "bandpass", 1500); },
+  page: (t, k) => gust(t, .14 * k, .12, .28, 460, 2100, 1300, .7), paper: (t, k) => { for (let i = 0; i < 3; i++) { const a = t + i * .07 + rnd(0, .02), g = env(a, .34 * k, .006, .05, .3); hiss(a, g, .06, "bandpass", rnd(1400, 2600), .9); } }, pen: (t, k) => { const g = env(t, .42 * k, .03, .09, .3); hiss(t, g, .13, "bandpass", rnd(3300, 5000), 1.6); },
+  stamp: (t, k) => { const g = env(t, .42 * k, .002, .09, .4); hiss(t, g, .10, "lowpass", 700, .8, 160, brown); tone(t, 150, env(t, .30 * k, .002, .07, .3), .07, "sine", 80); }, shutter: (t, k) => { hiss(t, env(t, .80 * k, .001, .03, .4), .04, "bandpass", 2600); tone(t, 420, env(t, .16 * k, .001, .03, .3), .04, "sine", 210); hiss(t + .09, env(t + .09, .62 * k, .001, .045, .4), .05, "bandpass", 1500); },
   /** counting down */
-  tick: (t, k) => glass(t, 1174.7, .11 * k, .7, .8), chime: (t, k) => { const m = SCALE[Math.max(0, Math.round(k)) % SCALE.length]; glass(t, midi(m), .14, 2.6); glass(t + .13, midi(m + 7), .06, 2); },
+  tick: (t, k) => glass(t, 1174.7, .19 * k, .7, .8), chime: (t, k) => { const m = SCALE[Math.max(0, Math.round(k)) % SCALE.length]; glass(t, midi(m), .14, 2.6); glass(t + .13, midi(m + 7), .06, 2); },
   /** one mirror, struck by a fingernail; the hall repeats it until nobody can hear it any more */
   ting: (t, k) => { const f = midi(from([86, 88, 90, 93])); for (let i = 0; i < 6; i++) chip(t + i * .19, f, .10 * k * .58 ** i, .5, 1.2, i % 2 ? .5 : -.5); },
   /** into a mirror, and out of it again */
-  in: (t, k) => { gust(t, .10 * k, .18, .4, 500, 2800, 900, .8); glass(t + .03, 740, .07 * k, 1.4, 1.1); glass(t + .10, 1109, .05 * k, 1.4, 1.1); }, up: (t, k) => { [74, 78, 81, 86, 90].forEach((m, i) => glass(t + i * .05, midi(m), .045 * k * (1 - i * .12), 1.2, 1, -.5 + i * .25)); },
+  in: (t, k) => { gust(t, .10 * k, .18, .4, 500, 2800, 900, .8); glass(t + .03, 740, .07 * k, 1.4, 1.1); glass(t + .10, 1109, .05 * k, 1.4, 1.1); }, up: (t, k) => { [74, 78, 81, 86, 90].forEach((m, i) => glass(t + i * .05, midi(m), .07 * k * (1 - i * .12), 1.2, 1, -.5 + i * .25)); },
 
   // the start
   /** a very large room that nobody has seen yet */
-  dark: (t, k) => { pad(t, [38, 45, 50], .030 * k, 2.4, 8, .4); tone(t, 36.7, env(t, .10 * k, 2.2, 7, .4), 9); },
+  dark: (t, k) => { pad(t, [38, 45, 50, 57, 62], .028 * k, 2.4, 8, .4); tone(t, 36.7, env(t, .10 * k, 2.2, 7, .4), 9); },
   first: (t, k) => { for (let i = 0; i < 9; i++) chip(t + i * .27, 1864.7, .13 * k * .60 ** i, .9, 1.3, i % 2 ? .55 : -.55); glass(t, 932.3, .05 * k, 3, 1.4); },
   /** thousands of small mirrors come out of the dark, more and more of them */
   rise: (t, k) => { for (let i = 0; i < 150; i++) { const u = i / 150, a = t + 6.6 * u ** .52 + rnd(0, .05), m = from(SCALE) + (Math.random() < .5 ? 12 : 24); chip(a, midi(m) * rnd(.997, 1.003), rnd(.010, .030) * k * (.5 + u * .7), rnd(.25, .8), 1.2, rnd(-.2 - u * .7, .2 + u * .7)); } gust(t, .10 * k, 5.6, 2, 240, 1900, 500, .6); pad(t + .6, [38, 50, 57, 62, 66], .024 * k, 4.6, 5, .3); tone(t, 55, env(t, .12 * k, 6, 2, .5), 8, "sine", 73.4); },
@@ -87,13 +89,13 @@ const S: Record<string, (t: number, k: number) => void> = {
   // the hand mirror
   swing: (t, k) => { gust(t, .10 * k, .5, .7, 300, 1500, 500, .8); bell(t + .55, 1318, .018 * k, 1.6, 1.2); },
   glow: (t, k) => { [69, 74, 78, 81, 86, 90].forEach((m, i) => glass(t + i * .13, midi(m), .046 * k, 2.6, 1.3, -.5 + i * .2)); pad(t, [50, 57, 62, 66], .022 * k, .9, 4); },
-  face: (t, k) => { pad(t, [50, 57, 62, 66, 69], .032 * k, .4, 3.6, .05); [81, 86, 90].forEach((m, i) => glass(t + .08 + i * .16, midi(m), .055 * k, 2.8, 1.3)); }, heart: (t, k) => { for (const [a, v] of [[0, 1], [.20, .62], [.95, .9], [1.15, .55]]) tone(t + a, 66, env(t + a, .60 * v * k, .008, .26, .5), .26, "sine", 40); },
+  face: (t, k) => { pad(t, [50, 57, 62, 66, 69], .032 * k, .4, 3.6, .05); [81, 86, 90].forEach((m, i) => glass(t + .08 + i * .16, midi(m), .055 * k, 2.8, 1.3)); }, heart: (t, k) => { for (const [a, v] of [[0, 1], [.20, .62], [.95, .9], [1.15, .55]]) { tone(t + a, 66, env(t + a, .36 * v * k, .008, .26, .5), .26, "sine", 40); tone(t + a, 190, env(t + a, .20 * v * k, .006, .13, .5), .14, "triangle", 92); hiss(t + a, env(t + a, .16 * v * k, .003, .05, .4), .06, "lowpass", 620, .8, 220); } },
   /** a beam of light has no sound. But if it had one */
   beam: (t, k) => { pad(t, [57, 64, 69, 76], .024 * k, 1.6, 4, .1); tone(t, 2637, env(t, .010 * k, 1.4, 2.6, 1.3, .5), 4); gust(t, .035 * k, 1.4, 2, 2400, 5200, 3000, 1.2); },
   find: (t, k) => { pad(t, [45, 52, 57, 61, 64, 69], .032 * k, 1.2, 5, .06); [76, 81, 85, 88, 93].forEach((m, i) => glass(t + .5 + i * .17, midi(m), .036 * k, 2.8, 1.4, -.4 + i * .2)); },
 
   // broken bangles between three mirrors
-  beads: (t, k) => { for (let i = 0; i < 16; i++) chip(t + rnd(0, .5) ** 1.2, rnd(1700, 5200), rnd(.012, .05) * k, rnd(.04, .14), .7, rnd(-.5, .5)); hiss(t, env(t, .05 * k, .05, .3, .4), .36, "bandpass", 4200, .8, 2400); },
+  beads: (t, k) => { for (let i = 0; i < 16; i++) chip(t + rnd(0, .5) ** 1.2, rnd(1700, 5200), rnd(.02, .085) * k, rnd(.04, .14), .7, rnd(-.5, .5)); hiss(t, env(t, .05 * k, .05, .3, .4), .36, "bandpass", 4200, .8, 2400); },
   star: (t, k) => { const m = from([[62, 69, 74, 78], [59, 66, 71, 74], [57, 64, 69, 73], [55, 62, 67, 71]]); m.forEach((n, i) => pluck(t + i * .055, n, .075 * k, 2.4, 1, -.5 + i * .33)); glass(t + .2, midi(m[3] + 12), .03 * k, 2.4, 1.4); },
 
   // the night of nine nights
@@ -101,10 +103,10 @@ const S: Record<string, (t: number, k: number) => void> = {
   catch: (t, k) => { bell(t, midi(74), .10 * k, 3, 1.1); [81, 86, 90, 93].forEach((m, i) => glass(t + .06 + i * .09, midi(m), .045 * k, 2.6, 1.3, -.3 + i * .2)); },
 
   // it breaks
-  crack: (t, k) => { hiss(t, env(t, .85 * k, .001, .07, .8), .08, "highpass", 2200, .7); hiss(t, env(t, .5 * k, .001, .16, .7), .18, "bandpass", 900, .7, 300); tone(t, 180, env(t, .40 * k, .001, .18, .5), .18, "sine", 60); for (let i = 0; i < 70; i++) { const u = rnd() ** 1.8; chip(t + .01 + u * 2.6, rnd(1500, 7600), rnd(.02, .11) * k * (1 - u * .75), rnd(.06, .5), 1.1, rnd(-.9, .9)); } },
+  crack: (t, k) => { hiss(t, env(t, 1.5 * k, .001, .07, .8), .08, "highpass", 2200, .7); hiss(t, env(t, 1.7 * k, .001, .19, .7), .22, "bandpass", 1100, .6, 280); tone(t, 520, env(t, .30 * k, .001, .09, .6), .1, "triangle", 170); tone(t, 180, env(t, .55 * k, .001, .22, .5), .22, "sine", 58); for (let i = 0; i < 70; i++) { const u = rnd() ** 1.8; chip(t + .01 + u * 2.6, rnd(1500, 7600), rnd(.03, .16) * k * (1 - u * .75), rnd(.06, .5), 1.1, rnd(-.9, .9)); } },
   /** and time stands nearly still */
   slow: (t, k) => { tone(t, 98, env(t, .20 * k, .02, 4.5, .7), 4.5, "sine", 46); for (const [m, v] of [[74, .018], [81, .014], [86, .010], [93, .005]]) { const h = env(t + .2, v * k, .8, 6, 1.4, .5); tone(t + .2, midi(m), h, 6.8); tone(t + .2, midi(m), h, 6.8, "sine", midi(m), 7); } for (let i = 0; i < 22; i++) chip(t + rnd(.3, 5), rnd(1200, 3600), rnd(.008, .03) * k, rnd(.5, 1.4), 1.4, rnd(-.9, .9)); },
-  shard: (t, k) => { const m = from([74, 76, 78, 81, 83, 86]); chip(t, midi(m + 12), .11 * k, .9, 1.3, rnd(-.4, .4)); glass(t + .02, midi(m), .05 * k, 2.2, 1.3); },
+  shard: (t, k) => { const m = from([74, 76, 78, 81, 83, 86]); chip(t, midi(m + 12), .15 * k, .9, 1.3, rnd(-.4, .4)); glass(t + .02, midi(m), .05 * k, 2.2, 1.3); },
   /** all pieces go home, and gold runs into the gaps */
   mend: (t, k) => { for (let i = 0; i < 40; i++) { const u = i / 40; chip(t + 2.2 * u ** .7, rnd(1600, 5200), .022 * k * (.4 + u), .12, 1, rnd(-.9, .9) * (1 - u)); } gust(t, .12 * k, 1.9, .6, 300, 2600, 700, .7); pad(t + 1.6, [50, 57, 62, 66, 69, 74], .034 * k, .8, 5, .05); [74, 78, 81, 86, 90, 93, 98].forEach((m, i) => glass(t + 2.2 + i * .11, midi(m), .040 * k, 3, 1.4, -.5 + i * .16)); },
 
@@ -112,14 +114,14 @@ const S: Record<string, (t: number, k: number) => void> = {
   puff: (t, k) => { gust(t, .42 * k, .14, .55, 260, 760, 180, .55); hiss(t, env(t, .30 * k, .12, .5, .4), .7, "lowpass", 260, .7, 120, brown); chip(t + .7, 1480, .02 * k, 1.4, 1.5); },
   moon: (t, k) => { pad(t, [42, 49, 54, 61, 66], .030 * k, 2, 8, .3); [78, 85, 90].forEach((m, i) => glass(t + 1.4 + i * .8, midi(m), .024 * k, 4, 1.5, -.3 + i * .3)); },
   /** here, and there */
-  answer: (t, k) => { glass(t, midi(78), .09 * k, 2, 1.2, -.8); glass(t + .16, midi(85), .05 * k, 2, 1.2, -.8); glass(t + 1.0, midi(85), .07 * k, 2.2, 1.3, .8); glass(t + 1.16, midi(90), .045 * k, 2.4, 1.3, .8); }, splash: (t, k) => { for (let i = 0; i < 7; i++) { const f = rnd(420, 1100); tone(t + i * .05, f, env(t + i * .05, .06 * k, .004, .08, .8, 1, rnd(-.5, .5)), .09, "sine", f * 1.6); } },
+  answer: (t, k) => { glass(t, midi(78), .09 * k, 2, 1.2, -.8); glass(t + .16, midi(85), .05 * k, 2, 1.2, -.8); glass(t + 1.0, midi(85), .07 * k, 2.2, 1.3, .8); glass(t + 1.16, midi(90), .045 * k, 2.4, 1.3, .8); }, splash: (t, k) => { for (let i = 0; i < 7; i++) { const f = rnd(420, 1100); tone(t + i * .05, f, env(t + i * .05, .11 * k, .004, .08, .8, 1, rnd(-.5, .5)), .09, "sine", f * 1.6); } },
 
   // two mirrors face to face
   tunnel: (t, k) => { for (let i = 0; i < 26; i++) { const v = .13 * k * .86 ** i; chip(t + i * .30, 1244.5 * (1 - i * .004), v, .9, 1 + i * .04, i % 2 ? .75 : -.75); if (i < 12) glass(t + i * .30, 622.3, v * .3, 1.4, 1.4, i % 2 ? .6 : -.6); } pad(t, [39, 51, 58, 63], .024 * k, 2.6, 7, .3); },
   pass: (t, k) => { const i = Math.max(0, Math.round(k)) % 10, m = [63, 65, 67, 70, 72, 75, 72, 77, 79, 82][i]; pluck(t, m, .080, 2.6, 1, i % 2 ? .5 : -.5); pluck(t + .10, m + 7, .045, 2.2, 1.1, i % 2 ? .2 : -.2); chip(t + .02, midi(m + 24), .014, .8, 1.4); },
   // and then it is day
   sun: (t, k) => { pad(t, [38, 50, 57, 62, 66, 69, 74], .036 * k, 1.8, 7, .07); gust(t, .05 * k, 1.8, 2.4, 700, 3400, 1200, .7); [74, 78, 81, 86, 90, 93].forEach((m, i) => pluck(t + .7 + i * .22, m, .05 * k, 2.8, 1.2, -.5 + i * .2)); },
-  harp: (t, k) => { const i = Math.max(0, Math.min(SCALE.length - 1, Math.round(k))); pluck(t, SCALE[i], .13, 2.2, 1, -.5 + i * .08); pluck(t + .05, SCALE[i] + 12, .025, 1.6, 1.2, .4); }, plink: (t, k) => { const m = midi([74, 78, 81, 86, 83, 78, 90, 81][turn++ % 8]); chip(t, m * 2, .08 * k, .6, 1.2, rnd(-.3, .3)); glass(t + .02, m, .05 * k, 1.8, 1.3); }, flare: (t, k) => { gust(t, .16 * k, .06, .4, 300, 1100, 300, .7); [81, 86, 90].forEach((m, i) => glass(t + .04 + i * .06, midi(m), .035 * k, 1.8, 1.2)); },
+  harp: (t, k) => { const i = Math.max(0, Math.min(SCALE.length - 1, Math.round(k))); pluck(t, SCALE[i], .13, 2.2, 1, -.5 + i * .08); pluck(t + .05, SCALE[i] + 12, .025, 1.6, 1.2, .4); }, plink: (t, k) => { const m = midi([74, 78, 81, 86, 83, 78, 90, 81][turn++ % 8]); chip(t, m * 2, .13 * k, .6, 1.2, rnd(-.3, .3)); glass(t + .02, m, .085 * k, 1.8, 1.3); }, flare: (t, k) => { gust(t, .24 * k, .06, .4, 300, 1100, 300, .7); [81, 86, 90].forEach((m, i) => glass(t + .04 + i * .06, midi(m), .035 * k, 1.8, 1.2)); },
 };
 /** says whether something could be heard */
 export function play(name: string, k = 1, after = 0) { if (!ctx || muted || ctx.state !== "running") return false; try { S[name]?.(ctx.currentTime + .012 + after, k); return true; } catch { return false; } }
@@ -153,7 +155,7 @@ export function air(n: { hall: number; wind: number; birds: number; night: numbe
   // a wick crackles now and then
   if (n.flame > .3 && t > snap) { snap = t + rnd(.5, 3.4); hiss(t + .02, env(t + .02, rnd(.012, .05) * n.flame, .001, .006, .5, 1, rnd(-.2, .2)), .008, "bandpass", rnd(1800, 4200), 1); }
   if (n.hall > .3 && t > rings) { rings = t + rnd(2.5, 8); chip(t + .05, midi(from(SCALE) + 24), .012 * n.hall, 1.2, 1.6, rnd(-.9, .9)); }
-  if (n.birds > .04 && t > sings) { sings = t + rnd(1.1, 4.2) / (.30 + n.birds); from(BIRDS)(t + .05, (.020 + .034 * n.birds) * rnd(.5, 1), rnd(-.85, .85)); }
+  if (n.birds > .04 && t > sings) { sings = t + rnd(1.1, 4.2) / (.30 + n.birds); from(BIRDS)(t + .05, (.05 + .10 * n.birds) * rnd(.5, 1), rnd(-.85, .85)); }
 }
 /** everything that still sounds goes away softly */
 export function hushAll() { if (!ctx) return; const o = out, now = ctx.currentTime; o.gain.setTargetAtTime(0, now, .12); setTimeout(() => { if (ctx) o.gain.setTargetAtTime(muted ? 0 : LOUD, ctx.currentTime, .05); }, 900); }

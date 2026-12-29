@@ -18,7 +18,7 @@ export function measure(W: number, HH: number, top: number, foot: number): Plan 
     const cell = Math.min((W - 8) / 4, 172, (HH - top - foot) * .152), rows = 2 * TALL * cell; scale = Math.min(W / 2.70, (HH - top - foot - rows) / (TOP - BASE)); const s = cell / scale, rest = Math.max(0, HH - top - foot - rows - (TOP - BASE) * scale), gap = Math.min(rest * .24, 22) / scale;
     for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) cells.push({ x: (c - 1.5) * Math.min(s * 1.12, ((W / scale) * .985) / 4), foot: BASE - gap * (r + .6) - r * TALL * s - 1.10 * s, s }); high = TOP + (top + (rest - gap * scale * 1.6) * .52) / scale;
   } else {
-    scale = Math.min((HH - top - foot) / (TOP - BASE), W / 2 / (SIDE + 1.27)); const half = W / 2 / scale, s = Math.min(.895, (half - SIDE - .03) / 2), gap = Math.min(.16, (half - SIDE - 2 * s) / 3), y0 = .37, room = ABOVE - .05 - y0, up = Math.min(.12, (room - 2 * TALL * s) / 3); high = TOP + (top + Math.max(0, HH - top - foot - (TOP - BASE) * scale) * .5) / scale;
+    scale = Math.min((HH - top - foot) / (TOP - BASE), W / 2 / (SIDE + 1.27)); const half = W / 2 / scale, s = Math.min(.895, (half - SIDE - .21) / 2), gap = Math.min(.16, (half - SIDE - 2 * s) / 3), y0 = .37, room = ABOVE - .05 - y0, up = Math.min(.12, (room - 2 * TALL * s) / 3); high = TOP + (top + Math.max(0, HH - top - foot - (TOP - BASE) * scale) * .5) / scale;
     for (let r = 0; r < 2; r++) for (const c of [-2, -1, 1, 2]) cells.push({ x: Math.sign(c) * (SIDE + gap + (Math.abs(c) - .5) * s + (Math.abs(c) - 1) * gap), foot: y0 + (room - 2 * TALL * s - up) / 2 + (1 - r) * (TALL * s + up) + .26 * s, s });
   }
   return { cells, half: W / 2 / scale, high, low: high - HH / scale, scale, stacked, key: `${W}x${HH}x${Math.round(top)}` };

@@ -55,13 +55,14 @@ const ON: Partial<Record<Leg, Cue[]>> = {
   magic: [[.02, "in", .7], [.30, "swing", .8, 6], [.435, "beam", 1, [8, 60, 8]], [.635, "find", 1, [10, 80, 10, 80, 14]]],
   kaleido: [[.02, "in", .7], [.13, "beads", .8, 8], [.20, "star", .7], [.36, "star", 1, 10], [.52, "star", .8, 8], [.70, "face", 1, [12, 70, 12]]],
   garba: [[.02, "in", .7], [.05, "garba", 1, [8, 460, 6, 460, 8, 460, 6]], [.395, "catch", 1, 10], [.565, "catch", .9, 10], [.76, "find", 1, [12, 70, 12]]],
-  break: [[.02, "in", .7], [.108, "crack", 1, [40, 30, 20, 30, 12, 40, 8]], [.135, "slow", 1], [.50, "heart", .8, [12, 180, 10]], [.685, "mend", 1, [5, 90, 5, 90, 6, 90, 7, 90, 9]], [.80, "whole", .8, [16, 80, 12]]],
+  break: [[.02, "in", .7], [.108, "crack", .78, [40, 30, 20, 30, 12, 40, 8]], [.135, "slow", 1], [.50, "heart", .8, [12, 180, 10]], [.685, "mend", 1, [5, 90, 5, 90, 6, 90, 7, 90, 9]], [.80, "whole", .8, [16, 80, 12]]],
   moon: [[.128, "puff", 1, 14], [.20, "moon", 1], [.70, "answer", .8, [8, 700, 8]]],
   endless: [[.015, "tunnel", 1, [6, 300, 5, 300, 4]], ...Array.from({ length: row.length }, (_, i): Cue => [PASS[0] + ((PASS[1] - PASS[0]) * (i + .62)) / row.length, "pass", i, 6]), [.945, "breath", .8]],
   morning: [[.09, "sun", 1, [5, 200, 6, 200, 7, 200, 9]], [.40, "rise", .5], [.67, "find", .8]],
 };
 const cue = (id: Leg, a: number, b: number) => { for (const [at, n, k, z] of ON[id] ?? []) if (a < at && b >= at) { play(n, k); if (z) shake(z); } };
-export const cues = ON;
+/** for listening to it without looking */
+export const cues: Record<string, Cue[]> = { start: CUES, ...ON };
 
 /** one picture: what has to be seen now */
 function scene(dt: number): Look | null {

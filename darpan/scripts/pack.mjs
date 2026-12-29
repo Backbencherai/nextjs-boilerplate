@@ -1,19 +1,19 @@
-// Builds the whole garden into ONE file: npm run build:single
+// Builds the whole hall into ONE file: npm run build:single
 //
-// The page can be used while it is still arriving. First comes the misted glass with the fonts of the first page, then the
-// styles and the program, and after that every picture, one after another, in the order in which the story needs them
+// The page can be used while it is still arriving. First comes the dark with the match and the fonts of the first page, then
+// the styles and the program, and after that every picture, one after another, in the order in which the story needs them
 // (scripts/order.json). Each one is a piece of text inside a <script type="text/pack">; as soon as the browser
 // has read one, whoever waits for it gets it.
 //
-//   node scripts/pack.mjs [--debug] [--out file.html]      --debug leaves window.__dw in, for tests
+//   node scripts/pack.mjs [--debug] [--out file.html]      --debug leaves window.__dp in, for tests
 import { build } from "vite";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), ".."), pub = join(root, "public"), debug = process.argv.includes("--debug");
-const at = process.argv.indexOf("--out"), out = at > 0 ? process.argv[at + 1] : join(root, "dew.html");
-const MIME = { ".webp": "image/webp", ".woff2": "font/woff2", ".mp3": "audio/mpeg", ".json": "application/json" };
+const at = process.argv.indexOf("--out"), out = at > 0 ? process.argv[at + 1] : join(root, "darpan.html");
+const MIME = { ".webp": "image/webp", ".jpg": "image/jpeg", ".woff2": "font/woff2", ".mp3": "audio/mpeg", ".json": "application/json" };
 const b64 = (path) => readFileSync(join(pub, path)).toString("base64"), uri = (path) => `data:${MIME[extname(path)]};base64,${b64(path)}`;
 const kb = (n) => `${Math.round(n / 1024)} KB`;
 
@@ -29,16 +29,17 @@ const files = (Array.isArray(res) ? res : [res]).flatMap((r) => r.output), app =
 if (more.length) throw new Error(`the program fell apart into pieces: ${more.map((f) => f.fileName).join(", ")}`);
 const js = app.code.replace(/<\/(script)/gi, "<\\/$1").replace(/<!--/g, "<\\!--");
 
-let html = readFileSync(join(root, "index.html"), "utf8");
+// the first page borrows its fire from the same file as the program (vite.config.ts does the same)
+let html = readFileSync(join(root, "index.html"), "utf8").replace(/\/\*(\w+\.glsl)\*\//g, (_, f) => readFileSync(join(root, "src/world", f), "utf8").replace(/\/\/.*$/gm, "").replace(/\s*\n\s*/g, ""));
 // the first page brings its fonts along; the styles only have to bring the others
 const known = [...html.matchAll(/@font-face\{font-family:([^;]+);[^}]*src:url\(([^)]+)\)/g)].map((m) => m[2]);
 const styles = css.replace(/@font-face\s*\{[^}]*\}/g, (rule) => (known.some((f) => rule.includes(f)) ? "" : rule)).replace(/url\((["']?)(\/fonts\/[^)"']+)\1\)/g, (_, q, path) => `url(${uri(path)})`);
 
-// OPENS: everything before it is needed for the night behind the glass. A song of one's own comes right behind that
-const order = JSON.parse(readFileSync(join(root, "scripts/order.json"), "utf8")), OPENS = "/garden/leaf-dawn.webp"; if (existsSync(join(pub, "music.mp3"))) order.splice(order.indexOf(OPENS), 0, "/music.mp3");
+// OPENS: everything up to it is needed before the match can be struck. A song of one's own comes right behind that
+const order = JSON.parse(readFileSync(join(root, "scripts/order.json"), "utf8")), OPENS = "/photos/014.webp"; if (existsSync(join(pub, "music.mp3"))) order.splice(order.indexOf(OPENS) + 1, 0, "/music.mp3");
 const missing = order.filter((p) => !existsSync(join(pub, p))); if (missing.length) throw new Error(`not there: ${missing.join(", ")}`);
 if (new Set(order).size !== order.length) throw new Error("something is in the order twice");
-const left = ["art", "garden", "sky", "photos"].flatMap((d) => readdirSync(join(pub, d)).map((f) => `/${d}/${f}`)).filter((p) => !order.includes(p));
+const left = ["art", "photos"].flatMap((d) => readdirSync(join(pub, d)).map((f) => `/${d}/${f}`)).filter((p) => !order.includes(p));
 if (left.length) console.log(`left out, nobody asks for them: ${left.join(" ")}`);
 
 const keeper = `(function(){
@@ -51,9 +52,9 @@ end:function(){over=true;wait.forEach(function(r){r(null)});wait.clear();documen
 })();`;
 
 const cut = (from, to) => { if (!html.includes(from)) throw new Error(`index.html has changed: ${from.slice(0, 60)}`); html = html.replace(from, () => to); }, piece = (p) => `<script type="text/pack" data-path="${p}">${b64(p)}</script><script>__pack.next()</script>`;
-html = html.replace(/url\((\/fonts\/[^)]+)\)/g, (_, p) => `url(${uri(p)})`); cut('src="/first.webp"', `src="${uri("/first.webp")}"`);
+html = html.replace(/url\((\/fonts\/[^)]+)\)/g, (_, p) => `url(${uri(p)})`);
 cut('<script type="module" src="/src/main.tsx"></script>', `<script>${keeper}</script>\n<style>${styles}</style>\n<script>${js}</script>\n${order.map(piece).join("\n")}\n<script>__pack.end()</script>`);
 const rest = html.replace(/data:[^)"']+|<script type="text\/pack"[\s\S]*?<\/script>/g, "").match(/(?:src|srcset|href)="\/[^"]+"|url\(["']?\/[^)]+\)/g); if (rest) throw new Error(`still points outside: ${rest.join(" ")}`);
 writeFileSync(out, html);
 const where = (p) => html.indexOf(`data-path="${p}"`);
-console.log(`${out}: ${kb(html.length)} (first page after ${kb(html.indexOf("(function(){\nvar text"))}, program after ${kb(where(order[0]))}, the night is there after ${kb(where(OPENS))}, ${order.length} files)`);
+console.log(`${out}: ${kb(html.length)} (first page after ${kb(html.indexOf("(function(){\nvar text"))}, program after ${kb(where(order[0]))}, the match can be struck after ${kb(where(OPENS))}, ${order.length} files)`);
