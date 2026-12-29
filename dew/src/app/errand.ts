@@ -1,0 +1,1 @@
+export type Errand = { /** what the first page says */ line: string; /** the short way there, without the film */ to?: string; /** nobody has to press anything */ now?: boolean; /** whose hands it is in now, if that is known */ who?: string; torn?: boolean; run?: () => void };

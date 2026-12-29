@@ -4,7 +4,8 @@
 # personal photos and the song: never committed (this repository is public)
 /public/photos/
 /public/music.mp3
-/dewuu-express*.html
+/dew*.html
 /preview*
 __pycache__
 /studio/out/
+/public/fonts/try/

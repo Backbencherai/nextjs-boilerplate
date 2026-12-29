@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Dew</title>
+<style>
+@font-face{font-family:"Instrument Serif";src:url(/fonts/serif.woff2) format("woff2");font-display:block}
+@font-face{font-family:"Instrument Serif";font-style:italic;src:url(/fonts/italic.woff2) format("woff2");font-display:block}
+@font-face{font-family:"Instrument Sans";font-weight:400 700;src:url(/fonts/sans.woff2) format("woff2");font-display:block}
+@font-face{font-family:Line;src:url(/fonts/line.woff2) format("woff2");font-display:block}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#0b1a16;font:450 16px/1.45 "Instrument Sans",system-ui,sans-serif}button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}#fi{position:fixed;inset:0;z-index:5}
+</style></head><body><canvas id="c"></canvas><div id="ui"></div><section id="fi"></section>
+<script>
+(function(){var done,F=window.__first={state:"make",touched:false,straight:false,on:null,begun:new Promise(function(r){done=r}),live:function(){F.state="wait"},away:function(){F.state="gone";document.getElementById("fi").remove()},tell:function(){}};document.getElementById("fi").addEventListener("click",function(){F.touched=true;if(F.on)F.on("touch",1);done()})})();
+</script><script type="module" src="/src/main.tsx"></script></body></html>

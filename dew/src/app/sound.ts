@@ -1,0 +1,1 @@
+export const unlock = () => {}, sleep = (_: boolean) => {}, heard = (f: () => void) => f(), mute = (_: boolean) => {}, hushAll = () => {}, play = (_n: string, _k = 1, _w = 0) => {}, air = (_: Record<string, number>) => {};
