@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   description: "Sports Infrastructure India (SII) plans, designs, builds and helps operate sports courts, turfs, arenas, clubhouses, gyms and play areas across India. Based in Mumbai.",
   openGraph: { siteName: site.name, type: "website", locale: "en_IN", images: ["/img/share.jpg"] },
 };
-export const viewport: Viewport = { themeColor: "#0a1b33" };
+export const viewport: Viewport = { themeColor: "#0a1b33", width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (

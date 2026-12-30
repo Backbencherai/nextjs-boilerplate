@@ -301,7 +301,9 @@ export function CourtScene({ sport, night, overhead, className }: CourtSceneProp
     addEventListener("pointercancel", up);
 
     const target = new THREE.Vector3(), size = new THREE.Vector2(1, 1);
-    let raf = 0, last = 0, clock = 0, visible = true, up01 = 0, drawn = false;
+    let raf = 0, last = 0, prev = 0, clock = 0, visible = true, up01 = 0, drawn = false;
+    let follow = 0, slow = 0, quality = 0;
+    const focus = new THREE.Vector3();
 
     const frame = (now: number) => {
       raf = 0;
@@ -367,10 +369,18 @@ export function CourtScene({ sport, night, overhead, className }: CourtSceneProp
       const portrait = camera.aspect < 1;
       const yaw = az * (1 - u);
       const elev = THREE.MathUtils.lerp(portrait ? 0.42 : 0.25, Math.PI / 2 - 0.001, u);
-      const near = portrait ? 38 : 28;
+      // Like a broadcast: a wide shot, then a slow push in that tracks the ball.
+      const beat = clock % 17;
+      const closeUp = !still && !drag && current.ball && !old && beat > 7 && beat < 15 ? 1 - u : 0;
+      follow += (closeUp - follow) * ease(1.1);
+      if (current.ball) focus.lerp(current.ball.position, ease(1.6));
+      const near = THREE.MathUtils.lerp(portrait ? 38 : 28, portrait ? 21 : 15, follow);
       const flat = Math.max(20 / Math.tan(THREE.MathUtils.degToRad(16)), 30 / (2 * Math.tan(THREE.MathUtils.degToRad(16)) * camera.aspect)) * (portrait ? 1 : 0.7);
       const dist = THREE.MathUtils.lerp(near, flat, u);
       target.set(0, THREE.MathUtils.lerp(portrait ? 4.6 : 3.3, 0, u), 0);
+      target.x += focus.x * 0.85 * follow;
+      target.z += focus.z * 0.85 * follow;
+      target.y -= (portrait ? 1.6 : 1.5) * follow;
       camera.position.set(Math.sin(yaw) * Math.cos(elev), Math.sin(elev), Math.cos(yaw) * Math.cos(elev)).multiplyScalar(dist).add(target);
       if (u < 0.001) camera.position.y = Math.max(camera.position.y - 1.6, 2);
       else camera.position.y -= 1.6 * (1 - u);
@@ -386,6 +396,16 @@ export function CourtScene({ sport, night, overhead, className }: CourtSceneProp
         camera.setViewOffset(size.x, size.y, 0, -size.y * 0.1 * u, size.x, size.y);
       }
       renderer.render(scene, camera);
+      // Trades sharpness, then shadows, for smoothness on devices that can't keep up.
+      const took = now - prev;
+      prev = now;
+      slow = took > 30 && took < 400 ? slow + 1 : Math.max(0, slow - 0.5);
+      if (slow > 45 && quality < 3) {
+        slow = 0;
+        quality++;
+        if (quality < 3) renderer.setPixelRatio(quality === 1 ? Math.min(1.25, renderer.getPixelRatio()) : 0.9);
+        else masts.forEach((m) => { m.spot.castShadow = false; });
+      }
       if (!still || Math.abs(want - up01) > 0.002) invalidate();
     };
     const invalidate = () => { if (!raf && visible) raf = requestAnimationFrame(frame); };
