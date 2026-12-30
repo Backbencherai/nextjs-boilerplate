@@ -23,6 +23,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en-IN" className={archivo.variable} suppressHydrationWarning>
       <body>
         <script dangerouslySetInnerHTML={{ __html: introGuard }} />
+        <noscript><style>{".hero,.build{height:auto}.layers{display:block}.layers li{opacity:1}.hero-bar .tabs,.lights,.designer,.planner,.enquiry,.chat-fab{display:none}"}</style></noscript>
         <a className="skip" href="#main">Skip to content</a>
         <ChatProvider>
           <Header />

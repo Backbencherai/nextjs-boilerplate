@@ -48,7 +48,7 @@ export function Hero() {
         <CourtScene sport={sport} night={night} overhead={overhead} onPlayed={played} onFlat={setFlat} eager className="hero-scene" />
         <div className="hero-copy">
           <h1 aria-label="We build where India plays.">{"We build where India plays.".split(" ").map((w, n) => <span key={n} aria-hidden="true"><span style={{ animationDelay: `${n * 80}ms` }}>{w} </span></span>)}</h1>
-          <p>Sports court, turf, arena and clubhouse construction across India. One team from the first site visit to opening day, and after it.</p>
+          <p>Sports court, turf, arena and clubhouse construction across India. One team from the first site visit to opening day, and after it.</p>
           <div className="row">
             <ChatButton className="btn ball">Start a project</ChatButton>
             <a className="btn ghost" href="#planner">See what fits your plot</a>

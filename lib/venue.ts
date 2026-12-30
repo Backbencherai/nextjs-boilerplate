@@ -133,9 +133,9 @@ void main(){
   float who=floor(b*8.);if(c>.5)u=1.-u;
   vec2 t=vec2((who+clamp(u,.03,.97))/8.,(3.-pose+clamp(v-bob,.004,.985))/4.);
   vec4 k=texture2D(map,t);if(k.a<.42)discard;
-  vec3 shirt=d<.36?homeA:d<.52?homeB:d<.64?vec3(.8):d<.72?vec3(.05,.12,.4):d<.79?vec3(.5,.04,.05):d<.86?vec3(.03,.03,.04):d<.93?vec3(.06,.35,.2):vec3(.75,.45,.05);
+  vec3 shirt=d<.36?homeA:d<.52?homeB:d<.6?vec3(.5,.52,.55):d<.72?vec3(.05,.12,.4):d<.79?vec3(.5,.04,.05):d<.86?vec3(.03,.03,.04):d<.93?vec3(.06,.35,.2):vec3(.75,.45,.05);
   vec3 skin=mix(vec3(.12,.055,.03),vec3(.42,.22,.13),a*a),legs=mix(vec3(.02,.03,.07),vec3(.2,.17,.13),step(.7,c));
-  col=(shirt*k.r+skin*k.g+legs*k.b)*1.55*(.8+.35*c)+vec3(.006);
+  col=(shirt*k.r+skin*k.g*1.3+legs*k.b)*1.55*(.8+.35*c)+vec3(.006);
  }else{
   // An empty seat: a rounded back over a folded base.
   vec2 q=vec2(abs(u-.5),v);if(q.x>.4||q.y>.26||length(max(q-vec2(.3,.2),0.)*vec2(1.,2.))>.1)discard;

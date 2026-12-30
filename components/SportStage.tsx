@@ -19,7 +19,7 @@ export function SportStage({ sport, children }: { sport: Sport; children: React.
         <CourtScene sport={sport} night={night} overhead={overhead} onFlat={setFlat} eager className="hero-scene" />
         <div className="hero-copy">{children}</div>
         <div className="hero-bar">
-          <p className="bug"><b>{flat ? "To scale" : "Live 3D"}</b><span>{sport.name}</span><span>{sport.size[0]} × {sport.size[1]} m</span></p>
+          <p className="bug"><b>{flat ? "Size" : "Live 3D"}</b><span>{sport.name}</span><span>{sport.size[0]} × {sport.size[1]} m</span></p>
           {!flat && <>
             <button className="lights" role="switch" aria-checked={plan} onClick={() => { overhead.current = plan ? 0 : 1; setPlan(!plan); dispatchEvent(new Event("scroll")); }}><i /> From above</button>
             <button className="lights" role="switch" aria-checked={night} onClick={() => setNight(!night)}><i /> Floodlights</button>

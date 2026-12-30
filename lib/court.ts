@@ -298,7 +298,8 @@ export function openCourt(el: HTMLElement, now: { current: Live }, { overhead, a
     const took = stamp - prev;
     prev = stamp;
     // The worse it is, the sooner it reacts. If even the lightest version crawls, the picture is the better view.
-    slow = took > 28 && took < 1500 ? slow + Math.min(took / 28, 12) : Math.max(0, slow - 0.5);
+    // (Phones saving battery are held to 30 frames a second on purpose. That is fine, and no reason to blur the picture.)
+    slow = took > (quality ? 40 : 28) && took < 1500 ? slow + Math.min(took / 28, 12) : Math.max(0, slow - 0.5);
     if (quality === 4) { if (slow > 160 && took > 90 && !still) fail("too slow"); }
     else if (slow > 45) {
       slow = 0;

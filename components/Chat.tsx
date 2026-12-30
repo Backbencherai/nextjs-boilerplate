@@ -125,11 +125,11 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   return (
     <Ctx.Provider value={value}>
       {children}
-      <div className="quick" role="group" aria-label="Contact us">
+      <nav className="quick" aria-label="Contact us">
         <a href={`tel:${site.phones[0].replace(/[^+\d]/g, "")}`}>Call</a>
         {site.whatsapp && <a href={channels(briefText({}))[0].href} target="_blank" rel="noreferrer">WhatsApp</a>}
         <button onClick={() => (open ? close() : show())} aria-expanded={open} aria-controls="chat">{open ? "Close" : "Chat"}</button>
-      </div>
+      </nav>
       <button className="chat-fab" onClick={() => (open ? close() : show())} aria-expanded={open} aria-controls="chat">
         {open ? "Close" : "Chat with us"}
       </button>

@@ -52,7 +52,7 @@ function shatter() {
 }
 
 /** What the screen looked like at the moment of impact, for the broken pieces to carry away. */
-function snapshot(el: HTMLElement) {
+function snapshot(el: HTMLElement, ball: HTMLCanvasElement) {
   const w = innerWidth, h = innerHeight, k = Math.min(1, 1600 / Math.max(w, h)) * Math.min(devicePixelRatio, 1.5), c = document.createElement("canvas"), g = c.getContext("2d")!;
   c.width = w * k; c.height = h * k;
   g.scale(k, k);
@@ -68,6 +68,7 @@ function snapshot(el: HTMLElement) {
     const f = b.width / (g.measureText(s.textContent!).width || 1);
     g.save(); g.translate(b.left + b.width / 2, b.top + b.height / 2 + size * 0.35); g.scale(f, 1); g.fillText(s.textContent!, 0, 0); g.restore();
   });
+  g.drawImage(ball, 0, 0, w, h);
   const t = new THREE.CanvasTexture(c);
   t.generateMipmaps = false;
   t.minFilter = THREE.LinearFilter;
@@ -126,7 +127,10 @@ export function kickoff(el: HTMLElement, host: HTMLElement, ready: () => boolean
       ball.rotation.set(t * 5.6, t * 2.2, 0.4);
     } else {
       if (!el.dataset.hit) {
-        pane.uniforms.map.value = snapshot(el);
+        // Seen through the glass until the glass goes: the ball is part of the picture that breaks.
+        ball.position.set(0, 0, -near);
+        renderer.render(scene, camera);
+        pane.uniforms.map.value = snapshot(el, renderer.domElement);
         glass.visible = true;
         el.dataset.hit = "true";
         on.hit();

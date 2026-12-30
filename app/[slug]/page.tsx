@@ -18,6 +18,13 @@ const find = (path: string) => {
   return key ? { key, sport: sports.find((s) => s.slug === key), guide: guides[key] } : null;
 };
 
+/** What we build for each sport, where the page isn't one of the longer guides. */
+const built: Record<string, string> = {
+  cricket: "Cricket ground", volleyball: "Volleyball court", hockey: "Hockey turf", "athletics-track": "Athletics track", futsal: "Futsal court",
+  handball: "Handball court", kabaddi: "Kabaddi court", squash: "Squash court", "skating-rink": "Skating rink",
+};
+const titleOf = (slug: string, name: string) => built[slug] ?? name;
+
 export const dynamicParams = false;
 export const generateStaticParams = () => all.map((k) => ({ slug: pathOf(k).slice(1, -1) }));
 
@@ -29,8 +36,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const alternates = { canonical: pathOf(hit.key) };
   if (g) return { title: { absolute: g.title }, description: g.description, alternates };
   return {
-    title: `${s!.name} Construction in India: Size and Surfaces`,
-    description: `${s!.name}: ${s!.size[0]} × ${s!.size[1]} m, run-off, surface options and how the ground is built. ${s!.note}`,
+    title: `${titleOf(s!.slug, s!.name)} construction in India`,
+    description: `${titleOf(s!.slug, s!.name)}, ${s!.size[0]} × ${s!.size[1]} m: surfaces and construction. ${s!.note}`,
     alternates,
   };
 }
@@ -56,7 +63,7 @@ export default async function SportPage({ params }: Props) {
     <main id="main">
       {s ? (
         <SportStage sport={s}>
-          <h1>{g?.h1 ?? s.name}</h1>
+          <h1>{g?.h1 ?? `${titleOf(s.slug, s.name)} construction`}</h1>
           <p>{s.note}</p>
           <ChatButton brief={{ sport: s.name }}>Get a quote</ChatButton>
         </SportStage>
