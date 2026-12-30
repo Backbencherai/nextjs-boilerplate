@@ -167,6 +167,24 @@ export function buildKit(sport: Sport, s: number) {
       for (let z = -6; z <= 6; z++) add(new THREE.BoxGeometry(17, 0.002, 0.015), seam, 0, 0.003, z, false);
       break;
     }
+    case "skating": {
+      // A rounded barrier, open at one side for the gate.
+      const rail = mat("#eef1f0", 0.4), base = mat("#c8f03c", 0.5), pts: [number, number][] = [];
+      for (let i = 0; i <= 24; i++) pts.push([10.3 + Math.sin((i / 24) * Math.PI) * 10.3, -Math.cos((i / 24) * Math.PI) * 10.3]);
+      const ring = [...pts, ...pts.map(([x, z]): [number, number] => [-x, -z])];
+      ring.forEach(([x, z], i) => {
+        const [x2, z2] = ring[(i + 1) % ring.length], len = Math.hypot(x2 - x, z2 - z);
+        const wall = new THREE.Mesh(new THREE.BoxGeometry(len + 0.05, 0.75, 0.08), rail), kick = new THREE.Mesh(new THREE.BoxGeometry(len + 0.05, 0.2, 0.1), base);
+        for (const [m, y] of [[wall, 0.55], [kick, 0.1]] as const) {
+          m.position.set((x + x2) / 2, y, (z + z2) / 2);
+          m.rotation.y = -Math.atan2(z2 - z, x2 - x);
+          m.castShadow = true;
+          g.add(m);
+        }
+        rod([x, 0.9, z], [x2, 0.9, z2], 0.04, steel);
+      });
+      break;
+    }
     case "squash": {
       const wall = mat("#eceeea", 0.6), red = mat("#b3262b"), X = 4.875, Z = 3.2, gl = glass();
       add(new THREE.BoxGeometry(0.2, 5.6, 6.6), wall, -X - 0.1, 2.8, 0).receiveShadow = true;

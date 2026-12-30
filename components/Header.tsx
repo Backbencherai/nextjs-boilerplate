@@ -23,7 +23,7 @@ export function Header() {
       <Link href="/" className="mark">{site.name}</Link>
       <nav aria-label="Main">
         <Link href="/#sports">Sports</Link>
-        <Link href="/#build-up">Surfaces</Link>
+        <Link href="/#surfaces">Surfaces</Link>
         <Link href="/#planner">Plot planner</Link>
         <Link href="/#contact">Contact</Link>
       </nav>

@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { pathOf } from "@/lib/guides";
 import { sports } from "@/lib/sports";
 import { ChatButton } from "./Chat";
 
@@ -49,8 +50,8 @@ export function Hero() {
       <div className="hero-pin" onPointerDown={() => { touched.current = true; }}>
         <CourtScene sport={sport} night={night} overhead={overhead} className="hero-scene" />
         <div className="hero-copy">
-          <h1>Every game starts with the ground.</h1>
-          <p>Courts, pitches and tracks for {sports.length} sports, planned to the millimetre and built from the soil up.</p>
+          <h1>We build where India plays.</h1>
+          <p>Sports court, turf, arena and clubhouse construction across India. One team from the first site visit to opening day, and after it.</p>
           <div className="row">
             <ChatButton>Start a project</ChatButton>
             <a className="btn ghost" href="#planner">See what fits your plot</a>
@@ -59,7 +60,7 @@ export function Hero() {
         <div className="hero-plan" aria-hidden={!plan}>
           <h2>{sport.name}</h2>
           <dl>{sport.facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
-          <Link href={`/sports/${sport.slug}`} tabIndex={plan ? 0 : -1}>Full {sport.name.toLowerCase()} guide</Link>
+          <Link href={pathOf(sport.slug)} tabIndex={plan ? 0 : -1}>Full {sport.name.toLowerCase()} guide</Link>
         </div>
         <div className="hero-bar">
           <div className="tabs" ref={tabs} role="group" aria-label="Choose a sport">

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef } from "react";
+import { pathOf } from "@/lib/guides";
 import type { Sport } from "@/lib/sports";
 import { CourtPlan } from "./CourtPlan";
 
@@ -18,7 +19,7 @@ export function Mosaic({ list }: { list: Sport[] }) {
     <ul className="mosaic" ref={ref}>
       {list.map((s) => (
         <li key={s.slug} style={{ background: s.colors.apron }}>
-          <Link href={`/sports/${s.slug}`}>
+          <Link href={pathOf(s.slug)}>
             <CourtPlan sport={s} />
             <span><b>{s.name}</b>{s.size[0]} × {s.size[1]} m</span>
           </Link>

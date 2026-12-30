@@ -79,6 +79,17 @@ function cast(s: Sport): Player[] {
       })),
       ...[-2.6, 0, 2.6].map((y) => p(0, -5.4, y, [], "none", 0)),
     ];
+    case "skating": return Array.from({ length: 7 }, (_, i): Player => ({
+      ...p((i % 2) as 0 | 1, 0, 0),
+      path: (t) => {
+        // Round the oval: two 20 m straights joined by half circles.
+        const r = 6.4 + (i % 3) * 1.1, lap = 40 + 2 * Math.PI * r, half = lap / 2;
+        const d = (t * (6.2 + (i % 4) * 0.45) + i * 11) % lap, side = d < half ? 1 : -1, q = d % half;
+        if (q < 20) return [side * (-10 + q), side * r, 0];
+        const a = (q - 20) / r;
+        return [side * (10 + Math.sin(a) * r), side * Math.cos(a) * r, 0];
+      },
+    }));
     case "track": return Array.from({ length: 8 }, (_, lane): Player => ({
       ...p((lane % 2) as 0 | 1, 41, 37.1 + lane * 1.22),
       path: (t) => {

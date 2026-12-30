@@ -25,7 +25,7 @@ function Shape({ m, w }: { m: Mark; w: number }) {
 export function CourtPlan({ sport, className }: { sport: Sport; className?: string }) {
   const [L, W] = sport.total;
   const [l, w] = sport.size;
-  const rx = sport.kit === "cricket" ? 65 : sport.kit === "track" ? 46.26 : 0;
+  const rx = sport.kit === "cricket" ? 65 : sport.kit === "track" ? 46.26 : sport.kit === "skating" ? 10 : 0;
   return (
     <svg className={className} viewBox={`${-L / 2} ${-W / 2} ${L} ${W}`} aria-hidden="true">
       <rect x={-L / 2} y={-W / 2} width={L} height={W} fill={sport.colors.apron} />

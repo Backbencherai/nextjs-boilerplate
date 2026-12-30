@@ -108,11 +108,10 @@ export function paintCourt(s: Sport, width: number) {
   g.translate(c.width / 2, c.height / 2);
   g.scale(px, px);
   const [l, w] = s.size;
-  const oval = s.kit === "cricket";
+  const oval = s.kit === "cricket", corner = oval ? 65 : s.kit === "skating" ? 10 : 0;
   if (s.kit !== "track") {
     g.beginPath();
-    if (oval) g.roundRect(-l / 2, -w / 2, l, w, 65);
-    else g.rect(-l / 2, -w / 2, l, w);
+    g.roundRect(-l / 2, -w / 2, l, w, corner);
     g.fillStyle = s.colors.court;
     g.fill();
   }

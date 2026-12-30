@@ -11,11 +11,11 @@ const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
-  title: { default: `${site.name} | Courts, pitches and tracks`, template: `%s | ${site.name}` },
-  description: "Sports courts, pitches and tracks planned to regulation size and built from the soil up. Explore 15 sports in 3D and see what fits your plot.",
-  openGraph: { siteName: site.name, type: "website", locale: "en_IN" },
+  title: { default: `${site.name} | Sports Court & Turf Construction, Mumbai`, template: `%s | ${site.name}` },
+  description: "Sports Infrastructure India (SII) plans, designs, builds and helps operate sports courts, turfs, arenas, clubhouses, gyms and play areas across India. Based in Mumbai.",
+  openGraph: { siteName: site.name, type: "website", locale: "en_IN", images: ["/img/share.jpg"] },
 };
-export const viewport: Viewport = { themeColor: "#0a1420" };
+export const viewport: Viewport = { themeColor: "#0a1b33" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (

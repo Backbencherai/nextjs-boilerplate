@@ -1,34 +1,41 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { getSport, sports } from "@/lib/sports";
-import { channels, site } from "@/lib/site";
+import { sports } from "@/lib/sports";
+import { channels, faqs, site } from "@/lib/site";
 
-type Brief = { sport?: string; size?: string; place?: string; setting?: string; name?: string };
+type Brief = { sport?: string; setting?: string; size?: string; place?: string; start?: string; who?: string; name?: string };
 type Msg = { from: "us" | "you"; text: string };
-type Step = "start" | "sizes" | "sport" | "setting" | "size" | "place" | "name" | "done" | "person";
+type Step = "start" | "sizes" | "faq" | "sport" | "setting" | "size" | "place" | "start-when" | "who" | "name" | "done" | "person";
 
 const Ctx = createContext<(b?: Brief) => void>(() => {});
 /** Opens the chat, optionally with answers the visitor has already given elsewhere on the page. */
 export const useChat = () => useContext(Ctx);
 
-const ask: Record<Exclude<Step, "start" | "sizes" | "person">, string> = {
+const ask: Record<Exclude<Step, "start" | "sizes" | "faq" | "person" | "start-when"> | "start", string> = {
   sport: "Which sport is it for?",
-  setting: "Indoor or outdoor?",
+  setting: "Where will it go?",
   size: "How big is the plot? Length × width is enough, or say if you're not sure.",
   place: "Which city or town is the site in?",
+  start: "When do you want to start?",
+  who: "Which describes you best?",
   name: "And your name?",
   done: "That's everything we need to start. Send it on whichever app you prefer:",
 };
-const order = ["sport", "setting", "size", "place", "name"] as const;
+const order = ["sport", "setting", "size", "place", "start", "who", "name"] as const;
+
+/** "start" is both the opening menu and the start-date question, so the question has its own step. */
+const at = (k: (typeof order)[number] | "done"): Step => (k === "start" ? "start-when" : k);
 
 const brief = (b: Brief) =>
   [
     `Hello ${site.name}, I'd like to discuss a project.`,
     b.sport && `Sport: ${b.sport}`,
-    b.setting && `Setting: ${b.setting}`,
+    b.setting && `Site: ${b.setting}`,
     b.size && `Plot: ${b.size}`,
     b.place && `Location: ${b.place}`,
+    b.start && `Start: ${b.start}`,
+    b.who && `I am: ${b.who}`,
     b.name && `Name: ${b.name}`,
   ].filter(Boolean).join("\n");
 
@@ -53,7 +60,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       const n = next(b);
       const known = [b.sport, b.size].filter(Boolean).join(", ");
       setLog([{ from: "us", text: `${known ? `Noted: ${known}. ` : ""}${ask[n]}` }]);
-      setStep(n);
+      setStep(at(n));
     } else {
       setLog((l) => (l.length ? l : [{ from: "us", text: "Hello. What can we help with?" }]));
     }
@@ -91,17 +98,26 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       if (s) say(val, `${s.name}: ${s.facts.map(([a, b]) => `${a} ${b}`).join(", ")}. With run-off, allow about ${s.total[0]} × ${s.total[1]} m.`, "start");
       return;
     }
-    if (!(order as readonly string[]).includes(step)) return;
-    const b = { ...info, [step]: val };
+    if (step === "faq") {
+      const f = faqs.find(([q]) => q === val);
+      if (f) say(val, f[1], "start");
+      return;
+    }
+    const key = step === "start-when" ? "start" : step;
+    if (!(order as readonly string[]).includes(key)) return;
+    const b = { ...info, [key]: val };
     setInfo(b);
     const n = next(b);
-    say(val, ask[n], n);
+    say(val, ask[n], at(n));
   };
 
   const options =
     step === "sport" || step === "sizes" ? sports.map((s) => s.name)
-    : step === "setting" ? ["Outdoor", "Indoor", "Not decided"]
-    : step === "size" ? ["Not sure yet", ...(getSport(sports.find((s) => s.name === info.sport)?.slug ?? "") ? ["Standard size"] : [])]
+    : step === "faq" ? faqs.map(([q]) => q)
+    : step === "setting" ? ["Open ground", "Rooftop or terrace", "Podium", "Indoor hall", "Existing court to resurface"]
+    : step === "size" ? ["Not sure yet", "Standard size"]
+    : step === "start-when" ? ["Within a month", "1 to 3 months", "3 to 6 months", "Just planning"]
+    : step === "who" ? ["Investor or arena owner", "Housing society", "Developer or architect", "School or college", "Club or hotel", "Home owner"]
     : [];
 
   const message = brief(info);
@@ -134,7 +150,8 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
           {log.map((m, i) => <p key={i} data-from={m.from}>{m.text}</p>)}
           {step === "start" && (
             <div className="chips">
-              <button onClick={() => say("Plan a project", ask[next(info)], next(info))}>Plan a project</button>
+              <button onClick={() => say("Plan a project", ask[next(info)], at(next(info)))}>Plan a project</button>
+              <button onClick={() => say("Ask a question", "Here are the ones we hear most.", "faq")}>Ask a question</button>
               <button onClick={() => say("Court sizes", "Which sport?", "sizes")}>Court sizes</button>
               <button onClick={() => say("Talk to a person", ways.length ? "Pick an app. We'll carry on there." : "Leave your project details and we'll take it from there.", ways.length ? "person" : "sport")}>Talk to a person</button>
             </div>

@@ -10,7 +10,7 @@ export type Mark =
 export type SurfaceKey = "acrylic" | "turf" | "wood" | "vinyl" | "track";
 export type Kit =
   | "tennis" | "badminton" | "volleyball" | "pickleball" | "padel" | "football" | "futsal"
-  | "handball" | "hockey" | "basketball" | "cricket" | "box" | "track" | "kabaddi" | "squash";
+  | "handball" | "hockey" | "basketball" | "cricket" | "box" | "track" | "kabaddi" | "squash" | "skating";
 /** Ball position: x, y (across), height. `peak` is the arc's extra height on the way there. */
 export type Hop = { at: [number, number, number]; peak: number; s: number };
 
@@ -91,7 +91,7 @@ export const sports: Sport[] = [
       ...bothEnds([box(-52.5, -20.16, 16.5, 40.32), box(-52.5, -9.16, 5.5, 18.32), { t: "dot", c: [-41.5, 0] },
         arc(-41.5, 0, 9.15, -0.9259, 0.9259), arc(-52.5, -34, 1, 0, PI / 2), arc(-52.5, 34, 1, -PI / 2, 0)])],
     ball: { r: 0.11, color: "#ffffff", hops: passes(105, 68) },
-    facts: [["Full-size pitch", "105 × 68 m"], ["Goal", "7.32 × 2.44 m"], ["Penalty area", "40.32 × 16.5 m"], ["Centre circle", "9.15 m radius"]],
+    facts: [["Full-size pitch", "105 × 68 m"], ["Goal", "7.32 × 2.44 m"], ["Penalty area", "40.32 × 16.5 m"], ["Centre circle", "9.15 m radius"], ["5-a-side turf", "Typically 40 × 20 m"]],
     note: "Drainage decides how many days a year a pitch is playable. Falls and drains are set before any turf arrives.",
   },
   {
@@ -145,7 +145,7 @@ export const sports: Sport[] = [
     marks: [perimeter(13.4, 6.1), line(-6.7, -2.59, 6.7, -2.59), line(-6.7, 2.59, 6.7, 2.59),
       ...bothEnds([line(-1.98, -3.05, -1.98, 3.05), line(-5.94, -3.05, -5.94, 3.05), line(-6.7, 0, -1.98, 0)])],
     ball: { r: 0.035, color: "#ffffff", hops: volley(5, 1.8, 1.7, 2.6, 1.05) },
-    facts: [["Doubles court", "13.40 × 6.10 m"], ["Singles width", "5.18 m"], ["Net height, centre", "1.524 m"], ["Net height, posts", "1.55 m"]],
+    facts: [["Doubles court", "13.40 × 6.10 m"], ["Singles width", "5.18 m"], ["Net height, centre", "1.524 m"], ["Net height, posts", "1.55 m"], ["Clear height", "9 m for serious play"]],
     note: "Ceiling height and side lighting matter as much as the floor. Lights never sit directly above the court.",
   },
   {
@@ -155,7 +155,7 @@ export const sports: Sport[] = [
     marks: [fill(-2.13, -3.05, 4.26, 6.1, "#7fa6d6"), perimeter(13.41, 6.1), ...bothEnds([line(-2.13, -3.05, -2.13, 3.05), line(-6.705, 0, -2.13, 0)])],
     ball: { r: 0.037, color: "#e9f050", hops: rally(6.2, 1.8, 0.7, 0.9, 0.62) },
     facts: [["Court", "13.41 × 6.10 m"], ["Non-volley zone", "2.13 m each side"], ["Net height, centre", "0.864 m"], ["Net height, posts", "0.914 m"]],
-    note: "Two pickleball courts fit inside the footprint of one tennis court, with room to move between them.",
+    note: "A full tennis area of 120 × 60 ft can usually take up to four pickleball courts, if the base is sound.",
   },
   {
     slug: "padel", name: "Padel", size: [20, 10], total: [21, 11],
@@ -163,7 +163,7 @@ export const sports: Sport[] = [
     setting: "Indoor or outdoor", lineW: 0.05, kit: "padel",
     marks: [...bothEnds([line(-6.95, -5, -6.95, 5)]), line(-7.15, 0, 7.15, 0)],
     ball: { r: 0.033, color: "#d9f24a", hops: rally(9, 3, 1, 1.4, 0.8) },
-    facts: [["Court", "20 × 10 m"], ["Glass height", "3 m"], ["Height with mesh", "4 m at the ends"], ["Net height, centre", "0.88 m"]],
+    facts: [["Court", "20 × 10 m"], ["Glass height", "3 m"], ["Height with mesh", "4 m at the ends"], ["Net height, centre", "0.88 m"], ["Clear height", "6 m minimum"]],
     note: "Glass and steel carry wind load, so the ring beam below the walls is engineered first.",
   },
   {
@@ -172,7 +172,7 @@ export const sports: Sport[] = [
     setting: "Indoor or outdoor", lineW: 0.05, kit: "volleyball",
     marks: [perimeter(18, 9), line(0, -4.5, 0, 4.5), ...bothEnds([line(-3, -4.5, -3, 4.5)])],
     ball: { r: 0.105, color: "#f5d64a", hops: volley(6, 2.5, 1, 3.4, 1.25) },
-    facts: [["Court", "18 × 9 m"], ["Attack line", "3 m from centre"], ["Net height, men", "2.43 m"], ["Net height, women", "2.24 m"]],
+    facts: [["Court", "18 × 9 m"], ["Attack line", "3 m from centre"], ["Net height, men", "2.43 m"], ["Net height, women", "2.24 m"], ["Clear height", "7 m"]],
     note: "Allow at least three metres of clear floor on every side, and more for tournament play.",
   },
   {
@@ -233,8 +233,17 @@ export const sports: Sport[] = [
     setting: "Indoor", lineW: 0.05, kit: "squash",
     marks: [line(0.565, -3.2, 0.565, 3.2), line(0.565, 0, 4.875, 0), box(0.565, -3.2, 1.6, 1.6), box(0.565, 1.6, 1.6, 1.6)],
     ball: { r: 0.02, color: "#111111", hops: [{ at: [2.5, 1.8, 0.7], peak: 0, s: 0.5 }, { at: [-4.8, 0.4, 2], peak: 0.4, s: 0.6 }, { at: [0.8, -1.4, 0], peak: 0.5, s: 0.6 }, { at: [2.6, -2.2, 0.7], peak: 0.2, s: 0.35 }, { at: [-4.8, -0.4, 2.2], peak: 0.4, s: 0.6 }, { at: [0.9, 1.3, 0], peak: 0.5, s: 0.6 }] },
-    facts: [["Court", "9.75 × 6.40 m"], ["Front wall out line", "4.57 m"], ["Service line", "1.78 m high"], ["Tin", "0.48 m high"]],
+    facts: [["Court", "9.75 × 6.40 m"], ["Front wall out line", "4.57 m"], ["Service line", "1.78 m high"], ["Tin", "0.48 m high"], ["Clear height", "5.64 m"]],
     note: "Walls do as much work as the floor. Plaster hardness and glass tolerances set the quality of play.",
+  },
+  {
+    slug: "skating-rink", name: "Skating rink", size: [40, 20], total: [44, 24],
+    colors: { court: "#3a78b8", apron: "#27435f" }, finish: "acrylic", surfaces: ["acrylic", "vinyl"],
+    setting: "Outdoor", lineW: 0.08, kit: "skating",
+    marks: [{ t: "r", p: [-20, -10, 40, 20], line: true, round: 10 }, { t: "r", p: [-15, -5, 30, 10], line: true, round: 5, fill: "#c8d84a" }, line(0, 5, 0, 10)],
+    ball: { r: 0, color: "#fff", hops: [] },
+    facts: [["Example rink", "40 × 20 m"], ["Shape", "Oval or rectangle, sized to your plot"], ["Edge", "Barrier and spectator space"], ["Surface", "Smooth acrylic, PU or PP tiles"]],
+    note: "The surface has to be smooth enough to roll and still grip in a turn. The barrier goes in with the slab, not after it.",
   },
 ];
 

@@ -1,0 +1,674 @@
+{
+  "pickleball": {
+    "path": "pickleball-court-construction",
+    "title": "Pickleball Court Construction in Mumbai & India | Size, Surface, Cost Factors",
+    "description": "How a pickleball court is built in India: 44 x 20 ft court size, space to allow, acrylic cushion layers, lighting and what changes the cost. From SII, Mumbai.",
+    "name": "Pickleball courts",
+    "h1": "Pickleball court construction",
+    "lead": "A pickleball court measures 44 × 20 ft. Plan at least 60 × 30 ft of clear space for each one, or 64 × 34 ft if you have it. We build them across India, and we run our own courts at RUNWAY Pickleball in Andheri East, Mumbai.",
+    "facts": [
+      [
+        "Court",
+        "44 × 20 ft (13.41 × 6.10 m), singles and doubles"
+      ],
+      [
+        "Space to allow",
+        "60 × 30 ft minimum, 64 × 34 ft better"
+      ],
+      [
+        "Kitchen (non-volley zone)",
+        "7 ft each side of the net"
+      ],
+      [
+        "Net height",
+        "36 in at the posts, 34 in at the centre"
+      ],
+      [
+        "Surface",
+        "Acrylic cushion, or PP tiles on some rooftops"
+      ]
+    ],
+    "cost": [
+      [
+        "The base",
+        "A sound existing slab saves a large part of the work. Bare ground needs the full sub-base and concrete."
+      ],
+      [
+        "Cushion",
+        "More cushion layers cost more and are kinder to regular players."
+      ],
+      [
+        "Number of courts",
+        "Courts side by side share fencing, lighting and site set-up."
+      ],
+      [
+        "Lights and fencing",
+        "Evening bookings need proper floodlights. Close neighbours may need noise screening too."
+      ]
+    ],
+    "steps": [
+      [
+        "Ground and sub-base",
+        "Levelled, sloped for drainage and compacted in layers. Most cracked courts fail here."
+      ],
+      [
+        "Concrete or asphalt",
+        "A flat slab, fully cured before any coating goes on."
+      ],
+      [
+        "Resurfacer and cushion",
+        "Resurfacer evens out the slab. Rubberised cushion coats soften the impact on knees and ankles."
+      ],
+      [
+        "Acrylic colour and lines",
+        "Textured colour coats from our own Vasai factory, then line marking."
+      ],
+      [
+        "Net, fence and lights",
+        "Posts, netting, fencing and floodlights, fitted and tested."
+      ]
+    ],
+    "faq": [
+      [
+        "Can a tennis court be converted to pickleball?",
+        "Yes. A full tennis court area of 120 × 60 ft can usually take up to four pickleball courts, if the base is sound."
+      ],
+      [
+        "Which way should an outdoor court face?",
+        "North to south along its length, so that neither side looks straight into a low sun."
+      ],
+      [
+        "Can it go on a rooftop?",
+        "Often. The slab load, waterproofing and drainage must be checked first, and your structural engineer should confirm the load."
+      ]
+    ]
+  },
+  "padel": {
+    "path": "padel-court-construction",
+    "title": "Padel Court Construction in India | Size, Glass, Turf, Cost Factors",
+    "description": "What a padel court needs in India: 20 x 10 m playing area, glass and mesh enclosure, 6 m clear height, base and turf, and what changes the cost.",
+    "name": "Padel courts",
+    "h1": "Padel court construction",
+    "lead": "A padel court is 20 × 10 m, enclosed by toughened glass and steel mesh, with at least 6 m of clear height above it. The structure stands on a concrete base, so the ground and the steel have to be planned together.",
+    "facts": [
+      [
+        "Court",
+        "20 × 10 m inside the walls"
+      ],
+      [
+        "Enclosure",
+        "Toughened glass and steel mesh, up to 4 m high at the ends"
+      ],
+      [
+        "Clear height",
+        "6 m minimum, more is better"
+      ],
+      [
+        "Net height",
+        "0.92 m at the posts, 0.88 m at the centre"
+      ],
+      [
+        "Surface",
+        "Padel turf dressed with sand"
+      ]
+    ],
+    "cost": [
+      [
+        "Structure",
+        "Glass thickness, steel section and rust protection, which matters near the coast."
+      ],
+      [
+        "Panoramic or standard",
+        "Panoramic courts have fewer posts at the ends and need stronger glass and steel."
+      ],
+      [
+        "Roof",
+        "A roof keeps play going in the monsoon and adds a separate structure."
+      ],
+      [
+        "Ground",
+        "Weak soil or a slope means more work in the base."
+      ]
+    ],
+    "steps": [
+      [
+        "Soil and base check",
+        "The glass walls put load on the edges, so we check the soil before fixing the design."
+      ],
+      [
+        "Concrete base",
+        "A level slab with a stronger edge to anchor the steel posts."
+      ],
+      [
+        "Steel frame and glass",
+        "Galvanised and coated frame, then toughened glass panels and mesh."
+      ],
+      [
+        "Turf and sand",
+        "Padel turf laid, joined and dressed with sand for a true bounce."
+      ],
+      [
+        "Net and lights",
+        "Net and floodlights fitted and tested."
+      ]
+    ],
+    "faq": [
+      [
+        "How much land do I need for one padel court?",
+        "The court is 20 × 10 m inside the walls. Leave extra outside for the frame, the entrances and people waiting."
+      ],
+      [
+        "Can padel be built indoors?",
+        "Yes, if the hall has at least 6 m clear below beams, lights and ducts."
+      ],
+      [
+        "Padel or pickleball?",
+        "Pickleball needs less space and a simpler build. Padel needs glass, steel and height. We can draw both on your plot so you can compare them."
+      ]
+    ]
+  },
+  "football": {
+    "path": "football-turf-box-cricket-construction",
+    "title": "Football Turf & Box Cricket Construction in India | Size, Turf, Cost Factors",
+    "description": "How to plan a football turf or box cricket ground in India: typical sizes, 50 mm turf with infill, drainage, netting, lights and what changes the cost.",
+    "name": "Football and cricket turf",
+    "h1": "Football turf and box cricket",
+    "lead": "A 5-a-side football turf is typically about 40 × 20 m. A cricket pitch is 20.12 × 3.05 m, so many owners use one netted turf for both games. The base and drainage decide how it plays after two monsoons.",
+    "facts": [
+      [
+        "5-a-side football",
+        "Typically 40 × 20 m, adjusted to the plot"
+      ],
+      [
+        "Cricket pitch",
+        "20.12 × 3.05 m (22 yards × 10 ft)"
+      ],
+      [
+        "Football turf",
+        "50 mm pile with sand and rubber infill"
+      ],
+      [
+        "Enclosure",
+        "Side and top netting on steel posts"
+      ],
+      [
+        "Drainage",
+        "Slope and perimeter drains planned before the turf"
+      ]
+    ],
+    "cost": [
+      [
+        "Area",
+        "Turf, base and netting all grow with the size of the ground."
+      ],
+      [
+        "Turf quality",
+        "Pile height, density and yarn decide how long it lasts under daily bookings."
+      ],
+      [
+        "Netting height",
+        "Cricket needs higher side nets and a top net."
+      ],
+      [
+        "Ground",
+        "Soft or low-lying land needs more filling and drainage."
+      ]
+    ],
+    "steps": [
+      [
+        "Survey and levels",
+        "We set the slope and find where the water will go."
+      ],
+      [
+        "Compacted base",
+        "Stone laid and rolled in layers so the turf stays even."
+      ],
+      [
+        "Turf laying",
+        "Rolls laid, joined and lined for football, cricket or both."
+      ],
+      [
+        "Infill",
+        "Sand holds the turf down. Rubber gives it bounce and grip."
+      ],
+      [
+        "Netting and lights",
+        "Posts, side and top nets, and floodlights for evening bookings."
+      ]
+    ],
+    "faq": [
+      [
+        "Can one turf serve football and cricket?",
+        "Yes, and commercial grounds often do it. The turf is a compromise between the two, so tell us which game will bring more bookings."
+      ],
+      [
+        "What height of turf is used?",
+        "Football commonly uses 50 mm with sand and rubber infill. Turf used mainly for cricket is much shorter."
+      ],
+      [
+        "What upkeep does turf need?",
+        "Regular brushing, topping up the infill, clearing drains and checking the joints."
+      ]
+    ]
+  },
+  "basketball": {
+    "path": "basketball-court-construction",
+    "title": "Basketball Court Construction in India | Size, Flooring, Cost Factors",
+    "description": "Basketball court sizes and surfaces for schools, societies and clubs in India: 28 x 15 m full court, half courts, acrylic, PU, wood or PP tiles.",
+    "name": "Basketball courts",
+    "h1": "Basketball court construction",
+    "lead": "A full basketball court is 28 × 15 m. With 2 m of run-off on every side you need 32 × 19 m. If that does not fit, a half court still gives a society or school a proper game.",
+    "facts": [
+      [
+        "Full court",
+        "28 × 15 m"
+      ],
+      [
+        "With run-off",
+        "32 × 19 m"
+      ],
+      [
+        "3x3 half court",
+        "15 m wide × 11 m deep"
+      ],
+      [
+        "Ring height",
+        "3.05 m (10 ft)"
+      ],
+      [
+        "Surface",
+        "Acrylic or PP tiles outdoors; PU or wood indoors"
+      ]
+    ],
+    "cost": [
+      [
+        "Indoor or outdoor",
+        "Wooden floors need a dry hall. Acrylic suits open ground."
+      ],
+      [
+        "Hoops",
+        "Fixed poles cost less than movable or hydraulic units."
+      ],
+      [
+        "Full or half court",
+        "A half court needs far less base and coating."
+      ],
+      [
+        "Extra lines",
+        "Volleyball, badminton or pickleball lines can share the same surface."
+      ]
+    ],
+    "steps": [
+      [
+        "Ground and sub-base",
+        "Levelled, sloped for drainage and compacted in layers. Most cracked courts fail here."
+      ],
+      [
+        "Concrete or asphalt",
+        "A flat slab, fully cured before any coating goes on."
+      ],
+      [
+        "Resurfacer and cushion",
+        "Resurfacer evens out the slab. Rubberised cushion coats soften the impact on knees and ankles."
+      ],
+      [
+        "Acrylic colour and lines",
+        "Textured colour coats from our own Vasai factory, then line marking."
+      ],
+      [
+        "Hoops, fence and lights",
+        "Posts are set in their own foundations, then boards, rings, fencing and lights."
+      ]
+    ],
+    "faq": [
+      [
+        "Which surface is best for a school?",
+        "Acrylic on concrete is the usual choice outdoors, because it handles weather and several sports. PU or wood suits an indoor hall."
+      ],
+      [
+        "Can other games share the court?",
+        "Yes. Lines in different colours let volleyball, badminton and pickleball share it."
+      ],
+      [
+        "Can an old concrete court be reused?",
+        "If the slab is sound and drains well, it can usually be repaired and recoated. Send us photos of the cracks."
+      ]
+    ]
+  },
+  "tennis": {
+    "path": "tennis-court-construction",
+    "title": "Tennis Court Construction in India | Size, Acrylic Surface, Cost Factors",
+    "description": "Tennis court construction and resurfacing in India: 23.77 x 10.97 m court, 36.57 x 18.29 m total area, acrylic cushion layers and what changes the cost.",
+    "name": "Tennis courts",
+    "h1": "Tennis court construction",
+    "lead": "A tennis court is 23.77 × 10.97 m, but the full area you need is about 36.57 × 18.29 m (120 × 60 ft). We build new acrylic courts, and resurface old ones when the base is still good.",
+    "facts": [
+      [
+        "Doubles court",
+        "23.77 × 10.97 m"
+      ],
+      [
+        "Singles width",
+        "8.23 m"
+      ],
+      [
+        "Full area",
+        "36.57 × 18.29 m (120 × 60 ft)"
+      ],
+      [
+        "Net height",
+        "1.07 m at the posts, 0.914 m at the centre"
+      ],
+      [
+        "Surface",
+        "Acrylic cushion or turf"
+      ]
+    ],
+    "cost": [
+      [
+        "New or resurfaced",
+        "Resurfacing a sound base avoids the largest part of the work."
+      ],
+      [
+        "Cushion layers",
+        "More layers feel softer underfoot and add to the coating cost."
+      ],
+      [
+        "Fencing",
+        "Tennis needs high fencing, especially behind the baselines."
+      ],
+      [
+        "Lights",
+        "Evening play needs even light with little glare."
+      ]
+    ],
+    "steps": [
+      [
+        "Ground and sub-base",
+        "Levelled, sloped for drainage and compacted in layers. Most cracked courts fail here."
+      ],
+      [
+        "Concrete or asphalt",
+        "A flat slab, fully cured before any coating goes on."
+      ],
+      [
+        "Resurfacer and cushion",
+        "Resurfacer evens out the slab. Rubberised cushion coats soften the impact on knees and ankles."
+      ],
+      [
+        "Acrylic colour and lines",
+        "Textured colour coats from our own Vasai factory, then line marking."
+      ],
+      [
+        "Net, fence and lights",
+        "Posts, netting, fencing and floodlights, fitted and tested."
+      ]
+    ],
+    "faq": [
+      [
+        "When does a court need resurfacing?",
+        "When the colour has worn smooth, water stands after rain or fine cracks appear. Wide or moving cracks point to a problem in the base."
+      ],
+      [
+        "Which way should a tennis court face?",
+        "North to south along its length, to keep the low sun out of players’ eyes."
+      ],
+      [
+        "Can I add pickleball lines?",
+        "Yes. Pickleball lines in a second colour are common, though pickleball needs a lower net."
+      ]
+    ]
+  },
+  "badminton": {
+    "path": "badminton-court-construction",
+    "title": "Badminton Court Construction in India | Size, Flooring, Height, Cost Factors",
+    "description": "Badminton court size, ceiling height and flooring in India: 13.40 x 6.10 m court, 9 m height for serious play, PVC mat or wooden floor, lighting tips.",
+    "name": "Badminton courts",
+    "h1": "Badminton court construction",
+    "lead": "A badminton court is 13.40 × 6.10 m. Height matters as much as floor area: allow 9 m clear for serious play. The usual floor is a PVC mat, ideally over cushioned wood.",
+    "facts": [
+      [
+        "Doubles court",
+        "13.40 × 6.10 m"
+      ],
+      [
+        "Singles width",
+        "5.18 m"
+      ],
+      [
+        "Clear height",
+        "9 m for serious play"
+      ],
+      [
+        "Net height",
+        "1.55 m at the posts, 1.524 m at the centre"
+      ],
+      [
+        "Surface",
+        "PVC mat or wooden floor"
+      ]
+    ],
+    "cost": [
+      [
+        "Wood under the mat",
+        "PVC on concrete costs less. A cushioned wooden floor is much easier on the knees."
+      ],
+      [
+        "Mat thickness",
+        "Thicker mats cushion better and cost more."
+      ],
+      [
+        "Lighting",
+        "Several courts in one hall need careful light positions."
+      ],
+      [
+        "The hall",
+        "A new shed or roof is a separate and larger cost than the floor."
+      ]
+    ],
+    "steps": [
+      [
+        "Hall check",
+        "Clear height, column positions, damp and air movement."
+      ],
+      [
+        "Level sub-floor",
+        "A dry, flat concrete floor with a moisture barrier where needed."
+      ],
+      [
+        "Cushioned wood",
+        "Battens on cushion pads with a wooden deck, if the budget allows."
+      ],
+      [
+        "PVC mat and lines",
+        "Non-slip sports mat laid, joined and lined."
+      ],
+      [
+        "Lights and nets",
+        "Lights placed along the sides so players do not look into them."
+      ]
+    ],
+    "faq": [
+      [
+        "How many courts will fit in my hall?",
+        "Send us the length, width and lowest height. Each court needs 13.40 × 6.10 m plus clear space around it."
+      ],
+      [
+        "Can badminton be played outdoors?",
+        "Casually, yes. Wind moves the shuttle, so serious play belongs indoors."
+      ],
+      [
+        "What colour should the walls be?",
+        "A plain, darker colour behind the baselines makes the shuttle easier to see."
+      ]
+    ]
+  },
+  "societies": {
+    "path": "housing-society-sports-courts",
+    "title": "Sports Courts for Housing Societies in Mumbai & India | Multi-Sport, Podium, Play Areas",
+    "description": "How a housing society can add a multi-sport court, pickleball court or play area on ground, podium or rooftop: space, noise, waterproofing and approvals.",
+    "name": "Housing society courts",
+    "h1": "Sports courts for housing societies",
+    "lead": "Most societies have one shared space and many opinions. A multi-sport court usually serves the most residents: one surface, several sets of lines. We work out what fits, then give the committee a drawing and an itemised quote to vote on.",
+    "facts": [
+      [
+        "Pickleball",
+        "60 × 30 ft for one court"
+      ],
+      [
+        "Badminton",
+        "13.40 × 6.10 m court plus clear space"
+      ],
+      [
+        "Half basketball",
+        "15 × 11 m"
+      ],
+      [
+        "Children’s play area",
+        "Sized to the equipment and its safety zones"
+      ],
+      [
+        "Surfaces",
+        "Acrylic, PP tiles, turf or EPDM rubber"
+      ]
+    ],
+    "cost": [
+      [
+        "Ground, podium or roof",
+        "Podiums and roofs need load, waterproofing and drainage checks first."
+      ],
+      [
+        "Number of games",
+        "Extra lines cost little. Extra posts, nets and hoops add more."
+      ],
+      [
+        "Noise",
+        "Distance from windows, playing hours and screens all help, particularly for pickleball."
+      ],
+      [
+        "Lights",
+        "Useful for working residents, but they must not shine into homes."
+      ]
+    ],
+    "steps": [
+      [
+        "Site visit",
+        "We measure the space and check drains, slab, trees and nearby windows."
+      ],
+      [
+        "Options drawing",
+        "What fits, shown to scale, for the committee to compare."
+      ],
+      [
+        "Itemised BOQ",
+        "Every layer and material listed, so quotes can be compared fairly."
+      ],
+      [
+        "Build",
+        "Work hours and material movement agreed with the society first."
+      ],
+      [
+        "Handover",
+        "Care guide, spares and maintenance on call."
+      ]
+    ],
+    "faq": [
+      [
+        "Can we build on the podium?",
+        "Often, yes. Your structural engineer should confirm the load, and the waterproofing must be protected."
+      ],
+      [
+        "Do we need permission?",
+        "Usually the society’s own approval, and sometimes the local authority’s for roofs, sheds or tall structures. Check with your architect before work starts."
+      ],
+      [
+        "Which court suits the most residents?",
+        "A multi-sport court, in most cases. If the space is small, one pickleball or badminton court gets more use than a cramped mix."
+      ]
+    ]
+  },
+  "play": {
+    "path": "childrens-play-area-equipment",
+    "title": "Children’s Play Area & Outdoor Gym Equipment, Mumbai | Playform by SII",
+    "description": "Playform by Sports Infrastructure India: multiplay systems, slides, swings, climbers and outdoor fitness equipment for societies, schools and parks.",
+    "name": "Children’s play areas",
+    "h1": "Children’s play areas and outdoor fitness",
+    "lead": "Playform is our own range of children’s play equipment, outdoor fitness and landscape furniture, with more than 100 configurations. Our teams install it, along with the soft surface underneath.",
+    "facts": [
+      [
+        "Range",
+        "More than 100 configurations"
+      ],
+      [
+        "Play",
+        "Multiplay, slides, swings, spring riders, see-saws, spinners, climbers"
+      ],
+      [
+        "Fitness",
+        "Outdoor gym stations and cross-fit rigs"
+      ],
+      [
+        "Furniture",
+        "Gazebos and site furniture"
+      ],
+      [
+        "Safety surface",
+        "EPDM rubber, any colour or shape"
+      ]
+    ],
+    "cost": [
+      [
+        "Equipment size",
+        "One slide and swing set, or a multi-tower system."
+      ],
+      [
+        "Surface area",
+        "The soft surface must cover the whole fall zone."
+      ],
+      [
+        "Surface thickness",
+        "Higher platforms need a thicker layer below."
+      ],
+      [
+        "Shade and seating",
+        "Often forgotten, and worth it in Indian summers."
+      ]
+    ],
+    "steps": [
+      [
+        "Ages and space",
+        "Toddlers and older children need separate equipment and room to run."
+      ],
+      [
+        "Layout",
+        "Clear zones around swings, slides and spinners, with sight lines for parents."
+      ],
+      [
+        "Foundations",
+        "Posts fixed into concrete, with drainage around them."
+      ],
+      [
+        "Equipment",
+        "Assembled, tightened and checked by our installers."
+      ],
+      [
+        "Soft surface",
+        "EPDM rubber laid under and around the equipment."
+      ]
+    ],
+    "faq": [
+      [
+        "What goes under play equipment?",
+        "A surface that softens falls. EPDM rubber is popular because it stays level and can be any colour or shape."
+      ],
+      [
+        "Can adults and children share the space?",
+        "Yes. Keep outdoor fitness equipment next to the play area, not inside it."
+      ],
+      [
+        "Can I see the full range?",
+        "Yes. Ask for the Playform catalogue on WhatsApp and we will send it."
+      ]
+    ]
+  }
+}

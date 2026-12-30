@@ -284,7 +284,7 @@ export function CourtScene({ sport, night, overhead, className }: CourtSceneProp
     let nightTo = initial.current.night ? 1 : 0;
     let dark = nightTo;
     const day = { bg: new THREE.Color("#cfe0ea"), ground: new THREE.Color("#a7aeac") };
-    const dusk = { bg: new THREE.Color("#0a1420"), ground: new THREE.Color("#39434a") };
+    const dusk = { bg: new THREE.Color("#0a1b33"), ground: new THREE.Color("#39434a") };
 
     let az = 0.5, azTo = 0.5, drag: { x: number; az: number } | null = null, idle = 0;
     const down = (e: PointerEvent) => { drag = { x: e.clientX, az: azTo }; };
@@ -381,7 +381,7 @@ export function CourtScene({ sport, night, overhead, className }: CourtSceneProp
       if (!portrait) {
         // Leaves the left of the frame to the words.
         const { x: vw, y: vh } = size;
-        camera.setViewOffset(vw, vh, -vw * THREE.MathUtils.lerp(0.1, 0.12, u), -vh * 0.07 * (1 - u), vw, vh);
+        camera.setViewOffset(vw, vh, -vw * THREE.MathUtils.lerp(0.17, 0.12, u), -vh * 0.07 * (1 - u), vw, vh);
       } else {
         camera.setViewOffset(size.x, size.y, 0, -size.y * 0.1 * u, size.x, size.y);
       }
