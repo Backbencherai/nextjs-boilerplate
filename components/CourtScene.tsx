@@ -331,7 +331,7 @@ export function CourtScene({ sport, night, overhead, className }: CourtSceneProp
         // Lamps strike one mast at a time, with the short flicker of a real ballast.
         const t = lit - 0.35 - i * 0.38;
         const on = nightTo && t > 0 ? (t < 0.3 ? (Math.sin(t * 70) > 0 ? 0.55 : 0.12) : Math.min(1, 0.55 + (t - 0.3) * 0.9)) : 0;
-        m.spot.intensity = on * 2.5;
+        m.spot.intensity = on * 1.75;
         m.lamp.emissiveIntensity = on * 7;
         m.halo.opacity = on * 0.85;
         m.beam.uniforms.power.value = on;
