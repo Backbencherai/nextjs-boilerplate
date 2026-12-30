@@ -304,44 +304,54 @@ function numberAtlas() {
 
 const skinning = `
 #define LAST ${BONES * 3 + 1}
-uniform highp sampler2D uBones; attribute vec4 aJoint; attribute vec4 aWeight; attribute vec3 aInfo; uniform vec2 uLeg;
+uniform highp sampler2D uBones; attribute vec4 aJoint; attribute vec4 aWeight; attribute vec3 aInfo; uniform vec2 uLeg; const float uFlare=.34;
 varying vec3 vRest; varying vec2 vInfo; varying vec4 vShirt; varying vec4 vShorts; varying vec4 vSkin; varying vec4 vTrim; varying vec2 vArm;
 vec2 arm(float j){return vec2(abs(j-7.5)<.6||abs(j-11.5)<.6,abs(j-9.)<.5||abs(j-13.)<.5);}
 mat4 bone(float j){int x=int(j+.5)*3;vec4 a=texelFetch(uBones,ivec2(x,gl_InstanceID),0),b=texelFetch(uBones,ivec2(x+1,gl_InstanceID),0),c=texelFetch(uBones,ivec2(x+2,gl_InstanceID),0);
 return mat4(a.x,b.x,c.x,0.,a.y,b.y,c.y,0.,a.z,b.z,c.z,0.,a.w,b.w,c.w,1.);}
-// Long trousers hang loose: the leg fills out and the shorts draw in until they meet it.
-vec3 dressed(vec3 p){if(texelFetch(uBones,ivec2(LAST,gl_InstanceID),0).a>.9){if(abs(aInfo.x-6.)<.5)p+=normal*mix(.03,.015,smoothstep(.12,.5,p.y))*smoothstep(.715,.655,p.y);else if(aInfo.z>0.){vec2 r=vec2(p.x-sign(p.x)*uLeg.x,p.z-uLeg.y);p.xz-=r/max(length(r),1e-4)*aInfo.z;}}return p;}
+// Long trousers hang loose: the leg fills out and the shorts draw in until they meet it. The shirt worn with them is longer.
+vec3 dressed(vec3 p){if(texelFetch(uBones,ivec2(LAST,gl_InstanceID),0).a>.9){if(abs(aInfo.x-1.)<.5){float low=smoothstep(.95,.8,p.y);p.y-=.055*low;p.xz+=normal.xz*.012*low;}else if(abs(aInfo.x-6.)<.5)p+=normal*mix(.03,.015,smoothstep(.12,.5,p.y))*smoothstep(.715,.655,p.y);else if(aInfo.z>0.){vec2 r=vec2(p.x-sign(p.x)*uLeg.x,p.z-uLeg.y);p.xz-=r/max(length(r),1e-4)*aInfo.z;}}return p;}
+// Drawn in, the cloth no longer flares, so it stops catching the light from above.
+vec3 facing(vec3 n){return aInfo.z>0.&&texelFetch(uBones,ivec2(LAST,gl_InstanceID),0).a>.9?normalize(n-vec3(0.,uFlare*smoothstep(0.,.03,aInfo.z),0.)):n;}
 mat4 pose(){return bone(aJoint.x)*aWeight.x+bone(aJoint.y)*aWeight.y+bone(aJoint.z)*aWeight.z+bone(aJoint.w)*aWeight.w;}
 `;
 const paint = `
-uniform sampler2D uDigits; uniform vec4 uArm; uniform vec3 uFit; varying vec3 vRest; varying vec2 vInfo; varying vec4 vShirt; varying vec4 vShorts; varying vec4 vSkin; varying vec4 vTrim; varying vec2 vArm;
+uniform sampler2D uDigits; uniform vec4 uArm; uniform vec3 uFit; uniform vec4 uHair; uniform vec2 uEar; varying vec3 vRest; varying vec2 vInfo; varying vec4 vShirt; varying vec4 vShorts; varying vec4 vSkin; varying vec4 vTrim; varying vec2 vArm;
 // A seam: 0 on one side, 1 on the other, and one pixel wide however close or far the camera is.
 float seam(float at,float x){float w=max(fwidth(x),1e-5);return smoothstep(at-w,at+w,x);}
 float h3(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
 float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
 return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
-float digit(vec2 u,float d){if(u.x<0.||u.x>1.||u.y<0.||u.y>1.)return 0.;return texture2D(uDigits,vec2((d+u.x)*56./768.,u.y)).r;}
+// The slopes are passed in, because inside a branch the graphics chip may not work them out.
+float digit(vec2 u,float d,vec2 gx,vec2 gy){if(u.x<0.||u.x>1.||u.y<0.||u.y>1.)return 0.;return textureGrad(uDigits,vec2((d+u.x)*56./768.,u.y),gx,gy).r;}
 `;
 const colour = `
-int region=int(vInfo.x+.5);vec3 rest=vRest;vec3 dye=vSkin.rgb;float gloss=.52;
+int region=int(vInfo.x+.5);vec3 rest=vRest;vec2 rx=dFdx(vRest.xy),ry=dFdy(vRest.xy);
+// Whole numbers arrive a hair off after blending across a triangle.
+float number=floor(vShirt.a+.5),kind=floor(vSkin.a+.5);vec3 dye=vSkin.rgb;float gloss=.52;
 float ax=abs(rest.x);
 if(region==1){dye=vShirt.rgb;gloss=.78;
- float sleeve=seam(.5,vArm.x),panel=(1.-sleeve)*seam(.152,ax)*(1.-seam(uArm.y-.045,rest.y));
- float cuff=sleeve*seam(uFit.z,(ax-uArm.x)*uArm.z+(rest.y-uArm.y)*uArm.w),collar=seam(-.016,(rest.y-uFit.x)*.9085+(rest.z-uFit.y)*.4179);
- if(vTrim.a>.5)dye=mix(dye,vTrim.rgb,max(sleeve,panel));
- if(vTrim.a>1.5){float k=abs(fract(rest.x*13.+.25)-.5);dye=mix(dye,vTrim.rgb,(1.-seam(.25,k))*(1.-sleeve)*(1.-panel)*.92);}
+ float along=(ax-uArm.x)*uArm.z+(rest.y-uArm.y)*uArm.w;
+ // Side and sleeve are one panel, set in along a clean line from the shoulder to the hem.
+ float panel=seam(mix(.152,uArm.x-.012,smoothstep(uArm.y-.17,uArm.y+.03,rest.y)),ax),cuff=step(.5,vArm.x)*seam(uFit.z,along),collar=seam(-.016,(rest.y-uFit.x)*.9085+(rest.z-uFit.y)*.4179);
+ if(vTrim.a>.5)dye=mix(dye,vTrim.rgb,panel);
+ if(vTrim.a>1.5){float k=abs(fract(rest.x*13.+.25)-.5);dye=mix(dye,vTrim.rgb,(1.-seam(.25,k))*(1.-panel)*.92);}
  dye=mix(dye,vTrim.a>.5?vShirt.rgb:vTrim.rgb,cuff);dye=mix(dye,vTrim.rgb,collar);
- if(rest.z<0.){float n=vShirt.a;float two=step(9.5,n);vec2 u=vec2(-rest.x/.115*-1.,(rest.y-1.17)/.23);u.x=-u.x;
-  float ink=two>.5?max(digit(vec2(u.x+1.,u.y),floor(n/10.)),digit(u,mod(n,10.))):digit(vec2(u.x+.5,u.y),n);dye=mix(dye,vTrim.rgb,ink);}
- else{vec2 u=vec2((rest.x+.075)/.15,(rest.y-uArm.y+.085)/.062);if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.)dye=mix(dye,vTrim.rgb,texture2D(uDigits,vec2((568.+u.x*192.)/768.,u.y)).r);}
+ if(rest.z<0.){vec2 u=vec2(-rest.x/.115,(rest.y-1.17)/.23),q=vec2(-56./768./.115,1./.23),gx=rx*q,gy=ry*q;float tens=floor(number/10.);
+  float ink=number>9.5?max(digit(vec2(u.x+1.,u.y),tens,gx,gy),digit(u,number-tens*10.,gx,gy)):digit(vec2(u.x+.5,u.y),number,gx,gy);dye=mix(dye,vTrim.rgb,ink);}
+ else{vec2 u=vec2((rest.x+.075)/.15,(rest.y-uArm.y+.085)/.062);if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.){vec2 q=vec2(192./768./.15,1./.062);dye=mix(dye,vTrim.rgb,textureGrad(uDigits,vec2((568.+u.x*192.)/768.,u.y),rx*q,ry*q).r);}}
 }else if(region==2){dye=vShorts.rgb;gloss=.8;dye=mix(dye,vTrim.rgb,seam(.176,ax)*step(.5,vTrim.a)*step(vShorts.a,.9));}
 else if(region==3){dye=rest.y<.006?vec3(.86):vShorts.a>.9?vec3(.84):mix(vTrim.rgb,vec3(.92),.35);gloss=.42;if(rest.y>.02&&rest.y<.05&&vShorts.a<.9)dye=mix(dye,vShirt.rgb,.75);}
 else if(region==4||region==7){dye=vec3(.014,.011,.010);gloss=region==4?.62:.9;}
 else if(region==5){dye=vec3(.72);gloss=.15;}
 else if(region==6&&vShorts.a>.9){dye=vShorts.rgb;gloss=.85;}
 else if(region==6&&rest.y<vShorts.a){dye=mix(vShirt.rgb,vec3(.9),step(vShorts.a,.33));gloss=.85;if(vShorts.a>.33&&rest.y>vShorts.a-.035)dye=vTrim.rgb;}
-float glove=floor(vSkin.a*.5+.01);if(region==0&&glove>.5&&vArm.y>.5){dye=glove>1.5?vec3(.58,.86,.045):vec3(.86,.87,.84);gloss=.72;}
-if(region==0&&mod(vSkin.a,2.)>.5&&rest.y>1.5&&rest.y<1.605&&rest.z>.035)dye*=mix(1.,.62,smoothstep(1.52,1.55,rest.y)*smoothstep(1.605,1.585,rest.y));
+// Short hair runs on below the cap of long hair, down to a soft line that goes around the ear.
+if(region==0&&rest.y>uEar.y-.07){float z=rest.z-.05,line=((uHair.x*z+uHair.y)*z+uHair.z)*z+uHair.w;
+ float inside=min(rest.y-line+.002,(length((rest.zy-uEar)/vec2(.0178,.0295))-1.)*.02)+(n3(rest*vec3(650.,240.,650.))-.5)*.004,cover=smoothstep(-.0018,.0024,inside);
+ dye=mix(dye,vec3(.014,.011,.010),cover);gloss=mix(gloss,.8,cover);}
+float glove=floor(kind*.5+.01);if(region==0&&glove>.5&&vArm.y>.5){dye=glove>1.5?vec3(.58,.86,.045):vec3(.86,.87,.84);gloss=.72;}
+if(region==0&&mod(kind,2.)>.5&&rest.y>1.5&&rest.y<1.605&&rest.z>.035)dye*=mix(1.,.62,smoothstep(1.52,1.55,rest.y)*smoothstep(1.605,1.585,rest.y));
 // Trousers hide the shade that shorts would throw on the leg.
 diffuseColor.rgb=dye*mix(.35,1.,vShorts.a>.9&&(region==6||region==2)?.96:vInfo.y);
 `;
@@ -363,6 +373,8 @@ export class Squad {
     const uniforms = {
       uBones: { value: this.tex }, uDigits: { value: numberAtlas() },
       uArm: { value: new THREE.Vector4(b[21], b[22], dx / len, dy / len) }, uFit: { value: new THREE.Vector3(b[13] + (sleeve > 0.65 ? 0.004 : -0.004), b[14], sleeve * len - 0.019) },
+      // The hairline as a curve from the nape to the forehead, and the middle of the ear.
+      uHair: { value: sleeve > 0.65 ? new THREE.Vector4(22.65, -2.097, 0.4757, 1.5442) : new THREE.Vector4(6.53, -0.832, 0.6543, 1.5125) }, uEar: { value: sleeve > 0.65 ? new THREE.Vector2(0.0438, 1.5195) : new THREE.Vector2(0.0405, 1.4845) },
       uLeg: { value: sleeve > 0.65 ? new THREE.Vector2(0.112, 0.03) : new THREE.Vector2(0.108, 0.042) },
     };
     const bendVertex = (s: string) => s.replace("#include <common>", `#include <common>${skinning}`);
@@ -371,7 +383,7 @@ export class Squad {
       Object.assign(sh.uniforms, uniforms);
       const last = BONES * 3;
       sh.vertexShader = bendVertex(sh.vertexShader)
-        .replace("#include <beginnormal_vertex>", "mat4 sk=pose();vec3 objectNormal=normalize(mat3(sk)*normal);")
+        .replace("#include <beginnormal_vertex>", "mat4 sk=pose();vec3 objectNormal=normalize(mat3(sk)*facing(normal));")
         .replace("#include <begin_vertex>", `vec3 worn=dressed(position);vec3 transformed=(sk*vec4(worn,1.)).xyz;vRest=position;vInfo=aInfo.xy;vArm=arm(aJoint.x)*aWeight.x+arm(aJoint.y)*aWeight.y+arm(aJoint.z)*aWeight.z+arm(aJoint.w)*aWeight.w;vShirt=texelFetch(uBones,ivec2(${last},gl_InstanceID),0);vShorts=texelFetch(uBones,ivec2(${last + 1},gl_InstanceID),0);vSkin=texelFetch(uBones,ivec2(${last + 2},gl_InstanceID),0);vTrim=texelFetch(uBones,ivec2(${last + 3},gl_InstanceID),0);`);
       sh.fragmentShader = sh.fragmentShader
         .replace("#include <common>", `#include <common>${paint}`)

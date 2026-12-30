@@ -256,31 +256,47 @@ export function openCourt(el: HTMLElement, now: { current: Live }, { overhead, a
     const deep = portrait ? (rally.has(s.kit) ? 0.92 : s.kit === "cricket" ? 0.24 : s.kit === "box" ? 0.92 : -0.95) : 0;
     let shot = 0, span = 1, elev = view.el, turn = 0, tx = view.at?.[0] ?? 0, tz = view.at?.[1] ?? 0, ty = view.y;
     const painting = !!now.current.paint, follow = portrait ? Math.max(view.follow, 0.8) : view.follow;
-    tx += (b[0] - tx) * (s.kit === "track" ? 0 : follow); tz += (b[2] - tz) * follow * 0.75;
+    // A six flies further than any one view can hold, so past the bat the camera stays with the batter until it cuts to the ball.
+    const stroke = s.kit === "cricket" ? dir.play.touches.find((q) => q.clip === "drive") : undefined, away = stroke && time > stroke.t ? stroke : null, by = away ? away.at : b;
+    tx += (by[0] - tx) * (s.kit === "track" ? 0 : follow); tz += (by[2] - tz) * follow * 0.75;
     if (s.kit === "kabaddi") { dir.spot(0, time, v); tx = v.x * 0.4 + 0.6; tz = v.z * 0.4; }
     if (s.kit === "track") { let sum = 0; for (let i = 0; i < 8; i++) sum += dir.spot(i, time, v).x; tx = Math.min(44, sum / 8 + 4); tz = view.at![1]; }
     // While someone is painting the court, all of it stays in view.
     if (painting) { elev += 0.16; tx = tz = 0; ty = 0.4; }
+    const afar = 28 * S * (portrait ? (setting === "bowl" ? 0.86 : 1.12) : 1);
+    const around = (yaw: number, drift: number, last: number) => dir.clear(time, time + last, view.az + deep + yaw + az, drift, afar * span, [s.total[0] / 2 + 3, s.total[1] / 2 + 3]);
     if (!still && !plan && !held && !drag) {
       const open = 1 - smooth(time / 2.6);
       span += open * 0.55; elev += open * 0.16; turn += open * -0.4; ty += open * 1.5 * S;
-      if (painting) { /* no close-ups */ } else if (score && since > 1.15 && since < 4.6 && dir.party && s.kit !== "track" && s.kit !== "cricket") {
-        dir.spot(dir.hero, time, v);
-        shot = 1; tx = v.x; tz = v.z; ty = 1.25; span = (portrait ? 7 : 7.5) / view.span; elev = 0.1; turn = -0.42 + (since - 1.15) * 0.07;
-      } else if (score && since >= 4.6) {
-        const k = since - 4.6;
+      if (painting) { /* no close-ups */ } else if (away && time > away.t + 0.95 && since < 0.35) {
+        // Behind the ball, all the way into the crowd.
+        shot = 3; tx = b[0]; ty = Math.max(1.6, b[1]); tz = b[2]; span = (portrait ? 13 : 11) / view.span; elev = 0.015;
+        turn = Math.atan2(away.at[0] - 50, away.at[2] + 54) - view.az - deep + 0.16;
+      } else if (away && since >= 0.35 && since < 3.9) {
+        // A step ahead, which makes up for the camera's own lag.
+        dir.spot(dir.hero, time + 0.2, v);
+        shot = 1; tx = v.x; tz = v.z; ty = 1.25; span = (portrait ? 7.5 : 8.5) / view.span; elev = 0.09;
+        if (lastShot !== 1) swing = around(-0.5, 0.08, 3.9 - since);
+        turn = -0.5 + (since - 0.35) * 0.08 + swing;
+      } else if (score && since > 1.15 && since < 4.6 && dir.party && s.kit !== "track" && s.kit !== "cricket") {
+        dir.spot(dir.hero, time + 0.2, v);
+        shot = 1; tx = v.x; tz = v.z; ty = 1.25; span = (portrait ? 7 : 7.5) / view.span; elev = 0.1;
+        if (lastShot !== 1) swing = around(-0.42, 0.07, 4.6 - since);
+        turn = -0.42 + (since - 1.15) * 0.07 + swing;
+      } else if (score && since >= (away ? 3.9 : 4.6)) {
+        const k = since - (away ? 3.9 : 4.6);
         shot = 2; tx = lerp(tx, 0, 0.5); tz = lerp(tz, 0, 0.5); span = 1.25 + k * 0.07; elev = view.el + 0.1 + k * 0.012; turn = 0.5 + k * 0.05; ty = view.y + 1.4 * S;
       }
     }
     if (shot !== lastShot) { cut = true; lastShot = shot; }
-    const quick = cut ? 1 : 1 - Math.exp(-dt * (shot === 1 ? 5 : 2.2));
+    const quick = cut ? 1 : 1 - Math.exp(-dt * (shot === 3 ? 14 : shot === 1 ? 5 : 2.2));
     focus.x += (tx - focus.x) * quick; focus.y += (ty - focus.y) * quick; focus.z += (tz - focus.z) * quick;
     if (!still && !drag && !held) azTo += (Math.sin(clock * 0.11) * 0.1 - azTo) * (1 - Math.exp(-dt * 0.5));
     az += (azTo - az) * ease(5);
     const yaw = (view.az + deep + turn + az) * (1 - u), el2 = lerp(elev * (portrait ? 1.35 : 1), Math.PI / 2 - 0.0005, u);
     const tan = Math.tan(THREE.MathUtils.degToRad(16)), [CL, CW] = s.total;
     const flat = Math.max((CW * 1.35) / (2 * tan), (CL * (portrait ? 1.06 : 1.45)) / (2 * tan * camera.aspect));
-    const near = painting ? whole(s.total, yaw, el2, tan, camera.aspect) * span : 28 * S * span * (portrait ? (setting === "bowl" ? 0.86 : 1.12) : 1);
+    const near = painting ? whole(s.total, yaw, el2, tan, camera.aspect) * span : afar * span;
     const dist = lerp(near, flat, u);
     target.set(lerp(focus.x, 0, u), lerp(focus.y, 0, u), lerp(focus.z, 0, u));
     eye.set(Math.sin(yaw) * Math.cos(el2), Math.sin(el2), Math.cos(yaw) * Math.cos(el2)).multiplyScalar(dist).add(target);
@@ -290,7 +306,7 @@ export function openCourt(el: HTMLElement, now: { current: Live }, { overhead, a
     const { x: vw, y: vh } = size;
     if (!aside) camera.clearViewOffset();
     else if (!portrait) camera.setViewOffset(vw, vh, -vw * lerp(shot === 1 ? 0.2 : 0.14, 0.12, u), -vh * lerp(0.05, 0, u), vw, vh);
-    else camera.setViewOffset(vw, vh, 0, -vh * lerp(0.15, 0.13, u), vw, vh);
+    else camera.setViewOffset(vw, vh, 0, -vh * lerp(shot === 1 ? 0.205 : 0.15, 0.13, u), vw, vh);
     cut = false;
     renderer.render(scene, camera);
 
@@ -311,7 +327,7 @@ export function openCourt(el: HTMLElement, now: { current: Live }, { overhead, a
     }
     if (!still || Math.abs(want - up01) > 0.002) invalidate();
   };
-  let lastShot = 0;
+  let lastShot = 0, swing = 0;
   const fail = (e: unknown) => { if (!gone) on.fail(e); };
   const invalidate = () => { if (!raf && visible && !document.hidden && world) raf = requestAnimationFrame(frame); };
 

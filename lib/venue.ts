@@ -120,7 +120,7 @@ void main(){vU=uv;vRow=row;vN=normal;vec4 mvPosition=modelViewMatrix*vec4(positi
 varying vec2 vU;varying float vRow;varying vec3 vN;${fogFragment}
 float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 void main(){
- vec2 cell=vec2(floor(vU.x),vRow);float u=fract(vU.x),v=vU.y;
+ vec2 cell=vec2(floor(vU.x),floor(vRow+.5)),gx=dFdx(vU)*vec2(.125,.25),gy=dFdy(vU)*vec2(.125,.25);float u=fract(vU.x),v=vU.y;
  float a=h(cell),b=h(cell+17.3),c=h(cell+41.7),d=h(cell+71.1);
  if(mod(cell.x,26.)<2.)discard;
  vec3 col;
@@ -132,7 +132,7 @@ void main(){
   float bob=up*abs(sin(beat))*.05+sin(uTime*(1.+a)+b*9.)*.004;
   float who=floor(b*8.);if(c>.5)u=1.-u;
   vec2 t=vec2((who+clamp(u,.03,.97))/8.,(3.-pose+clamp(v-bob,.004,.985))/4.);
-  vec4 k=texture2D(map,t);if(k.a<.42)discard;
+  vec4 k=textureGrad(map,t,gx,gy);if(k.a<.42)discard;
   vec3 shirt=d<.36?homeA:d<.52?homeB:d<.6?vec3(.5,.52,.55):d<.72?vec3(.05,.12,.4):d<.79?vec3(.5,.04,.05):d<.86?vec3(.03,.03,.04):d<.93?vec3(.06,.35,.2):vec3(.75,.45,.05);
   vec3 skin=mix(vec3(.12,.055,.03),vec3(.42,.22,.13),a*a),legs=mix(vec3(.02,.03,.07),vec3(.2,.17,.13),step(.7,c));
   col=(shirt*k.r+skin*k.g*1.3+legs*k.b)*1.55*(.8+.35*c)+vec3(.006);

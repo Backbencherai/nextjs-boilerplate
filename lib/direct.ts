@@ -275,6 +275,40 @@ export class Director {
     return out;
   }
 
+  /**
+   * How far a close-up of the scorer must swing round so that nobody stands in the way while it lasts.
+   * `yaw` is where the camera would like to stand, `drift` how fast it circles, `d` how far off it is,
+   * `reach` how far from the middle of the court it may go.
+   */
+  clear(from: number, to: number, yaw: number, drift: number, d: number, reach: [number, number]) {
+    const h: Place = { x: 0, z: 0, yaw: 0, k: 1 }, p: Place = { ...h };
+    let best = 0, least = Infinity;
+    for (let k = 0; k < 24; k++) {
+      // Nearest first: 0, a little one way, a little the other way, and so on round the scorer.
+      const swing = Math.ceil(k / 2) * (k % 2 ? 0.26 : -0.26);
+      let hidden = Math.abs(swing) * 0.04;
+      for (let t = from; t <= to && hidden < least; t += 0.2) {
+        this.spot(this.hero, t, h);
+        const a = yaw + swing + (t - from) * drift, sx = Math.sin(a), sz = Math.cos(a);
+        if (swing && (Math.abs(h.x + sx * d) > reach[0] || Math.abs(h.z + sz * d) > reach[1])) hidden = Infinity;
+        // A net between the two is in the way as well.
+        let room = this.rally && (h.x + sx * d) * h.x < 0 ? 0.6 : 0;
+        for (let i = 0; i < this.cast.length; i++) {
+          if (i === this.hero) continue;
+          this.spot(i, t, p);
+          const dx = p.x - h.x, dz = p.z - h.z, along = dx * sx + dz * sz;
+          // Someone right beside the lens fills the picture without hiding anyone.
+          if (Math.hypot(dx - sx * d, dz - sz * d) < 3.8 && along < d) room = Math.max(room, 0.35);
+          if (along > 0.3 && along < d + 0.6) room = Math.max(room, 0.45 + 0.5 * Math.max(0, 1 - along / d) - Math.abs(dx * sz - dz * sx));
+        }
+        // The face says more than the back.
+        hidden += room + 0.13 * (1 - Math.sin(h.yaw) * sx - Math.cos(h.yaw) * sz);
+      }
+      if (hidden < least) { least = hidden; best = swing; }
+    }
+    return best;
+  }
+
   /** Body size, since no two players are quite the same height. */
   scale(i: number) { return (this.cast[i].sex === "f" ? 1.04 : 1.09) * (1 + (((i * 7) % 5) - 2) * 0.012); }
 
@@ -343,7 +377,7 @@ export class Director {
     carry(p, own);
     // After the point, winners throw their arms up and the others drop theirs.
     const done = t - end - (m.after ? 0.9 : won ? 0.5 + (i % 5) * 0.12 : 0.7);
-    const next: Hold | null = m.after ?? (this.rally ? "relaxed" : won ? (i === this.hero && done < 2.4 && kit !== "basketball" ? "wings" : "cheer") : "relaxed");
+    const next: Hold | null = m.after ?? (this.rally ? "relaxed" : won ? (i === this.hero && done < 2.4 && kit !== "basketball" && m.tool !== "bat" ? "wings" : "cheer") : "relaxed");
     if (done > 0 && kit !== "kabaddi" && !(m.hold === "bat" && kit !== "cricket" && kit !== "box")) {
       const w = smooth(done / 0.45);
       locomote(this.alt, side, ahead, phase, m.after ? 0 : 0.05, next === "cheer" && m.after ? "cheer" : next, t, i * 1.7);
