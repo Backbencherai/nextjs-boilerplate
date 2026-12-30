@@ -192,7 +192,7 @@ export const plays: Record<Kit, Play> = {
       ...fielders([[-19, -4.6], [-4, 24], [14, 22], [-6, -23], [16, -20], [38, -28], [-34, 24], [44, 10], [-30, -30]]),
     ],
     touches: [
-      { t: 0, at: [22.6, 1.2, 1], by: 2, how: "hold" }, { t: 2.7, at: [8.9, 2.25, 0.8], by: 2, clip: "bowl", how: "fly", face: WEST }, { t: 3.1, at: [-4.7, 0.036, 0.15], how: "fly" }, { t: 3.2, at: [-8, 0.62, 0.12], by: 0, clip: "drive", how: "fly", face: 0 },
+      { t: 0, at: [22.6, 1.2, 1], by: 2, how: "hold" }, { t: 2.7, at: [8.9, 2.25, 0.8], by: 2, clip: "bowl", how: "fly", face: WEST }, { t: 3.1, at: [-4.7, 0.036, 0.15], how: "fly" }, { t: 3.2, at: [-8.14, 0.3, 0.1], by: 0, clip: "drive", how: "fly", face: 0 },
       { t: 7.3, at: [50, 5, -54], how: "rest" },
     ],
   },
@@ -205,7 +205,7 @@ export const plays: Record<Kit, Play> = {
       ...fielders([[-3, 5.6], [5, 5], [-4, -5.6], [4, -5], [11.6, 4.4]], { roam: 0.16 }),
     ],
     touches: [
-      { t: 0, at: [13.6, 1.2, 0.8], by: 2, how: "hold" }, { t: 2.2, at: [7.2, 2.25, 0.7], by: 2, clip: "bowl", how: "fly", face: WEST }, { t: 2.68, at: [-5.6, 0.036, 0.12], how: "fly" }, { t: 2.8, at: [-8.5, 0.6, 0.12], by: 0, clip: "drive", how: "fly", face: 0 },
+      { t: 0, at: [13.6, 1.2, 0.8], by: 2, how: "hold" }, { t: 2.2, at: [7.2, 2.25, 0.7], by: 2, clip: "bowl", how: "fly", face: WEST }, { t: 2.68, at: [-5.6, 0.036, 0.12], how: "fly" }, { t: 2.8, at: [-8.64, 0.3, 0.1], by: 0, clip: "drive", how: "fly", face: 0 },
       { t: 4.3, at: [14.6, 4.6, -5], how: "fly" }, { t: 5.15, at: [12.6, 0.036, -4.2], how: "fly" }, { t: 5.8, at: [11.2, 0.036, -3.6], how: "roll" }, { t: 6.6, at: [10.2, 0.036, -3.2], how: "rest" },
     ],
   },
@@ -239,6 +239,14 @@ export const meet: Record<ClipName, [number, number]> = {
   dig: [0, 0.6], setball: [0, 0.22], spike: [-0.14, 0.34], block: [0, 0.3], jumpshot: [-0.08, 0.34], chestpass: [0, 0.58], receive: [0, 0.46], throwball: [-0.2, 0.42], jumpthrow: [-0.2, 0.4],
   drive: [0.62, 0.42], bowl: [-0.1, 0.24], hit: [-0.1, 0.72], dive: [0, 0], tag: [0, 0.7], pump: [0, 0],
 };
+
+/** Position of the last item that passes. (Array.findLastIndex is missing from iPhones that stopped at iOS 15.0 to 15.3.) */
+export function lastIndex<T>(list: readonly T[], test: (item: T) => boolean) {
+  let i = list.length;
+  while (i-- > 0 && !test(list[i]));
+  return i;
+}
+export const lastOf = <T,>(list: readonly T[], test: (item: T) => boolean): T | undefined => list[lastIndex(list, test)];
 
 const G = 9.81;
 /** The ball at a moment. Airborne stretches follow gravity exactly; a shuttle loses speed as feathers do. */

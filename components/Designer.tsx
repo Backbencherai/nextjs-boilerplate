@@ -1,12 +1,11 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { useMemo, useRef, useState } from "react";
-import { getSport, sports } from "@/lib/sports";
+import { getSport, painted, sports } from "@/lib/sports";
 import { useChat } from "./Chat";
 import { CourtPlan } from "./CourtPlan";
+import { CourtScene } from "./CourtScene";
 
-const CourtScene = dynamic(() => import("./CourtScene").then((m) => m.CourtScene), { ssr: false });
 
 /** Names a visitor can say back to us, with their screen colours. */
 const tones = [
@@ -36,7 +35,7 @@ export function Designer() {
   return (
     <section className="designer" id="design">
       <div className="designer-view" data-night={night}>
-        <CourtScene sport={sport} night={night} paint={paint} aside={false} overhead={overhead} onFlat={setFlat} className="hero-scene" fallback={<div className="poster"><CourtPlan sport={{ ...sport, colors: paint }} /></div>} />
+        <CourtScene sport={sport} night={night} paint={paint} aside={false} overhead={overhead} onFlat={setFlat} className="hero-scene" fallback={<div className="poster"><CourtPlan sport={painted(sport, paint)} /></div>} />
         {!flat && (
           <div className="designer-bar">
             <button className="lights" role="switch" aria-checked={plan} onClick={() => { overhead.current = plan ? 0 : 1; setPlan(!plan); }}><i /> From above</button>

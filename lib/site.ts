@@ -30,14 +30,14 @@ export const clients = [
 ];
 
 export const finishes = [
-  ["Acrylic synthetic", "Pickleball, tennis, basketball, multi-sport", "Weatherproof, with cushioning to suit", "#2a63b8", "acrylic"],
-  ["Artificial turf", "Football, box cricket, hockey, lawns", "Even play all year, low upkeep", "#3f7d35", "turf"],
-  ["PU synthetic", "Basketball, volleyball, handball", "Seamless and shock absorbing", "#c96a2b", "pu"],
-  ["Wooden", "Badminton, squash, basketball halls", "Maple or teak on cushion pads", "#b98549", "wood"],
-  ["PVC", "Indoor badminton, table tennis", "Quick to lay, soft underfoot", "#1f7a5a", "pvc"],
-  ["PP interlocking tiles", "Skating, basketball, rooftops", "Clicks together, drains fast", "#5a4a8a", "tiles"],
-  ["PU athletic track", "Running tracks, jogging loops", "Full PU, sandwich or spray coat", "#a8432f", "track"],
-  ["EPDM rubber", "Children’s play areas, gyms", "Softens falls, any colour or shape", "#0f8a86", "epdm"],
+  ["Acrylic synthetic", "Pickleball, tennis, basketball, multi-sport", "Weatherproof, with cushioning to suit", "#2a63b8", "acrylic", "86%"],
+  ["Artificial turf", "Football, box cricket, hockey, lawns", "Even play all year, low upkeep", "#3f7d35", "turf", "88%"],
+  ["PU synthetic", "Basketball, volleyball, handball", "Seamless and shock absorbing", "#c96a2b", "pu", "82%"],
+  ["Wooden", "Badminton, squash, basketball halls", "Maple or teak on cushion pads", "#b98549", "wood", "85%"],
+  ["PVC", "Indoor badminton, table tennis", "Quick to lay, soft underfoot", "#1f7a5a", "pvc", "47%"],
+  ["PP interlocking tiles", "Skating, basketball, rooftops", "Clicks together, drains fast", "#5a4a8a", "tiles", "72%"],
+  ["PU athletic track", "Running tracks, jogging loops", "Full PU, sandwich or spray coat", "#a8432f", "track", "58%"],
+  ["EPDM rubber", "Children’s play areas, gyms", "Softens falls, any colour or shape", "#0f8a86", "epdm", "97%"],
 ];
 
 export const process = [

@@ -1,6 +1,6 @@
 import { P, type Place, type Reach } from "./athlete";
 import { cadence, clamp01, clips, crouchStart, hurdle, locomote, overlay, skate, smooth, type ClipName, type Hold } from "./moves";
-import { ballAt, meet, plays, type Member, type Play, type V3 } from "./plays";
+import { ballAt, lastIndex, lastOf, meet, plays, type Member, type Play, type V3 } from "./plays";
 import type { Sport } from "./sports";
 import { sweet } from "./tools";
 
@@ -47,7 +47,7 @@ export class Director {
     this.rally = rallies.has(sport.kit);
     this.n = Math.ceil(play.len * HZ) + 1;
     const T = play.touches, cast = play.cast;
-    const scorer = play.score ? T.findLast((q) => q.by != null && q.t <= play.score!.t + 0.01 && cast[q.by].team === play.score!.team) : undefined;
+    const scorer = play.score ? lastOf(T, (q) => q.by != null && q.t <= play.score!.t + 0.01 && cast[q.by].team === play.score!.team) : undefined;
     this.hero = scorer?.by ?? 0;
     const half = sport.size[1] / 2;
     this.party = scorer ? [scorer.at[0] * 0.95 + 1, Math.min(half * 0.6, scorer.at[2] + play.view.span * 0.2)] : [0, 0];
@@ -117,17 +117,17 @@ export class Director {
     });
     const spots: Key[] = [], o = { x: 0, z: 0 }, STEP = 0.4;
     const near = (t: number) => {
-      const a = keys.findLast((k) => k.t <= t), c = keys.find((k) => k.t > t);
+      const a = lastOf(keys, (k) => k.t <= t), c = keys.find((k) => k.t > t);
       return [a, c] as const;
     };
-    const owns = (t: number) => { const k = T.findLastIndex((q) => q.t <= t); return k >= 0 && T[k].by === i && T[k + 1]?.by === i; };
+    const owns = (t: number) => { const k = lastIndex(T, (q) => q.t <= t); return k >= 0 && T[k].by === i && T[k + 1]?.by === i; };
     for (let t = 0; t <= play.len + STEP; t += STEP) {
       if (owns(t) && !(m.way && T[0].how === "hold")) continue;
       const [a, c] = near(t);
       base(t, o);
       if (t > win) {
         // Off to celebrate.
-        const [cx, cz] = this.party, last = spots.findLast((k) => k.t <= win), from = last && (!a || last.t > a.t) ? last : a, sx = from?.x ?? o.x, sz = from?.z ?? o.z, tx = cx + Math.cos(spot) * ring, tz = cz + Math.sin(spot) * ring * 0.8, far = Math.hypot(tx - sx, tz - sz);
+        const [cx, cz] = this.party, last = lastOf(spots, (k) => k.t <= win), from = last && (!a || last.t > a.t) ? last : a, sx = from?.x ?? o.x, sz = from?.z ?? o.z, tx = cx + Math.cos(spot) * ring, tz = cz + Math.sin(spot) * ring * 0.8, far = Math.hypot(tx - sx, tz - sz);
         const f = smooth(((t - win) * 4.6) / (far * 1.4 + 1.2));
         o.x = lerp(sx, tx, f); o.z = lerp(sz, tz, f);
       } else {
@@ -284,7 +284,7 @@ export class Director {
     const T = this.play.touches;
     ballAt(this.play, t, out);
     if (!T.length) return out;
-    let k = T.findLastIndex((q) => q.t <= t);
+    let k = lastIndex(T, (q) => q.t <= t);
     if (k < 0) k = 0;
     const a = T[k], b = T[k + 1];
     if (a.by == null || !b || b.by !== a.by || (a.how !== "carry" && a.how !== "hold" && a.how !== "dribble")) return out;
@@ -334,6 +334,13 @@ export class Director {
       return;
     }
     locomote(p, side, ahead, phase, crouch, own, t, i * 1.7);
+    // A bat or stick hangs by the leg at rest and points at the sky in celebration.
+    const carry = (q: Float32Array, how: Hold) => {
+      if ((m.tool !== "bat" && m.tool !== "stick") || (how !== "relaxed" && how !== "cheer")) return;
+      q[P.tx] = 0.14; q[P.ty] = how === "cheer" ? 0.95 : -0.82; q[P.tz] = how === "cheer" ? 0.2 : 0.5;
+      if (how === "relaxed") { q[P.rx] = Math.max(q[P.rx], 0.13); q[P.re] = 0.25; }
+    };
+    carry(p, own);
     // After the point, winners throw their arms up and the others drop theirs.
     const done = t - end - (m.after ? 0.9 : won ? 0.5 + (i % 5) * 0.12 : 0.7);
     const next: Hold | null = m.after ?? (this.rally ? "relaxed" : won ? (i === this.hero && done < 2.4 && kit !== "basketball" ? "wings" : "cheer") : "relaxed");
@@ -341,7 +348,10 @@ export class Director {
       const w = smooth(done / 0.45);
       locomote(this.alt, side, ahead, phase, m.after ? 0 : 0.05, next === "cheer" && m.after ? "cheer" : next, t, i * 1.7);
       if (m.after) this.alt[P.up] = 0;
+      carry(this.alt, next);
+      const grip = p[P.two];
       for (let k = 0; k < 34; k++) p[k] = lerp(p[k], this.alt[k], w);
+      p[P.two] = lerp(grip, this.alt[P.two], smooth(done / 0.18));
     }
     const hy = v(tr.ly), hp = v(tr.lp) + (done > 1 && !won && !m.after ? 0.28 : 0);
     for (const e of this.events[i]) {
@@ -364,7 +374,7 @@ export class Director {
     }
     if (m.hold !== "bat" || sp < 0.5) { p[P.hy] = hy; p[P.hp] = lerp(p[P.hp], hp, 0.85); } else { p[P.hy] = hy; }
     // Hands stay on a ball that is being held or bounced.
-    const T = play.touches, k = T.findLastIndex((q) => q.t <= t), a = T[k], n = T[k + 1];
+    const T = play.touches, k = lastIndex(T, (q) => q.t <= t), a = T[k], n = T[k + 1];
     if (a && n && a.by === i && n.by === i && (a.how === "hold" || a.how === "dribble")) {
       const b = this.ball(t, this.b), left = n.t - t, inn = k ? smooth((t - a.t + 0.1) / 0.15) : 1;
       reach.x = b[0]; reach.y = b[1]; reach.z = b[2];

@@ -177,12 +177,12 @@ export class Show {
       squad.flush();
     }
     const { m, d, f, s } = this;
-    for (const { mesh, who } of this.tools) {
+    for (const { mesh, who, kind } of this.tools) {
       who.forEach((i, n) => {
         const g = this.grips, o = i * 6;
         d.set(g[o + 3], g[o + 4], g[o + 5]);
-        // The face looks the way the player does.
-        const yaw = dir.spot(i, t, place).yaw;
+        // The face looks the way the player does; a batter stands side-on, so a bat looks to the left.
+        const yaw = dir.spot(i, t, place).yaw + (kind === "bat" ? Math.PI / 2 : 0);
         f.set(Math.sin(yaw), 0, Math.cos(yaw));
         f.addScaledVector(d, -f.dot(d)).normalize();
         s.crossVectors(d, f);

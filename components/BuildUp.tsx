@@ -1,10 +1,8 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { surfaces, type SurfaceKey } from "@/lib/sports";
-
-const LayerScene = dynamic(() => import("./LayerScene").then((m) => m.LayerScene), { ssr: false });
+import { LayerScene } from "./LayerScene";
 
 /** Scrolling opens the ground and walks up through it, one layer at a time. */
 export function BuildUp({ keys, title = "What’s under the game" }: { keys: SurfaceKey[]; title?: string }) {
@@ -39,7 +37,7 @@ export function BuildUp({ keys, title = "What’s under the game" }: { keys: Sur
           )}
         </div>
         <LayerScene surface={key} open={open} active={active} className="build-scene" />
-        <ol className="layers" reversed>
+        <ol className="layers" data-any={active >= 0} reversed>
           {layers.map((l, i) => ({ l, i })).reverse().map(({ l, i }) => (
             <li key={l.name} data-on={i === active} value={i + 1}>
               <h3>{l.name}</h3><span>{l.depth}</span>

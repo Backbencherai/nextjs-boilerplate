@@ -1,15 +1,13 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { pathOf } from "@/lib/guides";
 import { sports } from "@/lib/sports";
 import { useSky } from "@/lib/sky";
 import { ChatButton } from "./Chat";
-import { Poster } from "./Poster";
+import { CourtScene } from "./CourtScene";
 
-const CourtScene = dynamic(() => import("./CourtScene").then((m) => m.CourtScene), { ssr: false, loading: () => <div className="hero-scene"><Poster sport={sports[0]} eager /></div> });
 
 export function Hero() {
   const [i, setI] = useState(0);

@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { plays } from "./plays";
+import { lastOf, plays } from "./plays";
 import { site } from "./site";
 import type { Kit, Sport } from "./sports";
 import { fibreTexture, paverTexture, rng } from "./textures";
@@ -328,7 +328,8 @@ const seeThrough = <T extends THREE.Material>(m: T) => {
 const place = (g: THREE.BufferGeometry, x: number, y: number, z: number) => g.translate(x, y, z);
 const post = (x: number, z: number, h: number, r: number, y = 0) => place(new THREE.CylinderGeometry(r * 0.8, r, h, 8), x, y + h / 2, z);
 
-export function buildVenue(sport: Sport, small: boolean, art: { crowd: THREE.Texture; trees: THREE.Texture }): Venue {
+/** `clear` leaves out the poles that would stand between the court and someone studying it from the front. */
+export function buildVenue(sport: Sport, small: boolean, art: { crowd: THREE.Texture; trees: THREE.Texture }, clear = false): Venue {
   const root = new THREE.Group(), kind = settingOf[sport.kit], play = plays[sport.kit], [L, W] = sport.total;
   const u = { uTime: { value: 0 }, uDark: { value: 0 }, uLamps: { value: 0 }, uCheer: { value: 0 }, uHot: { value: 0 }, uSince: { value: -1 } } satisfies Record<string, THREE.IUniform>;
   const heads: THREE.Vector3[] = [], teams = play.colours ?? [["#f0a417", "", ""], ["#5a2ea6", "", ""]];
@@ -438,7 +439,7 @@ export function buildVenue(sport: Sport, small: boolean, art: { crowd: THREE.Tex
       if (!small) { steps.strip(end, 0, 0, 0, 0.5); tier(end, 0, 0.5, 3, 0.85, 0.4, 60 + e * 10); }
     }
     const h = Math.max(8, play.view.span * 0.36), off = 1.3;
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    for (const sx of [-1, 1]) for (const sz of clear ? [-1] : [-1, 1]) {
       const x = sx * (a * 0.78), z = sz * (b + off);
       metal.push(post(x, z, h, 0.11));
       lampRow(x, h, z, 4, 2, 0.5);
@@ -504,7 +505,7 @@ export function buildVenue(sport: Sport, small: boolean, art: { crowd: THREE.Tex
     m.add(rim);
     root.add(m);
   }
-  const party = play.score ? play.touches.findLast((q) => q.by != null && q.t <= play.score!.t)?.at ?? [0, 0, 0] : [0, 0, 0];
+  const party = play.score ? lastOf(play.touches, (q) => q.by != null && q.t <= play.score!.t)?.at ?? [0, 0, 0] : [0, 0, 0];
   root.add(confetti(sport.kit === "track" ? [44, 41] : sport.kit === "cricket" ? [-4, 0] : [party[0] * 0.8, party[2] * 0.6], Math.min(16, play.view.span * 0.32), u));
 
   let painted = -1;

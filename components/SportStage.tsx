@@ -1,12 +1,10 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { useRef, useState } from "react";
 import { useSky } from "@/lib/sky";
 import { nightShots, type Sport } from "@/lib/sports";
-import { Poster } from "./Poster";
+import { CourtScene } from "./CourtScene";
 
-const CourtScene = dynamic(() => import("./CourtScene").then((m) => m.CourtScene), { ssr: false });
 
 export function SportStage({ sport, children }: { sport: Sport; children: React.ReactNode }) {
   // Starts in the light the picture was taken in, so the live view takes over without a jump.
@@ -18,8 +16,7 @@ export function SportStage({ sport, children }: { sport: Sport; children: React.
   return (
     <section className="hero stage" data-night={night} data-plan={plan} data-flat={flat}>
       <div className="hero-pin">
-        <Poster sport={sport} eager />
-        <CourtScene sport={sport} night={night} overhead={overhead} onFlat={setFlat} eager fallback={<></>} className="hero-scene" />
+        <CourtScene sport={sport} night={night} overhead={overhead} onFlat={setFlat} eager className="hero-scene" />
         <div className="hero-copy">{children}</div>
         <div className="hero-bar">
           <p className="bug"><b>{flat ? "To scale" : "Live 3D"}</b><span>{sport.name}</span><span>{sport.size[0]} × {sport.size[1]} m</span></p>

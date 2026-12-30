@@ -51,8 +51,8 @@ export default function Home() {
         <h2>The right surface for the game</h2>
         <p>We’ll tell you which one suits your sport, weather and budget. Sometimes that is the cheaper one.</p>
         <ul>
-          {finishes.map(([h, use, why, c, pic]) => (
-            <li key={h} style={{ backgroundColor: c }}>
+          {finishes.map(([h, use, why, c, pic, at]) => (
+            <li key={h} style={{ backgroundColor: c, "--at": at } as React.CSSProperties}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={`/img/surfaces/${pic}.webp`} alt="" width={720} height={960} loading="lazy" decoding="async" />
               <h3>{h}</h3><p>{use}</p><p>{why}</p>

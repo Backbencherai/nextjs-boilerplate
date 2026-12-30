@@ -289,5 +289,13 @@ export const surfaces: Record<SurfaceKey, { name: string; line: string; layers: 
     { name: "EPDM top layer", depth: "About 3 mm", why: "Spike-resistant colour. Lanes are measured last.", tex: "granule", color: "#a8432f", h: 0.09 }] },
 };
 
+const mix = (a: string, b: string, t: number) => `#${[1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, "0")).join("")}`;
+
+/** The same court in colours of someone's choosing. Zones that are set apart by colour follow along. */
+export function painted(s: Sport, colors: Sport["colors"]): Sport {
+  const zone = ({ pickleball: mix(colors.court, "#ffffff", 0.36), handball: mix(colors.court, "#000000", 0.14), basketball: colors.apron, kabaddi: colors.apron, skating: colors.apron } as Record<string, string>)[s.kit];
+  return { ...s, colors, marks: zone ? s.marks.map((m) => (m.t === "r" && m.fill ? { ...m, fill: zone } : m)) : s.marks };
+}
+
 /** Sports whose picture was taken under lights. */
 export const nightShots = new Set(["football", "cricket", "box-cricket", "basketball", "volleyball", "badminton", "squash", "futsal", "handball", "kabaddi", "padel"]);

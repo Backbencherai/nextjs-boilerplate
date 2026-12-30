@@ -23,7 +23,7 @@ export const POSE = 34;
 export const ANGLES = new Set<number>([P.pp, P.pw, P.pr, P.sb, P.st, P.ss, P.hp, P.hy, P.ap, P.bp]);
 
 type V3 = [number, number, number];
-export type Body = { geometry: THREE.BufferGeometry; bind: Float64Array; q: Float64Array; off: Float64Array; hip: number; /** How much of the upper arm the sleeve covers. */ sleeve: number };
+export type Body = { geometry: THREE.BufferGeometry; bind: Float64Array; q: Float64Array; off: Float64Array; hip: number; /** How much of the upper arm the sleeve covers. */ sleeve: number; /** The trunk seen from above: half its width, how far forward its middle lies, half its depth. */ trunk: V3 };
 
 const cache = new Map<string, Promise<Body>>();
 export function loadBody(sex: "m" | "f", detail: "mid" | "low"): Promise<Body> {
@@ -47,12 +47,13 @@ export function parseBody(buf: ArrayBuffer, sex: "m" | "f"): Body {
   const g = new THREE.BufferGeometry(), f = Float32Array.from(pos, (x) => (x / 32767) * h.scale);
   g.setAttribute("position", new THREE.BufferAttribute(f, 3));
   g.setAttribute("normal", new THREE.BufferAttribute(Float32Array.from(nor, (x) => x / 127), 3));
-  g.setAttribute("aInfo", new THREE.BufferAttribute(Float32Array.from(info, (x, i) => (i % 2 ? x / 255 : x)), 2));
+  // The region, the shade it lies in, and how far shorts draw in when they are the top of long trousers.
+  g.setAttribute("aInfo", new THREE.BufferAttribute(Float32Array.from({ length: h.v * 3 }, (_, i) => { const a = info[((i / 3) | 0) * 2]; return i % 3 === 0 ? a & 7 : i % 3 === 1 ? info[((i / 3) | 0) * 2 + 1] / 255 : (a >> 3) * 0.0025; }), 3));
   g.setAttribute("aJoint", new THREE.BufferAttribute(Float32Array.from(joint), 4));
   g.setAttribute("aWeight", new THREE.BufferAttribute(weight, 4, true));
   g.setIndex(new THREE.BufferAttribute(tri, 1));
   const flat = (a: number[][]) => Float64Array.from(a.flat());
-  return { geometry: g, bind: flat(h.bind), q: flat(h.q), off: flat(h.off), hip: h.off[0][1], sleeve: sex === "m" ? 0.7 : 0.6 };
+  return { geometry: g, bind: flat(h.bind), q: flat(h.q), off: flat(h.off), hip: h.off[0][1], sleeve: sex === "m" ? 0.7 : 0.6, trunk: sex === "m" ? [0.186, 0.059, 0.127] : [0.16, 0.041, 0.118] };
 }
 
 /* ---- small matrix kit, free of allocation ---- */
@@ -109,6 +110,29 @@ function twoBone(a: V3, L1: number, L2: number, sign: number) {
   unit(hx);
 }
 
+const ramp = (x: number) => { const k = clamp(x, 0, 1); return k * k * (3 - 2 * k); };
+const low: V3 = [0, 0, 0], skull: V3 = [0, 0, 0], q3: V3 = [0, 0, 0], out3: V3 = [0, 0, 0], dE: V3 = [0, 0, 0], dH: V3 = [0, 0, 0];
+/** How a point of an arm, `r` thick, has to move to lie outside the trunk and the head: written to `out3`, in the chest's frame. */
+function clear(c: M, at: V3, [w, mid, deep]: V3, px: number, py: number, pz: number, r: number) {
+  const a = px - at[0], b = py - at[1], e = pz - at[2];
+  const x = c[0] * a + c[3] * b + c[6] * e, y = c[1] * a + c[4] * b + c[7] * e, z = c[2] * a + c[5] * b + c[8] * e;
+  out3[0] = out3[1] = out3[2] = 0;
+  const fade = ramp((y + 0.34) / 0.08) * (1 - ramp((y - 0.19) / 0.08));
+  if (fade > 0) {
+    // Below the ribs the trunk follows the hips.
+    const f = y < 0 ? y / low[1] : 0, A = w + r, D = deep + r, X = x - low[0] * f, Z = z - mid - low[2] * f, g = Math.hypot(X / A, Z / D);
+    if (g < 1) {
+      const nx = X / (A * A), nz = Z / (D * D) + 1e-4, n = Math.hypot(nx, nz), far = ((1 - g) * Math.max(g, 1e-3)) / n;
+      out3[0] = (nx / n) * Math.min(far, D) * fade; out3[2] = (nz / n) * Math.min(far, D) * fade;
+    }
+  }
+  const hx0 = x - skull[0], hy0 = y - skull[1], hz0 = z - skull[2], h = Math.hypot(hx0, hy0, hz0), R0 = 0.108 + r;
+  if (h < R0) { const k = (R0 - h) / Math.max(h, 1e-3); out3[0] += hx0 * k; out3[1] += hy0 * k; out3[2] += hz0 * k; }
+  return out3[0] !== 0 || out3[1] !== 0 || out3[2] !== 0;
+}
+/** Points checked along an arm: 0 to 1 is the upper arm, 1 to 2 the forearm, and a little beyond for the hand. */
+const spots: [number, number][] = [[0.7, 0.03], [1, 0.035], [1.2, 0.036], [1.4, 0.036], [1.6, 0.036], [1.8, 0.036], [2, 0.036], [2.25, 0.036]];
+
 /** Writes one figure's bones into `out` at `o`. `tools` receives the right hand's grip: position, then the tool's direction. */
 export function solve(body: Body, p: Float32Array, at: Place, out: Float32Array, o: number, reach?: Reach | null, grip?: Float32Array, go = 0) {
   const { off, q, bind } = body, k = at.k;
@@ -150,12 +174,21 @@ export function solve(body: Body, p: Float32Array, at: Place, out: Float32Array,
   child(B.Neck, B.S3); mul(R[B.Neck], c, turn(e1, cap * 0.45));
   child(B.Head, B.Neck); mul(R[B.Head], c, turn(e1, cap));
 
+  // Where the hips and the head lie, seen from the chest: arms go round them.
+  const lie = (v: V3, b: number, x: number, y: number, z: number) => {
+    const m = R[b], X = W[b][0] + m[0] * x + m[1] * y + m[2] * z - W[B.S3][0], Y = W[b][1] + m[3] * x + m[4] * y + m[5] * z - W[B.S3][1], Z = W[b][2] + m[6] * x + m[7] * y + m[8] * z - W[B.S3][2];
+    v[0] = c[0] * X + c[3] * Y + c[6] * Z; v[1] = c[1] * X + c[4] * Y + c[7] * Z; v[2] = c[2] * X + c[5] * Y + c[8] * Z;
+  };
+  lie(low, B.Pelvis, 0, 0, 0); low[2] -= bind[B.Pelvis * 3 + 2] - bind[B.S3 * 3 + 2];
+  lie(skull, B.Head, 0, 0.09, 0.02);
+
   // The tool's direction, needed before the hand that swings it.
   ap(tool, root, -p[P.tx], p[P.ty], p[P.tz]);
   unit(tool);
   for (const [s, i, C, U, L, H] of [[-1, P.rx, B.ClavR, B.UpR, B.LoR, B.HandR], [1, P.lx, B.ClavL, B.UpL, B.LoL, B.HandL]] as const) {
     child(C, B.S3);
-    mul(R[C], c, euler(e1, -s * clamp(p[i + 2] / 0.5, -0.5, 1) * 0.16, 0, s * clamp((p[i + 1] + 0.12) / 0.6, 0, 1) * 0.4));
+    // The shoulder follows the hand: forwards, up, and round when it reaches across the body.
+    mul(R[C], c, euler(e1, -s * (clamp(p[i + 2] / 0.5, -0.5, 1) * 0.16 + clamp(-p[i] / 0.3, 0, 1) * 0.3), 0, s * clamp((p[i + 1] + 0.12) / 0.6, 0, 1) * 0.4));
     child(U, C);
     ap(tgt, c, s * p[i], p[i + 1], p[i + 2], W[U][0], W[U][1], W[U][2]);
     const firm = reach ? (s > 0 ? reach.l : reach.r) : 0;
@@ -167,14 +200,40 @@ export function solve(body: Body, p: Float32Array, at: Place, out: Float32Array,
       ball[0] += d[0]; ball[2] += d[2];
       for (let j = 0; j < 3; j++) tgt[j] += (ball[j] - tgt[j]) * firm;
     }
-    if (s > 0 && Math.abs(p[P.two]) > 0.01) {
-      // The other hand holds the same handle, a little further up.
-      const g = W[B.HandR];
-      for (let j = 0; j < 3; j++) tgt[j] = g[j] - tool[j] * p[P.two];
-    }
+    // Two hands on one handle: the other holds it a little further up, and lets go gently.
+    const both = ramp(Math.abs(p[P.two]) / 0.1), held = s > 0 ? both : 0;
+    if (held > 0) for (let j = 0; j < 3; j++) tgt[j] += (W[B.HandR][j] - tool[j] * p[P.two] - tgt[j]) * held;
     const e = p[i + 3];
     ap(pole, c, s * (0.35 + 0.65 * e), -0.55 + 0.9 * e, -0.75 + 0.65 * e);
-    twoBone(W[U], len(L), len(H), -1);
+    const L1 = len(L), L2 = len(H), sh = W[U];
+    twoBone(sh, L1, L2, -1);
+    for (let n = 0; n < 5; n++) {
+      dE.fill(0); dH.fill(0);
+      let most = 0;
+      const push = (u: number) => {
+        const v = Math.hypot(out3[0], out3[1], out3[2]);
+        if (v < 0.002) return;
+        most = Math.max(most, v);
+        // The elbow and the hand share the move by how close each is to the point; a hand on a handle stays put.
+        const b = clamp(u - 1, 0, 1.2), a = u < 1 ? u : Math.max(0, 1 - b), free = b * (1 - held), k = 1 / Math.max(a * a + b * free, 0.12);
+        for (let j = 0; j < 3; j++) {
+          const w = c[j * 3] * out3[0] + c[j * 3 + 1] * out3[1] + c[j * 3 + 2] * out3[2];
+          if (Math.abs(w * a * k) > Math.abs(dE[j])) dE[j] = w * a * k;
+          if (Math.abs(w * free * k) > Math.abs(dH[j])) dH[j] = w * free * k;
+        }
+      };
+      const ex = sh[0] + u1[0] * L1, ey = sh[1] + u1[1] * L1, ez = sh[2] + u1[2] * L1;
+      for (const [u, r] of spots) {
+        const a = Math.min(u, 1) * L1, b = Math.max(0, u - 1) * L2;
+        if (clear(c, W[B.S3], body.trunk, sh[0] + u1[0] * a + u2[0] * b, sh[1] + u1[1] * a + u2[1] * b, sh[2] + u1[2] * a + u2[2] * b, r)) push(u);
+      }
+      // The first hand also leaves room for the second, further up the handle.
+      if (s < 0 && both > 0.5 && clear(c, W[B.S3], body.trunk, tgt[0] - tool[0] * p[P.two], tgt[1] - tool[1] * p[P.two], tgt[2] - tool[2] * p[P.two], 0.045)) push(2);
+      if (most === 0) break;
+      for (let j = 0; j < 3; j++) { q3[j] = sh[j] + u1[j] * L1 + u2[j] * L2 + dH[j]; tgt[j] = q3[j]; }
+      pole[0] = ex + dE[0] - sh[0]; pole[1] = ey + dE[1] - sh[1]; pole[2] = ez + dE[2] - sh[2];
+      twoBone(sh, L1, L2, -1);
+    }
     limb(R[U], hx, u1); child(L, U);
     limb(R[L], hx, u2); child(H, L);
     R[H].set(R[L]);
@@ -245,13 +304,13 @@ function numberAtlas() {
 
 const skinning = `
 #define LAST ${BONES * 3 + 1}
-uniform highp sampler2D uBones; attribute vec4 aJoint; attribute vec4 aWeight; attribute vec2 aInfo;
+uniform highp sampler2D uBones; attribute vec4 aJoint; attribute vec4 aWeight; attribute vec3 aInfo; uniform vec2 uLeg;
 varying vec3 vRest; varying vec2 vInfo; varying vec4 vShirt; varying vec4 vShorts; varying vec4 vSkin; varying vec4 vTrim; varying vec2 vArm;
 vec2 arm(float j){return vec2(abs(j-7.5)<.6||abs(j-11.5)<.6,abs(j-9.)<.5||abs(j-13.)<.5);}
 mat4 bone(float j){int x=int(j+.5)*3;vec4 a=texelFetch(uBones,ivec2(x,gl_InstanceID),0),b=texelFetch(uBones,ivec2(x+1,gl_InstanceID),0),c=texelFetch(uBones,ivec2(x+2,gl_InstanceID),0);
 return mat4(a.x,b.x,c.x,0.,a.y,b.y,c.y,0.,a.z,b.z,c.z,0.,a.w,b.w,c.w,1.);}
-// Long trousers hang loose: the leg fills out and the hem of the shorts draws in until they meet.
-vec3 dressed(vec3 p){if(texelFetch(uBones,ivec2(LAST,gl_InstanceID),0).a>.9){if(abs(aInfo.x-6.)<.5)p+=normal*.015;else if(abs(aInfo.x-2.)<.5)p-=normal*.021*smoothstep(.82,.64,p.y);}return p;}
+// Long trousers hang loose: the leg fills out and the shorts draw in until they meet it.
+vec3 dressed(vec3 p){if(texelFetch(uBones,ivec2(LAST,gl_InstanceID),0).a>.9){if(abs(aInfo.x-6.)<.5)p+=normal*mix(.03,.015,smoothstep(.12,.5,p.y))*smoothstep(.715,.655,p.y);else if(aInfo.z>0.){vec2 r=vec2(p.x-sign(p.x)*uLeg.x,p.z-uLeg.y);p.xz-=r/max(length(r),1e-4)*aInfo.z;}}return p;}
 mat4 pose(){return bone(aJoint.x)*aWeight.x+bone(aJoint.y)*aWeight.y+bone(aJoint.z)*aWeight.z+bone(aJoint.w)*aWeight.w;}
 `;
 const paint = `
@@ -274,16 +333,17 @@ if(region==1){dye=vShirt.rgb;gloss=.78;
  dye=mix(dye,vTrim.a>.5?vShirt.rgb:vTrim.rgb,cuff);dye=mix(dye,vTrim.rgb,collar);
  if(rest.z<0.){float n=vShirt.a;float two=step(9.5,n);vec2 u=vec2(-rest.x/.115*-1.,(rest.y-1.17)/.23);u.x=-u.x;
   float ink=two>.5?max(digit(vec2(u.x+1.,u.y),floor(n/10.)),digit(u,mod(n,10.))):digit(vec2(u.x+.5,u.y),n);dye=mix(dye,vTrim.rgb,ink);}
- else{vec2 u=vec2((rest.x+.075)/.15,(rest.y-1.335)/.062);if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.)dye=mix(dye,vTrim.rgb,texture2D(uDigits,vec2((568.+u.x*192.)/768.,u.y)).r);}
+ else{vec2 u=vec2((rest.x+.075)/.15,(rest.y-uArm.y+.085)/.062);if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.)dye=mix(dye,vTrim.rgb,texture2D(uDigits,vec2((568.+u.x*192.)/768.,u.y)).r);}
 }else if(region==2){dye=vShorts.rgb;gloss=.8;dye=mix(dye,vTrim.rgb,seam(.176,ax)*step(.5,vTrim.a)*step(vShorts.a,.9));}
-else if(region==3){dye=rest.y<.006?vec3(.86):mix(vTrim.rgb,vec3(.92),.35);gloss=.42;if(rest.y>.02&&rest.y<.05)dye=mix(dye,vShirt.rgb,.75);}
+else if(region==3){dye=rest.y<.006?vec3(.86):vShorts.a>.9?vec3(.84):mix(vTrim.rgb,vec3(.92),.35);gloss=.42;if(rest.y>.02&&rest.y<.05&&vShorts.a<.9)dye=mix(dye,vShirt.rgb,.75);}
 else if(region==4||region==7){dye=vec3(.014,.011,.010);gloss=region==4?.62:.9;}
 else if(region==5){dye=vec3(.72);gloss=.15;}
 else if(region==6&&vShorts.a>.9){dye=vShorts.rgb;gloss=.85;}
-else if(region==6&&rest.y<vShorts.a){dye=mix(vShirt.rgb,vec3(.9),step(vShorts.a,.3));gloss=.85;if(vShorts.a>.3&&rest.y>vShorts.a-.035)dye=vTrim.rgb;}
+else if(region==6&&rest.y<vShorts.a){dye=mix(vShirt.rgb,vec3(.9),step(vShorts.a,.33));gloss=.85;if(vShorts.a>.33&&rest.y>vShorts.a-.035)dye=vTrim.rgb;}
 float glove=floor(vSkin.a*.5+.01);if(region==0&&glove>.5&&vArm.y>.5){dye=glove>1.5?vec3(.58,.86,.045):vec3(.86,.87,.84);gloss=.72;}
 if(region==0&&mod(vSkin.a,2.)>.5&&rest.y>1.5&&rest.y<1.605&&rest.z>.035)dye*=mix(1.,.62,smoothstep(1.52,1.55,rest.y)*smoothstep(1.605,1.585,rest.y));
-diffuseColor.rgb=dye*mix(.35,1.,vInfo.y);
+// Trousers hide the shade that shorts would throw on the leg.
+diffuseColor.rgb=dye*mix(.35,1.,vShorts.a>.9&&(region==6||region==2)?.96:vInfo.y);
 `;
 
 /** Many figures drawn in one go. Fill `data` through `solve`, then call `flush`. */
@@ -303,6 +363,7 @@ export class Squad {
     const uniforms = {
       uBones: { value: this.tex }, uDigits: { value: numberAtlas() },
       uArm: { value: new THREE.Vector4(b[21], b[22], dx / len, dy / len) }, uFit: { value: new THREE.Vector3(b[13] + (sleeve > 0.65 ? 0.004 : -0.004), b[14], sleeve * len - 0.019) },
+      uLeg: { value: sleeve > 0.65 ? new THREE.Vector2(0.112, 0.03) : new THREE.Vector2(0.108, 0.042) },
     };
     const bendVertex = (s: string) => s.replace("#include <common>", `#include <common>${skinning}`);
     const mat = new THREE.MeshStandardMaterial({ roughness: 0.7, envMapIntensity: 0.6 });
@@ -311,7 +372,7 @@ export class Squad {
       const last = BONES * 3;
       sh.vertexShader = bendVertex(sh.vertexShader)
         .replace("#include <beginnormal_vertex>", "mat4 sk=pose();vec3 objectNormal=normalize(mat3(sk)*normal);")
-        .replace("#include <begin_vertex>", `vec3 worn=dressed(position);vec3 transformed=(sk*vec4(worn,1.)).xyz;vRest=position;vInfo=aInfo;vArm=arm(aJoint.x)*aWeight.x+arm(aJoint.y)*aWeight.y+arm(aJoint.z)*aWeight.z+arm(aJoint.w)*aWeight.w;vShirt=texelFetch(uBones,ivec2(${last},gl_InstanceID),0);vShorts=texelFetch(uBones,ivec2(${last + 1},gl_InstanceID),0);vSkin=texelFetch(uBones,ivec2(${last + 2},gl_InstanceID),0);vTrim=texelFetch(uBones,ivec2(${last + 3},gl_InstanceID),0);`);
+        .replace("#include <begin_vertex>", `vec3 worn=dressed(position);vec3 transformed=(sk*vec4(worn,1.)).xyz;vRest=position;vInfo=aInfo.xy;vArm=arm(aJoint.x)*aWeight.x+arm(aJoint.y)*aWeight.y+arm(aJoint.z)*aWeight.z+arm(aJoint.w)*aWeight.w;vShirt=texelFetch(uBones,ivec2(${last},gl_InstanceID),0);vShorts=texelFetch(uBones,ivec2(${last + 1},gl_InstanceID),0);vSkin=texelFetch(uBones,ivec2(${last + 2},gl_InstanceID),0);vTrim=texelFetch(uBones,ivec2(${last + 3},gl_InstanceID),0);`);
       sh.fragmentShader = sh.fragmentShader
         .replace("#include <common>", `#include <common>${paint}`)
         .replace("#include <color_fragment>", colour)
