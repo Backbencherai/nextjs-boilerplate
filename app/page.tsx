@@ -1,103 +1,44 @@
-import Image from "next/image";
+import { BuildUp } from "@/components/BuildUp";
+import { Contact } from "@/components/Chrome";
+import { Hero } from "@/components/Hero";
+import { Intro } from "@/components/Intro";
+import { Mosaic } from "@/components/Mosaic";
+import { Planner } from "@/components/Planner";
+import { site } from "@/lib/site";
+import { sports, type SurfaceKey } from "@/lib/sports";
+
+const stages = [
+  ["Survey", "Levels, soil and drainage are measured on site. The plan is drawn around what is there."],
+  ["Design", "Court layout, falls, lighting and fencing are fixed on one drawing before work begins."],
+  ["Base", "Excavation, compaction and base courses. Most of a surface’s life is decided here."],
+  ["Surface", "The playing layer goes down in its weather window, then cures untouched."],
+  ["Lines and kit", "Markings are measured twice and painted once. Nets, goals and lights follow."],
+  ["Handover", "A walk-through, a care schedule, and the first match."],
+];
 
 export default function Home() {
   return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
-
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
-        </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
-    </div>
+    <main>
+      <Intro />
+      <Hero />
+      <section className="intro" id="sports">
+        <h2>{sports.length} sports, drawn to the rulebook</h2>
+        <p>Every plan below is generated from real court dimensions. Open one for sizes, surfaces and a 3D view.</p>
+      </section>
+      <Mosaic list={sports} />
+      <BuildUp keys={["acrylic", "turf", "wood", "vinyl", "track"] satisfies SurfaceKey[]} />
+      <Planner />
+      <section className="stages">
+        <h2>From bare plot to first match</h2>
+        <ol>{stages.map(([h, p]) => <li key={h}><h3>{h}</h3><p>{p}</p></li>)}</ol>
+      </section>
+      {site.projects.length > 0 && (
+        <section className="projects" id="projects">
+          <h2>Grounds we’ve built</h2>
+          <ul>{site.projects.map((p) => <li key={p.name}><b>{p.name}</b><span>{p.sport}</span><span>{p.place}</span><span>{p.year}</span></li>)}</ul>
+        </section>
+      )}
+      <Contact />
+    </main>
   );
 }
