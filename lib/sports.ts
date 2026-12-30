@@ -288,3 +288,6 @@ export const surfaces: Record<SurfaceKey, { name: string; line: string; layers: 
     { name: "Rubber base mat", depth: "About 10 mm", why: "Returns energy to the runner.", tex: "granule", color: "#26282a", h: 0.18 },
     { name: "EPDM top layer", depth: "About 3 mm", why: "Spike-resistant colour. Lanes are measured last.", tex: "granule", color: "#a8432f", h: 0.09 }] },
 };
+
+/** Sports whose picture was taken under lights. */
+export const nightShots = new Set(["football", "cricket", "box-cricket", "basketball", "volleyball", "badminton", "squash", "futsal", "handball", "kabaddi", "padel"]);

@@ -1,10 +1,10 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { sports } from "@/lib/sports";
+import { briefText, settingOptions, startOptions, whoOptions, type Brief } from "@/lib/brief";
 import { channels, faqs, site } from "@/lib/site";
+import { sports } from "@/lib/sports";
 
-type Brief = { sport?: string; setting?: string; size?: string; place?: string; start?: string; who?: string; name?: string };
 type Msg = { from: "us" | "you"; text: string };
 type Step = "start" | "sizes" | "faq" | "sport" | "setting" | "size" | "place" | "start-when" | "who" | "name" | "done" | "person";
 
@@ -27,18 +27,6 @@ const order = ["sport", "setting", "size", "place", "start", "who", "name"] as c
 /** "start" is both the opening menu and the start-date question, so the question has its own step. */
 const at = (k: (typeof order)[number] | "done"): Step => (k === "start" ? "start-when" : k);
 
-const brief = (b: Brief) =>
-  [
-    `Hello ${site.name}, I'd like to discuss a project.`,
-    b.sport && `Sport: ${b.sport}`,
-    b.setting && `Site: ${b.setting}`,
-    b.size && `Plot: ${b.size}`,
-    b.place && `Location: ${b.place}`,
-    b.start && `Start: ${b.start}`,
-    b.who && `I am: ${b.who}`,
-    b.name && `Name: ${b.name}`,
-  ].filter(Boolean).join("\n");
-
 export function ChatProvider({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const [log, setLog] = useState<Msg[]>([]);
@@ -58,7 +46,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     if (b) {
       setInfo(b);
       const n = next(b);
-      const known = [b.sport, b.size].filter(Boolean).join(", ");
+      const known = [b.sport, b.colours?.toLowerCase(), b.size].filter(Boolean).join(", ");
       setLog([{ from: "us", text: `${known ? `Noted: ${known}. ` : ""}${ask[n]}` }]);
       setStep(at(n));
     } else {
@@ -114,13 +102,13 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   const options =
     step === "sport" || step === "sizes" ? sports.map((s) => s.name)
     : step === "faq" ? faqs.map(([q]) => q)
-    : step === "setting" ? ["Open ground", "Rooftop or terrace", "Podium", "Indoor hall", "Existing court to resurface"]
+    : step === "setting" ? settingOptions
     : step === "size" ? ["Not sure yet", "Standard size"]
-    : step === "start-when" ? ["Within a month", "1 to 3 months", "3 to 6 months", "Just planning"]
-    : step === "who" ? ["Investor or arena owner", "Housing society", "Developer or architect", "School or college", "Club or hotel", "Home owner"]
+    : step === "start-when" ? startOptions
+    : step === "who" ? whoOptions
     : [];
 
-  const message = brief(info);
+  const message = briefText(info);
   const ways = channels(message);
   const typing = step === "size" || step === "place" || step === "name" || step === "sport";
   const value = useMemo(() => show, [show]);
@@ -137,6 +125,11 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   return (
     <Ctx.Provider value={value}>
       {children}
+      <div className="quick" role="group" aria-label="Contact us">
+        <a href={`tel:${site.phones[0].replace(/[^+\d]/g, "")}`}>Call</a>
+        {site.whatsapp && <a href={channels(briefText({}))[0].href} target="_blank" rel="noreferrer">WhatsApp</a>}
+        <button onClick={() => (open ? close() : show())} aria-expanded={open} aria-controls="chat">{open ? "Close" : "Chat"}</button>
+      </div>
       <button className="chat-fab" onClick={() => (open ? close() : show())} aria-expanded={open} aria-controls="chat">
         {open ? "Close" : "Chat with us"}
       </button>
@@ -183,7 +176,14 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** Opens the chat. Until the page's scripts have loaded, or without them, it is a plain link to WhatsApp. */
 export function ChatButton({ children, brief: b, className = "btn" }: { children: React.ReactNode; brief?: Brief; className?: string }) {
   const show = useChat();
-  return <button className={className} onClick={() => show(b ?? {})}>{children}</button>;
+  return (
+    <a className={className} href={channels(briefText(b ?? {}))[0]?.href} onClick={(e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+      e.preventDefault();
+      show(b ?? {});
+    }}>{children}</a>
+  );
 }

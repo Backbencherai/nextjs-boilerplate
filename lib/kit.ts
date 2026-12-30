@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { Director } from "./direct";
 import type { Sport } from "./sports";
 import { netTexture } from "./textures";
 
@@ -27,9 +29,18 @@ export function buildKit(sport: Sport, s: number) {
     o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
     return o;
   };
-  const mesh = (w: number, h: number, cell: number, color = "#15191c", opacity = 1) => {
+  const mesh = (w: number, h: number, cell: number, color = "#15191c", opacity = 1, cage = false) => {
     const size = Math.max(cell, 0.075 / s);
-    return new THREE.MeshStandardMaterial({ map: netTexture(w / size, h / size, color), transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false, roughness: 0.9 });
+    const m = new THREE.MeshStandardMaterial({ map: netTexture(w / size, h / size, color), transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false, roughness: 0.9 });
+    if (cage) {
+      // A cage is only drawn faintly on the side the camera looks in through.
+      m.onBeforeCompile = (sh) => {
+        sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying float vSide;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvec3 wn=normalize(mat3(modelMatrix)*normal);float wall=dot((modelMatrix*vec4(position,1.)).xyz,wn),eye=dot(cameraPosition,wn);vSide=eye*wall>0.&&abs(eye)>abs(wall)?.22:1.;");
+        sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vSide;").replace("#include <map_fragment>", "#include <map_fragment>\ndiffuseColor.a*=vSide;");
+      };
+      m.customProgramCacheKey = () => "cage";
+    }
+    return m;
   };
   const panel = (w: number, h: number, m: THREE.Material, x: number, y: number, z: number, ry = 0, rx = 0) => {
     const o = add(new THREE.PlaneGeometry(w, h), m, x, y, z, false);
@@ -85,12 +96,12 @@ export function buildKit(sport: Sport, s: number) {
       centreNet(10, 0.92, 0.9, 0.02);
       for (const e of [-1, 1]) {
         panel(10, H, gl, e * 10, H / 2, 0, Math.PI / 2);
-        panel(10, 1, mesh(10, 1, 0.1, "#20303b"), e * 10, 3.5, 0, Math.PI / 2);
+        panel(10, 1, mesh(10, 1, 0.1, "#20303b", 0.8, true), e * 10, 3.5, 0, Math.PI / 2);
         for (let z = -5; z <= 5; z += 2) rod([e * 10, 0, z], [e * 10, 4, z], 0.04, posts);
         rod([e * 10, 4, -5], [e * 10, 4, 5], 0.04, posts);
         for (const z of [-5, 5]) {
           panel(4, H, gl, e * 8, H / 2, z);
-          panel(5, H, mesh(5, H, 0.1, "#20303b"), e * 3.5, H / 2, z);
+          panel(5, H, mesh(5, H, 0.1, "#20303b", 0.8, true), e * 3.5, H / 2, z);
           for (const x of [8, 6, 4, 1]) rod([e * x, 0, z], [e * x, x > 6 ? 4 : 3, z], 0.04, posts);
           rod([e * 1, 3, z], [e * 10, 3, z], 0.035, posts);
         }
@@ -122,7 +133,7 @@ export function buildKit(sport: Sport, s: number) {
     }
     case "cricket":
     case "box": {
-      const k = sport.kit === "cricket" ? 1.8 : 1.25, wood = mat("#e3c288", 0.5);
+      const k = 1, wood = mat("#e3c288", 0.5);
       const ends = sport.kit === "cricket" ? [-10.06, 10.06] : [-10.4, 7.9];
       for (const x of ends) {
         for (const z of [-0.1, 0, 0.1]) rod([x, 0, z * k], [x, 0.71 * k, z * k], 0.019, wood);
@@ -134,12 +145,12 @@ export function buildKit(sport: Sport, s: number) {
       }
       const H = 6, [L, W] = sport.size;
       for (const z of [-W / 2, W / 2]) {
-        panel(L, H, mesh(L, H, 0.13, "#16342a", 0.55), 0, H / 2, z);
+        panel(L, H, mesh(L, H, 0.13, "#16342a", 0.5, true), 0, H / 2, z);
         rod([-L / 2, H, z], [L / 2, H, z], 0.05, steel);
         for (let x = -L / 2; x <= L / 2; x += 5) rod([x, 0, z], [x, H, z], 0.06, steel);
       }
       for (const x of [-L / 2, L / 2]) {
-        panel(W, H, mesh(W, H, 0.13, "#16342a", 0.55), x, H / 2, 0, Math.PI / 2);
+        panel(W, H, mesh(W, H, 0.13, "#16342a", 0.5, true), x, H / 2, 0, Math.PI / 2);
         rod([x, H, -W / 2], [x, H, W / 2], 0.05, steel);
       }
       for (let x = -L / 2 + 5; x < L / 2; x += 5) rod([x, H, -W / 2], [x, H, W / 2], 0.018, steel);
@@ -147,13 +158,18 @@ export function buildKit(sport: Sport, s: number) {
     }
     case "track": {
       const bar = mat("#f4f5f2"), leg = mat("#d0402f", 0.4);
-      const k = 1.6;
-      for (let lane = 0; lane < 8; lane++) for (let i = 0; i < 6; i++) {
-        const z = 36.5 + 0.61 + lane * 1.22, x = 28.5 - i * 9.14;
-        add(new THREE.BoxGeometry(0.12, 0.14 * k, 1.05), bar, x, 1 * k, z);
-        for (const d of [-0.45, 0.45]) rod([x, 0, z + d], [x, 1 * k, z + d], 0.03, leg);
+      const lane = (i: number) => 36.5 + 0.61 + i * 1.22;
+      for (let i = 0; i < 8; i++) {
+        for (const x of Director.hurdles) {
+          // The bar faces the runner, on two uprights whose feet point back towards the start.
+          add(new THREE.BoxGeometry(0.03, 0.07, 1.14), bar, x, 0.805, lane(i));
+          add(new THREE.BoxGeometry(0.032, 0.035, 1.12), leg, x, 0.735, lane(i), false);
+          for (const d of [-0.5, 0.5]) { rod([x, 0.03, lane(i) + d], [x, 0.8, lane(i) + d], 0.016, steel); rod([x, 0.02, lane(i) + d], [x - 0.62, 0.02, lane(i) + d], 0.02, steel); }
+        }
+        // Blocks sit just behind each runner's feet.
+        add(new THREE.BoxGeometry(0.72, 0.05, 0.07), steel, -26.55, 0.03, lane(i));
+        for (const [x, z] of [[-26.42, -0.11], [-26.72, 0.11]]) { const pad = add(new THREE.BoxGeometry(0.03, 0.18, 0.11), leg, x, 0.12, lane(i) + z); if (pad) pad.rotation.z = 0.5; }
       }
-      for (let lane = 0; lane < 8; lane++) add(new THREE.BoxGeometry(0.9, 0.45, 0.6), dark, 41.4, 0.22, 36.5 + 0.61 + lane * 1.22);
       for (const e of [-1, 1]) {
         rod([e * 50, 0, -3.66], [e * 50, 2.44, -3.66], 0.06, white);
         rod([e * 50, 0, 3.66], [e * 50, 2.44, 3.66], 0.06, white);
@@ -198,6 +214,32 @@ export function buildKit(sport: Sport, s: number) {
       l.rotation.z = -Math.atan2(2.44, 9.75);
       break;
     }
+  }
+  return fuse(g);
+}
+
+/** Joins every solid piece that shares a material, so a whole set of equipment costs a handful of draws. */
+function fuse(g: THREE.Group) {
+  const sets = new Map<string, THREE.Mesh[]>();
+  g.updateMatrixWorld(true);
+  g.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh || Array.isArray(m.material) || m.material.transparent || m.children.length) return;
+    const k = `${m.material.uuid}${m.castShadow}${m.receiveShadow}`;
+    sets.set(k, [...(sets.get(k) ?? []), m]);
+  });
+  for (const all of sets.values()) {
+    if (all.length < 2) continue;
+    const merged = mergeGeometries(all.map((m) => {
+      const q = (m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone()).applyMatrix4(m.matrixWorld);
+      for (const k of Object.keys(q.attributes)) if (k !== "position" && k !== "normal" && k !== "uv") q.deleteAttribute(k);
+      return q;
+    }));
+    const one = new THREE.Mesh(merged, all[0].material);
+    one.castShadow = all[0].castShadow;
+    one.receiveShadow = all[0].receiveShadow;
+    for (const m of all) { m.removeFromParent(); m.geometry.dispose(); }
+    g.add(one);
   }
   return g;
 }

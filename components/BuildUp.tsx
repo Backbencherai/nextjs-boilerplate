@@ -27,7 +27,7 @@ export function BuildUp({ keys, title = "What’s under the game" }: { keys: Sur
   }, []);
 
   return (
-    <section className="build" id="build-up" ref={wrap}>
+    <section className="build" id="build" ref={wrap}>
       <div className="build-pin">
         <div className="build-head">
           <h2>{title}</h2>

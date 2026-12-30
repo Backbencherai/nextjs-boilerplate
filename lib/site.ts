@@ -30,14 +30,14 @@ export const clients = [
 ];
 
 export const finishes = [
-  ["Acrylic synthetic", "Pickleball, tennis, basketball, multi-sport", "Weatherproof, with cushioning to suit", "#2a63b8"],
-  ["Artificial turf", "Football, box cricket, hockey, lawns", "Even play all year, low upkeep", "#3f7d35"],
-  ["PU synthetic", "Basketball, volleyball, handball", "Seamless and shock absorbing", "#c96a2b"],
-  ["Wooden", "Badminton, squash, basketball halls", "Maple or teak on cushion pads", "#b98549"],
-  ["PVC", "Indoor badminton, table tennis", "Quick to lay, soft underfoot", "#1f7a5a"],
-  ["PP interlocking tiles", "Skating, basketball, rooftops", "Clicks together, drains fast", "#5a4a8a"],
-  ["PU athletic track", "Running tracks, jogging loops", "Full PU, sandwich or spray coat", "#a8432f"],
-  ["EPDM rubber", "Children’s play areas, gyms", "Softens falls, any colour or shape", "#0f8a86"],
+  ["Acrylic synthetic", "Pickleball, tennis, basketball, multi-sport", "Weatherproof, with cushioning to suit", "#2a63b8", "acrylic"],
+  ["Artificial turf", "Football, box cricket, hockey, lawns", "Even play all year, low upkeep", "#3f7d35", "turf"],
+  ["PU synthetic", "Basketball, volleyball, handball", "Seamless and shock absorbing", "#c96a2b", "pu"],
+  ["Wooden", "Badminton, squash, basketball halls", "Maple or teak on cushion pads", "#b98549", "wood"],
+  ["PVC", "Indoor badminton, table tennis", "Quick to lay, soft underfoot", "#1f7a5a", "pvc"],
+  ["PP interlocking tiles", "Skating, basketball, rooftops", "Clicks together, drains fast", "#5a4a8a", "tiles"],
+  ["PU athletic track", "Running tracks, jogging loops", "Full PU, sandwich or spray coat", "#a8432f", "track"],
+  ["EPDM rubber", "Children’s play areas, gyms", "Softens falls, any colour or shape", "#0f8a86", "epdm"],
 ];
 
 export const process = [
@@ -74,3 +74,19 @@ export function channels(message: string): Channel[] {
   site.phones.forEach((p, i) => out.push({ name: i ? "Call, second line" : "Call", detail: p, href: `tel:${p.replace(/[^+\d]/g, "")}` }));
   return out;
 }
+
+/** Sport page, name, playing area, space to allow, usual surface. */
+export const sizes = [
+  ["pickleball", "Pickleball", "44 × 20 ft", "60 × 30 ft per court, 64 × 34 ft is better", "Acrylic cushion or PP tiles"],
+  ["padel", "Padel", "20 × 10 m", "Glass and mesh enclosure, 6 m clear height", "Sand-dressed padel turf"],
+  ["football", "Football turf", "40 × 20 m is typical for 5-a-side", "Netting and run-off, sized to your plot", "50 mm turf with sand and rubber infill"],
+  ["box-cricket", "Box cricket", "Pitch 20.12 × 3.05 m", "Netted box, sized to your plot", "Sports turf"],
+  ["badminton", "Badminton", "13.40 × 6.10 m", "Clear space all round, 9 m height for serious play", "PVC or wooden flooring"],
+  ["basketball", "Basketball", "28 × 15 m", "32 × 19 m with 2 m run-off", "Acrylic, PU, wood or PP tiles"],
+  ["tennis", "Tennis", "23.77 × 10.97 m", "36.57 × 18.29 m", "Acrylic cushion or turf"],
+  ["volleyball", "Volleyball", "18 × 9 m", "24 × 15 m, 7 m clear height", "Acrylic, PU or PVC"],
+  ["squash", "Squash", "9.75 × 6.40 m", "5.64 m clear height", "Maple or teak on cushioned battens"],
+  ["skating-rink", "Skating rink", "Oval or rectangle, sized to your plot", "Barrier and spectator edge", "Smooth acrylic, PU or PP tiles"],
+  ["athletics-track", "Athletics track", "400 m, lanes 1.22 m wide", "177 × 93 m for 8 lanes. Jogging loops fit less", "PU: full, sandwich or spray coat"],
+  ["hockey", "Hockey", "91.4 × 55 m", "Run-off on all sides", "Hockey turf over a shock pad"],
+];

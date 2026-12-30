@@ -34,6 +34,42 @@ export function grainTile() {
   return (grain = c);
 }
 
+let fibre: HTMLCanvasElement | null = null;
+/** Short strokes in every direction: grass, seen from a metre or two away. */
+export function fibreTexture() {
+  if (!fibre) {
+    const [c, g] = make(512, 512), r = rng(19);
+    g.fillStyle = "#6a6a6a"; g.fillRect(0, 0, 512, 512);
+    g.lineCap = "round";
+    for (let i = 0; i < 15000; i++) {
+      const x = r() * 512, y = r() * 512, a = r() * 6.3, l = 4 + r() * 11, v = Math.round(40 + r() * 190);
+      g.strokeStyle = `rgba(${v},${v},${v},.5)`; g.lineWidth = 0.8 + r() * 1.3;
+      for (const ox of [0, x < 16 ? 512 : x > 496 ? -512 : 0]) for (const oy of [0, y < 16 ? 512 : y > 496 ? -512 : 0]) { g.beginPath(); g.moveTo(x + ox, y + oy); g.lineTo(x + ox + Math.cos(a) * l, y + oy + Math.sin(a) * l); g.stroke(); }
+    }
+    fibre = c;
+  }
+  const t = new THREE.CanvasTexture(fibre);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 8;
+  return t;
+}
+
+/** Interlocking pavers, as laid round Indian clubs and housing societies. */
+export function paverTexture() {
+  const [c, g] = make(512, 512), r = rng(41);
+  g.fillStyle = "#4a4a4a"; g.fillRect(0, 0, 512, 512);
+  for (let y = 0; y < 16; y++) for (let x = -1; x < 8; x++) {
+    const v = Math.round(112 + r() * 62), ox = (y % 2) * 32;
+    g.fillStyle = `rgb(${v},${v},${v})`;
+    for (const w of x < 0 ? [0, 512] : [0]) { g.beginPath(); g.rect(x * 64 + ox + 1.5 + w, y * 32 + 1.5, 61, 29); g.fill(); }
+  }
+  for (let i = 0; i < 9000; i++) { const v = r() > 0.5 ? 255 : 0; g.fillStyle = `rgba(${v},${v},${v},.09)`; g.fillRect(r() * 512, r() * 512, 1 + r() * 2, 1 + r() * 2); }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 8;
+  return t;
+}
+
 export function bumpTexture(repeat: [number, number]) {
   const [c, g] = make(256, 256);
   g.fillStyle = "#808080";
@@ -71,6 +107,17 @@ function planks(g: CanvasRenderingContext2D, w: number, h: number, board: number
   }
 }
 
+/** A rounded rectangle, without relying on canvas roundRect: older Safari doesn't have it. */
+function rounded(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  r = Math.min(r, w / 2, h / 2);
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r);
+  g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r);
+  g.arcTo(x, y, x + w, y, r);
+  g.closePath();
+}
+
 function drawMark(g: CanvasRenderingContext2D, m: Mark, lw: number) {
   g.beginPath();
   g.setLineDash("dash" in m && m.dash ? [lw * 4, lw * 4] : []);
@@ -82,11 +129,11 @@ function drawMark(g: CanvasRenderingContext2D, m: Mark, lw: number) {
     g.arc(m.c[0], m.c[1], m.r, m.a[0], m.a[1]);
     g.stroke();
   } else if (m.t === "dot") {
-    g.arc(m.c[0], m.c[1], Math.max(0.11, lw * 1.3), 0, 7);
+    g.arc(m.c[0], m.c[1], Math.max(0.11, lw * 0.95), 0, 7);
     g.fillStyle = "#fff";
     g.fill();
   } else {
-    if (m.round) g.roundRect(...m.p, m.round);
+    if (m.round) rounded(g, ...m.p, m.round);
     else g.rect(...m.p);
     if (m.fill) {
       g.fillStyle = m.fill;
@@ -111,7 +158,7 @@ export function paintCourt(s: Sport, width: number) {
   const oval = s.kit === "cricket", corner = oval ? 65 : s.kit === "skating" ? 10 : 0;
   if (s.kit !== "track") {
     g.beginPath();
-    g.roundRect(-l / 2, -w / 2, l, w, corner);
+    rounded(g, -l / 2, -w / 2, l, w, corner);
     g.fillStyle = s.colors.court;
     g.fill();
   }
@@ -121,8 +168,8 @@ export function paintCourt(s: Sport, width: number) {
     const bands = s.kit === "padel" || s.kit === "box" ? 0 : 14;
     g.save();
     g.beginPath();
-    if (s.kit === "track") g.roundRect(-78.695, -36.5, 157.39, 73, 36.5);
-    else if (oval) g.roundRect(-l / 2, -w / 2, l, w, 65);
+    if (s.kit === "track") rounded(g, -78.695, -36.5, 157.39, 73, 36.5);
+    else if (oval) rounded(g, -l / 2, -w / 2, l, w, 65);
     else g.rect(-l / 2, -w / 2, l, w);
     g.clip();
     g.fillStyle = "rgba(225,255,170,.1)";
@@ -161,6 +208,54 @@ export function netTexture(rx: number, ry: number, color = "#111") {
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.repeat.set(rx, ry);
   return t;
+}
+
+/** The 32 faces of a football as points on a sphere: 12 pentagons, then 20 hexagons. */
+export function footballFaces() {
+  const f = (1 + Math.sqrt(5)) / 2, pent: THREE.Vector3[] = [], hex: THREE.Vector3[] = [];
+  for (const a of [-1, 1]) for (const b of [-f, f]) pent.push(new THREE.Vector3(0, a, b), new THREE.Vector3(a, b, 0), new THREE.Vector3(b, 0, a));
+  pent.forEach((v) => v.normalize());
+  const near = (i: number, j: number) => pent[i].dot(pent[j]) > 0.4;
+  for (let i = 0; i < 12; i++) for (let j = i + 1; j < 12; j++) for (let k = j + 1; k < 12; k++)
+    if (near(i, j) && near(j, k) && near(i, k)) hex.push(pent[i].clone().add(pent[j]).add(pent[k]).normalize());
+  return [...pent.map((v) => v.divideScalar(2.327)), ...hex.map((v) => v.divideScalar(2.267))];
+}
+
+/** Each sport's ball, unwrapped: panels, seams and felt. */
+export function ballTexture(s: Sport) {
+  const W = 256, H = 128, [c, g] = make(W, H), base = new THREE.Color(s.ball.color), d = g.createImageData(W, H);
+  const faces = s.kit === "football" || s.kit === "futsal" ? footballFaces() : null, v = new THREE.Vector3(), out = new THREE.Color(), r = rng(5);
+  const kit = s.kit;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const a = ((x + 0.5) / W) * Math.PI * 2, b = ((y + 0.5) / H) * Math.PI;
+    v.set(-Math.cos(a) * Math.sin(b), Math.cos(b), Math.sin(a) * Math.sin(b));
+    out.copy(base);
+    if (faces) {
+      let m = -1, n = -1, w = 0;
+      faces.forEach((f, i) => { const q = v.dot(f); if (q > m) { n = m; m = q; w = i; } else if (q > n) n = q; });
+      out.set(w < 12 ? (kit === "futsal" ? "#e8512f" : "#10151c") : "#f6f7f4");
+      if (m - n < 0.006) out.set("#20262c");
+    } else if (kit === "basketball") {
+      const seam = Math.min(Math.abs(v.x), Math.abs(v.y), Math.abs(Math.hypot(v.x - 0.98, v.y * 0.72) - 0.72), Math.abs(Math.hypot(v.x + 0.98, v.y * 0.72) - 0.72));
+      if (seam < 0.022) out.set("#1b1512");
+    } else if (kit === "volleyball" || kit === "handball") {
+      const m = Math.max(Math.abs(v.x), Math.abs(v.y), Math.abs(v.z)), u = m === Math.abs(v.x) ? v.y / v.x : m === Math.abs(v.y) ? v.z / v.y : v.x / v.z, k = Math.floor((u + 1) * 1.5);
+      if (k === 1) out.set(kit === "handball" ? "#d23b32" : "#1f5fae");
+      if (Math.abs(((u + 1) * 1.5) % 1 - 0.5) > 0.46) out.multiplyScalar(0.55);
+    } else if (kit === "tennis" || kit === "padel") {
+      const seam = Math.abs(v.y * 0.9 - Math.sin(Math.atan2(v.x, v.z) * 2) * 0.42);
+      if (seam < 0.05) out.set("#f2f5e4");
+    } else if (kit === "cricket" || kit === "box") {
+      if (Math.abs(v.y) < 0.09) out.lerp(new THREE.Color("#f4ead2"), Math.abs(v.y) < 0.02 ? 0.2 : 0.8);
+    } else if (kit === "pickleball") {
+      const u = Math.sin(a * 5) * Math.sin(b * 5);
+      if (u > 0.78) out.multiplyScalar(0.3);
+    }
+    const i = (y * W + x) * 4, n = 0.94 + r() * 0.08, q = out.getHex(THREE.SRGBColorSpace);
+    d.data[i] = (q >> 16) * n; d.data[i + 1] = ((q >> 8) & 255) * n; d.data[i + 2] = (q & 255) * n; d.data[i + 3] = 255;
+  }
+  g.putImageData(d, 0, 0);
+  return toTexture(c, 4);
 }
 
 /** Cut-section materials for the layer model. */

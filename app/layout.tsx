@@ -3,6 +3,7 @@ import { Archivo } from "next/font/google";
 import { ChatProvider } from "@/components/Chat";
 import { Footer } from "@/components/Chrome";
 import { Header } from "@/components/Header";
+import { Reveal } from "@/components/Reveal";
 import { introGuard } from "@/lib/intro-guard";
 import { site } from "@/lib/site";
 import "./globals.css";
@@ -22,11 +23,13 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en-IN" className={archivo.variable} suppressHydrationWarning>
       <body>
         <script dangerouslySetInnerHTML={{ __html: introGuard }} />
+        <a className="skip" href="#main">Skip to content</a>
         <ChatProvider>
           <Header />
           {children}
           <Footer />
         </ChatProvider>
+        <Reveal />
       </body>
     </html>
   );

@@ -3,10 +3,12 @@ import Link from "next/link";
 import { BuildUp } from "@/components/BuildUp";
 import { ChatButton } from "@/components/Chat";
 import { Contact, Faq } from "@/components/Chrome";
+import { Designer } from "@/components/Designer";
 import { Hero } from "@/components/Hero";
 import { Intro } from "@/components/Intro";
 import { Mosaic } from "@/components/Mosaic";
 import { Planner } from "@/components/Planner";
+import { SizeTable } from "@/components/SizeTable";
 import { guides, pathOf } from "@/lib/guides";
 import { clients, faqs, finishes, playform, process, proof, site } from "@/lib/site";
 import { sports } from "@/lib/sports";
@@ -27,26 +29,36 @@ const business = {
 
 export default function Home() {
   return (
-    <main>
+    <main id="main">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(business) }} />
       <Intro />
       <Hero />
       <ul className="proof">{proof.map(([b, s]) => <li key={b}><b>{b}</b><span>{s}</span></li>)}</ul>
       <section className="intro" id="sports">
         <h2>Pick your sport. See the court.</h2>
-        <p>Every plan below is drawn to scale. If your sport isn’t here, ask us.</p>
+        <p>Every court here is modelled at its true size. If your sport isn’t here, ask us.</p>
       </section>
-      <Mosaic list={sports} />
+      <Mosaic list={sports} feature />
+      <SizeTable />
       <BuildUp keys={["acrylic", "turf", "wood", "vinyl", "track"]} title="From bare ground to first serve" />
+      <Designer />
       <Planner />
-      <section className="clients" id="clients">
+      <section className="clients" id="spaces">
         <h2>Who we build for</h2>
         <ul>{clients.map(([h, p]) => <li key={h}><h3>{h}</h3><p>{p}</p></li>)}</ul>
       </section>
       <section className="swatches" id="surfaces">
         <h2>The right surface for the game</h2>
         <p>We’ll tell you which one suits your sport, weather and budget. Sometimes that is the cheaper one.</p>
-        <ul>{finishes.map(([h, use, why, c]) => <li key={h} style={{ backgroundColor: c }}><h3>{h}</h3><p>{use}</p><p>{why}</p></li>)}</ul>
+        <ul>
+          {finishes.map(([h, use, why, c, pic]) => (
+            <li key={h} style={{ backgroundColor: c }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`/img/surfaces/${pic}.webp`} alt="" width={720} height={960} loading="lazy" decoding="async" />
+              <h3>{h}</h3><p>{use}</p><p>{why}</p>
+            </li>
+          ))}
+        </ul>
       </section>
       <section className="play" id="play">
         <div>
@@ -64,7 +76,7 @@ export default function Home() {
           ))}
         </div>
       </section>
-      <section className="stages">
+      <section className="stages" id="work">
         <h2>How we work</h2>
         <ol>{process.map(([h, p]) => <li key={h}><h3>{h}</h3><p>{p}</p></li>)}</ol>
       </section>

@@ -53,7 +53,7 @@ export default async function SportPage({ params }: Props) {
   // The guide's own figures come first; the drawing's figures fill in whatever it leaves out.
   const facts = [...(g?.facts ?? []), ...(s && !g ? [...s.facts, ["Setting", s.setting], ["Surfaces", s.surfaces.map((k) => surfaces[k].name).join(", ")]] : [])];
   return (
-    <main>
+    <main id="main">
       {s ? (
         <SportStage sport={s}>
           <h1>{g?.h1 ?? s.name}</h1>
@@ -88,7 +88,7 @@ export default async function SportPage({ params }: Props) {
       <nav className="more" aria-label="Guides" style={{ paddingTop: "2rem" }}>
         {Object.entries(guides).filter(([k]) => k !== key).map(([k, q]) => <Link key={k} href={pathOf(k)}>{q!.name}</Link>)}
       </nav>
-      <Contact />
+      <Contact sport={s?.name} />
     </main>
   );
 }
