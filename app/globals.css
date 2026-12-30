@@ -53,7 +53,7 @@ body:has(.hero[data-night="false"]) .top:not([data-solid="true"]) { color: var(-
 .scene-fallback { position: absolute; inset: auto 8% 16%; width: 84%; }
 .hero-copy { position: absolute; top: clamp(5.5rem, 13vh, 9rem); left: var(--pad); right: var(--pad); pointer-events: none; transition: opacity 0.4s, transform 0.6s var(--ease); }
 .hero-copy h1 { max-width: 12ch; }
-.hero:not(.stage) h1 { max-width: 7.5ch; }
+.hero:not(.stage) h1 { max-width: 9.5ch; }
 .hero-pin::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(90deg, var(--veil), transparent 46%), linear-gradient(0deg, var(--veil), transparent 22%); --veil: rgb(207 224 234 / 0.6); }
 .hero[data-night="true"] .hero-pin::before { --veil: rgb(10 27 51 / 0.8); }
 .hero-copy, .hero-plan, .hero-bar { z-index: 2; }
