@@ -1,0 +1,12 @@
+/node_modules
+/dist
+*.tsbuildinfo
+# personal photos and the song: never committed (this repository is public)
+/public/photos/
+/public/light/
+/public/music.mp3
+/bindu*.html
+/preview*
+__pycache__
+/studio/out/
+/public/fonts/try/
