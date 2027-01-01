@@ -61,6 +61,8 @@ function scene(dt: number): View | null {
 }
 /** what stood on the page stands there again (after the camera has taken a picture of something else) */
 export let repaint = () => {};
+/** takes a picture of something else on the same table, w by h dots. set: puts it there, undo: takes it away again */
+export function snap(set: () => View, undo: () => void, w: number, h: number) { const lens = glass(), sees = table.sees; let n = 0; return stage.still(() => { if (n++) { table.sees = sees; undo(); repaint(); return; } const v = set(); table.sees = 6; stage.time.value = T; shoot(stage, table, lens, v); stage.draw(table, lens); }, w, h, "image/jpeg", .96); }
 /** a page with a window of its own draws what it likes there. It may use the same table */
 export type Show = (t: number, dt: number) => View | null;
 let show: Show | null = null, shown: (() => void) | undefined;
