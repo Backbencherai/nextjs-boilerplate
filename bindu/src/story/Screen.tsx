@@ -26,7 +26,7 @@ export function FilmScreen() {
       <header class="hd"><Loud /><button type="button" class="kn t" onClick={skip}>Skip</button></header>
       <div class="fm-say" role="status">{was && was.id !== w?.id && <Line key={was.id} w={was} out />}{w && <Line key={w.id} w={w} />}</div>
       <button type="button" class={`hint${hint ? " on" : ""}`} tabIndex={hint ? 0 : -1} aria-hidden={!hint} onClick={() => { flicked.times++; flick(); }}><i /><span>{mouse ? "Click the dot, or press the space bar" : "Flick the dot"}</span></button>
-      {n >= 0 && <nav class={`pegs${hint ? " off" : ""}`} aria-label="Places">{film.places.map((_, i) => <button type="button" key={i} class={i < n ? "in" : i === n ? "now" : ""} aria-label={`To ${NAMES[i]}`} aria-current={i === n} style={{ "--c": PEGS[i] }} onClick={() => { if (i !== n) { play("tap"); visit(i); } }}><i /></button>)}</nav>}
+      {n >= 0 && <nav class={`pegs${hint ? " off" : ""}`} aria-label="Places">{film.places.map((_, i) => <button type="button" key={i} class={i < n ? "past" : i === n ? "now" : ""} aria-label={`To ${NAMES[i]}`} aria-current={i === n} style={{ "--c": PEGS[i] }} onClick={() => { if (i !== n) { play("tap"); visit(i); } }}><i /></button>)}</nav>}
       {lost.value ? <p class="wait">One moment, somebody bumped into the table</p> : late.value && <p class="wait">One moment, the paint is still wet</p>}
     </div>
   );

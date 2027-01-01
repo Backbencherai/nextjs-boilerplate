@@ -5,8 +5,12 @@ export const feast = { hello: "" };
 /** "Jiya Dhadak Dhadak": /music.mp3 if there is one, otherwise from YouTube, otherwise a small wooden music box */
 export const song = { box: false, file: "/music.mp3", youtube: ["XzYriUsG7Ro", "iasxMdSu7Jo", "lAGux3uoGco", "I6ZHmeT_8rQ"], title: "Jiya Dhadak Dhadak", startAt: 0 };
 
-/** the photos that lie under the pieces of the board, and the one that is always seen */
-export const main = { board: "062", under: { letters: "016", deed: "060", booth: "061", prints: "063", carrom: "058", beads: "041", tune: "064", yours: "015" } as Record<string, string> };
+/** which photo is where: on the board and under its pieces; then in the film, from the first page of the book to the wall behind the name */
+export const main = {
+  board: "062", under: { letters: "016", deed: "060", booth: "061", prints: "063", carrom: "058", beads: "041", tune: "064", yours: "015" } as Record<string, string>, /** what the cubes on the board show, one after the other */ turns: ["062", "014", "060", "015", "061", "058", "063", "016", "064", "059"],
+  book: "038", /** standing on the way from one place to the next */ between: ["049", "062", "039"] as (string | null)[], /** in the dolls' house, from the left to the right and from the top down */ walls: [["015", "046"], ["063", "044"], ["037", "061"], ["060", "043"]], /** three that dance along */ dance: ["040", "042", "041"], /** what was there in the rain, the whole time */ rain: "hands", /** behind the name */ end: "014", /** the very last thing that is said */ last: "This is where I belong.",
+  /** which two of the dolls are meant (see pages/yours/toys.ts) */ pair: [0, 4] as [number, number],
+};
 
 /** one small line below the greeting, another one every day */
 export const days = [

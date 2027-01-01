@@ -22,6 +22,8 @@ export class Puppet {
   place(x: number, y: number, z: number) { this.foot.set(x, y, z); this.was.set(x, y, z); this.air = 0; this.m = null; this.held = null; this.speed = 0; this.sync(0); return this; }
   private go(T: number, f: Move["f"], end?: () => void) { this.m = { t: 0, T, f, end }; return T; }
   stop() { this.m = null; }
+  /** it has never been squashed in its life */
+  round() { this.s = this.v = 0; return this; }
   /** a jump to another place. high: above the higher one of both */
   hop(x: number, y: number, z: number, high = 3, T = .5, o: { crouch?: number; soft?: number } = {}) {
     const a = this.foot.clone(), c = o.crouch ?? .11, top = Math.max(a.y, y) + high, up = top - a.y, down = top - y, k0 = Math.sqrt(up) / (Math.sqrt(up) + Math.sqrt(down)); let left = false;

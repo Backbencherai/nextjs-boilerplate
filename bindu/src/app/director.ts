@@ -12,6 +12,7 @@ import type { Words } from "../story/opening";
 import { shoot, type View } from "../story/view";
 import { Table, art } from "../world/world";
 import type { Errand } from "./errand";
+import { them } from "./guest";
 import * as music from "./music";
 import { awake, lost, reopen, stoodAt, tooHeavy, watch, whenAway } from "./phone";
 import { air, heard, hushAll, mute, play, sleep, unlock } from "./sound";
@@ -95,7 +96,7 @@ export async function start(canvas: HTMLCanvasElement, errand: Errand | null = n
   table = new Table(await art()); if (tiny) table.sees = 0; const quick = import.meta.env.DEV && location.search.includes("quick"); if (quick) stage.lock(.15);
   film = new Film(table, stage, (w) => (words.value = w ? { ...w, id: ++said } : null), cue, () => ({ me: us.from, you: us.pet, sign: us.sign }), { far: tiny ? .4 : .58, near: tiny ? .7 : 1 });
   await Promise.all([document.fonts.load("40px Mansalva"), document.fonts.load("400 40px 'Young Serif'"), document.fonts.load("800 40px Baloo", "देव")]).catch(() => {});
-  film.first(); const paint = (v: View) => { stage.time.value = T; shoot(stage, table, g, v, lean); stage.draw(table, g); }; repaint = () => { const v = scene(0); if (v) paint(v); }; T = F.time; paint(film.crew.now); if (!quick) await warm(...all()); told("the world after");
+  film.first(); if (them.early) { await them.early(); film.first(); } const paint = (v: View) => { stage.time.value = T; shoot(stage, table, g, v, lean); stage.draw(table, g); }; repaint = () => { const v = scene(0); if (v) paint(v); }; T = F.time; paint(film.crew.now); if (!quick) await warm(...all()); told("the world after");
   let last = performance.now(), halt = false, saved = 0; const frame = (now: number) => {
     requestAnimationFrame(frame); const ms = now - last; last = now; if (halt || document.hidden || lost.value) return; if (mode.value === "first") { T = F.time; return; } if (mode.value === "home" && covered.value) return;
     // behind a page it hardly moves: a few pictures a second are enough there

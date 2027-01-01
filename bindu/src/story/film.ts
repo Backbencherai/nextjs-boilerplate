@@ -1,5 +1,7 @@
 import { Vector3 } from "three";
+import { main } from "../content";
 import type { Stage } from "../engine/stage";
+import { ratio } from "../photos";
 import type { Table } from "../world/world";
 import type { Block } from "../world/things";
 import { Opening, type Cue, type Say } from "./opening";
@@ -21,8 +23,6 @@ import { Crew, copy, frame, view, type View } from "./view";
 /* The whole way: the world that builds itself, the places where the dot tries to belong, and the place where it does.
    It plays itself. But the dot is round, and wants to be flicked. */
 type Meet = { x: number; b: Block };
-/** what stands between two places */
-const BETWEEN: (string | null)[] = ["049", "062", "039", null, null, null, null, null];
 export class Film {
   readonly p: Puppet; readonly crew: Crew; readonly open: Opening; readonly places: Place[]; private meets: (Meet | null)[] = []; readonly set: Set_; i = -1; private run: Run | null = null; /** she has flicked it: onwards */ private go = false; /** it waits for her */ waiting = false; over = false; time = 0;
   constructor(readonly t: Table, readonly stage: Stage, say: Say, cue: Cue, names: Set_["names"], fine: { far: number; near: number }) {
@@ -31,7 +31,7 @@ export class Film {
   /** ready for the first touch */
   first() { this.leave(); this.i = -1; this.open.clock.value = 0; this.open.show(true); this.p.place(0, 0, 0); this.crew.go(this.open.first, 0); this.crew.tick(0); }
   begin() { this.open.clock.value = 0; this.over = false; this.run = new Run(this.script()); }
-  async load(pause: () => Promise<void>, warm?: () => Promise<void>) { for (let k = 0; k < this.places.length; k++) { const a = this.places[k]; await a.load(); await pause(); const id = BETWEEN[k]; if (id && !this.meets[k]) { const b = await block(this.set, id, id === "062" ? 120 : 150); b.at.set(k * FAR + FAR * .52, 0, LANE - 5.5); b.turn.y = -.05; b.put(); b.show(false); this.meets[k] = { x: b.at.x, b }; a.bits.push(b.mesh, b.cast, b.feet); } await warm?.(); await pause(); if (warm) for (let i = 0; i < a.bits.length; i++) { this.stage.greet(a.bits[i], this.t.cam); if (i % 5 === 4) await pause(); } } }
+  async load(pause: () => Promise<void>, warm?: () => Promise<void>) { for (let k = 0; k < this.places.length; k++) { const a = this.places[k]; await a.load(); await pause(); const id = main.between[k]; if (id && !this.meets[k]) { const b = await block(this.set, id, ratio(id) < 1.1 ? 120 : 150); b.at.set(k * FAR + FAR * .52, 0, LANE - 5.5); b.turn.y = -.05; b.put(); b.show(false); this.meets[k] = { x: b.at.x, b }; a.bits.push(b.mesh, b.cast, b.feet); } await warm?.(); await pause(); if (warm) for (let i = 0; i < a.bits.length; i++) { this.stage.greet(a.bits[i], this.t.cam); if (i % 5 === 4) await pause(); } } }
   /** the camera next to it while it rolls */
   private beside = (v: View) => { const p = this.p.foot, t = this.stage.aspect < .9; v.fov = t ? 44 : 30; v.at.set(p.x + 1, 7.5, LANE + (t ? 36 : 33)); v.to.set(p.x + (t ? 1.2 : 4), 3.2, LANE - 4); v.sharp.copy(p).setY(1.1); v.sx = 0; v.sy = -.16; v.open = .7; v.mid.set(p.x + 4, 0, LANE); v.reach = 34; v.tall = 12; this.hour(v, p.x); };
   /** the hour of the day on the way from one place to the next */

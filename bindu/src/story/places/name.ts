@@ -1,4 +1,5 @@
 import { Raycaster, Vector2, Vector3 } from "three";
+import { main } from "../../content";
 import { bitmap } from "../../engine/assets";
 import { crop } from "../../photos";
 import { Cubes } from "../../world/cubes";
@@ -13,7 +14,7 @@ import { clamp, ease, easeOut, mix, ramp, smooth, type Script } from "../script"
 import { frame, type View } from "../view";
 
 /* The middle of the world was empty the whole time. */
-const THICK = 1.9, WIDE = 25, HIGH = 10.6, NX = 10, NY = 14, CUBE = 1.86, WALL = -7.5, FRONT = 9.5, PICTURE = "014";
+const THICK = 1.9, WIDE = 25, HIGH = 10.6, NX = 10, NY = 14, CUBE = 1.86, WALL = -7.5, FRONT = 9.5;
 export const LINES = { bindu: ["There is a dot in your name.", "Without it, it isn't your name."], i: ["There is a dot in your name.", "Without it, it isn't your name."], stop: ["After your name, a full stop sounds right.", "Nobody comes after you."] };
 export class Middle extends Place {
   mood = MOOD.morning; private name!: Name; private k = 1; private letters: Thing[] = []; private ring!: Thing; private pin!: Thing; private cubes!: Cubes; /** when every letter lands; how far it has stood up */ private lands: number[] = []; private stood: number[] = []; private target = new Vector3(); private ask = false; private held = false; found = false; private ray = new Raycaster(); private turning = 0; private wall = -99; private hint = 0;
@@ -21,7 +22,7 @@ export class Middle extends Place {
   protected async make() {
     const { t, fine } = this.s, add = (q: Thing) => { t.add(q); this.own(q); return q; }; this.name = sawn(this.s.names().sign, "800 SIZE Baloo", 7, THICK, Math.max(1, fine)); const n = this.name, tall = Math.max(n.h, n.dot[1] + n.dot[2]); this.k = Math.min(WIDE / n.w, HIGH / tall, 1.15); const C = [[L.indigo], [L.turmeric], [L.teal], [L.pink], [L.orange], [L.leaf], [L.plum], [L.sky]] as [number][];
     this.letters = n.letters.map((l, i) => add(new Thing(l.shape, t.shared, C[i % C.length], null))); this.stood = n.letters.map(() => 0); const r = n.dot[2]; this.ring = add(new Thing(work((w) => w.turn([[r * 1.10, 0, 0, 6], [r * 1.34, .02, .04], [r * 1.30, .2, .06], [r * 1.14, .2, .05], [r * 1.10, 0]], 40)), t.shared, [L.turmeric], null)); this.pin = add(new Thing(work((w) => w.stick([[n.dot[0], n.dot[1] - r - 1.6, 0], [n.dot[0], n.dot[1], 0]], .13, { n: 8, tone: 6 })), t.shared, [L.turmeric], null));
-    this.cubes = new Cubes(t.shared, NX, NY, CUBE, (x, y, luck) => (y / NY) * 1.9 + Math.abs(x - (NX - 1) / 2) * .03 + luck * .35); this.cubes.at.set(0, (NY * CUBE) / 2, WALL); this.cubes.turn.x = -.02; this.cubes.put(); this.cubes.from.value.set(0, 0, WALL - 8, 46); this.cubes.bright.value.set(1, 1, 1.04, 0); add(this.cubes); await this.picture(PICTURE); this.lay();
+    this.cubes = new Cubes(t.shared, NX, NY, CUBE, (x, y, luck) => (y / NY) * 1.9 + Math.abs(x - (NX - 1) / 2) * .03 + luck * .35); this.cubes.at.set(0, (NY * CUBE) / 2, WALL); this.cubes.turn.x = -.02; this.cubes.put(); this.cubes.from.value.set(0, 0, WALL - 8, 46); this.cubes.bright.value.set(1, 1, 1.04, 0); add(this.cubes); await this.picture(main.end); this.lay();
   }
   private async picture(id: string) { const im = await bitmap(`/photos/${id}.webp`, false), W = 860, H = (W * NY) / NX; this.cubes.a.value = drawn(W, H, (g) => { const [x, y, w, h] = crop(id, NX / NY); g.imageSmoothingQuality = "high"; g.drawImage(im, x * im.width, y * im.height, w * im.width, h * im.height, 0, 0, W, H); }); im.close(); }
   papers() { this.open.stand(); }
@@ -53,6 +54,6 @@ export class Middle extends Place {
     say({ line: "Put it where it belongs.", under: "Drag the dot with your finger." }); this.ask = true; p.eager = true; yield () => this.found || (this.hint > 11 && !this.held); const slow = !this.found; this.found = true; this.ask = false; p.eager = false; p.held = null; const r0 = p.r; if (slow) yield p.hop(this.target.x, 0, this.target.z, 5, .9); else { const a = p.foot.clone(); yield p.act(.16, (q) => { p.foot.lerpVectors(a, this.target, easeOut(q)); }); p.press(.8); } p.r = n.dot[2] * k; void r0;
     say(null); cue("found"); this.ring_ = 1; const b = this.open.bob; b.value[1] = 6.2; b.value[2] = this.target.x; b.value[3] = this.target.z; t = 0; this.turning = .001; crew.go(this.above, 3.0, smooth); yield () => { t += this.step; b.value[0] = 1.7 * ramp(t, 0, .25) * (1 - ramp(t, 3.4, 5.0)); return t > 2.5; }; const [l0, l1] = LINES[n.kind]; say({ line: l0 }); yield () => { t += this.step; b.value[0] = 1.7 * (1 - ramp(t, 3.4, 5.0)); return t > 5.9; };
     say({ line: l1 }); yield 1.5; crew.go(this.front, 2.8, smooth); yield .9; for (let i = 0; i < this.letters.length; i++) { t = 0; cue("stand", i / this.letters.length); const last = i === this.letters.length - 1; yield () => { t += this.step; this.stood[i] = clamp(t / .5); return t > (last ? .5 : .28); }; this.stood[i] = Math.max(this.stood[i], clamp(t / .5)); } yield () => { t += this.step; this.stood = this.stood.map((s) => Math.min(1, s + this.step / .5)); return this.stood.every((s) => s >= 1); };
-    p.stiff = true; yield p.hop(n.dot[0] * k, n.dot[1] * k - p.r, FRONT, 3, .55); cue("click"); p.stiff = false; yield .5; say({ line: "I looked everywhere." }); this.wall = this.clock.value + .9; cue("wall"); yield 3.6; say({ line: "This is where I belong." }); cue("end"); yield 3.0;
+    p.stiff = true; yield p.hop(n.dot[0] * k, n.dot[1] * k - p.r, FRONT, 3, .55); cue("click"); p.stiff = false; yield .5; say({ line: "I looked everywhere." }); this.wall = this.clock.value + .9; cue("wall"); yield 3.6; say({ line: main.last }); cue("end"); yield 3.0;
   }
 }

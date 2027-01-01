@@ -10,8 +10,20 @@ const c = (hex: string) => { const n = parseInt(hex, 16), f = (v: number) => { v
 /** the colours of the lac sticks */
 export const LAC = { turmeric: 0, orange: 1, leaf: 2, mint: 3, indigo: 4, sky: 5, pink: 6, plum: 7, cream: 8, coffee: 9, teal: 10, lemon: 11, wood: 12, black: 13, lilac: 14, olive: 15 } as const;
 export type Lac = (typeof LAC)[keyof typeof LAC];
-export const STICKS = ["F0A60C", "E8701A", "1F7F45", "8CCBA4", "22408F", "6FB4DC", "F08FA6", "6C2C5E", "F4E9D2", "59301F", "0F8480", "F6D44A", "D9B37C", "1E1A1C", "B09AD6", "8C8F2E", "D9A441"].map(c);
+const SHOP = ["F0A60C", "E8701A", "1F7F45", "8CCBA4", "22408F", "6FB4DC", "F08FA6", "6C2C5E", "F4E9D2", "59301F", "0F8480", "F6D44A", "D9B37C", "1E1A1C", "B09AD6", "8C8F2E", "D9A441"];
+/** the same toys, painted from another box. None of them has any red in it, either */
+export const PAINTS: { name: string; sticks: string[] }[] = [
+  { name: "Toy shop", sticks: SHOP },
+  { name: "Kulfi", sticks: ["F5BE62", "F29B78", "7DB57E", "BCE0C0", "7585C6", "A4D2EA", "F6B3C4", "A8739A", "FBF2E0", "85593F", "62B3A9", "FAE38E", "DDBB88", "34292D", "C9B5E6", "B4B676", "DDB45A"] },
+  { name: "Monsoon", sticks: ["E3B23A", "B9875A", "17604A", "8CC7B2", "1A2E63", "78A6C8", "BF93B6", "46295A", "ECE8DB", "3B2A2A", "0B6474", "E7D67E", "C9A577", "17171B", "9A90CC", "66783F", "C99B45"] },
+  { name: "Indigo", sticks: ["D69527", "C7773A", "3D6A50", "C2D2BD", "1B387A", "88ABCF", "E4BD9F", "302D5C", "F6EFDE", "5A3922", "2A6B7D", "EAC871", "D6B280", "191A22", "98A2D0", "8A7F42", "CF9B3E"] },
+];
+export const STICKS = SHOP.map(c);
 export const lac = (n: number) => STICKS[n];
+/** the box everything is painted from now */
+export let box = 0;
+/** everything that stands on the table changes its colour */
+export function repaint(n: number) { box = PAINTS[n] ? n : 0; PAINTS[box].sticks.forEach((q, i) => STICKS[i].copy(c(q))); }
 
 /** where a piece stands, and how it comes there */
 export type Piece = { x: number; z: number; y?: number; turn?: number; s?: number; /** its three colours */ c?: [number, number?, number?]; /** when it lands, in seconds */ at?: number; /** from where it comes (x, z), and how high it hops */ from?: [number, number]; hop?: number };

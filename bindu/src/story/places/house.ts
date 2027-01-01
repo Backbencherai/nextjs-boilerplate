@@ -1,3 +1,4 @@
+import { main } from "../../content";
 import { ratio } from "../../photos";
 import { work } from "../../world/kit";
 import { paper } from "../../world/mandala";
@@ -11,8 +12,6 @@ import { frame, type View } from "../view";
 
 /* A dolls' house. Whoever lives there has only pictures of the same two on the walls. */
 const W = 17.5, H = 14.4, D = 10, T = .8, ROWS = 4, Z = 2.7, LEDGE = 2.5;
-/** who hangs where: from the left to the right, from the top down */
-export const WALLS = [["015", "046"], ["063", "044"], ["037", "061"], ["060", "043"]];
 const PAPER: [string, string, string][] = [["#f6d98a", "#f0a60c", "dots"], ["#cfe6d6", "#1f7f45", "leaves"], ["#f6c6cf", "#6c2c5e", "stripes"], ["#cfe3f1", "#22408f", "dots"], ["#f8e6bb", "#e8701a", "fans"], ["#d9cfee", "#6c2c5e", "leaves"], ["#d2ead9", "#0f8480", "stripes"], ["#fbe3a4", "#22408f", "fans"]];
 /** in which second of its way through the house it is where */
 const ROOM = 1.72, FALL = .46;
@@ -30,7 +29,7 @@ export class House extends Place {
         // the keys one rolls over
         for (let i = 0; i < 18; i++) { const x = -W + 1.9 + i * 1.86; if (Math.abs(x) < .6 || (r % 2 ? x < -W + 3.4 : x > W - 3.4)) continue; w.move({ x, y: T, z: Z }, (q) => q.box(1.45, .26, 3.1 + 1.5 * ((i * 7) % 18) / 18, .08, 10 + [0, 1, 2, 4, 5, 6, 7, 10][(i + r * 3) % 8])); } }, fine);
       const a = new Thing(s, t.shared, [walls[r], rims[r][0], rims[r][1]], r === ROWS - 1 ? [17, 9] : null, { frag: PRINT, more: { uPic: { value: pic }, uSize: { value: [1, 1, .92, 0] } } }); t.add(a); this.own(a); this.rows.push(a);
-      for (const c of [0, 1]) { const id = WALLS[r][c], b = await block(this.s, id, ratio(id) > 1 ? 86 : 51); b.turn.y = c ? -.05 : .05; this.pics.push(b); this.own(b); } }
+      for (const c of [0, 1]) { const id = main.walls[r][c], b = await block(this.s, id, ratio(id) > 1 ? 86 : 51); b.turn.y = c ? -.05 : .05; this.pics.push(b); this.own(b); } }
     this.roof = new Thing(work((w) => { w.box(W * 2 + T * 2 + 1.2, .8, D + 1.4, .16, 1); w.move({ y: .8 }, (q) => q.roof(W * 2 + 2.2, 8.2, D + .6, .16, [0, 2, 2, 0, 0])); for (const s of [-1, 1]) for (let i = 0; i < 9; i++) w.move({ x: s * (1.7 + i * 2.05), y: 8.9 - i * .92, z: D / 2 + .55, rx: Math.PI / 2 }, (q) => q.turn([[0, 0], [.62, 0, .05, 1], [.55, .25, .1], [0, .3]], 14)); w.move({ x: -8.9, y: 2.6, z: 0 }, (q) => { q.turn([[1.45, 0, 0, 1], [1.9, 0, .05, 1], [1.9, 6.1, .05], [2.25, 6.1, .06, 2], [2.25, 6.9, .08], [1.5, 6.9, .06], [1.45, 5.8]], 26); }); w.move({ x: 0, y: 3.9, z: D / 2 + .5, rx: Math.PI / 2 }, (q) => q.turn([[0, 0], [1.5, 0, .05, 2], [1.4, .3, .08], [1.05, .32, .03, 14], [0, .34]], 26)); }, fine), t.shared, [L.orange, L.turmeric, L.pink], null); t.add(this.roof); this.own(this.roof);
     // what stands around in the rooms, and around the house
     const in_: [Shape, number, number, number, [number, number, number], number][] = [["pot", 0, -4.6, 3.6, [L.sky, L.turmeric, L.indigo], 1.1], ["leaf", 1, -12.2, 0, [L.leaf, L.mint, 0], 1.2], ["lamp", 2, 13.6, 2.2, [L.pink, L.turmeric, 0], 1.3], ["bird", 3, -12.6, 0, [L.lemon, L.orange, L.teal], 1.2], ["girl", 0, -15.2, -1.6, [L.pink, L.indigo, L.black], 1.15], ["boy", 2, 14.4, -.6, [L.lemon, L.indigo, L.black], 1.1], ["lattu", 1, -3.0, -1, [L.mint, L.plum, L.turmeric], 1.1], ["stack", 3, -4.2, -1.6, [L.mint, 0, 0], .95]];

@@ -1,4 +1,5 @@
 import { Vector3 } from "three";
+import { main } from "../../content";
 import { work } from "../../world/kit";
 import { paper } from "../../world/mandala";
 import { Thing, type Block } from "../../world/things";
@@ -10,7 +11,7 @@ import { clamp, ease, mix, ramp, type Script } from "../script";
 import { blend, copy, frame, view, type View } from "../view";
 
 /* A night with lights, and everybody goes round and round. Three pictures dance along. */
-const IN = 12.4, OUT = 20.5, SLOTS = 15, TOP = 9.9, PICS = ["040", "042", "041"];
+const IN = 12.4, OUT = 20.5, SLOTS = 15, TOP = 9.9;
 type Dancer = { ring: 0 | 1; a: number; lot: Lot; i: number; luck: number };
 export class Garba extends Place {
   mood = mix2(MOOD.night, MOOD.night, 0); private crowd: Dancer[] = []; private pics: Block[] = []; private shrine!: Thing; private bulbs!: Thing; private turned = 0; private push = 0; private speed = 0; private lit = 1; private gone = 0; private drag: number | null = null; private lights = Array.from({ length: 6 }, () => ({ at: new Vector3(), c: new Vector3(), soft: 14 })); /** which picture stands in front, and how still it stands */ private still = 0;
@@ -26,7 +27,7 @@ export class Garba extends Place {
     this.bulbs = add(new Thing(work((w) => { for (const p of P.slice(1, 7)) w.move({ x: p[0], z: p[2] }, (q) => q.turn([[0, 0], [1.0, 0, .06, 1], [.9, .5, .15], [.3, .7, .1, 0], [.26, 10.9, .05, 1], [.6, 11.1, .1], [.5, 11.7, .1, 6], [0, 12.2]], 14)); w.move({ y: 14.6 }, (q) => q.turn([[.9, 0, 0, 6], [1.25, .1, .1], [1.25, .4, .1], [.9, .5, .05], [.9, 0]], 24)); const hang = (l: [number, number, number][], every: number) => { w.stick(l, .045, { n: 4, tone: 5, caps: false }); l.forEach((p, i) => { if (i % every === 0 && i && i < l.length - 1) w.move({ x: p[0], y: p[1] - .34, z: p[2] }, (q) => q.ball(.25, 0, { n: 8, m: 6, tone: 8, tall: 1.2 })); }); }; P.forEach((p, i) => { if (i < 1 || i > 6) return; if (i < 6) hang(line(p, P[i + 1], 1.6, 11), 1); hang(line(p, [p[0] * .04, 14.8, p[2] * .04], 1.3, 13), 1); }); }, Math.min(1, fine)), t.shared, [L.indigo, L.turmeric, L.cream], null));
     const kinds: { k: Shape; c: [number, number, number][] }[] = [{ k: "lady", c: [[L.orange, L.teal, L.black], [L.pink, L.indigo, L.black], [L.turmeric, L.plum, L.coffee], [L.leaf, L.pink, L.black], [L.sky, L.orange, L.black]] }, { k: "man", c: [[L.indigo, L.turmeric, L.orange], [L.black, L.cream, L.turmeric], [L.teal, L.cream, L.pink]] }, { k: "girl", c: [[L.lemon, L.pink, L.black], [L.mint, L.plum, L.coffee]] }], lists = kinds.map(() => [] as Piece[]), who: { ring: 0 | 1; a: number; k: number; i: number }[] = [];
     for (let i = 0; i < 10; i++) { const k = i % 5 === 4 ? 2 : 0; who.push({ ring: 0, a: (i / 10) * Math.PI * 2, k, i: lists[k].length }); lists[k].push({ x: 0, z: 0, c: kinds[k].c[lists[k].length % kinds[k].c.length] }); } for (let i = 0; i < SLOTS; i++) { if (i % 5 === 0) continue; const k = i % 2 ? 0 : 1; who.push({ ring: 1, a: (i / SLOTS) * Math.PI * 2, k, i: lists[k].length }); lists[k].push({ x: 0, z: 0, s: 1.12, c: kinds[k].c[(lists[k].length + 2) % kinds[k].c.length] }); }
-    const lots = kinds.map((q, k) => { const l = t.lot(SHAPES[q.k](fine), lists[k], FEET[q.k]); this.own(l); return l; }); this.crowd = who.map((q, n) => ({ ring: q.ring, a: q.a, lot: lots[q.k], i: q.i, luck: (n * 7919 % 31) / 31 })); for (const id of PICS) { const b = await block(this.s, id, 57); b.size.value.z = .86; this.pics.push(b); this.own(b); } this.put(0);
+    const lots = kinds.map((q, k) => { const l = t.lot(SHAPES[q.k](fine), lists[k], FEET[q.k]); this.own(l); return l; }); this.crowd = who.map((q, n) => ({ ring: q.ring, a: q.a, lot: lots[q.k], i: q.i, luck: (n * 7919 % 31) / 31 })); for (const id of main.dance) { const b = await block(this.s, id, 57); b.size.value.z = .86; this.pics.push(b); this.own(b); } this.put(0);
   }
   papers(i: number) { const { floor } = this.s.t, { x, z } = this.o; for (const [k, r, c, petals, dots, ink] of [[0, 39, L.indigo, [32, 2.6], [64, .5, 3.4], L.turmeric], [1, 28.5, L.plum, [24, 2.0], [72, .34, 2.6], L.pink], [2, 16.8, L.orange, [16, 1.8], [48, .3, 2.3], L.cream], [3, 8.4, L.cream, [12, 1.0], [36, .22, 1.5], L.orange]] as const) floor.sheet(i + k, { x, z, w: r, round: true, color: paper(c), petals: petals as unknown as [number, number], dots: dots as unknown as [number, number, number], ink: paper(ink), up: .06 }); }
   private put(dt: number) {

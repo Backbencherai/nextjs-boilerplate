@@ -3,10 +3,10 @@ import { flat } from "../app/director";
 import { I } from "../app/icons";
 import { play } from "../app/sound";
 import { say, shiver } from "../app/state";
-import { sealed, unsealed } from "../lib/b64";
 import { buzz } from "../lib/haptic";
 import { shareLink } from "../lib/share";
 import { load, save } from "../lib/store";
+import { read, write } from "./carrom/dare";
 import { Play } from "./carrom/play";
 import { Match, type Side, type Verdict } from "./carrom/rules";
 import { Holding, Window } from "./parts";
@@ -14,8 +14,6 @@ import { holder, link, names, NOWHERE, other, type Who } from "./two";
 
 /* Carrom, as on a Sunday afternoon. Two people, one phone, and whoever gets the dot gets a wish. */
 const WHO: [Who, Who] = ["b", "a"], name = (s: Side) => names()[WHO[s]], tick = (p: number | number[]) => { if (shiver.value) buzz(p); }, shots = (n: number) => (n === 1 ? "one shot" : `${n} shots`);
-/** a challenge: who, and in how many shots */
-const write = (who: Who, n: number) => sealed(`${who}${n}`), read = (c?: string | null): { who: Who; n: number } | null => { const s = c ? unsealed(c) : null, m = s ? /^([ab])(\d{1,3})$/.exec(s) : null; return m ? { who: m[1] as Who, n: +m[2] } : null; };
 function words(m: Match, v: Verdict, who: Side): string {
   const me = name(who), you = name((1 - who) as Side); if (!m.two) return { next: ["Almost.", "Warmer.", "It's watching you.", "One more."][m.shots % 4], again: "Good, but not the red one.", many: "More than one. Still not the red one.", solo: "", both: "The striker went along. That costs one more." }[v.word as "next"] ?? "";
   return { next: `${you}, your turn.`, again: "In. Go again.", many: "Two at once. Go again.", waits: "You have the dot. Now cover it with one of yours.", covered: "The dot is yours. That's one wish.", lost: `Not covered, so it goes back. ${you}, your turn.`, gift: `That was one of ${you}'s. How kind.`, foul: `The striker fell in. ${you}, your turn.`, early: "The dot first. Your last one comes back.", won: "", solo: "", both: "" }[v.word] || me;

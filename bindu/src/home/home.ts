@@ -27,7 +27,6 @@ type Item = Spot & { thing: Thing | null; knob: Vector3; up: number; goal: numbe
 /** the hour she has picked in the settings, or nothing: then it is the real one */
 export const chosen = signal<When | "">(load<When | "">("bindu-hour", "")); chosen.subscribe((v) => save("bindu-hour", v));
 /** the pictures that take turns on the cubes */
-const TURNS = ["062", "014", "060", "015", "061", "058", "063", "016", "064", "059"];
 const STAY = 7.5, R = .98;
 
 export class Home {
@@ -47,7 +46,7 @@ export class Home {
   load(pause: () => Promise<void>) { return (this.ready ??= this.make(pause)); }
   private async make(pause: () => Promise<void>) {
     const { t } = this; await document.fonts.load("800 40px Baloo", "abc").catch(() => {}); for (const k of Object.keys(PIECES) as (keyof typeof PIECES)[]) { const q = new Thing(carved(k), t.shared, PIECES[k].c, null); t.add(q); this.things.set(k, q); await pause(); }
-    this.pics = TURNS.filter((id) => photos.some((p) => p.id === id)); if (main.board && photos.some((p) => p.id === main.board)) this.pics = [main.board, ...this.pics.filter((id) => id !== main.board)]; if (!this.pics.length) this.pics = photos.filter((p) => !p.said).map((p) => p.id).slice(0, 10);
+    this.pics = main.turns.filter((id) => photos.some((p) => p.id === id)); if (main.board && photos.some((p) => p.id === main.board)) this.pics = [main.board, ...this.pics.filter((id) => id !== main.board)]; if (!this.pics.length) this.pics = photos.filter((p) => !p.said).map((p) => p.id).slice(0, 10);
     const c = (this.cubes = new Cubes(t.shared, NX, NY, CUBE, (x, y, luck) => .95 + (NY - y) * .075 + Math.abs(x - (NX - 1) / 2) * .03 + luck * .22)); c.turn.x = -Math.PI / 2; c.bright.value.set(1, 1, 1, 0); t.add(c); if (this.pics[0]) c.a.value = await this.picture(this.pics[0]); await pause(); await this.lay(pause);
     for (const m of t.scene.children) void m; for (const q of [...this.things.values(), c, this.board!.wood, this.board!.under]) { this.stage.greet(q.mesh, t.cam); this.stage.greet(q.cast, t.cam); } addEventListener("resize", () => { clearTimeout(this.late); this.late = window.setTimeout(() => { if (this.board && this.board.shape !== this.shape) void this.lay(); }, 160); });
   }

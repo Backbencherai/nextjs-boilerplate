@@ -1,6 +1,7 @@
 import { Vector3 } from "three";
+import { main } from "../../content";
 import { bitmap } from "../../engine/assets";
-import { crop, photo } from "../../photos";
+import { crop, photo, ratio } from "../../photos";
 import { work } from "../../world/kit";
 import { PRINT, Thing, drawn } from "../../world/things";
 import { paper } from "../../world/mandala";
@@ -20,7 +21,7 @@ export class Book extends Place {
   protected async make() {
     const { shared } = this.s.t, prof: [number, number][] = [[-W, .5], [W, .5]]; for (let i = 0; i <= 20; i++) { const u = 1 - i / 20; prof.push([u * W, hill(u) - .03]); } for (let i = 1; i <= 20; i++) { const u = i / 20; prof.push([-u * W, hill(u) - .03]); }
     const shape = work((w) => { w.box(W * 2 + 2.4, .5, H + 1.8, .12, 0); w.saw(prof, H, .02, 4, 4); }); this.cover = new Thing(shape, shared, [L.indigo, L.indigo, L.indigo], [26, 1.2], { frag: PRINT, more: { uPic: { value: null }, uSize: { value: [1, 1, 1, 0] } } });
-    const im = await bitmap("/photos/038.webp", false), ink = "#2b1d16"; const left = drawn(W * PX, H * PX, (g) => { g.scale(PX, PX); this.sheet(g); const w = 27, h = 17.6, x = (W - w) / 2 - .6, y = 8.2, c = crop("038", w / h); g.save(); g.shadowColor = "rgba(60,40,20,.25)"; g.fillStyle = "#fbf6ea"; g.fillRect(x - .5, y - .5, w + 1, h + 1); g.restore(); g.drawImage(im, c[0] * im.width, c[1] * im.height, c[2] * im.width, c[3] * im.height, x, y, w, h); g.fillStyle = ink; g.textAlign = "center"; g.font = "1.5px Mansalva"; g.fillText(photo("038").note, W / 2 - .6, y + h + 3); g.font = "1.1px Young"; g.fillText("the last page but one", W / 2 - .6, 4.4); }); im.close();
+    const pic = main.book, r = Math.min(1.53, ratio(pic)), im = await bitmap(`/photos/${pic}.webp`, false), ink = "#2b1d16"; const left = drawn(W * PX, H * PX, (g) => { g.scale(PX, PX); this.sheet(g); const w = r > 1.1 ? 27 : 18.6, h = w / r, x = (W - w) / 2 - .6, y = r > 1.1 ? 8.2 : 6.9, c = crop(pic, r); g.save(); g.shadowColor = "rgba(60,40,20,.25)"; g.fillStyle = "#fbf6ea"; g.fillRect(x - .5, y - .5, w + 1, h + 1); g.restore(); g.drawImage(im, c[0] * im.width, c[1] * im.height, c[2] * im.width, c[3] * im.height, x, y, w, h); g.fillStyle = ink; g.textAlign = "center"; g.font = "1.5px Mansalva"; g.fillText(photo(pic).note, W / 2 - .6, y + h + 3, W - 5); g.font = "1.1px Young"; g.fillText("the last page but one", W / 2 - .6, 4.4); }); im.close();
     const size = 5.15, x0 = 4.0, y0 = 11.4, step = 6.9; let ex = 0; const right = drawn(W * PX, H * PX, (g) => { g.scale(PX, PX); this.sheet(g); g.fillStyle = ink; g.font = `${size}px Young`; g.textBaseline = "alphabetic"; LINES.forEach((l, i) => g.fillText(l, x0, y0 + i * step)); ex = x0 + g.measureText(LINES[3]).width; });
     const put = (side: number, pic: typeof left) => { const s = work((w) => w.page((u, v) => { const x = side < 0 ? (u - 1) * W : u * W; return [x, hill(Math.abs(x) / W), (0.5 - v) * H]; }, 28, 4)), t = new Thing(s, shared, [8, 8, 8], null, { frag: PRINT, more: { uPic: { value: pic }, uSize: { value: [1, 1, 1, 0] } } }); return t; };
     this.pages = [put(-1, left), put(1, right)]; const X = ex + .95; this.end.copy(this.at(X, hill(X / W), -H / 2 + y0 + 3 * step - .55)); for (const t of [this.cover, ...this.pages]) { t.at.copy(this.o); t.put(); this.s.t.add(t); this.own(t); }
