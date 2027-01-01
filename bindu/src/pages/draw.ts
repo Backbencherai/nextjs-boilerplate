@@ -3,11 +3,11 @@ import { grain } from "../app/paper";
 /* What is needed again and again on paper: letters that fill their field, lacquered balls, and borders printed by hand with
    small wooden blocks. */
 export type G = CanvasRenderingContext2D;
-export const SHOW = '"Young Serif", Baloo, Georgia, serif', TEXT = '"Rethink Sans", Baloo, system-ui, sans-serif', HAND = "Mansalva, Baloo, cursive", TOY = "Baloo, sans-serif", INK = "#3a2016", SOFT = "#74523f", RED = "#cf1a1c";
+export const SHOW = '"Young Serif", Baloo, Pip, Georgia, serif', TEXT = '"Rethink Sans", Baloo, Pip, system-ui, sans-serif', HAND = "Mansalva, Baloo, Pip, cursive", TOY = "Baloo, Pip, sans-serif", INK = "#3a2016", SOFT = "#74523f", RED = "#cf1a1c";
 export const C = { turmeric: "#e99d10", orange: "#e8701a", leaf: "#1f7f45", mint: "#8ccba4", indigo: "#22408f", sky: "#6fb4dc", pink: "#f08fa6", plum: "#6c2c5e", teal: "#0f8480", lemon: "#f6d44a", cream: "#fffaf0", coffee: "#59301f" } as const;
 let got: Promise<unknown> | null = null;
 /** letters have to be there before anything is drawn with them */
-export const ready = () => (got ??= Promise.all([["400 60px 'Young Serif'", "Aa"], ["400 60px Mansalva", "Aa"], ["500 30px 'Rethink Sans'", "Aa"], ["700 30px 'Rethink Sans'", "Aa"], ["800 60px Baloo", "Aa\u0926\u0947"]].map(([f, t]) => document.fonts.load(f, t).catch(() => null))));
+export const ready = () => (got ??= Promise.all([["400 60px 'Young Serif'", "Aa"], ["400 60px Mansalva", "Aa"], ["500 30px 'Rethink Sans'", "Aa"], ["700 30px 'Rethink Sans'", "Aa"], ["800 60px Baloo", "Aa\u0926\u0947"], ["400 60px Pip", "\u2665"]].map(([f, t]) => document.fonts.load(f, t).catch(() => null))));
 export const toBlob = (c: HTMLCanvasElement, q = .93) => new Promise<Blob | null>((r) => c.toBlob(r, "image/jpeg", q));
 export const day = (at: number) => new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 export function canvas(w: number, h: number): [HTMLCanvasElement, G] { const c = document.createElement("canvas"); c.width = Math.round(w); c.height = Math.round(h); const g = c.getContext("2d", { willReadFrequently: w * h < 4e6 })!; g.imageSmoothingQuality = "high"; g.textAlign = "center"; return [c, g]; }

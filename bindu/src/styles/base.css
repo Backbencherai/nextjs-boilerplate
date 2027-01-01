@@ -1,5 +1,6 @@
 /* Sunlit paper, brown ink, and wood that has been turned and lacquered. There is one red thing on every page: the one to press. */
-:root{--ink:#3a2016;--soft:#74523f;--paper:#f4e8d0;--card:#fffaf0;--line:rgba(88,52,30,.20);--red:#cf1a1c;--deep:#8d0810;--turmeric:#f0a60c;--orange:#e8701a;--leaf:#1f7f45;--mint:#8ccba4;--indigo:#22408f;--sky:#6fb4dc;--pink:#f08fa6;--plum:#6c2c5e;--teal:#0f8480;--lemon:#f6d44a;--wood:#dcb883;--safe-t:env(safe-area-inset-top);--safe-b:env(safe-area-inset-bottom);--show:"Young Serif",Georgia,serif;--hand:Mansalva,cursive;--toy:Baloo,"Rethink Sans",sans-serif}
+:root{--ink:#3a2016;--soft:#74523f;--paper:#f4e8d0;--card:#fffaf0;--line:rgba(88,52,30,.20);--red:#cf1a1c;--deep:#8d0810;--turmeric:#f0a60c;--orange:#e8701a;--leaf:#1f7f45;--mint:#8ccba4;--indigo:#22408f;--sky:#6fb4dc;--pink:#f08fa6;--plum:#6c2c5e;--teal:#0f8480;--lemon:#f6d44a;--wood:#dcb883;--safe-t:env(safe-area-inset-top);--safe-b:env(safe-area-inset-bottom);--show:"Young Serif",Pip,Georgia,serif;--hand:Mansalva,Pip,cursive;--toy:Baloo,Pip,"Rethink Sans",sans-serif}
+@font-face{font-family:Pip;font-weight:100 900;src:url(/fonts/pip.woff2) format("woff2");font-display:block}
 @font-face{font-family:Mansalva;src:url(/fonts/mansalva.woff2) format("woff2");font-display:block}
 @font-face{font-family:Baloo;font-weight:800;src:url(/fonts/baloo.woff2) format("woff2");font-display:block}
 #ui{position:fixed;inset:0;z-index:4;pointer-events:none;color:var(--ink)}#ui>*{pointer-events:auto}#yt{position:fixed;left:-9999px;width:1px;height:1px;overflow:hidden}
