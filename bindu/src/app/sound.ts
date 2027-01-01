@@ -52,6 +52,8 @@ const thud = (t: number, k: number, f = 120, side = 0) => { tone(t, f * 1.5, env
 const bell = (t: number, m: number, k: number, len = 1.4, side = 0) => { const f = midi(m); for (const [n, v, l] of [[1, 1, 1], [2.76, .34, .45], [5.4, .12, .2]]) if (f * n < 13000) tone(t, f * n, env(t, k * v, .001, len * l, .8, .8, side), len * l); };
 /** warm and far away, for big moments */
 const pad = (t: number, notes: number[], k: number, a: number, r: number) => notes.forEach((m, i) => { const g = env(t + i * .05, k, a, r, 1, .7); tone(t + i * .05, midi(m), g, a + r, "triangle"); tone(t + i * .05, midi(m) * 1.003, g, a + r); });
+/** a heart, far down: once, and once more a little later */
+export const dhak = (t: number, later: number, k: number) => { if (!ctx) return; thud(t, .30 * k, 60); thud(t + later, .19 * k, 53); };
 const swish = (t: number, k: number, a: number, r: number, f: number, f2: number, q = .7) => { const g = env(t, k, a, r, .4); hiss(t, g, a + r, "bandpass", f, q, f2); };
 /** a drum: a skin over a wooden barrel */
 const drum = (t: number, k: number, f = 92, side = 0) => { tone(t, f * 1.7, env(t, k * .9, .002, .20, .35, 1, side), .2, "sine", f, .08); hiss(t, env(t, k * .30, .001, .03, .3, 1, side), .035, "lowpass", 1400, .8, 300); };
@@ -109,6 +111,6 @@ export function play(name: string, k = 1, x = 0) {
 }
 export const names = () => Object.keys(S);
 /** for listening without ears: the same graph on a clock of its own */
-export async function rehearse(list: [number, string, number?, number?][], len: number, rate = 44100): Promise<AudioBuffer> {
-  const was = [ctx, out, far, noise, brown, roll, rain, sea] as const, c = new OfflineAudioContext(2, len * rate, rate) as unknown as AudioContext; ctx = null; window.__audio = c; const m = muted; muted = false; try { unlock(); for (const [t, n, k = 1, x = 0] of list) S[n]?.(t, k, x); return await (c as unknown as OfflineAudioContext).startRendering(); } finally { [ctx, out, far, noise, brown, roll, rain, sea] = was as unknown as [AudioContext, GainNode, GainNode, AudioBuffer, AudioBuffer, Run, Run, Run]; window.__audio = ctx; muted = m; }
+export async function rehearse(list: [number, string | ((t: number) => void), number?, number?][], len: number, rate = 44100): Promise<AudioBuffer> {
+  const was = [ctx, out, far, noise, brown, roll, rain, sea] as const, c = new OfflineAudioContext(2, len * rate, rate) as unknown as AudioContext; ctx = null; window.__audio = c; const m = muted; muted = false; try { unlock(); for (const [t, n, k = 1, x = 0] of list) if (typeof n === "string") S[n]?.(t, k, x); else n(t); return await (c as unknown as OfflineAudioContext).startRendering(); } finally { [ctx, out, far, noise, brown, roll, rain, sea] = was as unknown as [AudioContext, GainNode, GainNode, AudioBuffer, AudioBuffer, Run, Run, Run]; window.__audio = ctx; muted = m; }
 }
