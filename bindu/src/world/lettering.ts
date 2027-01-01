@@ -13,6 +13,12 @@ export function without(name: string): { text: string; full: string; kind: Name[
   const n = name.normalize("NFC").trim(), a = n.search(/[\u0902\u0901]/); if (a >= 0) return { text: n.slice(0, a) + n.slice(a + 1), full: n, kind: "bindu" };
   const b = n.search(/[ij]/); if (b >= 0) return { text: n.slice(0, b) + (n[b] === "i" ? "\u0131" : "\u0237") + n.slice(b + 1), full: n, kind: "i" }; return { text: n, full: n + ".", kind: "stop" };
 }
+/** a name on paper: the writing without its dot, and where the dot goes. All numbers are parts of the font size, from the left end of the line and up from its base */
+export function dotOf(name: string, font: string): { text: string; kind: Name["kind"]; w: number; x: number; y: number; r: number } {
+  const S = 120, c = document.createElement("canvas"), g = c.getContext("2d", { willReadFrequently: true })!, { text, full, kind } = without(name), set = () => { g.font = font.replace("SIZE", `${S}px`); g.textBaseline = "alphabetic"; }; set(); const w = Math.max(g.measureText(text).width, g.measureText(full).width), P = S * .5, W = Math.ceil(w + P * 2), H = Math.ceil(S * 2.2), B = S * 1.5;
+  const paint = (t: string) => { c.width = W; c.height = H; set(); g.fillText(t, P, B); return g.getImageData(0, 0, W, H).data; }, a = paint(full), b = paint(text); let x = 0, y = 0, n = 0; for (let i = 3; i < a.length; i += 4) { const d = Math.max(0, a[i] - b[i]) / 255; if (d > .25) { const p = (i - 3) / 4; x += (p % W) * d; y += Math.floor(p / W) * d; n += d; } }
+  c.width = c.height = 1; return n ? { text, kind, w: w / S, x: (x / n - P) / S, y: (B - y / n) / S, r: Math.sqrt(n / Math.PI) / S } : { text, kind, w: w / S, x: w / S, y: .08, r: .08 };
+}
 /** the edge of everything that is dark in a picture, as closed lines */
 function trace(a: Uint8ClampedArray, w: number, h: number): P2[][] {
   const v = (x: number, y: number) => (x < 0 || y < 0 || x >= w || y >= h ? 0 : a[(y * w + x) * 4 + 3]), next = new Map<number, [number, number, number]>(), key = (x: number, y: number, side: number) => (y * (w + 2) + x) * 2 + side, L = 128;

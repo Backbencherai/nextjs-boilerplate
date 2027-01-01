@@ -15,6 +15,7 @@ import type { Errand } from "./errand";
 import * as music from "./music";
 import { awake, lost, reopen, stoodAt, tooHeavy, watch, whenAway } from "./phone";
 import { air, heard, hushAll, mute, play, sleep, unlock } from "./sound";
+import { prepare } from "./paper";
 import { calm, go, mode, mouse, page, quiet, shiver } from "./state";
 import { touch } from "./touch";
 
@@ -85,7 +86,7 @@ export async function start(canvas: HTMLCanvasElement, errand: Errand | null = n
   job = errand; music.master(load("bindu-loud", 70) / 70); const F = window.__first, host = document.getElementById("yt"); if (host) music.prepare(host); whenAway((gone) => { sleep(gone); music.away(gone); }); mute(quiet.value); quiet.subscribe((q) => { mute(q); if (mode.value !== "first") { if (q) music.stop(); else music.resume(); } });
   // the finger that touches the dot also allows the sound
   let tapped = false; F.on = (what, k) => { if (what === "touch") { unlock(); if (!tapped) { tapped = true; if (!quiet.value) music.prime(); } } else heard(() => play(what, k)); }; if (F.touched) F.on("touch", 1);
-  let ok = !tooHeavy() && !(import.meta.env.DEV && location.search.includes("flat")); if (ok) try { stage = new Stage(canvas); } catch { ok = false; } if (!ok) { flat.value = true; if (import.meta.env.DEV) Object.assign(window, { __bd: { go, page, mode, flat, calm, quiet, music } }); F.live(); if (!errand?.now && !F.straight) await F.begun; F.away(); mode.value = "home"; music.begin(.4); const j = job; job = null; j?.run?.(); return; }
+  let ok = !tooHeavy() && !(import.meta.env.DEV && location.search.includes("flat")); if (ok) try { stage = new Stage(canvas); } catch { ok = false; } if (!ok) { flat.value = true; if (import.meta.env.DEV) Object.assign(window, { __bd: { go, page, mode, flat, calm, quiet, music } }); void prepare(); F.live(); if (!errand?.now && !F.straight) await F.begun; F.away(); mode.value = "home"; music.begin(.4); const j = job; job = null; j?.run?.(); return; }
   effect(() => awake(mode.value === "film")); const stood = stoodAt(), t0 = performance.now(), told = (n: string) => { if (import.meta.env.DEV) console.log(n, Math.round(performance.now() - t0), "ms"); };
   const room = () => stage.resize(innerWidth, innerHeight); room(); addEventListener("resize", room); watch(canvas, () => { const m = mode.value; reopen(m === "first" ? stood?.pos ?? null : m === "film" ? Math.max(0, film.i) : -1); }); if (stood) F.tell("", { now: true });
 
@@ -103,7 +104,7 @@ export async function start(canvas: HTMLCanvasElement, errand: Errand | null = n
 
   // everything else gets ready in the order in which it is needed
   const pause = async () => { await breath(mode.value === "film" ? 120 : 30); };
-  void (async () => { await film.load(pause, quick ? undefined : () => warm(...all())); told("the film after"); const h = new Home(table, stage, film.p); await h.load(pause); home.value = h; await pause(); there = true; stage.fresh(); told("everything after"); if (wantHome) { wantHome = false; landed(); } })().catch((e) => { console.error(e); });
+  void (async () => { await film.load(pause, quick ? undefined : () => warm(...all())); told("the film after"); const h = new Home(table, stage, film.p); await h.load(pause); home.value = h; await pause(); there = true; void prepare(); stage.fresh(); told("everything after"); if (wantHome) { wantHome = false; landed(); } })().catch((e) => { console.error(e); });
   // the way she holds the phone is the middle, wherever that is: in a chair, or lying in bed
   const aim = (x: number, y: number) => { raw[0] = Math.max(-1, Math.min(1, x)); raw[1] = Math.max(-1, Math.min(1, y)); }; let g0 = NaN, b0 = 0; const lie = (a: number) => (a > 180 ? a - 360 : a < -180 ? a + 360 : a);
   if (mouse) addEventListener("pointermove", (e) => aim((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1), { passive: true }); else addEventListener("deviceorientation", (e) => { if (e.gamma === null || e.beta === null) return; if (Number.isNaN(g0)) { g0 = e.gamma; b0 = e.beta; } const x = lie(e.gamma - g0), y = lie(e.beta - b0); g0 += x * .006; b0 += y * .006; aim(x / 24, y / 24); });
