@@ -40,7 +40,7 @@ export class Sea extends Place {
   private glow = new Vector3();
   tick(dt: number) { this.put(dt); }
   /** not yet */
-  down() { if (!this.sinking || this.high < -.7) return false; this.goal = Math.min(.9, this.high + .9); this.asked++; this.s.cue("rise"); if (this.asked < 4) this.s.say({ line: ["Five more minutes.", "Fine. Five more.", "Last time."][this.asked - 1] }); this.hold = 1.5; return true; }
+  down(): "tap" | false { if (!this.sinking || this.high < -.7) return false; this.goal = Math.min(.9, this.high + .9); this.asked++; this.s.cue("rise"); if (this.asked < 4) this.s.say({ line: ["Five more minutes.", "Fine. Five more.", "Last time."][this.asked - 1] }); this.hold = 1.5; return "tap"; }
   private hold = 0;
   private sea = (v: View) => { const k = this.tall; frame(v, { mid: this.at(0, k ? 8.6 : 8.2, -6), w: k ? 24 : 58, h: k ? 26 : 23.5, pitch: .115, yaw: 0, top: k ? .30 : .27, bottom: k ? .14 : .06, fov: k ? 32 : 29 }, this.s.aspect()); v.sharp.copy(this.at(0, 6, -12)); v.mid.copy(this.at(0, 4, -2)); v.reach = 46; v.tall = 26; v.open = .32; v.glow = .15; v.haze = 330; tint(v, this.mood); };
   *play(): Script {

@@ -1,4 +1,4 @@
-import { CatmullRomCurve3, Vector3 } from "three";
+import { CatmullRomCurve3, Vector3, type Mesh } from "three";
 import { crop, photo, ratio } from "../photos";
 import { bitmap } from "../engine/assets";
 import { Block, drawn } from "../world/things";
@@ -30,11 +30,14 @@ export abstract class Place {
   /** before the dot leaves */
   leave?(): void;
   tick(_dt: number) {}
-  /** a finger has touched the picture (-1 to 1). true: that was meant for something here */
-  down?(x: number, y: number): boolean; move?(x: number, y: number): void; up?(): void;
+  /** a finger has touched the picture (-1 to 1). "drag": it has taken hold of something here; "tap": it has set something off */
+  down?(x: number, y: number): "drag" | "tap" | false; move?(x: number, y: number): void; up?(): void;
+  /** somebody has pressed a key instead of touching anything. true: that did something here */
+  key?(): boolean;
   show(on: boolean) { for (const f of on ? this.seen_ : this.gone_) f(); }
+  /** every single piece of it */ readonly bits: Mesh[] = [];
   /** these belong to this place: they are seen only while it is */
-  protected own(...l: { mesh: { visible: boolean }; cast?: { visible: boolean }; feet?: { visible: boolean } }[]) { for (const m of l) for (const k of [m.mesh, m.cast, m.feet]) if (k) { this.seen_.push(() => (k.visible = true)); this.gone_.push(() => (k.visible = false)); } }
+  protected own(...l: { mesh: Mesh; cast?: Mesh; feet?: Mesh }[]) { for (const m of l) for (const k of [m.mesh, m.cast, m.feet]) if (k) { this.bits.push(k); this.seen_.push(() => (k.visible = true)); this.gone_.push(() => (k.visible = false)); } }
   /** local to world */
   at(x: number, y: number, z: number) { return new Vector3(this.o.x + x, y, this.o.z + z); }
   /** the light here */

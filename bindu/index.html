@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<title>Bindu</title>
+<meta name="description" content="It's just a dot.">
+<meta name="theme-color" content="#efe2ca">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3CradialGradient id='g' cx='.36' cy='.28' r='.85'%3E%3Cstop offset='0' stop-color='%23ff6a58'/%3E%3Cstop offset='.32' stop-color='%23e0201d'/%3E%3Cstop offset='1' stop-color='%237c0610'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='15' fill='%23f6ead2'/%3E%3Cellipse cx='36' cy='46' rx='17' ry='5' fill='%23b79c74' opacity='.55'/%3E%3Ccircle cx='32' cy='31' r='16' fill='url(%23g)'/%3E%3Cpath d='M23.500 24.500c1.500-2.700 3.800-4.300 6.600-4.700l.5 3.200c-2 .4-3.500 1.500-4.600 3.300z' fill='%23fff' opacity='.9'/%3E%3C/svg%3E">
+<style>
+@font-face{font-family:"Young Serif";src:url(/fonts/young.woff2) format("woff2");font-display:block}
+@font-face{font-family:"Rethink Sans";font-weight:400 800;src:url(/fonts/rethink.woff2) format("woff2");font-display:block}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#eadcc3;color:#3a2016;font:500 16px/1.45 "Rethink Sans",system-ui,sans-serif;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#fi{position:fixed;inset:0;z-index:5;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;background:#eadcc3;transition:opacity .3s}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+.fi-t{position:absolute;left:24px;right:24px;top:calc(13.500% + env(safe-area-inset-top));margin:0;text-align:center;font:400 clamp(33px,9.4vw,44px)/1.12 "Young Serif",Georgia,serif;letter-spacing:-.012em;text-wrap:balance;opacity:0;transform:translateY(14px);transition:opacity .7s,transform .9s cubic-bezier(.2,1.5,.4,1);pointer-events:none}
+.fi-t small{display:block;margin-top:12px;font:500 17px/1.35 "Rethink Sans",system-ui,sans-serif;letter-spacing:0;color:#6d4c38}
+.fi-go{position:absolute;left:50%;top:var(--y,58%);width:var(--s,150px);height:var(--s,150px);margin:calc(var(--s,150px)/-2) 0 0 calc(var(--s,150px)/-2);border-radius:50%}.fi-go:focus{outline:0}.fi-go:focus-visible{outline:3px solid #3a2016;outline-offset:2px}
+.fi-b{position:absolute;left:0;right:0;bottom:calc(30px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;pointer-events:none}
+.fi-h,.fi-w{margin:0;font-size:17px;color:#5e3f2e;opacity:0;transition:opacity .8s}.fi-w{position:absolute;bottom:0;left:0;right:0}
+.fi-to{pointer-events:auto;min-height:46px;padding:10px 18px;font-weight:650;color:#4a2b1c;text-decoration:underline;text-decoration-thickness:1.500px;text-underline-offset:5px;opacity:0;transition:opacity .8s .2s}.fi-to:focus-visible{outline:2px solid #3a2016;border-radius:10px}
+#fi.said .fi-t,#fi.tells .fi-t{opacity:1;transform:none}#fi.said .fi-h,#fi.said .fi-to{opacity:1;transition-delay:1.1s}
+#fi.on .fi-t,#fi.on .fi-h,#fi.on .fi-to{opacity:0;transition-duration:.3s;transition-delay:0s}#fi.on .fi-to{pointer-events:none}#fi.tells .fi-t{opacity:1}
+#fi.torn .fi-h,#fi.torn .fi-go{display:none}#fi.over{pointer-events:none;opacity:0}#fi.gone{display:none}#fi.wait .fi-w{opacity:1;transition-delay:1.800s}
+@media (max-height:520px){.fi-t{font-size:28px;top:9%}.fi-b{bottom:10px}}
+@media (min-width:700px) and (min-height:640px){.fi-t{font-size:clamp(46px,4.6vw,68px)}.fi-t small{font-size:20px}.fi-h,.fi-w{font-size:19px}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui"></div>
+<section id="fi" aria-label="Bindu">
+  <canvas id="gl" aria-hidden="true"></canvas>
+  <h1 class="fi-t" id="line" role="status">It's just a dot</h1>
+  <button class="fi-go" id="go" type="button" aria-label="Touch the dot"></button>
+  <div class="fi-b" id="low"><p class="fi-h" id="hint">Go on, touch it</p><p class="fi-w">One moment, it's still waking up</p></div>
+</section>
+<script>
+/* The first page works by itself, long before the rest has arrived: a sheet of paper in the sun, and one red dot. It can be
+   pushed, rolled and poked, and it is drawn in the same light as everything that comes later. */
+(function () {
+  var d = document, W = window, $ = function (i) { return d.getElementById(i); }, box = $("fi"), cv = $("gl"), line = $("line"), go = $("go"), low = $("low"), hint = $("hint"), done;
+  var get = function (k, v) { try { var x = localStorage.getItem("bindu-" + k); return x === null ? v : JSON.parse(x); } catch (_) { return v; } }, calm = get("calm", null), shiver = get("shiver", true), quiet = get("quiet", false); if (calm === null) calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var F = W.__first = { state: "make", touched: false, straight: false, on: null, begun: new Promise(function (r) { done = r; }), time: 0, /** where the dot lies (centimetres), how it is turned */ dot: { x: 0, z: 0, q: [0, 0, 0, 1] },
+    /** the world stands behind this page now */ live: function () { if (F.state !== "make") return; F.state = "wait"; box.classList.remove("wait"); if (want) leave(); },
+    away: function () { if (F.state === "gone") return; F.state = "gone"; box.classList.add("on"); box.classList.remove("wait"); box.classList.add("over"); setTimeout(hide, 340); },
+    /* other words on this page. to: a shorter way; now: nobody has to touch anything; torn: there is nothing to see */
+    tell: function (a, o) { if (a) line.textContent = a; if (!o) return; if (o.torn) { box.classList.add("torn"); F.state = "torn"; return; } if (o.now) { if (a) box.classList.add("tells"); straight(); return; } if (o.to) link(o.to); } };
+  function link(t) { var b = d.createElement("button"); b.type = "button"; b.className = "fi-to"; b.textContent = t; b.addEventListener("click", function () { touch(); straight(); }); low.insertBefore(b, low.lastElementChild); }
+  /* this one was made for somebody: their name is in the address, so it can be said at once */
+  try { var m = /^#u=([\w-]+)\./.exec(decodeURIComponent(location.hash)); if (m) { var n = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g, "+").replace(/_/g, "/")), function (c) { return c.charCodeAt(0); }))), who = String(n[2] || n[1] || "").slice(0, 18), from = String(n[0] || "").slice(0, 24); if (who) { line.textContent = who + ", it's just a dot"; if (from) { var sm = d.createElement("small"); sm.textContent = from + " left it here for you"; line.appendChild(sm); } } } else if (location.hash === "#make") line.textContent = "Make one for your person"; } catch (_) {}
+  if (get("been", 0) && !/^#(deed|order|bead|tune|make|carrom)/.test(location.hash)) link("Straight home");
+  function straight() { F.straight = true; begin(); }
+  /* sound is allowed as soon as a finger has let go of the screen */
+  function touch() { try { var A = W.AudioContext || W.webkitAudioContext; if (!W.__audio && A) W.__audio = new A(); W.__audio && W.__audio.resume(); } catch (_) {} F.touched = true; if (F.on) F.on("touch", 1); }
+  function buzz(p) { try { if (F.touched && shiver && !calm && navigator.vibrate) navigator.vibrate(p); } catch (_) {} }
+  /* a small hollow piece of wood, a little higher every time */
+  var times = 0; function tok(k) {
+    var a = W.__audio; if (!a || quiet) return; try { var t = a.currentTime + .01, f = 262 * Math.pow(2, [0, 2, 4, 7, 9, 12, 14, 16][Math.min(7, times)] / 12), g = a.createGain(); g.gain.value = .30 * k; g.connect(a.destination);
+      [[1, .30, .9], [2.76, .09, .42], [5.4, .035, .25]].forEach(function (p) { var o = a.createOscillator(), e = a.createGain(); o.frequency.setValueAtTime(f * p[0] * 1.03, t); o.frequency.exponentialRampToValueAtTime(f * p[0], t + .03); e.gain.setValueAtTime(p[2], t); e.gain.exponentialRampToValueAtTime(.0008, t + p[1] * 2.2); o.connect(e); e.connect(g); o.start(t); o.stop(t + p[1] * 2.4); }); } catch (_) {}
+  }
+
+  /* ---- the dot: it has weight, and a soft spot */
+  var R = 1.1, S = F.dot, y = 11, vy = 0, s = 0, vs = 0, vx = 0, vz = 0, held = null, goal = [0, 0], want = false, out = false, stop = false, last = 0, since = 0, idle = 0, landed = 0, D = 28, asp = 1, w = 1, h = 1, dpr = Math.min(1.75, W.devicePixelRatio || 1), sy = -.16, T = Math.tan(14 * Math.PI / 180);
+  function turn(dx, dz) { var l = Math.hypot(dx, dz); if (l < 1e-6) return; var a = l / R / 2, k = Math.sin(a) / l, x = dz * k, z = -dx * k, c = Math.cos(a), q = S.q, X = q[0], Y = q[1], Z = q[2], V = q[3]; S.q = [c * X + x * V - z * Y, c * Y + z * X - x * Z, c * Z + z * V + x * Y, c * V - x * X - z * Z]; }
+  /** which spot of the paper lies under this spot of the screen */
+  function spot(e) { var r = box.getBoundingClientRect(), X = ((e.clientX - r.left) / w * 2 - 1) * T * asp, Y = ((1 - (e.clientY - r.top) / h * 2) - sy) * T, dy = -.44395 + .89605 * Y, dz = -.89605 - .44395 * Y, k = (1.1 + D * .44395 - R) / Math.max(.02, -dy); return [X * k, D * .89605 + dz * k]; }
+  function hop(k) { vy = Math.sqrt(2 * 980 * .12 * k); idle = 0; }
+  function poke(k) { times++; vs += 7 * k; tok(.9); buzz(12); if (y < .05) setTimeout(function () { hop(1.6 + Math.min(4, times * .7)); }, 90); }
+  function begin() { if (want) return; want = true; held = null; goal = [0, 0]; box.classList.add("on"); if (F.state === "make") box.classList.add("wait"); else leave(); }
+  function leave() { if (!out) { out = true; if (F.straight) done(); } }
+  box.addEventListener("pointerdown", function (e) { if (e.button > 0 || e.target.className === "fi-to") return; var p = spot(e), far = Math.hypot(p[0] - S.x, p[1] - S.z); if (far > 3.4) return; held = { id: e.pointerId, p: p, x: S.x, z: S.z, t: since, far: 0 }; try { box.setPointerCapture(e.pointerId); } catch (_) {} vs += 3.5; idle = 0; });
+  box.addEventListener("pointermove", function (e) { var p = spot(e); if (held && e.pointerId === held.id) { var x = p[0] - held.p[0], z = p[1] - held.p[1], l = Math.hypot(x, z), k = l > .01 ? 2.3 * (1 - Math.exp(-l / 2.3)) / l : 0; held.far = Math.max(held.far, l); goal = [held.x + x * k, held.z + z * k]; } else if (!held && e.pointerType === "mouse" && !want) { var L = Math.hypot(p[0], p[1]), q = L > .01 ? .55 * Math.min(1, L / 5) / L : 0; goal = [p[0] * q, p[1] * q]; } });
+  function up(e) { if (!held || e.pointerId !== held.id) return; held = null; goal = [0, 0]; touch(); if (e.type === "pointerup") { poke(1); begin(); } }
+  box.addEventListener("pointerup", up); box.addEventListener("pointercancel", up); box.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+  go.addEventListener("click", function (e) { if (e.detail === 0) { touch(); poke(1); begin(); } });
+
+  /* ---- the picture */
+  var gl = null, P, U = {}, FS = "#version 300 es\nprecision highp float;/*first.glsl*/out vec4 o;void main(){vec3 c=see(gl_FragCoord.xy);o=vec4(c+(hash(gl_FragCoord.xy+fract(uCam.w)*91.)-.5)*.014,1.);}", ART = { uLeaves: "/art/leaves.webp", uRoom: "/art/room.webp" };
+  function pic(i, name) { return new Promise(function (ok, no) { var im = new Image(); im.onload = function () { if (!gl) return ok(); gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); if (i) { gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); } gl.uniform1i(U[name], i); ok(); }; im.onerror = no; im.src = ART[name]; }); }
+  function start() {
+    try {
+      gl = cv.getContext("webgl2", { alpha: false, antialias: false, depth: false, powerPreference: "low-power" }); if (!gl) return; var sh = function (t, x) { var q = gl.createShader(t); gl.shaderSource(q, x); gl.compileShader(q); if (!gl.getShaderParameter(q, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(q)); return q; };
+      P = gl.createProgram(); gl.attachShader(P, sh(gl.VERTEX_SHADER, "#version 300 es\nvoid main(){gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,0.,1.);}")); gl.attachShader(P, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(P); if (!gl.getProgramParameter(P, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(P)); gl.useProgram(P);
+      ["uRes", "uCam", "uBall", "uLeaf", "uRoll", "uLeaves", "uRoom"].forEach(function (n) { U[n] = gl.getUniformLocation(P, n); }); gl.bindVertexArray(gl.createVertexArray());
+    } catch (e) { console.error(e); gl = null; }
+  }
+  /* the same place for the eye as in the opening (story/opening.ts, first) */
+  function size() { if (stop) return; w = box.clientWidth; h = box.clientHeight; asp = w / h; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); D = Math.max(6.4 / (2 * T * .48), (asp < .9 ? 6.4 : 9) / (2 * T * asp * .92)); var mid = .5 - sy * .5, r = R / (D * T) * h / 2; box.style.setProperty("--y", (mid * 100).toFixed(1) + "%"); box.style.setProperty("--s", Math.round(Math.max(120, r * 2.5)) + "px"); }
+  function hide() { box.classList.add("gone"); stop = true; try { gl && gl.getExtension("WEBGL_lose_context").loseContext(); } catch (_) {} gl = null; cv.width = cv.height = 1; }
+  function frame(now) {
+    if (stop) return; requestAnimationFrame(frame); var dt = Math.min(.05, (now - last) / 1000 || 0), i, n = Math.max(1, Math.ceil(dt / .004)), g = dt / n; last = now; since += dt; F.time += dt; idle += dt;
+    for (i = 0; i < n; i++) {
+      if (y > 0 || vy > 0) { vy -= 980 * .12 * g; y += vy * g; if (y <= 0) { y = 0; landed++; var hard = -vy; vs += Math.min(9, hard * .30); vy = hard > 9 && landed < 5 ? hard * (landed < 4 ? .46 : .3) : 0; if (landed > 1 || hard > 6) buzz(Math.min(14, hard | 0)); if (landed > 4 && F.touched) tok(Math.min(.5, hard * .02)); } }
+      vs += (-s * 310 - vs * 13) * g; s = Math.max(-.34, Math.min(.46, s + vs * g)); var k = held ? 260 : 46, c = held ? 30 : 7.5; vx += ((goal[0] - S.x) * k - vx * c) * g; vz += ((goal[1] - S.z) * k - vz * c) * g; S.x += vx * g; S.z += vz * g; turn(vx * g, vz * g);
+    }
+    if (idle > (want ? .9 : 4.2) && y <= 0 && !held) { if (want && F.state === "make") { times = (times + 1) % 8; tok(.35); hop(2); } else if (!want) hop(1.1); idle = 0; }
+    if (out && !F.straight && y <= .001 && Math.abs(s) < .05 && Math.abs(vs) < .8 && Math.hypot(S.x, S.z) < .05) { S.x = S.z = 0; done(); }
+    if (!gl) return; var q = S.q, X = q[0], Y = q[1], Z = q[2], V = q[3], t = F.time; gl.viewport(0, 0, cv.width, cv.height); gl.uniform2f(U.uRes, cv.width, cv.height); gl.uniform4f(U.uCam, D, asp, sy, t); gl.uniform4f(U.uBall, S.x, y + R * (1 - s), S.z, R); gl.uniform4f(U.uLeaf, s, 0, .010 * Math.sin(t * .53) + .006 * Math.sin(t * 1.37 + 1), .008 * Math.sin(t * .41 + 2) + .004 * Math.sin(t * 1.9));
+    gl.uniformMatrix3fv(U.uRoll, false, [1 - 2 * (Y * Y + Z * Z), 2 * (X * Y + Z * V), 2 * (X * Z - Y * V), 2 * (X * Y - Z * V), 1 - 2 * (X * X + Z * Z), 2 * (Y * Z + X * V), 2 * (X * Z + Y * V), 2 * (Y * Z - X * V), 1 - 2 * (X * X + Y * Y)]); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+  function run() { requestAnimationFrame(function (t) { last = t; cv.style.opacity = 1; frame(t); }); setTimeout(function () { if (!want) box.classList.add("said"); }, calm ? 200 : 1250); }
+  function open() { start(); size(); addEventListener("resize", size); if (calm) y = 0; if (!gl) { run(); return; } var ran = false, one = function () { if (!ran) { ran = true; run(); } }; Promise.all([pic(0, "uLeaves"), pic(1, "uRoom")]).then(one, one); setTimeout(one, 2500); }
+  var began = false, once = function () { if (!began) { began = true; open(); } }; if (d.fonts && d.fonts.load) { d.fonts.load("400 40px 'Young Serif'").then(once, once); setTimeout(once, 1200); } else once();
+})();
+</script>
+<script type="module" src="/src/main.tsx"></script>
+</body>
+</html>

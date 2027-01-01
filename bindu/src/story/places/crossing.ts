@@ -39,7 +39,7 @@ export class Crossing extends Place {
   }
   turn(red: boolean) { if (red === this.red) return; this.red = red; this.since = 0; this.s.cue(red ? "halt" : "onwards"); }
   /** a tap anywhere else changes the light */
-  down() { if (!this.sitting) return false; this.turn(!this.red); this.s.p.press(.5); return true; }
+  down(): "tap" | false { if (!this.sitting) return false; this.turn(!this.red); this.s.p.press(.5); return "tap"; }
   private sitting = false;
   private front = (v: View) => { const k = this.tall; frame(v, { mid: this.at(k ? LX - 5.2 : LX - 10, 7, -6), w: k ? 22 : 50, h: 17.5, pitch: .17, yaw: k ? .10 : .07, top: k ? .30 : .25, bottom: k ? .16 : .1, fov: k ? 32 : 27 }, this.s.aspect()); v.sharp.copy(this.at(LX, 9, -3)); v.reach = 44; v.tall = 17; v.open = .62; };
   *play(): Script {

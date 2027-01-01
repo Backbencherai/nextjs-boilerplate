@@ -1,4 +1,4 @@
-import { LinearSRGBColorSpace, NoToneMapping, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from "three";
+import { LinearSRGBColorSpace, NoToneMapping, PerspectiveCamera, Scene, Vector3, WebGLRenderer, WebGLRenderTarget, type Object3D } from "three";
 import { Lens, type Glass } from "./lens";
 import { light, tiny } from "./light";
 
@@ -31,6 +31,9 @@ export class Stage {
     c.projectionMatrix.elements[8] = -(s.shiftX ?? 0); c.projectionMatrix.elements[9] = -(s.shiftY ?? 0); c.projectionMatrixInverse.copy(c.projectionMatrix).invert(); c.updateMatrixWorld(true);
   }
   draw(w: World, g: Glass) { const { gl } = this; gl.info.reset(); w.before?.(this); this.lens.open(gl, this.width, this.height); gl.render(w.scene, w.cam); this.lens.close(gl, g, this.time.value); }
+  private nook: WebGLRenderTarget | null = null;
+  /** drawn once where nobody sees it: from then on the chip has it, and nothing stumbles when it appears */
+  greet(m: Object3D, c: PerspectiveCamera) { const was = this.gl.getRenderTarget(), v = m.visible; m.visible = true; this.gl.setRenderTarget((this.nook ??= new WebGLRenderTarget(4, 4))); this.gl.render(m as Scene, c); this.gl.setRenderTarget(was); m.visible = v; }
   /** a picture to keep, w by h dots */
   still(draw: () => void, w: number, h: number, type = "image/jpeg", fine = .93): Promise<Blob | null> {
     const a = this.cssW, b = this.cssH; this.fixed = 1; this.cssW = w; this.cssH = h; this.apply(); draw(); const p = new Promise<Blob | null>((r) => this.canvas.toBlob(r, type, fine)); this.fixed = 0; this.cssW = a; this.cssH = b; this.apply(); draw(); return p;

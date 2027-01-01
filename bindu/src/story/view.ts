@@ -30,7 +30,7 @@ export class Crew {
   /** every picture starts with a plain day */
   private plain(v: View) { const f = view(); copy(v, f); return v; }
   /** T seconds to get there. 0: a cut */
-  go(to: (v: View) => void, T = 2, shape: (t: number) => number = smooth) { copy(this.from, this.now); this.to = to; this.t = 0; this.T = Math.max(1e-3, T); this.shape = shape; }
+  go(to: (v: View) => void, T = 2, shape: (t: number) => number = smooth) { copy(this.from, this.now); this.to = to; this.t = T > 0 ? 0 : 1; this.T = Math.max(1e-3, T); this.shape = shape; }
   get still() { return this.t >= 1; }
   tick(dt: number) { this.t = Math.min(1, this.t + dt / this.T); const k = this.shape(this.t); this.to(this.plain(this.out)); if (k >= 1) copy(this.now, this.out); else blend(this.now, this.from, this.out, k); return this.now; }
 }
