@@ -105,6 +105,7 @@ export class Lot {
     this.mesh = new Mesh(g, one(VERT, FRAG)); this.cast = new Mesh(g, one(CAST, CASTED, { side: DoubleSide })); this.feet = new Mesh(geo(quad), one(FEET, FOOT, { ...DARKER, side: DoubleSide })); for (const m of [this.mesh, this.cast, this.feet]) { m.frustumCulled = false; m.visible = false; }
   }
   show(on: boolean) { for (const m of [this.mesh, this.cast, this.feet]) m.visible = on; }
+  free() { for (const m of [this.mesh, this.cast, this.feet]) { m.removeFromParent(); m.geometry.dispose(); (m.material as RawShaderMaterial).dispose(); } }
   /** something about one of them has changed */
   set(i: number, p: Partial<Piece>) { const a = this.at.array as Float32Array, h = this.how.array as Float32Array, f = this.from.array as Float32Array; if (p.x !== undefined) a[i * 4] = p.x; if (p.y !== undefined) a[i * 4 + 1] = p.y; if (p.z !== undefined) a[i * 4 + 2] = p.z; if (p.turn !== undefined) a[i * 4 + 3] = p.turn; if (p.s !== undefined) h[i * 4] = p.s; if (p.at !== undefined) h[i * 4 + 3] = p.at; if (p.c) h[i * 4 + 1] = p.c[0] + (p.c[1] ?? p.c[0]) * 16 + (p.c[2] ?? p.c[0]) * 256; if (p.from) { f[i * 4] = p.from[0]; f[i * 4 + 1] = p.from[1]; } if (p.hop !== undefined) f[i * 4 + 2] = p.hop; this.at.needsUpdate = this.how.needsUpdate = this.from.needsUpdate = true; }
 }

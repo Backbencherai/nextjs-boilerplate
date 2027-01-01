@@ -5,6 +5,7 @@ import { I } from "../app/icons";
 import { play } from "../app/sound";
 import { back } from "../app/state";
 import type { View } from "../story/view";
+import { holder, names, type Who } from "./two";
 
 /* What all rooms are made of: a coloured sheet of paper that somebody has cut out with patience and laid on the board. Its name
    stands at the top left, as in a picture book. There is one red thing on every page: the one to press. */
@@ -51,5 +52,7 @@ export function Window({ name, side, children, over, class: cls = "", make }: { 
 }
 /** two or more pieces in one groove: one of them has been pushed up */
 export function Halves<T extends string>({ of, now, pick, label }: { of: [T, ComponentChildren][]; now: T; pick: (v: T) => void; label: string }) { return <div class="hv" role="radiogroup" aria-label={label}>{of.map(([v, t]) => <button key={v} type="button" role="radio" aria-checked={now === v} onClick={() => { if (v !== now) { play("switch"); pick(v); } }}>{t}</button>)}</div>; }
+/** before something travels to the other phone: whose phone is this one? It only asks once */
+export function Holding({ then }: { then: (w: Who) => void }) { return <div class="hg" role="group" aria-label="Who is holding this phone?"><p>Who is holding this?</p><div class="duo">{(["b", "a"] as Who[]).map((w) => <button key={w} type="button" class="bt" onClick={() => { play("tap"); holder.value = w; then(w); }}>{names()[w]}</button>)}</div></div>; }
 /** a peg that is pushed from one end of its groove to the other */
 export function Flip({ on, set, children, sub }: { on: boolean; set: (v: boolean) => void; children: ComponentChildren; sub?: string }) { return <button type="button" class="fp" role="switch" aria-checked={on} onClick={() => { play("switch"); set(!on); }}><span>{children}{sub && <small>{sub}</small>}</span><i aria-hidden="true"><b /></i></button>; }
