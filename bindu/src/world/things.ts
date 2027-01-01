@@ -29,6 +29,8 @@ export class Thing {
 export const PRINT = `${HEAD}${SUN}${FOCUS}${LACQUER}${UNFILM}uniform vec3 uPal[17],cameraPosition;uniform sampler2D uPic;uniform vec4 uSize;in vec3 vW,vN,vP,vK;flat in float vTone;flat in vec3 vC;flat in vec2 vL;out vec4 o;
 void main(){vec3 v=cameraPosition-vW;float z=length(v);v/=z;vec3 n=normalize(vN);float sh=dot(n,uSun)>-.05?sunOn(vW,n)*leaves(vW):0.,foot=sat((vW.y-uShadeK.w)/2.);vec3 close=mix(vec3(.55),vec3(1.),smoothstep(0.,1.,foot))*byDot(vW,n);vec3 c;
   if(vTone>6.5&&vTone<7.5||vTone>8.5&&vTone<9.5){bool page=vTone>8.;vec2 uv=page?vK.yz:vP.xy/uSize.xy+vec2(.5,uSize.w);vec3 p=unfilm(texture(uPic,uv).rgb);
+    // painted wood takes the light like every other piece
+    if(uSize.z<0.){o=vec4(distant(lacquer(vW,n,v,pow(texture(uPic,uv).rgb,vec3(2.2))*-uSize.z,.42,0.,sh,close,2.5),v,z),blur(z));return;}
     // the picture itself is always well lit; sun and shade only play over it a little
     vec3 l=(page?byDot(vW,n):vec3(1.))*mix(page?.52:.80,1.06,min(1.,sh*max(dot(n,uSun),0.)*(page?1.55:1.3)))*mix(.80,1.,smoothstep(0.,1.,foot*1.6+.25));float nv=max(dot(n,v),.02);vec3 r=reflect(-v,n);float F=.04+.5*pow(1.-nv,5.);vec3 seen=mix(room(vec3(r.x,max(r.y,0.),r.z),2.6),uFloor*2.2,smoothstep(.1,-.1,r.y));c=p*l*uSize.z+seen*F*.35;}
   else if(vTone>2.5&&vTone<3.5)c=lacquer(vW,n,v,bare(vP,1.,vL.x),.12,0.,sh,close,2.);else{int id=vTone>9.5?int(vTone-9.5):vTone<.5?int(vC.x+.5):vTone<1.5?int(vC.y+.5):vTone<2.5?int(vC.z+.5):vTone<4.5?8:vTone<5.5?13:16;float paper=vTone>3.5&&vTone<4.5?1.:0.;vec3 b=mix(uPal[id],vec3(.84,.78,.66)*(.86+.2*textureLod(uGrain,vec2(vP.x*.02,vP.y*3.1),0.).b),paper);c=lacquer(vW,n,v,b,paper>.5?0.:.8,0.,sh,close,2.);}

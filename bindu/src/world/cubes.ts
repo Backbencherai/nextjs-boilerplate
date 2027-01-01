@@ -16,7 +16,9 @@ float place(out vec3 w,out vec3 n,out vec3 face){
   mat3 R=abs(d.x)>.5?about(vec3(0.,1.,0.),a*sign(d.x)):about(vec3(1.,0.,0.),-a*sign(d.y));vec3 p=R*position;n=R*normal;p.z+=(abs(sin(a))+abs(cos(a))-1.)*.5+.30*sin(k*PI);
   float t=uT-iCell.z,T=.85+.3*iCell.w;if(t<-T){w=vec3(0.,-90.,0.);return 0.;}vec3 c=(uM*vec4(iCell.xy*uCube,0.,1.)).xyz;mat3 M=mat3(uM);
   if(t<0.){float u=1.+t/T,g=iCell.w*6.283*3.;vec3 from=uFrom.xyz+vec3(cos(g),0.,sin(g))*uFrom.w;vec3 ax=normalize(vec3(sin(g*3.),cos(g*2.),.4));mat3 S=about(ax,(1.-u)*(5.+4.*iCell.w));p=S*p;n=S*n;c=mix(from,c,1.-(1.-u)*(1.-u))+vec3(0.,sin(u*PI)*(9.+14.*iCell.w),0.);}
-  w=c+M*(p*uCube);n=normalize(M*n);return 1.;}`;
+  w=c+M*(p*uCube*1.004);n=normalize(M*n);
+  // once all of them lie still, nobody can see a side between two cubes: then it isn't there
+  if(uRoll.x<=0.&&uT>uGrid.z&&normal.z<.5){vec2 e=iCell.xy+normal.xy*.9;if(normal.z<-.5||max(abs(e.x)*2./uGrid.x,abs(e.y)*2./uGrid.y)<1.)return 0.;}return 1.;}`;
 const VERT = `${HEAD}${MOVE}out vec3 vW,vN,vP,vK;flat out float vTone;flat out vec3 vC;flat out vec2 vL;void main(){vec3 w,n,f;if(place(w,n,f)<.5){gl_Position=vec4(2.,2.,2.,1.);return;}vW=w;vN=n;vTone=work.x;vP=position*uCube+iCell.xyx;vK=vec3(work.x,2.,position.x);if(f.x>-.5){vTone=7.;vK.y=f.x;vP=vec3((iCell.xy+f.yz)/uGrid.xy+vec2(0.,.5),0.);}vC=vec3(mod(iCell.w*53.,1.)<.5?12.:3.,0.,0.);vL=vec2(iCell.w*9.,1.);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`;
 const CAST = `${HEAD}${MOVE}out float vH;void main(){vec3 w,n,f;if(place(w,n,f)<.5){gl_Position=vec4(2.,2.,2.,1.);return;}vH=w.y;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`;
 // the joints between two cubes: a fine groove in the picture itself. From further away one does not see them any more
@@ -25,10 +27,12 @@ export class Cubes extends Thing {
   readonly a: IUniform<Texture | null>; readonly b: IUniform<Texture | null>; readonly roll: IUniform<Vector4>; readonly clock: IUniform<number>; readonly from: IUniform<Vector4>; readonly bright: IUniform<Vector4>; readonly w: number; readonly h: number;
   /** when: the second in which the cube in this column and row (from below) stands in its place */
   constructor(shared: Uniforms, readonly nx: number, readonly ny: number, readonly size: number, when: (x: number, y: number, luck: number) => number = () => -99) {
-    const g = work((w) => { w.move({ y: -.5 }, (q) => q.box(1, 1, 1, 0, [3, 3, 3, 3, 3, 3])); }), q = new InstancedBufferGeometry(), A = new Float32Array(nx * ny * 4); q.index = g.index; for (const [k, v] of Object.entries(g.attributes)) q.setAttribute(k, v);
-    for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) { const i = y * nx + x, luck = Math.abs(Math.sin(i * 12.9898 + 4.1) * 43758.5453) % 1; A.set([x - (nx - 1) / 2, y - (ny - 1) / 2, when(x, y, luck), luck], i * 4); } q.setAttribute("iCell", new InstancedBufferAttribute(A, 4)); q.instanceCount = nx * ny;
+    const g = work((w) => { w.move({ y: -.5 }, (q) => q.box(1, 1, 1, 0, [3, 3, 3, 3, 3, 3])); }), q = new InstancedBufferGeometry(), A = new Float32Array(nx * ny * 4); for (const [k, v] of Object.entries(g.attributes)) q.setAttribute(k, v);
+    // a cube without round edges: only its six sides, nothing in between
+    { const I = g.index!.array, N = g.attributes.normal, l: number[] = []; for (let i = 0; i < I.length; i += 3) { const [a, b, c] = [I[i], I[i + 1], I[i + 2]], same = (u: number, v: number) => N.getX(u) * N.getX(v) + N.getY(u) * N.getY(v) + N.getZ(u) * N.getZ(v) > .9; if (same(a, b) && same(b, c)) l.push(a, b, c); } q.setIndex(l); }
+    let last = -99; for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) { const i = y * nx + x, luck = Math.abs(Math.sin(i * 12.9898 + 4.1) * 43758.5453) % 1, t = when(x, y, luck); last = Math.max(last, t); A.set([x - (nx - 1) / 2, y - (ny - 1) / 2, t, luck], i * 4); } q.setAttribute("iCell", new InstancedBufferAttribute(A, 4)); q.instanceCount = nx * ny;
     const a: IUniform<Texture | null> = { value: null }, b: IUniform<Texture | null> = { value: null }, roll = { value: new Vector4(0, -1, 0, 1.6) }, clock = { value: 0 }, from = { value: new Vector4(0, 0, 0, 40) }, bright = { value: new Vector4(1, 1, 1, .0) };
-    super(q, shared, [L.wood], null, { frag: TWO, vert: VERT, shadow: CAST, more: { uPic: a, uNext: b, uRoll: roll, uT: clock, uFrom: from, uCube: { value: size }, uGrid: { value: new Vector4(nx, ny, 0, 0) }, uSize: bright } }); this.a = a; this.b = b; this.roll = roll; this.clock = clock; this.from = from; this.bright = bright; this.w = nx * size; this.h = ny * size;
+    super(q, shared, [L.wood], null, { frag: TWO, vert: VERT, shadow: CAST, more: { uPic: a, uNext: b, uRoll: roll, uT: clock, uFrom: from, uCube: { value: size }, uGrid: { value: new Vector4(nx, ny, last, 0) }, uSize: bright } }); this.a = a; this.b = b; this.roll = roll; this.clock = clock; this.from = from; this.bright = bright; this.w = nx * size; this.h = ny * size;
   }
 }
 void Vector2;

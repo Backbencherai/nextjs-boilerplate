@@ -1,0 +1,10 @@
+/* Home: the words above the board */
+.hm{position:fixed;inset:0;touch-action:none;user-select:none;-webkit-user-select:none;transition:opacity .3s,color .5s}.hm.dark{color:#fdf0d6}.hm.into .hm-top,.hm.into .hd,.hm.away .hm-top,.hm.away .hd{opacity:0;transform:translateY(-14px)}.hm-top,.hm .hd{transition:opacity .28s,transform .34s}
+.hm-top{position:absolute;left:0;right:0;top:0;padding:calc(64px + var(--safe-t)) 20px 0;text-align:center;pointer-events:none}.hm-top>*{pointer-events:auto}
+.hm-say{min-height:64px}.hm-say p{margin:0;font:400 clamp(27px,8vw,40px)/1.1 var(--show);letter-spacing:-.014em;text-wrap:balance}.hm-say span{display:inline-block;white-space:pre;animation:land .62s calc(var(--i)*68ms + .25s) both}.hm-say small{display:block;margin-top:7px;font-size:clamp(15.500px,4.3vw,19px);line-height:1.34;font-weight:550;color:#5e3f2e;text-wrap:balance;animation:come .6s .7s both}.dark .hm-say small{color:#e9d9c0}.dark .hm-say{text-shadow:0 1px 18px rgba(12,8,30,.7)}
+.hm-r{position:absolute;left:0;top:0;border-radius:14px;pointer-events:none}.hm-r:focus-visible{outline:3px solid var(--indigo);outline-offset:3px}.dark .hm-r:focus-visible{outline-color:#fdf0d6}
+.hm-mk{display:inline-flex;align-items:center;gap:9px;height:42px;margin-top:8px;padding:0 18px;border-radius:21px;background:var(--ink);color:#fdf3df;font-weight:650}
+.calm .hm-say span{animation:come .4s both}
+@media (min-aspect-ratio:92/100){.hm-top{padding:calc(18px + var(--safe-t)) 120px 0}.hm-say{min-height:0}.hm-say p{font-size:clamp(26px,4.9vh,54px)}.hm-say small{margin-top:5px;font-size:clamp(15px,2.3vh,24px)}}
+@media (min-aspect-ratio:92/100) and (max-height:520px){.hm-top{padding-top:calc(8px + var(--safe-t));display:flex;justify-content:center;gap:12px;align-items:center}.hm-say{display:flex;gap:14px;align-items:baseline}.hm-say p{font-size:21px}.hm-say small{margin:0;font-size:14.500px}.hm-mk{margin:0;height:36px}}
+@media (min-width:700px) and (max-aspect-ratio:92/100){.hm-top{padding-top:calc(40px + var(--safe-t))}.hm-say p{font-size:clamp(42px,6.4vw,64px)}.hm-say small{font-size:clamp(21px,2.9vw,28px)}}
